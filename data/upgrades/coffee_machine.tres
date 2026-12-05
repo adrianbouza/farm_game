@@ -17,3 +17,5 @@ stat_key = "doze_chance"
 effect_per_level = -0.2
 extra_effects = {}
 effect_text = "Doze chance {from%} to {to%}"
+material_costs = {}
+description = "Helpers fall asleep less often."

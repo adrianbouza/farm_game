@@ -1,12 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/recipes/bread.tres" id="r0"]
 [ext_resource type="Resource" path="res://data/recipes/pie.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/recipes/cake.tres" id="r2"]
 
 [node name="Bakery" type="Node3D"]
 script = ExtResource("1")
 model_id = "bakery"
-recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1")])
-recipe_unlock_ids = Array[StringName]([&"", &"bakery_pie"])
+recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2")])
+recipe_unlock_ids = Array[StringName]([&"", &"bakery_pie", &"bakery_cake"])
+display_name = "Bakery"

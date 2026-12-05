@@ -3,7 +3,7 @@ extends Node3D
 ## Rectangle of crop tiles. Each tile grows on its own timer; crops are drawn
 ## with one MultiMesh per growth stage (sprout, growing, ripe).
 
-enum { SPROUT, GROWING, RIPE }
+enum { SPROUT, GROWING, RIPE, GOLDEN }
 
 @export var crop: CropData
 @export var cols: int = 4
@@ -19,25 +19,30 @@ var _yaws: PackedFloat32Array = PackedFloat32Array()
 var _mm: Array[MultiMesh] = []
 var _ripe_count: int = 0
 var _badge: Badge
+var _golden: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
 	add_to_group("fields")
+	add_to_group("item_sources")
+	add_to_group("producers")
 	_build_soil()
 	var n := cols * rows
 	_timers.resize(n)
 	_totals.resize(n)
 	_stages.resize(n)
 	_yaws.resize(n)
-	var meshes: Array[Mesh] = [_scene_mesh(crop.sprout_scene), _scene_mesh(crop.ripe_scene), _scene_mesh(crop.ripe_scene)]
-	for stage in 3:
+	_golden.resize(n)
+	var ripe_mesh := _scene_mesh(crop.ripe_scene)
+	var meshes: Array[Mesh] = [_scene_mesh(crop.sprout_scene), ripe_mesh, ripe_mesh, ripe_mesh]
+	for stage in 4:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = meshes[stage]
 		mm.instance_count = n
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.material_override = MeshKit.material("sway" if stage == RIPE else "toon")
+		mmi.material_override = MeshKit.material(["toon", "toon", "sway", "gold"][stage])
 		add_child(mmi)
 		_mm.append(mm)
 	# On load every field starts fully ripe (growth timers are not saved).
@@ -49,6 +54,7 @@ func _ready() -> void:
 		_update_tile(i)
 	_ripe_count = n
 	_build_crate()
+	Tappable.attach(self, Vector3(cols + 0.4, 1.0, rows + 0.4), _info)
 
 
 func item_id() -> StringName:
@@ -125,10 +131,12 @@ func tile_position(i: int) -> Vector3:
 
 func _update_tile(i: int) -> void:
 	var stage := _stages[i]
+	if stage == RIPE and _golden[i] == 1:
+		stage = GOLDEN
 	var pos := tile_position(i)
 	var hidden := Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), pos + Vector3(0, -1, 0))
 	var basis := Basis(Vector3.UP, _yaws[i])
-	for s in 3:
+	for s in 4:
 		if s != stage:
 			_mm[s].set_instance_transform(i, hidden)
 	if stage == GROWING:
@@ -151,6 +159,8 @@ func _process(delta: float) -> void:
 			stage = GROWING
 		if stage != _stages[i] or stage == GROWING:
 			var ripened := stage == RIPE and _stages[i] != RIPE
+			if ripened:
+				_golden[i] = 1 if randf() < GameState.get_stat("golden_chance") else 0
 			_stages[i] = stage
 			_update_tile(i)
 			if ripened:
@@ -207,9 +217,38 @@ func harvest_near(world_pos: Vector3, radius: float) -> bool:
 	_totals[i] = grow
 	_stages[i] = SPROUT
 	_ripe_count -= 1
-	_update_tile(i)
 	last_harvest_position = to_global(tile_position(i) + Vector3(0, 0.3, 0))
+	if _golden[i] == 1:
+		# A golden crop is worth 10x: the item plus the difference in cash.
+		_golden[i] = 0
+		var bonus := GameState.price_of(item_id()) * (Config.GOLDEN_VALUE_MULT - 1)
+		GameState.add_money(bonus)
+		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
+		Fx.sparkle(last_harvest_position)
+		AudioManager.play("kaching", 1.4, -8.0)
+	_update_tile(i)
+	GameState.record_production(item_id())
 	return true
+
+
+func ripe_count() -> int:
+	return _ripe_count
+
+
+func produced_items() -> Array:
+	return [item_id()]
+
+
+func _info() -> Dictionary:
+	return {
+		"title": "%s Field" % crop.item.display_name, "icon": crop.item.icon, "description": crop.description,
+		"rows": [
+			Tappable.row("Grow time", Tappable.seconds(crop.grow_time_s * GameState.get_stat("grow_time_mult")) + " per tile"),
+			Tappable.row("Sells for", GameState.format_money(GameState.price_of(item_id()))),
+			Tappable.row("Ripe now", "%d / %d" % [_ripe_count, cols * rows]),
+			Tappable.row("Helpers", Tappable.helpers_for(self)),
+			Tappable.bar("Field crate", crate.total(), crate.get_capacity(), crop.item.icon),
+		]}
 
 
 func get_source_container(_id: StringName) -> ItemContainer:

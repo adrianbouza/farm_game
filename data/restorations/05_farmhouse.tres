@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"farmhouse"
+display_name = "Farmhouse"
+description = "Home. It deserves a new roof."
+order = 5
+stages = Array[Dictionary]([{"materials": {"stone": 40}, "piece_count": 8}, {"materials": {"plank": 80}, "piece_count": 14}, {"materials": {"brick": 60}, "hearts": 10, "piece_count": 12}])
+prerequisites = Array[StringName]([&"restore_river_bridge"])
+effect_id = &"restore_farmhouse"
+effect_text = "Offline cap +2 h and every price +10%."
+stat_effects = {"offline_cap_hours": 2, "price_mult": 0.1}
+model = "farmhouse"
+replaced_when_done = false

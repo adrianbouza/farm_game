@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_belt.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"faster_belts"
+tab = "Orders"
+display_name = "Faster Belts"
+icon = ExtResource("2")
+order = 18
+max_level = 4
+base_cost = 6000
+growth = 1.8
+stat_key = "conveyor_interval"
+effect_per_level = -0.25
+extra_effects = {}
+effect_text = "Conveyors move an item every {from} to {to} s"
+material_costs = {}
+description = "Conveyor belts run faster."

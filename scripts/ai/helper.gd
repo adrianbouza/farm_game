@@ -2,12 +2,19 @@ class_name Helper
 extends Npc
 ## Hired worker bound to one job. State machine:
 ## Idle -> MoveToSource -> Load -> MoveToTarget -> Unload (-> Doze now and then).
+##
+## v1 jobs have a fixed route. The v2 jobs (feeder, builder, loader) pick a new
+## source/target each trip, and gatherers work the nodes of a Woodlot or Quarry.
 
-enum Job { HARVESTER, CARRIER, CASHIER }
+enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER }
 enum State { IDLE, MOVE_TO_SOURCE, LOAD, MOVE_TO_TARGET, UNLOAD, DOZE }
+
+const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader"]
 
 @export var job: Job = Job.HARVESTER
 ## Harvester: the Field. Carrier: where items come from. Cashier: the Checkout.
+## Feeder: the AnimalPen. Gatherer: the GatherArea. Loader: a VehicleBay or a
+## node whose children are bays.
 @export var source_path: NodePath
 ## Carrier only: building or shelf that receives the items.
 @export var dest_path: NodePath
@@ -22,18 +29,22 @@ var _field: Field
 var _src: ItemContainer
 var _dst: ItemContainer
 var _checkout: Checkout
+var _pen: AnimalPen
+var _area: GatherArea
+var _bays: Array = []
 var _resolved: bool = false
 var _timer: float = 0.0
 var _wait: float = 0.0
+var _blocked: float = 0.0
 var _doze_timer: float = 0.0
 var _state_before_doze: State = State.IDLE
 var _zzz: Label3D
+var _home: Vector3
 
 
 func _ready() -> void:
 	add_to_group("helpers")
-	var kind: String = ["harvester", "carrier", "cashier"][job]
-	var colors: Array = Config.HELPER_COLORS[kind]
+	var colors: Array = Config.HELPER_COLORS[KINDS[job]]
 	build_body(colors[color_variant % colors.size()])
 	stack = ItemStack.new()
 	stack.name = "Stack"
@@ -47,11 +58,47 @@ func _ready() -> void:
 	_zzz.visible = false
 	add_child(_zzz)
 	_doze_timer = randf_range(Config.DOZE_MIN, Config.DOZE_MAX)
+	_home = global_position
+	Tappable.attach(self, Vector3(1.0, 1.9, 1.0), _info)
+
+
+func is_dynamic() -> bool:
+	return job == Job.FEEDER or job == Job.BUILDER or job == Job.LOADER
+
+
+func is_asleep() -> bool:
+	return state == State.DOZE
 
 
 func _carry_capacity() -> int:
-	var base := Config.HARVESTER_CARRY if job == Job.HARVESTER else Config.CARRIER_CARRY
+	var base := Config.CARRIER_CARRY
+	if job == Job.HARVESTER or job == Job.GATHERER:
+		base = Config.HARVESTER_CARRY
+	elif job == Job.BUILDER or job == Job.LOADER:
+		base = Config.BUILDER_CARRY
 	return base + int(GameState.get_stat("helper_carry_bonus"))
+
+
+func role_name() -> String:
+	match job:
+		Job.HARVESTER: return "Harvester"
+		Job.CARRIER: return "Carrier"
+		Job.CASHIER: return "Cashier"
+		Job.FEEDER: return "Feeder"
+		Job.GATHERER: return "Lumberjack" if _area != null and _area.item_id() == &"log" else "Quarry worker"
+		Job.BUILDER: return "Builder"
+	return "Loader"
+
+
+## True if this helper's job touches `node` (used by info cards).
+func serves(node: Node) -> bool:
+	if node == get_node_or_null(source_path) or (not dest_path.is_empty() and node == get_node_or_null(dest_path)):
+		return true
+	if job == Job.LOADER:
+		return _bays.has(node)
+	if job == Job.BUILDER:
+		return node is RestorationSite and (node as RestorationSite).is_active()
+	return false
 
 
 func _resolve() -> bool:
@@ -77,6 +124,24 @@ func _resolve() -> bool:
 			_checkout = src_node as Checkout
 			if _checkout == null:
 				return false
+		Job.FEEDER:
+			_pen = src_node as AnimalPen
+			if _pen == null or _pen.feed == null:
+				return false
+		Job.GATHERER:
+			_area = src_node as GatherArea
+			if _area == null or _area.crate == null:
+				return false
+			_dst = _area.crate
+			item_id = _area.item_id()
+			add_to_group("gatherers")
+		Job.LOADER:
+			if src_node is VehicleBay:
+				_bays = [src_node]
+			elif src_node != null:
+				_bays = src_node.find_children("*", "VehicleBay", true, false)
+			if _bays.is_empty():
+				return false
 	_resolved = true
 	return true
 
@@ -94,10 +159,15 @@ func _physics_process(delta: float) -> void:
 	if job == Job.CASHIER:
 		_tick_cashier(delta)
 	elif not _tick_doze(delta):
-		if job == Job.HARVESTER:
-			_tick_harvester(delta)
-		else:
-			_tick_carrier(delta)
+		match job:
+			Job.HARVESTER:
+				_tick_harvester(delta)
+			Job.GATHERER:
+				_tick_gatherer(delta)
+			Job.CARRIER:
+				_tick_carrier(delta)
+			_:
+				_tick_dynamic(delta)
 	model.animate(delta, velocity.length() / speed)
 
 
@@ -136,6 +206,38 @@ func _tick_harvester(delta: float) -> void:
 			_unload(delta)
 
 
+# ---------------------------------------------------------------- gatherer (lumberjack, quarry worker)
+func _tick_gatherer(delta: float) -> void:
+	match state:
+		State.IDLE:
+			velocity = Vector3.ZERO
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = 0.3
+			if not stack.is_full() and _area.has_ready():
+				go_to(_area.nearest_ready(global_position))
+				_set_state(State.MOVE_TO_SOURCE)
+			elif stack.total() > 0:
+				go_to(_dst.access_position())
+				_set_state(State.MOVE_TO_TARGET)
+		State.MOVE_TO_SOURCE:
+			if walk(delta):
+				_set_state(State.LOAD)
+		State.LOAD:
+			# The node drops its items onto the stack while we stand next to it.
+			velocity = Vector3.ZERO
+			if stack.is_full() or not _area.ready_near(global_position) or state_time > 20.0:
+				_timer = 0.0
+				_set_state(State.IDLE)
+		State.MOVE_TO_TARGET:
+			if walk(delta):
+				_timer = 0.0
+				_set_state(State.UNLOAD)
+		State.UNLOAD:
+			_unload(delta)
+
+
 # ---------------------------------------------------------------- carrier
 func _tick_carrier(delta: float) -> void:
 	match state:
@@ -151,34 +253,46 @@ func _tick_carrier(delta: float) -> void:
 				_wait = 0.0
 				_set_state(State.LOAD)
 		State.LOAD:
-			velocity = Vector3.ZERO
-			_timer -= delta
-			var guard := 0
-			while _timer <= 0.0 and guard < 32:
-				guard += 1
-				if stack.is_full():
-					_depart()
-					return
-				if _src.is_visible_in_tree() and _src.count(item_id) > 0:
-					_src.pop_id(item_id)
-					stack.push(item_id, _src.last_pop_position)
-					_wait = 0.0
-					_timer += Config.HELPER_ACTION_INTERVAL
-				else:
-					# Source is empty: wait here; leave with a part load after a moment.
-					if stack.total() > 0:
-						_wait += 0.2
-						if _wait >= Config.CARRIER_WAIT_FOR_MORE:
-							_depart()
-							return
-					_timer = 0.2
-					return
+			_load(delta)
 		State.MOVE_TO_TARGET:
 			if walk(delta):
 				_timer = 0.0
+				_blocked = 0.0
 				_set_state(State.UNLOAD)
 		State.UNLOAD:
 			_unload(delta)
+
+
+func _load(delta: float) -> void:
+	velocity = Vector3.ZERO
+	_timer -= delta
+	var guard := 0
+	while _timer <= 0.0 and guard < 32:
+		guard += 1
+		# Dynamic jobs never carry more than the target can take.
+		if stack.is_full() or (is_dynamic() and stack.total() >= _dst.space_for(item_id)):
+			if stack.total() > 0:
+				_depart()
+			else:
+				_set_state(State.IDLE)
+			return
+		if _src.is_visible_in_tree() and _src.count(item_id) > 0:
+			_src.pop_id(item_id)
+			stack.push(item_id, _src.last_pop_position)
+			_wait = 0.0
+			_timer += Config.HELPER_ACTION_INTERVAL
+		else:
+			# Source is empty: wait here; leave with a part load after a moment.
+			if stack.total() > 0:
+				_wait += 0.2
+				if _wait >= Config.CARRIER_WAIT_FOR_MORE:
+					_depart()
+					return
+			elif is_dynamic():
+				_set_state(State.IDLE)
+				return
+			_timer = 0.2
+			return
 
 
 func _depart() -> void:
@@ -204,10 +318,123 @@ func _unload(delta: float) -> void:
 		var id: StringName = stack.items[stack.items.size() - 1]
 		if not (_dst.is_visible_in_tree() and _dst.has_space_for(id)):
 			_timer = 0.2     # target is full: wait
+			_blocked += 0.2
+			if is_dynamic() and _blocked >= Config.DYNAMIC_HELPER_GIVE_UP:
+				_blocked = 0.0
+				_reroute_leftover(id)
 			return
 		stack.pop_id(id)
+		_blocked = 0.0
 		_dst.push(id, stack.last_pop_position, true)   # true = stocked by a helper
 		_timer += Config.HELPER_ACTION_INTERVAL
+
+
+# ---------------------------------------------------------------- dynamic jobs (feeder, builder, loader)
+func _tick_dynamic(delta: float) -> void:
+	match state:
+		State.IDLE:
+			if has_destination():
+				walk(delta)      # strolling back home between tasks
+			else:
+				velocity = Vector3.ZERO
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = 0.5
+			if stack.total() > 0:
+				_reroute_leftover(stack.items[stack.items.size() - 1])
+			elif _pick_task():
+				go_to(_src.access_position())
+				_set_state(State.MOVE_TO_SOURCE)
+			elif not has_destination() and global_position.distance_to(_home) > 1.5:
+				go_to(_home)
+		State.MOVE_TO_SOURCE:
+			if walk(delta):
+				_timer = 0.0
+				_wait = 0.0
+				_set_state(State.LOAD)
+		State.LOAD:
+			_load(delta)
+		State.MOVE_TO_TARGET:
+			if walk(delta):
+				_timer = 0.0
+				_blocked = 0.0
+				_set_state(State.UNLOAD)
+		State.UNLOAD:
+			_unload(delta)
+
+
+## Chooses the next haul. Sets _src, _dst and item_id; false if there is nothing to do.
+func _pick_task() -> bool:
+	match job:
+		Job.FEEDER:
+			var best_fill := 2.0
+			var found := false
+			var options: Array = []     # [target, item]
+			if GameState.get_stat("water_pump") <= 0.0:
+				options.append([_pen.water, &"water"])
+			for fid in _pen.data.feed_items:
+				options.append([_pen.feed, fid])
+			for opt: Array in options:
+				var target: PileContainer = opt[0]
+				var space := target.space_for(opt[1])
+				if space < 3 and target.total() > 0:
+					continue
+				var src := GameState.find_source(opt[1], global_position)
+				if src == null:
+					continue
+				var fill := float(target.total()) / maxf(target.get_capacity(), 1.0)
+				if fill < best_fill:
+					best_fill = fill
+					_src = src
+					_dst = target
+					item_id = opt[1]
+					found = true
+			return found
+		Job.BUILDER:
+			var sites: Array = get_tree().get_nodes_in_group("restoration_sites")
+			sites.sort_custom(func(a: RestorationSite, b: RestorationSite) -> bool: return a.data.order < b.data.order)
+			for s: RestorationSite in sites:
+				if not s.is_active():
+					continue
+				for id: StringName in s.needed_items():
+					var src := GameState.find_source(id, global_position)
+					if src != null:
+						_src = src
+						_dst = s.sink
+						item_id = id
+						return true
+		Job.LOADER:
+			for b: VehicleBay in _bays:
+				if not b.is_loading():
+					continue
+				for id: StringName in b.needed_items():
+					var src := GameState.find_source(id, global_position)
+					var sink := b.sink_for(id)
+					if src != null and sink != null:
+						_src = src
+						_dst = sink
+						item_id = id
+						return true
+	return false
+
+
+## The target no longer wants what we carry (the player finished the job):
+## bring it back to where it came from, or to a Storage Shed.
+func _reroute_leftover(id: StringName) -> void:
+	if _dst != null and _dst.is_visible_in_tree() and _dst.has_space_for(id):
+		_depart()
+		return
+	var options: Array = []
+	if _src != null:
+		options.append(_src)
+	options.append_array(get_tree().get_nodes_in_group("storage"))
+	for c: ItemContainer in options:
+		if is_instance_valid(c) and c.is_visible_in_tree() and c.has_space_for(id):
+			_dst = c
+			_depart()
+			return
+	_set_state(State.IDLE)
 
 
 # ---------------------------------------------------------------- cashier
@@ -256,3 +483,34 @@ func _wake() -> void:
 	_set_state(_state_before_doze)
 	_timer = 0.0
 	AudioManager.play("happy", 1.2, -8.0)
+
+
+# ---------------------------------------------------------------- info card
+func _route_text() -> String:
+	match job:
+		Job.HARVESTER:
+			return "%s field -> field crate" % Tappable.item_name(item_id)
+		Job.CARRIER:
+			var a := get_node_or_null(source_path)
+			var b := get_node_or_null(dest_path)
+			return "%s: %s -> %s" % [Tappable.item_name(item_id), a.name.capitalize() if a != null else "?", b.name.capitalize() if b != null else "?"]
+		Job.CASHIER:
+			return "Serves the checkout"
+		Job.FEEDER:
+			return "Feed and water -> %s pen" % (_pen.data.display_name if _pen != null else "?")
+		Job.GATHERER:
+			return "%s -> crate" % (_area.area_name if _area != null else "?")
+		Job.BUILDER:
+			return "Materials -> active restoration site"
+	return "Stock -> waiting vehicles"
+
+
+func _info() -> Dictionary:
+	_resolve()
+	return {"title": role_name(), "description": "A hired helper. Walk up to a sleeping helper to wake them.",
+		"rows": [
+			Tappable.row("Route", _route_text()),
+			Tappable.row("Carries", "%d items" % _carry_capacity() if job != Job.CASHIER else "-"),
+			Tappable.row("Speed", "%s m/s" % str(snappedf(GameState.get_stat("helper_speed"), 0.01))),
+			Tappable.row("State", "Asleep" if is_asleep() else "Awake"),
+		]}

@@ -12,3 +12,6 @@ money_cost = 2500
 material_costs = {}
 prerequisites = Array[StringName]([&"gate_red_rows", &"helper_hut"])
 target_node = NodePath("World/Helpers/HarvesterWheat1")
+heart_cost = 0
+track = &"main"
+description = ""

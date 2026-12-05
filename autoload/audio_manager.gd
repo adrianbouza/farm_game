@@ -3,7 +3,8 @@ extends Node
 ## Sounds are the procedurally generated .wav files in res://audio (see
 ## tools/gen_audio.py); drop in replacements with the same file names.
 
-const SFX_NAMES := ["pop", "thud", "cash", "kaching", "fanfare", "step", "happy", "unhappy", "click", "grind"]
+const SFX_NAMES := ["pop", "thud", "cash", "kaching", "fanfare", "step", "happy", "unhappy", "click", "grind",
+	"squelch", "chop", "mine", "cluck", "moo", "oink", "baa", "horn"]
 const POOL_SIZE := 10
 const MUSIC_VOLUME_DB := -4.4   # 60 %
 

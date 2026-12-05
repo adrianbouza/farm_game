@@ -14,25 +14,60 @@ file is the Fredoka font (SIL Open Font License, see `fonts/OFL.txt`).
 | --- | --- |
 | WASD / arrow keys | Walk |
 | Mouse drag or touch | Floating joystick: appears where you press, release to stop |
-| Stand in a zone | Everything else: harvest, drop off, pick up, serve, collect cash, pay for unlocks |
-| F1 (three-finger tap on touch) | Debug overlay: money, time x1/x5/x20, unlock next/all, reset save, FPS, navmesh |
+| Stand in a zone | Everything else: harvest, chop, mine, drop off, pick up, serve, collect cash, pay for unlocks |
+| Quick tap / click on an object | Info card: what it does, what it needs, how full it is (never moves the player) |
+| Tap the goal pill (top centre) | Camera pans to the current goal and an arrow leads there |
+| F1 (three-finger tap on touch) | Debug overlay: money, hearts, time x1/x5/x20, unlock next/all, finish a restoration stage, fill storage, reset save, FPS, navmesh |
+
+**God mode (test)** in Settings (debug builds only) lets you unlock everything without
+grinding: money and hearts stay full, unlock pads and restoration sites supply the
+materials you don't have while you stand on them, and upgrades need no materials. Turning it
+off gives back your real money and hearts; anything you unlocked stays unlocked.
 
 There is no action button. Unlock pads start draining money after you stand still on them
 for 0.3 s; walking across one spends nothing, and partial payments are kept.
+
+## v2: restore the old family farm
+
+South of the road lies the run-down half of the farm. v2 adds, on top of everything in v1:
+
+- **Compost Bins** (one per zone): stand on the pad to dump the stack for a 20 % refund;
+  once pigs are owned, every 2 dumped items make 1 Scraps.
+- **Info cards** on every object, a **Farm Journal** goal pill and **status icons**
+  (red "!" = missing input, orange = output full, clock = vehicle about to leave).
+- **Woodlot and Quarry**: trees and rocks drop logs and stone while you stand next to them
+  and grow back. Sawmill (planks) and Brick Kiln (bricks) turn them into building materials.
+- **Restoration sites**: 9 ruins rebuilt in stages (clear the rubble, then deliver
+  materials, money and hearts). The building grows piece by piece; finishing one opens a
+  zone, a building or a bonus.
+- **Animals**: chickens, cows, pigs and sheep in pens with a feed trough, a water trough
+  and a product spot. Happy pens (fed and watered more than 80 % of the last 5 minutes)
+  work 25 % faster and earn hearts.
+- **Vehicle orders**: pickup, van, lumber truck, freight train and cargo ship ask for
+  products the farm can make; filling one in time pays bonus cash and **hearts**, the
+  second currency (spent on a few pads and the last restoration stages).
+- **Storage Shed / Warehouse**, **conveyors**, five new helper roles (feeder, lumberjack,
+  quarry worker, builder, loader) and eight new upgrades (tabs "Animals" and "Orders").
+
+A v1 save loads as it is: money, unlocks, upgrades and containers are kept, hearts start at
+0, and a one-time gift (20 logs in a crate by the road, +$500) starts the first project.
 
 ## Folder overview
 
 ```
 autoload/        config.gd (tuning constants, feature flags), event_bus.gd, game_state.gd,
-                 save_manager.gd, audio_manager.gd, pool.gd (item/bill pool), fx.gd
-data/            items/ crops/ recipes/ unlocks/ upgrades/   <- every gameplay number (.tres)
+                 save_manager.gd, audio_manager.gd, pool.gd (item/bill pool), fx.gd,
+                 order_generator.gd, goal_tracker.gd
+data/            items/ crops/ recipes/ unlocks/ upgrades/ animals/ resource_nodes/
+                 restorations/ vehicles/ goals/ conveyors/   <- every gameplay number (.tres)
 scenes/          main.tscn (the whole farm, every object pre-placed), player/, helpers/,
-                 customers/, farm/, buildings/, market/, unlock/, items/, world/, ui/
+                 customers/, farm/, buildings/, market/, unlock/, orders/, items/, world/, ui/
 scripts/
-  components/    ItemContainer, PileContainer, ItemStack, TransferZone, Item
+  components/    ItemContainer, PileContainer, ItemStack, TransferZone, Item, Tappable,
+                 StatusIcon, SinkContainer, StorageContainer, DisposalBin
   ai/            player.gd, npc.gd, helper.gd, customer.gd
-  farm/ market/ buildings/ unlock/ world/ ui/
-  art/           mesh_kit.gd (primitive mesh builder), models.gd (the model library),
+  farm/ market/ buildings/ unlock/ orders/ world/ ui/
+  art/           mesh_kit.gd (primitive mesh builder), models.gd + models_v2.gd (the model library),
                  character_model.gd, procedural_model.gd
   data/          Resource classes: ItemData, CropData, RecipeData, UnlockData, UpgradeData
 art/             shaders (toon + inverted-hull outline), rendered icons
@@ -96,6 +131,27 @@ Use the debug overlay at x20 to feel the pacing quickly.
    `source_path`, and for carriers `dest_path` and `item_id`. Sources and destinations can be
    any Field, ProcessingBuilding or Shelf.
 
+### A new animal
+1. `data/animals/<id>.tres` (AnimalData: feed items, product, cycle, start/max count,
+   model, sound) and a model `animal_<id>` in `scripts/art/models_v2.gd`.
+2. Place a `scenes/farm/animal_pen.tscn` instance in `main.tscn` with that data.
+3. Unlocks: one for the pen (target = the pen node) and `<id>_extra_1..N` for extra animals.
+
+### A new restoration project
+`data/restorations/NN_<id>.tres` (RestorationData): `stages` is a list of
+`{materials, money, hearts, piece_count}` (stage 1, clearing the rubble, is implicit),
+`prerequisites`, `stat_effects`, `model`. Place a `scenes/unlock/restoration_site.tscn`
+instance. Finishing it unlocks the id `restore_<id>`: use that as a prerequisite of
+unlocks, or in the `gated` dictionary of the Main node to make any node appear with it.
+
+### A new vehicle, goal or conveyor
+- Vehicle: `data/vehicles/<id>.tres` (slots, item range, allowed categories or items, time
+  limit, cooldown, reward multiplier, hearts) plus a `scenes/orders/vehicle_bay.tscn`.
+- Goal: `data/goals/NN_<kind>_<target>.tres`; kinds are `unlock`, `restore`, `produce`
+  (count of an item made) and `order` (orders completed for a vehicle id).
+- Conveyor: `data/conveyors/<id>.tres` (from node, to node, item) plus a
+  `scenes/buildings/conveyor.tscn` instance.
+
 ### Swapping in artist-made models
 Item and crop scenes are plain scenes: replace their content with a `.glb`. For props
 (buildings, shelves, crates) save a scene at `scenes/models/<model_id>.tscn` and
@@ -104,8 +160,11 @@ in `audio/` keeping the names.
 
 ## Saving
 
-`user://save.json`: version, saved_at_unix, money, unlocked, partial_payments,
-material_progress, upgrades, containers, cash_pad_value, income_history, settings.
+`user://save.json` (version 2): version, saved_at_unix, money, unlocked, partial_payments,
+material_progress, upgrades, containers, cash_pad_value, income_history, settings, and for
+v2 hearts, partial_hearts, restoration, pens, orders, goals_done, production,
+produced_total, counters, bay_cash, flags. Unknown keys are ignored. Vehicle orders do not
+fill while the game is closed.
 Autosaves every 10 s, on every unlock and upgrade, on close and when the app or tab goes to
 the background. Old versions go through `SaveManager.migrate()`; a corrupted file is copied
 to `save.bak.json` and a new game starts. Crop timers and NPCs are not saved: fields load
@@ -120,7 +179,9 @@ godot --headless --path . res://tests/test_runner.tscn -- --test
 
 Runs the acceptance criteria (first loop within 30 s, stack limits, mixed deliveries,
 checkout rules, partial payments, build sites, upgrade costs, the full unlock sequence at
-x20, 10 unattended minutes of helpers, save/load and offline earnings). It uses a separate
+x20, 10 unattended minutes of helpers, save/load and offline earnings) and the v2 ones
+(compost bin, storage and Take, info cards, gathering, restoration stages with a save in the
+middle, animals and happiness, vehicle orders, the v1 save migration). It uses a separate
 `test_save.json` and exits with code 0 when everything passes.
 
 ## Exporting

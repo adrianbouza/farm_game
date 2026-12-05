@@ -5,6 +5,8 @@ extends Node3D
 ## zones unlock and can pan briefly to show a new unlock.
 
 @export var home_rect: Rect2 = Rect2(-14, -4, 28, 22)
+## Areas that are always in bounds (the commons south of the road).
+@export var extra_rects: Array[Rect2] = []
 
 var camera: Camera3D
 
@@ -36,6 +38,8 @@ func _ready() -> void:
 
 func _update_bounds() -> void:
 	_bounds = home_rect
+	for r in extra_rects:
+		_bounds = _bounds.merge(r)
 	for g: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
 		if g.is_open:
 			_bounds = _bounds.merge(g.zone_rect)
@@ -50,7 +54,7 @@ func unlocked_zone_count() -> int:
 
 
 func _desired_size() -> float:
-	var size := Config.CAMERA_BASE_SIZE + Config.CAMERA_ZOOM_PER_ZONE * unlocked_zone_count()
+	var size := Config.CAMERA_BASE_SIZE + Config.CAMERA_ZOOM_PER_ZONE * mini(unlocked_zone_count(), Config.CAMERA_MAX_ZOOM_STEPS)
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	# Portrait: keep a minimum width in view by zooming out.

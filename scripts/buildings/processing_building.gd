@@ -9,6 +9,11 @@ extends Node3D
 ## Unlock id gating each recipe (same index). Empty = available with the building.
 @export var recipe_unlock_ids: Array[StringName] = []
 @export var grind_sound: bool = false
+@export var display_name: String = ""
+@export_multiline var description: String = ""
+## Optional stat that divides the cycle time (e.g. "mill_speed_mult").
+@export var speed_stat: String = ""
+@export var collider_size: Vector3 = Vector3(2.8, 2.0, 2.4)
 
 var trays: Dictionary = {}     # item_id -> PileContainer
 var outputs: Dictionary = {}   # item_id -> PileContainer
@@ -22,10 +27,14 @@ var _round_robin: int = 0
 var _badges: Dictionary = {}
 var _audio: AudioStreamPlayer3D
 var _anim: float = 0.0
+var _status: StatusIcon
+var _slow: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group("buildings")
+	add_to_group("item_sources")
+	add_to_group("producers")
 	_model = MeshKit.model(model_id)
 	add_child(_model)
 	if Models.has(model_id + "_spinner"):
@@ -35,9 +44,9 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2.8, 2.0, 2.4)
+	box.size = collider_size
 	shape.shape = box
-	shape.position.y = 1.0
+	shape.position.y = collider_size.y * 0.5
 	body.add_child(shape)
 	add_child(body)
 
@@ -51,9 +60,18 @@ func _ready() -> void:
 		for r in recipes:
 			if r.inputs.has(String(input_ids[i])):
 				cap = r.input_cap
-		_add_tray(input_ids[i], cap, Vector3(-2.9, 0, (i - (input_ids.size() - 1) * 0.5) * 1.75))
+		# Columns of three, so adding recipes never moves the existing trays.
+		@warning_ignore("integer_division")
+		var col := i / 3
+		var in_col := mini(input_ids.size() - col * 3, 3)
+		_add_tray(input_ids[i], cap, Vector3(-2.9 - col * 2.0, 0, (i % 3 - (in_col - 1) * 0.5) * 1.75))
 	for j in recipes.size():
-		_add_output(recipes[j], Vector3(3.1, 0, (j - (recipes.size() - 1) * 0.5) * 1.9))
+		@warning_ignore("integer_division")
+		var col := j / 2
+		var in_col := mini(recipes.size() - col * 2, 2)
+		_add_output(recipes[j], Vector3(3.1 + col * 2.3, 0, (j % 2 - (in_col - 1) * 0.5) * 1.9))
+	_status = StatusIcon.attach(self, 3.6)
+	Tappable.attach(self, Vector3(3.0, 2.6, 2.6), _info)
 
 	if grind_sound and AudioManager.get_stream("grind") != null:
 		_audio = AudioStreamPlayer3D.new()
@@ -137,6 +155,18 @@ func _set_slot(c: PileContainer, on: bool) -> void:
 	c.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
+func produced_items() -> Array:
+	var out: Array = []
+	for i in recipes.size():
+		if recipe_active(i):
+			out.append(recipes[i].output.id)
+	return out
+
+
+func cycle_time(r: RecipeData) -> float:
+	return r.cycle_time_s / maxf(GameState.get_stat(speed_stat), 0.1) if speed_stat != "" else r.cycle_time_s
+
+
 func get_dest_container(id: StringName) -> ItemContainer:
 	return trays.get(id)
 
@@ -168,7 +198,7 @@ func _start_cycle() -> void:
 			continue
 		_round_robin = index + 1
 		_active = recipes[index]
-		_timer = _active.cycle_time_s
+		_timer = cycle_time(_active)
 		for key in _active.inputs:
 			var tray: PileContainer = trays[StringName(key)]
 			for n in int(_active.inputs[key]):
@@ -186,6 +216,7 @@ func _process(delta: float) -> void:
 			var out: PileContainer = outputs[_active.output.id]
 			for n in _active.output_count:
 				out.push(_active.output.id, global_position + Vector3(1.2, 0.8, 0))
+			GameState.record_production(_active.output.id, _active.output_count)
 			cycles_done += 1
 			_active = null
 			_start_cycle()
@@ -198,8 +229,66 @@ func _process(delta: float) -> void:
 		_model.scale = Vector3(1.0 - s, 1.0 + s, 1.0 - s)
 	else:
 		_model.scale = Vector3.ONE
+	_slow += delta
+	if _slow >= 0.5:
+		_slow = 0.0
+		_status.set_kind(_status_kind())
 	if _audio != null and _audio.is_inside_tree():
 		if working and not _audio.playing and DisplayServer.get_name() != "headless":
 			_audio.play()
 		elif not working and _audio.playing:
 			_audio.stop()
+
+
+## Why the building is idle, for the status icon and the info card.
+func _status_kind() -> StatusIcon.Kind:
+	if _active != null:
+		return StatusIcon.Kind.NONE
+	var any_full := false
+	for i in recipes.size():
+		if not recipe_active(i):
+			continue
+		var out: PileContainer = outputs[recipes[i].output.id]
+		if out.total() + recipes[i].output_count > out.get_capacity():
+			any_full = true
+	return StatusIcon.Kind.FULL if any_full else StatusIcon.Kind.NEED
+
+
+func status_text() -> String:
+	if _active != null:
+		return "Working (%s)" % _active.output.display_name
+	for i in recipes.size():
+		if not recipe_active(i):
+			continue
+		var r := recipes[i]
+		var out: PileContainer = outputs[r.output.id]
+		if out.total() + r.output_count > out.get_capacity():
+			return "Output full"
+		for key in r.inputs:
+			var tray: PileContainer = trays.get(StringName(key))
+			if tray == null or tray.count(StringName(key)) < int(r.inputs[key]):
+				return "Needs %s" % Tappable.item_name(StringName(key)).to_lower()
+	return "Idle"
+
+
+func _info() -> Dictionary:
+	var rows: Array = [Tappable.row("Status", status_text())]
+	var text := description
+	for i in recipes.size():
+		var r := recipes[i]
+		if not recipe_active(i):
+			rows.append(Tappable.row(r.output.display_name, "recipe locked"))
+			continue
+		if text == "":
+			text = r.description
+		rows.append({"recipe": {"inputs": r.inputs, "output": r.output.id, "count": r.output_count}})
+		rows.append(Tappable.row("Cycle", Tappable.seconds(cycle_time(r))))
+		rows.append(Tappable.row("Sells for", GameState.format_money(GameState.price_of(r.output.id))))
+	for id: StringName in trays:
+		if (trays[id] as Node3D).visible:
+			rows.append(Tappable.bar("In: " + Tappable.item_name(id), trays[id].total(), trays[id].get_capacity(), UiKit.item_icon(id)))
+	for id: StringName in outputs:
+		if (outputs[id] as Node3D).visible:
+			rows.append(Tappable.bar("Out: " + Tappable.item_name(id), outputs[id].total(), outputs[id].get_capacity(), UiKit.item_icon(id)))
+	rows.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
+	return {"title": display_name if display_name != "" else name.capitalize(), "description": text, "rows": rows}

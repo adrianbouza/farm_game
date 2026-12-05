@@ -1,7 +1,7 @@
 extends Control
 ## Modal Upgrade panel: tabs across the top, one row per upgrade.
 
-const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Farm"]
+const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Animals", "Orders", "Farm"]
 
 var _tab: String = "Player"
 var _tab_buttons: Dictionary = {}
@@ -25,7 +25,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(700, 560)
+	card.custom_minimum_size = Vector2(820, 560)
 	center.add_child(card)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -51,6 +51,7 @@ func _ready() -> void:
 	for t: String in TABS:
 		var b := Button.new()
 		b.text = t
+		b.add_theme_font_size_override("font_size", 18)
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: _select_tab(t))
@@ -69,6 +70,7 @@ func _ready() -> void:
 
 	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_buttons())
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _rebuild())
+	EventBus.unlocked.connect(func(_id: StringName) -> void: _rebuild())
 
 
 func open() -> void:
@@ -106,6 +108,7 @@ static func effect_text(u: UpgradeData, level: int) -> String:
 			var i := t.find(tail)
 			if i != -1:
 				t = t.left(i) + t.substr(i + tail.length())
+	t = t.replace("{from%1}", "%.1f%%" % (from * 100.0)).replace("{to%1}", "%.1f%%" % (to * 100.0))
 	t = t.replace("{from%}", "%d%%" % int(round(from * 100.0))).replace("{to%}", "%d%%" % int(round(to * 100.0)))
 	return t.replace("{from}", _num(from)).replace("{to}", _num(to))
 
@@ -153,6 +156,11 @@ func _make_row(u: UpgradeData) -> Control:
 	info.add_child(name_label)
 	var effect := Label.new()
 	effect.text = effect_text(u, lvl)
+	if lvl < u.max_level and not u.material_costs.is_empty():
+		var needs: Array = []
+		for key in u.material_costs:
+			needs.append("%d %s (have %d)" % [int(u.material_costs[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))])
+		effect.text += "\nAlso needs " + ", ".join(needs) + ", carried or in the Storage Shed"
 	effect.add_theme_font_size_override("font_size", 18)
 	effect.add_theme_color_override("font_color", Color("8a6f55"))
 	info.add_child(effect)

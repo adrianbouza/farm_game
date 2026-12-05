@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"egg_shelf"
+display_name = "Egg Shelf"
+kind = &"shelf"
+order = 69
+money_cost = 1500
+material_costs = {}
+prerequisites = Array[StringName]([&"chicken_pen"])
+target_node = NodePath("World/BarnStall/ShelfEgg")
+heart_cost = 0
+track = &"v2"
+description = ""

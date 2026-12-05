@@ -9,6 +9,8 @@ var mode: Mode = Mode.GIVE
 var container: ItemContainer
 var size: Vector3 = Vector3(2.0, 2.0, 2.0)
 var show_marker: bool = true
+## While true nothing is given; cleared when the zone is empty (used after "Take").
+var hold: bool = false
 ## Marks items pushed by this zone's users as "stocked by hand".
 var _timer: float = 0.0
 
@@ -46,6 +48,9 @@ func _physics_process(delta: float) -> void:
 			break
 	if user == null:
 		_timer = 0.0
+		hold = false
+		return
+	if hold:
 		return
 	var stack: ItemStack = user.get("stack")
 	stack.show_count()

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConveyorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/conveyor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"belt_planks"
+display_name = "Plank Conveyor"
+description = "Carries planks from the Sawmill to the Storage Shed."
+from_node = NodePath("World/Buildings/Sawmill")
+to_node = NodePath("World/Storage/StorageShed")
+item_id = &"plank"
+base_interval_s = 1.5

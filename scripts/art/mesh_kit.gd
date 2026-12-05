@@ -31,7 +31,8 @@ static func cap(radius: float, height: float, pos: Vector3, col: Color, rot: Vec
 
 
 # ---------------------------------------------------------------- materials
-## kind: "toon" (outlined), "flat" (no outline, for ground), "sway" (ripe crops)
+## kind: "toon" (outlined), "flat" (no outline, for ground), "sway" (ripe crops),
+## "gold" (swaying golden crops)
 static func material(kind: String = "toon") -> ShaderMaterial:
 	if _materials.has(kind):
 		return _materials[kind]
@@ -43,13 +44,16 @@ static func material(kind: String = "toon") -> ShaderMaterial:
 		# renderers show the same palette.
 		m.set_shader_parameter("vertex_gamma", 1.0)
 		m.set_shader_parameter("light_gain", 0.27)
-	if kind == "sway":
+	if kind == "sway" or kind == "gold":
 		m.set_shader_parameter("sway", 0.05)
+	if kind == "gold":
+		m.set_shader_parameter("tint", Color("ffd23f"))
+		m.set_shader_parameter("tint_mix", 0.8)
 	if kind != "flat":
 		var o := ShaderMaterial.new()
 		o.shader = load("res://art/shaders/outline.gdshader")
 		o.set_shader_parameter("outline_color", Config.COL_OUTLINE)
-		if kind == "sway":
+		if kind == "sway" or kind == "gold":
 			o.set_shader_parameter("sway", 0.05)
 		m.next_pass = o
 	_materials[kind] = m

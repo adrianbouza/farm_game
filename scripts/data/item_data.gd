@@ -8,3 +8,8 @@ extends Resource
 @export var scene: PackedScene          ## visual mesh scene (scenes/items/item_<id>.tscn)
 @export var stack_height: float = 0.2   ## metres one item adds to a stack
 @export var base_price: int = 1
+@export_multiline var description: String = ""
+## False for utility items (water, scraps): never on shelves or in orders.
+@export var sellable: bool = true
+## crop, animal, processed, material, utility
+@export var category: StringName = &"crop"

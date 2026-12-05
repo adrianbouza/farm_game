@@ -16,3 +16,6 @@ extends Resource
 @export var extra_effects: Dictionary = {}
 ## Text template for the row. {from} and {to} are replaced with stat values.
 @export var effect_text: String = "{from} to {to}"
+## Materials taken from the Storage Shed or the player's stack: item_id -> count.
+@export var material_costs: Dictionary = {}
+@export_multiline var description: String = ""

@@ -12,3 +12,6 @@ icon = ExtResource("3")
 scene = ExtResource("2")
 stack_height = 0.14
 base_price = 45
+description = "Pumpkin pie. Customers queue for it."
+sellable = true
+category = &"processed"

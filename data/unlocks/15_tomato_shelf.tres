@@ -12,3 +12,6 @@ money_cost = 700
 material_costs = {}
 prerequisites = Array[StringName]([&"tomato_field_1"])
 target_node = NodePath("World/FarmStand/ShelfTomato")
+heart_cost = 0
+track = &"main"
+description = ""

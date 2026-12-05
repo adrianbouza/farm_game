@@ -90,8 +90,9 @@ static func sprite3d(tex: Texture2D, world_height: float, priority: int = 3) -> 
 
 
 static func item_icon(item_id: StringName) -> Texture2D:
-	if item_id == &"cash":
-		return load("res://art/icons/cash.png") if ResourceLoader.exists("res://art/icons/cash.png") else null
+	if item_id == &"cash" or item_id == &"heart":
+		var path := "res://art/icons/%s.png" % item_id
+		return load(path) if ResourceLoader.exists(path) else null
 	var data: ItemData = GameState.items.get(item_id)
 	return data.icon if data != null else null
 

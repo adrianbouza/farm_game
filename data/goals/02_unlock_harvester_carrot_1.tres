@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_harvester_carrot_1"
+order = 2
+text = "Hire a carrot harvester"
+kind = &"unlock"
+target = &"harvester_carrot_1"
+count = 1
+reward_money = 50

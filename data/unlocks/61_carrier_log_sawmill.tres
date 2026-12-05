@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_log_sawmill"
+display_name = "Carrier: Logs to Sawmill"
+kind = &"worker"
+order = 61
+money_cost = 3500
+material_costs = {}
+prerequisites = Array[StringName]([&"restore_sawmill", &"helper_hut"])
+target_node = NodePath("World/Helpers/CarrierLogSawmill")
+heart_cost = 0
+track = &"v2"
+description = ""

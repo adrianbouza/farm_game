@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_scythe.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wide_scythe"
+tab = "Player"
+display_name = "Wide Scythe"
+icon = ExtResource("2")
+order = 11
+max_level = 6
+base_cost = 2000
+growth = 1.8
+stat_key = "scythe_level"
+effect_per_level = 1
+extra_effects = {}
+effect_text = "Harvest in a circle, level {from} to {to}"
+material_costs = {}
+description = "Harvest every ripe plant around you at once."

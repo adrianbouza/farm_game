@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_barn"
+display_name = "Old Barn"
+description = "The heart of the old family farm."
+order = 2
+stages = Array[Dictionary]([{"materials": {"stone": 30}, "piece_count": 8}, {"materials": {"plank": 40}, "piece_count": 12}, {"materials": {"plank": 60, "brick": 30}, "hearts": 4, "piece_count": 14}])
+prerequisites = Array[StringName]([&"restore_sawmill"])
+effect_id = &"restore_old_barn"
+effect_text = "Opens the Barnyard: chickens, cows and pigs."
+stat_effects = {}
+model = "old_barn"
+replaced_when_done = false

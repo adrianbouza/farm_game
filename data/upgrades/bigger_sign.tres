@@ -17,3 +17,5 @@ stat_key = "spawn_interval"
 effect_per_level = -0.4
 extra_effects = {"max_customers": 1}
 effect_text = "A customer every {from} to {to} s"
+material_costs = {}
+description = "More customers, more often."

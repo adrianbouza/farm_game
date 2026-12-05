@@ -12,3 +12,6 @@ money_cost = 3000
 material_costs = {}
 prerequisites = Array[StringName]([&"flour_shelf"])
 target_node = NodePath("World/Zones/GateRedRows")
+heart_cost = 0
+track = &"main"
+description = ""

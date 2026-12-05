@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/resource_node_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"tree"
+display_name = "Tree"
+description = "Stand next to a tree to chop it. It grows back."
+item = ExtResource("2")
+yield_count = 4
+interval_s = 0.35
+regrow_s = 30
+model = "wood_tree"
+depleted_model = "wood_stump"
+sound = "chop"

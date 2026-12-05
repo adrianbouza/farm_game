@@ -3,9 +3,15 @@ extends Node3D
 ## main.tscn; this script hides the locked ones, reveals them when
 ## GameState.unlock() fires and keeps the navigation mesh up to date.
 
+## Nodes that exist only once an unlock id is owned (a restoration, a zone...):
+## NodePath (relative to this node) -> unlock id. Used for everything that is
+## not the single target of an UnlockData.
+@export var gated: Dictionary = {}
+
 @onready var world: NavigationRegion3D = $World
 
 var _bake_pending: bool = false
+var _gate_state: Dictionary = {}
 
 
 func _ready() -> void:
@@ -15,7 +21,19 @@ func _ready() -> void:
 		var node := _target_of(u)
 		if node != null:
 			set_node_active(node, GameState.is_unlocked(u.id), false)
+	for path in gated:
+		var gnode := get_node_or_null(path)
+		if gnode == null:
+			push_warning("Gated node is missing: %s" % path)
+			continue
+		var on := GameState.is_unlocked(StringName(gated[path]))
+		_gate_state[path] = on
+		set_node_active(gnode, on, false)
 	EventBus.unlocked.connect(_on_unlocked)
+	(func() -> void: GameState.offline_elapsed = 0.0).call_deferred()
+	if GameState.flags.get("show_v2_welcome", false):
+		GameState.flags.erase("show_v2_welcome")
+		(func() -> void: EventBus.banner.emit("Welcome back! A gift is waiting by the stand")).call_deferred()
 	EventBus.pads_changed.emit()
 	rebake_navigation()
 
@@ -118,8 +136,17 @@ func _set_collision(node: Node, on: bool) -> void:
 
 
 func _on_unlocked(id: StringName) -> void:
+	# Anything gated on this id (or granted together with it) appears now.
+	for path in gated:
+		var on := GameState.is_unlocked(StringName(gated[path]))
+		if on and not _gate_state.get(path, false):
+			_gate_state[path] = true
+			var gnode := get_node_or_null(path)
+			if gnode != null:
+				set_node_active(gnode, true, true)
 	var u: UnlockData = GameState.unlocks.get(id)
 	if u == null:
+		rebake_navigation()
 		return
 	var node := _target_of(u)
 	var is_zone := u.kind == &"expansion"

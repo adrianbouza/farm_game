@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"van"
+display_name = "Delivery Van"
+description = "The grocer's van takes a mixed load."
+slots_min = 2
+slots_max = 3
+items_min = 30
+items_max = 70
+per_slot = false
+allowed_categories = Array[StringName]([&"crop", &"processed", &"animal"])
+allowed_items = Array[StringName]([])
+time_limit_s = 360
+cooldown_s = 60
+reward_multiplier = 2
+hearts = 2
+model = "veh_van"

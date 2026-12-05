@@ -7,11 +7,14 @@ const SIZE := 160
 
 
 func _ready() -> void:
-	var jobs: Dictionary = {"cash": "item_cash", "shelf": "shelf"}
+	var jobs: Dictionary = {"cash": "item_cash", "shelf": "shelf", "heart": "icon_heart"}
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
-	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night"]:
+	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
+			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_belt"]:
 		jobs[m] = m
+	for r: RestorationData in GameState.restoration_order:
+		jobs["restore_" + String(r.id)] = r.model
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://art/icons"))
 	for file_name: String in jobs:
 		await _render(jobs[file_name], "res://art/icons/%s.png" % file_name)

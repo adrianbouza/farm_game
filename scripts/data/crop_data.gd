@@ -7,3 +7,4 @@ extends Resource
 @export var grow_time_s: float = 5.0
 @export var ripe_scene: PackedScene
 @export var sprout_scene: PackedScene
+@export_multiline var description: String = ""

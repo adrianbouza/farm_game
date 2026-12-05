@@ -443,4 +443,4 @@ static func parts(id: String) -> Array:
 				K.box(v(0.1, 0.1, 0.03), v(0.42, 0.64, 0), WHITE, v(0, 0, 45)),
 				K.box(v(0.07, 0.07, 0.03), v(-0.4, 0.6, 0), WHITE, v(0, 0, 45)),
 			]
-	return []
+	return ModelsV2.parts(id)

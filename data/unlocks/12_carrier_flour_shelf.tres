@@ -12,3 +12,6 @@ money_cost = 1500
 material_costs = {}
 prerequisites = Array[StringName]([&"carrier_wheat_mill", &"flour_shelf"])
 target_node = NodePath("World/Helpers/CarrierFlourShelf")
+heart_cost = 0
+track = &"main"
+description = ""

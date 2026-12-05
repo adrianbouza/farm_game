@@ -29,6 +29,8 @@ SaveManager="*res://autoload/save_manager.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Pool="*res://autoload/pool.gd"
 Fx="*res://autoload/fx.gd"
+OrderGenerator="*res://autoload/order_generator.gd"
+GoalTracker="*res://autoload/goal_tracker.gd"
 
 [display]
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pickup"
+display_name = "Pickup Truck"
+description = "A neighbour with a small order."
+slots_min = 1
+slots_max = 2
+items_min = 10
+items_max = 30
+per_slot = false
+allowed_categories = Array[StringName]([&"crop", &"processed", &"animal"])
+allowed_items = Array[StringName]([])
+time_limit_s = 240
+cooldown_s = 30
+reward_multiplier = 1.5
+hearts = 1
+model = "veh_pickup"

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AnimalData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/egg.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"chicken"
+display_name = "Chicken"
+description = "Chickens eat wheat and lay eggs."
+feed_items = Array[StringName]([&"wheat"])
+product = ExtResource("2")
+cycle_s = 8
+start_count = 3
+max_count = 8
+extra_cost = 300
+pen_cost = 2000
+model = "animal_chicken"
+sound = "cluck"

@@ -17,3 +17,5 @@ stat_key = "player_speed"
 effect_per_level = 0.25
 extra_effects = {}
 effect_text = "Speed {from} to {to} m/s"
+material_costs = {}
+description = "Walk faster."

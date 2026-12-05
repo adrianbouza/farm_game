@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/carton.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"carton"
+inputs = {"egg": 6}
+output = ExtResource("2")
+output_count = 1
+cycle_time_s = 4
+input_cap = 12
+output_cap = 12
+description = "Packs six eggs into a carton."

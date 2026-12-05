@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_pump.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_pump"
+tab = "Animals"
+display_name = "Water Pump"
+icon = ExtResource("2")
+order = 16
+max_level = 1
+base_cost = 15000
+growth = 1
+stat_key = "water_pump"
+effect_per_level = 1
+extra_effects = {}
+effect_text = "Water troughs fill themselves"
+material_costs = {"brick": 20}
+description = "Pipes water straight to every pen."

@@ -17,3 +17,5 @@ stat_key = "offline_cap_hours"
 effect_per_level = 1
 extra_effects = {}
 effect_text = "Offline cap {from} to {to} h"
+material_costs = {}
+description = "Earn for longer while away."

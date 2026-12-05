@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AnimalData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/truffle.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig"
+display_name = "Pig"
+description = "Pigs eat scraps or carrots and dig up truffles."
+feed_items = Array[StringName]([&"scraps", &"carrot"])
+product = ExtResource("2")
+cycle_s = 20
+start_count = 1
+max_count = 4
+extra_cost = 3000
+pen_cost = 15000
+model = "animal_pig"
+sound = "oink"

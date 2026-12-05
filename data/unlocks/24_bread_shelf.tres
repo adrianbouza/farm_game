@@ -12,3 +12,6 @@ money_cost = 6000
 material_costs = {}
 prerequisites = Array[StringName]([&"bakery"])
 target_node = NodePath("World/FarmStand/ShelfBread")
+heart_cost = 0
+track = &"main"
+description = ""

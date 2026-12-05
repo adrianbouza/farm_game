@@ -17,3 +17,5 @@ stat_key = "helper_carry_bonus"
 effect_per_level = 1
 extra_effects = {}
 effect_text = "Helper carry +{from} to +{to}"
+material_costs = {}
+description = "Every helper carries more."

@@ -12,3 +12,6 @@ money_cost = 12000
 material_costs = {"bread": 12}
 prerequisites = Array[StringName]([&"jam_cottage", &"bread_shelf"])
 target_node = NodePath("World/Fields/StrawberryField2")
+heart_cost = 0
+track = &"main"
+description = ""

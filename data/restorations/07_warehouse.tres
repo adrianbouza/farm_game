@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warehouse"
+display_name = "Warehouse"
+description = "Room for everything the farm makes."
+order = 7
+stages = Array[Dictionary]([{"materials": {"plank": 60}, "piece_count": 10}, {"materials": {"brick": 40}, "money": 10000, "piece_count": 12}])
+prerequisites = Array[StringName]([&"storage_shed", &"restore_train_station"])
+effect_id = &"restore_warehouse"
+effect_text = "The Storage Shed becomes a Warehouse: 12 item types, 100 of each."
+stat_effects = {"storage_tier": 1}
+model = "warehouse"
+replaced_when_done = true

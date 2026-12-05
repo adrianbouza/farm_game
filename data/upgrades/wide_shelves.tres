@@ -17,3 +17,5 @@ stat_key = "shelf_capacity"
 effect_per_level = 4
 extra_effects = {}
 effect_text = "Shelf capacity {from} to {to}"
+material_costs = {}
+description = "Shelves hold more stock."

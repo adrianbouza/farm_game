@@ -52,6 +52,11 @@ func has_space_for(id: StringName) -> bool:
 	return accepts(id) and items.size() < get_capacity()
 
 
+## How many more of `id` fit right now.
+func space_for(id: StringName) -> int:
+	return maxi(0, get_capacity() - items.size()) if accepts(id) else 0
+
+
 func count(id: StringName) -> int:
 	return items.count(id)
 

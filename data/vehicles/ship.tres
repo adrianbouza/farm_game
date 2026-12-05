@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ship"
+display_name = "Cargo Ship"
+description = "Six containers of processed goods."
+slots_min = 6
+slots_max = 6
+items_min = 60
+items_max = 150
+per_slot = true
+allowed_categories = Array[StringName]([&"processed"])
+allowed_items = Array[StringName]([])
+time_limit_s = 900
+cooldown_s = 1500
+reward_multiplier = 3
+hearts = 12
+model = "veh_ship"

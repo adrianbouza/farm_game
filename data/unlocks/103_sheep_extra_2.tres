@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sheep_extra_2"
+display_name = "Another Sheep"
+kind = &"animal"
+order = 103
+money_cost = 2500
+material_costs = {}
+prerequisites = Array[StringName]([&"sheep_extra_1"])
+target_node = NodePath("")
+heart_cost = 0
+track = &"side"
+description = "Adds one more sheep to the pen."

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"train_station"
+display_name = "Train Station"
+description = "The branch line still runs past the Woodlot."
+order = 6
+stages = Array[Dictionary]([{"materials": {"plank": 80}, "piece_count": 10}, {"materials": {"brick": 60, "stone": 50}, "piece_count": 14}, {"hearts": 15, "piece_count": 8}])
+prerequisites = Array[StringName]([&"restore_farmhouse"])
+effect_id = &"restore_train_station"
+effect_text = "Freight trains stop for big wagon orders."
+stat_effects = {}
+model = "station"
+replaced_when_done = false

@@ -111,6 +111,15 @@ def sfx():
     save("happy", mix(tone(659.25, 0.12, (1.0, 0.3), 2.0), delay(tone(880.0, 0.2, (1.0, 0.3), 2.5), 0.09)), 0.7)
     save("unhappy", mix(tone(311.1, 0.16, (1.0, 0.6, 0.4, 0.3), 1.5), delay(tone(233.1, 0.28, (1.0, 0.6, 0.4, 0.3), 2.0), 0.13)), 0.7)
     save("click", mix(tone(1000, 0.035, (1.0, 0.3), 2.0), gain(noise(0.01, 0.7), 0.3)), 0.6)
+    # ---- v2
+    save("squelch", mix(sweep(260, 90, 0.12, 2.0), gain(noise(0.09, 0.25, 2.0), 0.5)), 0.7)
+    save("chop", mix(gain(noise(0.04, 0.9), 0.7), sweep(220, 110, 0.09, 3.0)), 0.75)
+    save("mine", mix(gain(noise(0.025, 0.9), 0.5), tone(1500, 0.07, (1.0, 0.5, 0.3), 4.0), delay(tone(2100, 0.05, (1.0, 0.3), 4.0), 0.02)), 0.7)
+    save("cluck", mix(sweep(700, 1100, 0.05, 2.0), delay(sweep(900, 600, 0.07, 2.0), 0.07)), 0.6)
+    save("moo", mix(sweep(150, 120, 0.55, 1.2), gain(sweep(300, 240, 0.55, 1.2), 0.4)), 0.7)
+    save("oink", mix(sweep(380, 260, 0.1, 1.5), delay(sweep(340, 230, 0.12, 1.5), 0.12), gain(noise(0.2, 0.08, 1.0), 0.25)), 0.6)
+    save("baa", mix(*[delay(sweep(520 + 25 * (i % 2), 470, 0.07, 1.0), i * 0.06) for i in range(6)]), 0.6)
+    save("horn", mix(tone(349.2, 0.42, (1.0, 0.6, 0.35, 0.2), 1.0), tone(440.0, 0.42, (1.0, 0.6, 0.35, 0.2), 1.0)), 0.65)
     # Millstone grind: seamless 2 s loop of rumbling low noise.
     n = SR * 2
     out, y, y2 = [], 0.0, 0.0

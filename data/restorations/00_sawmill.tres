@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sawmill"
+display_name = "Sawmill Shack"
+description = "Grandpa's old sawmill. The blade still turns."
+order = 0
+stages = Array[Dictionary]([{"materials": {"log": 20}, "piece_count": 10}, {"money": 1500, "piece_count": 8}])
+prerequisites = Array[StringName]([&"gate_woodlot"])
+effect_id = &"restore_sawmill"
+effect_text = "Opens the Sawmill (1 log makes 2 planks). Lumber trucks start to visit."
+stat_effects = {}
+model = "sawmill"
+replaced_when_done = true

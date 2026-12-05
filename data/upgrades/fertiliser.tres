@@ -17,3 +17,5 @@ stat_key = "grow_time_mult"
 effect_per_level = -0.05
 extra_effects = {}
 effect_text = "Grow time {from%} to {to%}"
+material_costs = {}
+description = "Crops regrow sooner."

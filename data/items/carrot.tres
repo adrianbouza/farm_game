@@ -12,3 +12,6 @@ icon = ExtResource("3")
 scene = ExtResource("2")
 stack_height = 0.2
 base_price = 2
+description = "The first crop of the farm. Sells cheap, grows fast."
+sellable = true
+category = &"crop"

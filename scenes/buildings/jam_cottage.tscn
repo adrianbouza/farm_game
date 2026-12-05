@@ -8,3 +8,4 @@
 script = ExtResource("1")
 model_id = "jam"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
+display_name = "Jam Cottage"

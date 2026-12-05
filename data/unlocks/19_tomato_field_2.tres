@@ -12,3 +12,6 @@ money_cost = 2000
 material_costs = {"flour": 12}
 prerequisites = Array[StringName]([&"sauce_kitchen"])
 target_node = NodePath("World/Fields/TomatoField2")
+heart_cost = 0
+track = &"main"
+description = ""

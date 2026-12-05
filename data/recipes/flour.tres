@@ -12,3 +12,4 @@ output_count = 1
 cycle_time_s = 3
 input_cap = 8
 output_cap = 12
+description = "Grinds wheat into flour."

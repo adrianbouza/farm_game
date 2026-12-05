@@ -12,3 +12,4 @@ output_count = 1
 cycle_time_s = 4
 input_cap = 9
 output_cap = 12
+description = "Cooks tomatoes into sauce."

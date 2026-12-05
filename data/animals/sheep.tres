@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AnimalData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/wool.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sheep"
+display_name = "Sheep"
+description = "Sheep eat hay and grow wool."
+feed_items = Array[StringName]([&"hay"])
+product = ExtResource("2")
+cycle_s = 15
+start_count = 2
+max_count = 6
+extra_cost = 2500
+pen_cost = 25000
+model = "animal_sheep"
+sound = "baa"

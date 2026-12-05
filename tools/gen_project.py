@@ -58,7 +58,47 @@ ITEMS = [
     ("bread", "Carrot Bread", 0.24, 30),
     ("pie", "Pumpkin Pie", 0.14, 45),
     ("jam", "Strawberry Jam", 0.25, 55),
+    # ---- v2 (appended, so v1 files keep their names)
+    ("log", "Log", 0.22, 2), ("plank", "Plank", 0.15, 4), ("stone", "Stone", 0.26, 2), ("brick", "Brick", 0.24, 5),
+    ("water", "Water", 0.34, 0), ("hay", "Hay Bale", 0.31, 8), ("scraps", "Scraps", 0.24, 0),
+    ("egg", "Egg", 0.25, 6), ("milk", "Milk", 0.44, 12), ("truffle", "Truffle", 0.24, 40), ("wool", "Wool", 0.3, 15),
+    ("carton", "Egg Carton", 0.22, 45), ("cheese", "Cheese", 0.19, 40), ("cake", "Cake", 0.3, 80), ("cloth", "Cloth", 0.27, 60),
 ]
+# id -> (category, sellable, description)
+ITEM_META = {
+    "carrot": ("crop", True, "The first crop of the farm. Sells cheap, grows fast."),
+    "wheat": ("crop", True, "Golden grain. Mill it into flour or bale it into hay."),
+    "tomato": ("crop", True, "Juicy and red. The Sauce Kitchen loves them."),
+    "pumpkin": ("crop", True, "Big, slow and valuable. Goes into pies."),
+    "strawberry": ("crop", True, "The best-selling raw crop. Makes jam."),
+    "flour": ("processed", True, "Ground wheat. Sold as it is or baked."),
+    "sauce": ("processed", True, "Three tomatoes in a jar."),
+    "bread": ("processed", True, "Carrot bread, fresh from the Bakery."),
+    "pie": ("processed", True, "Pumpkin pie. Customers queue for it."),
+    "jam": ("processed", True, "Strawberry jam, the pride of Berry Hill."),
+    "log": ("material", True, "Chopped in the Woodlot. Saw it into planks."),
+    "plank": ("material", True, "Building material for coops, barns and repairs."),
+    "stone": ("material", True, "Mined in the Quarry. Used for foundations and bricks."),
+    "brick": ("material", True, "Fired in the Kiln from stone and a log."),
+    "water": ("material", False, "Drawn from the Well. Animals need it. It cannot be sold."),
+    "hay": ("processed", True, "Three wheat pressed into a bale. Cows and sheep eat it."),
+    "scraps": ("material", False, "Made by Compost Bins from dumped items. Pig feed. It cannot be sold."),
+    "egg": ("animal", True, "Laid by happy chickens."),
+    "milk": ("animal", True, "Fresh from the cow."),
+    "truffle": ("animal", True, "Sniffed out by pigs. Very valuable."),
+    "wool": ("animal", True, "Sheared from the sheep of the meadow."),
+    "carton": ("processed", True, "Six eggs, safely packed."),
+    "cheese": ("processed", True, "Two milk turned into a wheel of cheese."),
+    "cake": ("processed", True, "Flour, an egg and milk. The best thing the Bakery makes."),
+    "cloth": ("processed", True, "Three wool woven on the Loom."),
+}
+CROP_TEXT = {
+    "carrot": "Carrots regrow quickly. Walk over ripe plants to harvest them.",
+    "wheat": "Wheat feeds the Stone Mill and the Hay Baler.",
+    "tomato": "Tomatoes take a little longer and sell for more.",
+    "pumpkin": "Pumpkins are slow to grow and worth the wait.",
+    "strawberry": "Strawberries are the most valuable crop.",
+}
 # id, grow time
 CROPS = [("carrot", 5.0), ("wheat", 7.0), ("tomato", 9.0), ("pumpkin", 12.0), ("strawberry", 10.0)]
 # id, inputs, output, cycle time, input cap, output cap
@@ -68,7 +108,25 @@ RECIPES = [
     ("bread", {"flour": 1, "carrot": 1}, "bread", 5.0, 8, 12),
     ("pie", {"pumpkin": 1, "flour": 1}, "pie", 6.0, 8, 12),
     ("jam", {"strawberry": 3}, "jam", 5.0, 9, 12),
+    # ---- v2
+    ("plank", {"log": 1}, "plank", 3.0, 12, 16),
+    ("brick", {"stone": 2, "log": 1}, "brick", 5.0, 12, 15),
+    ("water", {}, "water", 1.5, 8, 20),
+    ("hay", {"wheat": 3}, "hay", 4.0, 12, 12),
+    ("carton", {"egg": 6}, "carton", 4.0, 12, 12),
+    ("cheese", {"milk": 2}, "cheese", 6.0, 8, 12),
+    ("cake", {"flour": 1, "egg": 1, "milk": 1}, "cake", 7.0, 8, 12),
+    ("cloth", {"wool": 3}, "cloth", 6.0, 9, 12),
 ]
+RECIPE_COUNT = {"plank": 2, "brick": 3}
+RECIPE_TEXT = {
+    "flour": "Grinds wheat into flour.", "sauce": "Cooks tomatoes into sauce.", "bread": "Bakes carrot bread.",
+    "pie": "Bakes pumpkin pie.", "jam": "Boils strawberries into jam.", "plank": "Saws every log into two planks.",
+    "brick": "Fires stone into bricks, burning one log per batch.", "water": "Fills buckets of water all day long.",
+    "hay": "Presses wheat into hay bales for cows and sheep.", "carton": "Packs six eggs into a carton.",
+    "cheese": "Turns milk into cheese.", "cake": "Bakes a cake from flour, an egg and milk.",
+    "cloth": "Weaves wool into cloth.",
+}
 # id, tab, name, icon model, max level, base cost, growth, stat, effect, extra effects, text
 UPGRADES = [
     ("bigger_basket", "Player", "Bigger Basket", "up_basket", 17, 50, 1.55, "player_capacity", 2.0, {}, "Capacity {from} to {to}"),
@@ -82,7 +140,28 @@ UPGRADES = [
     ("bigger_sign", "Farm Stand", "Bigger Sign", "up_sign", 8, 500, 1.7, "spawn_interval", -0.4, {"max_customers": 1.0}, "A customer every {from} to {to} s"),
     ("premium_labels", "Farm Stand", "Premium Labels", "up_labels", 10, 1000, 1.75, "price_mult", 0.1, {}, "Sale prices {from%} to {to%}"),
     ("night_shift", "Farm", "Night Shift", "up_night", 6, 2000, 1.9, "offline_cap_hours", 1.0, {}, "Offline cap {from} to {to} h"),
+    # ---- v2
+    ("wide_scythe", "Player", "Wide Scythe", "up_scythe", 6, 2000, 1.8, "scythe_level", 1.0, {}, "Harvest in a circle, level {from} to {to}"),
+    ("sharp_tools", "Player", "Sharp Tools", "up_tools", 5, 1500, 1.7, "gather_speed_mult", 0.15, {}, "Chop and mine speed {from%} to {to%}"),
+    ("wheelbarrow", "Player", "Wheelbarrow", "wheelbarrow", 1, 20000, 1.0, "wheelbarrow", 1.0, {"player_capacity": 40.0}, "Carry 40 more items"),
+    ("golden_crops", "Fields", "Golden Crops", "up_golden", 6, 5000, 1.9, "golden_chance", 0.005, {}, "Golden crop chance {from%1} to {to%1}"),
+    ("big_troughs", "Animals", "Big Troughs", "trough_feed", 4, 3000, 1.8, "trough_capacity", 10.0, {}, "Trough capacity {from} to {to}"),
+    ("water_pump", "Animals", "Water Pump", "up_pump", 1, 15000, 1.0, "water_pump", 1.0, {}, "Water troughs fill themselves"),
+    ("better_deals", "Orders", "Better Deals", "up_deals", 8, 4000, 1.8, "order_reward_mult", 0.1, {}, "Order bonus {from%} to {to%}"),
+    ("faster_belts", "Orders", "Faster Belts", "up_belt", 4, 6000, 1.8, "conveyor_interval", -0.25, {}, "Conveyors move an item every {from} to {to} s"),
 ]
+UPGRADE_MATS = {"wheelbarrow": {"plank": 30}, "water_pump": {"brick": 20}}
+UPGRADE_TEXT = {
+    "bigger_basket": "Carry a taller stack.", "running_shoes": "Walk faster.", "quick_hands": "Pick up and drop items faster.",
+    "helper_boots": "Every helper walks faster.", "helper_bags": "Every helper carries more.",
+    "coffee_machine": "Helpers fall asleep less often.", "fertiliser": "Crops regrow sooner.",
+    "wide_shelves": "Shelves hold more stock.", "bigger_sign": "More customers, more often.",
+    "premium_labels": "Everything sells for more.", "night_shift": "Earn for longer while away.",
+    "wide_scythe": "Harvest every ripe plant around you at once.", "sharp_tools": "Trees and rocks give up their items faster.",
+    "wheelbarrow": "Push a wheelbarrow: a much bigger load.", "golden_crops": "Now and then a crop grows golden, worth ten times as much.",
+    "big_troughs": "Feed and water troughs hold more.", "water_pump": "Pipes water straight to every pen.",
+    "better_deals": "Vehicle orders pay a bigger bonus.", "faster_belts": "Conveyor belts run faster.",
+}
 
 # ============================================================ map layout
 ZONES = {  # name: (x, z, w, d)
@@ -91,14 +170,25 @@ ZONES = {  # name: (x, z, w, d)
     "red_rows": (14, -4, 24, 20),
     "pumpkin_hollow": (-26, -26, 26, 22),
     "berry_hill": (0, -26, 26, 22),
+    # ---- v2: south of the road
+    "commons": (-38, 24, 76, 7),
+    "woodlot": (-38, 31, 20, 20),
+    "barnyard": (-18, 31, 36, 20),
+    "quarry": (18, 31, 20, 20),
+    "sheep_meadow": (-18, 57, 36, 14),
 }
+RIVER = (-62, 51, 124, 6)
+COMMONS_VIEW = (-38, 16, 76, 15)
+# Camera/veil rectangles of the gated v2 zones (the meadow includes the river).
+GATE_RECTS = {"sheep_meadow": (-18, 51, 36, 20)}
 ROAD = (-48, 19, 96, 5)
-WALK = (-38, -26, 76, 44.3)
+WALK = (-38, -26, 76, 97)
 PATHS = [
     (-36, 8.75, 72, 2.5),
     (-9.25, -24, 2.5, 32.75),
     (6.75, -24, 2.5, 32.75),
     (-14, 14.4, 28, 4.6),
+    (-1.25, 24, 2.5, 27), (-29.25, 24, 2.5, 8), (26.75, 24, 2.5, 8), (-1.25, 57, 2.5, 5),
 ]
 # name, zone display name, x, z, yaw, zone key
 GATES = [
@@ -106,6 +196,10 @@ GATES = [
     ("GateRedRows", "Red Rows", 14, 10, 90, "red_rows"),
     ("GatePumpkinHollow", "Pumpkin Hollow", -8, -4, 0, "pumpkin_hollow"),
     ("GateBerryHill", "Berry Hill", 8, -4, 0, "berry_hill"),
+    ("GateWoodlot", "Woodlot", -28, 31, 0, "woodlot"),
+    ("GateQuarry", "Quarry", 28, 31, 0, "quarry"),
+    ("GateBarnyard", "Barnyard", 0, 31, 0, "barnyard"),
+    ("GateSheepMeadow", "Sheep Meadow", 0, 51, 0, "sheep_meadow"),
 ]
 GAP = 1.75  # half width of a gate opening
 # fences: (axis, fixed coordinate, from, to, [gate centres])
@@ -115,6 +209,10 @@ FENCES = [
     ("x", -4, 14, 38, []), ("z", 38, -4, 16, []), ("x", 16, 14, 38, []),
     ("z", -26, -26, -4, []), ("x", -26, -26, 0, []), ("z", 0, -26, -4, []),
     ("x", -26, 0, 26, []), ("z", 26, -26, -4, []),
+    # ---- v2
+    ("x", 31, -38, 38, [-28, 0, 28]), ("z", -38, 31, 51, []), ("z", -18, 31, 51, []), ("z", 18, 31, 51, []),
+    ("z", 38, 31, 51, []), ("x", 51, -38, 38, [0]), ("z", -1.75, 51, 57, []), ("z", 1.75, 51, 57, []),
+    ("x", 57, -18, 18, [0]), ("z", -18, 57, 71, []), ("z", 18, 57, 71, []), ("x", 71, -18, 18, []),
 ]
 # name, crop, cols, rows, x, z
 FIELDS = [
@@ -137,6 +235,10 @@ BUILDINGS = [
     ("SauceKitchen", "sauce_kitchen", 25, 13.2),
     ("Bakery", "bakery", -17, -13),
     ("JamCottage", "jam_cottage", 17, -13),
+    # ---- v2
+    ("Sawmill", "sawmill", -24, 35.5), ("Kiln", "kiln", 24, 35.3), ("Well", "well", 4.5, 34),
+    ("HayBaler", "hay_baler", 13, 34), ("EggPacker", "egg_packer", -4.2, 41), ("Dairy", "dairy", 10.5, 47.5),
+    ("Loom", "loom", 9, 62),
 ]
 BUILDING_POS = {b[0]: b for b in BUILDINGS}
 STAND = (0, 13.2)
@@ -144,7 +246,7 @@ SHELF_ORDER = ["jam", "strawberry", "pie", "bread", "pumpkin", "sauce", "tomato"
 SHELF_X = {item: -12.7 + i * 2.05 for i, item in enumerate(SHELF_ORDER)}
 CHECKOUT_X = 11.8
 CASH_PAD = (8.75, -0.2)
-ROAD_ENDS = [(-30, 21.5), (34, 21.5)]
+ROAD_ENDS = [(-30, 20.2), (34, 20.2)]
 PLAYER_START = (0, 9.9)
 
 F = "World/Fields/"
@@ -169,6 +271,26 @@ def carrier(name, src, dst, item, x, z, variant=0):
 
 def cashier(name, x, z):
     HELPERS[name] = (2, "World/FarmStand/Checkout", "", "", 0, x, z)
+    return H + name
+
+
+def feeder(name, pen, x, z, variant=0):
+    HELPERS[name] = (3, "World/Pens/" + pen, "", "", variant, x, z)
+    return H + name
+
+
+def gatherer(name, area, x, z, variant=0):
+    HELPERS[name] = (4, "World/Gather/" + area, "", "", variant, x, z)
+    return H + name
+
+
+def builder(name, x, z):
+    HELPERS[name] = (5, "", "", "", 0, x, z)
+    return H + name
+
+
+def loader(name, x, z):
+    HELPERS[name] = (6, "World/Orders", "", "", 0, x, z)
     return H + name
 
 
@@ -199,8 +321,9 @@ def gate(name, px, pz):
 U = []
 
 
-def unlock(uid, name, kind, cost, mats, prereqs, place):
-    U.append(dict(id=uid, name=name, kind=kind, cost=cost, mats=mats, prereqs=prereqs, **place))
+def unlock(uid, name, kind, cost, mats, prereqs, place, hearts=0, track="main", text=""):
+    U.append(dict(id=uid, name=name, kind=kind, cost=cost, mats=mats, prereqs=prereqs, hearts=hearts, track=track,
+                  text=text, **place))
 
 
 unlock("start", "Home Field", "preplaced", 0, {}, [], dict(target="", pad=None, fp=None))
@@ -266,8 +389,293 @@ unlock("carrier_pumpkin_shelf", "Carrier: Pumpkin to Shelf", "worker", 14000, {}
 unlock("harvester_strawberry_2", "Strawberry Harvester", "worker", 16000, {}, ["strawberry_field_2", "helper_hut"], worker(harvester("HarvesterStrawberry2", "StrawberryField2", 3.5, -12.3, 1)))
 unlock("carrier_strawberry_shelf", "Carrier: Berries to Shelf", "worker", 16000, {}, ["harvester_strawberry_2", "strawberry_shelf"], worker(carrier("CarrierStrawberryShelf", F + "StrawberryField2", S + "Strawberry", "strawberry", 7.9, -12.3)))
 
+
+# ============================================================ v2: restore the old family farm
+P = "World/Pens/"
+O = "World/Orders/"
+STALL_ITEMS = ["egg", "milk", "truffle", "wool", "carton", "cheese", "cake", "cloth"]
+STALL_Z = 26.6
+STALL_X = {item: 3.5 + i * 2.0 for i, item in enumerate(STALL_ITEMS)}
+# name, animal, x, z, w, d
+PENS = [
+    ("ChickenPen", "chicken", -11, 34.8, 9, 4),
+    ("CowPen", "cow", 10.5, 41, 9, 4),
+    ("PigPen", "pig", -11, 45, 9, 4),
+    ("SheepPen", "sheep", -9, 62, 9, 4),
+]
+PEN_POS = {p[0]: p for p in PENS}
+# id, name, feed, product, cycle, start, max, pen cost, extra cost, sound, text
+ANIMALS = [
+    ("chicken", "Chicken", ["wheat"], "egg", 8.0, 3, 8, 2000, 300, "cluck", "Chickens eat wheat and lay eggs."),
+    ("cow", "Cow", ["hay"], "milk", 12.0, 1, 4, 8000, 1500, "moo", "Cows eat hay and give milk."),
+    ("pig", "Pig", ["scraps", "carrot"], "truffle", 20.0, 1, 4, 15000, 3000, "oink", "Pigs eat scraps or carrots and dig up truffles."),
+    ("sheep", "Sheep", ["hay"], "wool", 15.0, 2, 6, 25000, 2500, "baa", "Sheep eat hay and grow wool."),
+]
+# id, name, item, yield, interval, regrow, model, depleted model, sound, text
+RESOURCE_NODES = [
+    ("tree", "Tree", "log", 4, 0.35, 30.0, "wood_tree", "wood_stump", "chop", "Stand next to a tree to chop it. It grows back."),
+    ("rock", "Rock", "stone", 4, 0.45, 40.0, "rock", "rock_rubble", "mine", "Stand next to a rock to mine it. It comes back."),
+]
+# node, area name, node id, points, crate
+GATHER = [
+    ("Woodlot", "Woodlot", "tree", [(x, z) for z in (41.5, 44.5, 47.5) for x in (-30.5, -27.5, -24.5, -21.5)], (-29.8, 38.4)),
+    ("Quarry", "Quarry", "rock", [(x, z) for z in (41, 45) for x in (24, 27.5, 31, 34.5)], (30, 36.8)),
+]
+# id, name, stages, prerequisites, effect text, stat effects, model, replaced, (x, z, yaw), pad offset, pad size, solid, text
+RESTORATIONS = [
+    ("sawmill", "Sawmill Shack", [dict(materials={"log": 20}, piece_count=10), dict(money=1500, piece_count=8)],
+     ["gate_woodlot"], "Opens the Sawmill (1 log makes 2 planks). Lumber trucks start to visit.", {}, "sawmill", True,
+     (-24, 35.5, 0), (0, 0, 3.3), (3.0, 2.2), True, "Grandpa's old sawmill. The blade still turns."),
+    ("kiln", "Brick Kiln", [dict(materials={"stone": 30}, piece_count=10), dict(materials={"plank": 20}, piece_count=8)],
+     ["gate_quarry"], "Opens the Brick Kiln (2 stone and 1 log make 3 bricks).", {}, "kiln", True,
+     (24, 35.3, 0), (0, 0, 3.2), (3.0, 2.2), True, "A crumbling kiln at the edge of the quarry."),
+    ("old_barn", "Old Barn", [dict(materials={"stone": 30}, piece_count=8), dict(materials={"plank": 40}, piece_count=12),
+                              dict(materials={"plank": 60, "brick": 30}, hearts=4, piece_count=14)],
+     ["restore_sawmill"], "Opens the Barnyard: chickens, cows and pigs.", {}, "old_barn", False,
+     (-6.8, 27.8, 0), (4.0, 0, 0), (2.2, 3.0), True, "The heart of the old family farm."),
+    ("river_bridge", "River Bridge", [dict(materials={"log": 20}, piece_count=8), dict(materials={"plank": 40, "stone": 30}, piece_count=14)],
+     ["restore_old_barn"], "Opens the Sheep Meadow across the river.", {}, "bridge", False,
+     (0, 54, 0), (0, 0, -4.7), (3.0, 2.0), False, "Washed away years ago. The meadow lies beyond."),
+    ("windmill", "Broken Windmill", [dict(materials={"brick": 30}, piece_count=8), dict(materials={"plank": 40, "wheat": 30}, piece_count=10),
+                                     dict(materials={"cloth": 10}, hearts=8, piece_count=8)],
+     ["restore_old_barn", "stone_mill"], "The Stone Mill works twice as fast and a conveyor carries flour to the Bakery.",
+     {"mill_speed_mult": 1.0}, "windmill", False,
+     (-21.5, 27.5, 0), (3.1, 0, 0), (2.2, 3.0), True, "Its sails need new cloth."),
+    ("farmhouse", "Farmhouse", [dict(materials={"stone": 40}, piece_count=8), dict(materials={"plank": 80}, piece_count=14),
+                                dict(materials={"brick": 60}, hearts=10, piece_count=12)],
+     ["restore_river_bridge"], "Offline cap +2 h and every price +10%.", {"offline_cap_hours": 2.0, "price_mult": 0.1}, "farmhouse", False,
+     (-34.5, 27.2, 0), (3.7, 0, 0), (2.2, 3.0), True, "Home. It deserves a new roof."),
+    ("train_station", "Train Station", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"brick": 60, "stone": 50}, piece_count=14),
+                                        dict(hearts=15, piece_count=8)],
+     ["restore_farmhouse"], "Freight trains stop for big wagon orders.", {}, "station", False,
+     (-35.3, 34.3, 90), (0, 0, 3.0), (3.0, 2.2), True, "The branch line still runs past the Woodlot."),
+    ("warehouse", "Warehouse", [dict(materials={"plank": 60}, piece_count=10), dict(materials={"brick": 40}, money=10000, piece_count=12)],
+     ["storage_shed", "restore_train_station"], "The Storage Shed becomes a Warehouse: 12 item types, 100 of each.",
+     {"storage_tier": 1.0}, "warehouse", True,
+     (-12.2, 27.3, 0), (0, 0, 2.6), (3.0, 1.6), True, "Room for everything the farm makes."),
+    ("harbour_dock", "Harbour Dock", [dict(materials={"plank": 150}, piece_count=10), dict(materials={"stone": 100, "brick": 80}, piece_count=12),
+                                      dict(hearts=20, piece_count=8)],
+     ["restore_warehouse"], "Cargo ships call for the biggest orders of all.", {}, "dock", False,
+     (20.3, 53.4, 0), (0, 0, -3.8), (3.0, 2.0), False, "Where the river meets the sea."),
+]
+SITE_POS = {r[0]: r for r in RESTORATIONS}
+# id, name, slots (min, max), items (min, max), per slot, categories, items, time, cooldown, multiplier, hearts, model, text
+VEHICLES = [
+    ("pickup", "Pickup Truck", (1, 2), (10, 30), False, ["crop", "processed", "animal"], [], 240, 30, 1.5, 1, "veh_pickup",
+     "A neighbour with a small order."),
+    ("van", "Delivery Van", (2, 3), (30, 70), False, ["crop", "processed", "animal"], [], 360, 60, 2.0, 2, "veh_van",
+     "The grocer's van takes a mixed load."),
+    ("lumber", "Lumber Truck", (1, 3), (20, 60), False, [], ["log", "plank", "brick"], 300, 90, 1.5, 1, "veh_lumber",
+     "Buys building materials."),
+    ("train", "Freight Train", (4, 4), (25, 60), True, ["crop", "processed", "animal"], [], 480, 720, 2.5, 6, "veh_train",
+     "Four wagons, one product each."),
+    ("ship", "Cargo Ship", (6, 6), (60, 150), True, ["processed"], [], 900, 1500, 3.0, 12, "veh_ship",
+     "Six containers of processed goods."),
+]
+# node, vehicle, x, z, yaw, slot offset, slot spacing, cash pad, extra props
+BAYS = [
+    ("PickupBay", "pickup", 22, 22.7, 0, 2.9, 1.7, "BayCashPad", {}),
+    ("VanBay", "van", 28, 22.7, 0, 2.9, 1.7, "BayCashPad", {}),
+    ("LumberBay", "lumber", 34, 22.7, 0, 2.9, 1.7, "BayCashPad", {}),
+    ("TrainBay", "train", -40.5, 43, 90, 3.6, 2.6, "TrainCashPad", {"rail_track": "true", "drive_distance": "90.0"}),
+    ("ShipBay", "ship", 29.5, 54.2, 180, 4.1, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "60.0"}),
+]
+BAY_POS = {b[0]: b for b in BAYS}
+CASH_PADS = [("BayCashPad", 25, 28.4, "loading_bay"), ("TrainCashPad", -34.6, 48.6, "train"), ("ShipCashPad", 20.6, 46.6, "ship")]
+ORDERS_BOARD = (32.6, 29.4)
+STORAGE = (-15.5, 27.4)
+GIFT_CRATE = (0.0, 25.6)
+# node, x, z, yaw, gate unlock id ("" = always there)
+BINS = [
+    ("BinHome", -9.8, 3.0, 0, ""), ("BinGoldenAcres", -35.5, 10.2, 0, "gate_golden_acres"), ("BinRedRows", 35.8, 10.3, 0, "gate_red_rows"),
+    ("BinPumpkinHollow", -22.5, -21.5, 0, "gate_pumpkin_hollow"), ("BinBerryHill", 22.5, -21.5, 0, "gate_berry_hill"),
+    ("BinWoodlot", -20.2, 49.0, 0, "gate_woodlot"), ("BinQuarry", 20.4, 39.5, 0, "gate_quarry"),
+    ("BinBarnyard", 2.6, 47.6, 0, "restore_old_barn"), ("BinSheepMeadow", 3.0, 68.0, 0, "restore_river_bridge"),
+]
+# id, name, from, to, item, unlock ("" = comes with `gate`), gate, text
+CONVEYORS = [
+    ("belt_flour", "Flour Conveyor", B + "StoneMill", B + "Bakery", "flour", "", "restore_windmill", "Carries flour from the Stone Mill to the Bakery."),
+    ("belt_eggs", "Egg Conveyor", P + "ChickenPen", B + "EggPacker", "egg", "belt_eggs", "", "Carries eggs from the nest to the Egg Packer."),
+    ("belt_hay", "Hay Conveyor", B + "HayBaler", P + "CowPen", "hay", "belt_hay", "", "Carries hay from the Baler to the cows' feed trough."),
+    ("belt_planks", "Plank Conveyor", B + "Sawmill", "World/Storage/StorageShed", "plank", "belt_planks", "", "Carries planks from the Sawmill to the Storage Shed."),
+]
+# Nodes that appear with an unlock id without being the single target of an UnlockData.
+GATED = {
+    G + "GateBarnyard": "restore_old_barn", G + "GateSheepMeadow": "restore_river_bridge",
+    B + "Sawmill": "restore_sawmill", B + "Kiln": "restore_kiln", B + "Well": "restore_old_barn",
+    O + "LumberBay": "restore_sawmill", O + "TrainBay": "restore_train_station", O + "TrainCashPad": "restore_train_station",
+    O + "ShipBay": "restore_harbour_dock", O + "ShipCashPad": "restore_harbour_dock",
+    O + "BayCashPad": "loading_bay", O + "OrdersBoard": "loading_bay",
+    "World/Conveyors/BeltFlour": "restore_windmill",
+}
+for (_n, _x, _z, _yaw, _gate) in BINS:
+    if _gate:
+        GATED["World/Bins/" + _n] = _gate
+
+
+def place(target, x, z, w, d):
+    return dict(target=target, pad=(x, z), fp=(w, d))
+
+
+def stall(item):
+    return dict(target="World/BarnStall/Shelf" + camel(item), pad=(STALL_X[item], STALL_Z), fp=(1.9, 1.2))
+
+
+def pen(name):
+    p = PEN_POS[name]
+    return dict(target=P + name, pad=(p[2], p[3]), fp=(5.0, 3.0))
+
+
+def extras(animal, pen_name, noun, start, maximum, cost, prereq):
+    """One chained pad per extra animal, inside the pen."""
+    p = PEN_POS[pen_name]
+    last = prereq
+    for i in range(1, maximum - start + 1):
+        uid = "%s_extra_%d" % (animal, i)
+        unlock(uid, "Another %s" % noun, "animal", cost, {}, [last], dict(target="", pad=(p[2] - 2.6, p[3] + 0.2), fp=(1.8, 1.8)),
+               track="side", text="Adds one more %s to the pen." % noun.lower())
+        last = uid
+
+
+V2 = dict(track="v2")
+unlock("gate_woodlot", "Woodlot", "expansion", 1500, {}, ["helper_hut"], gate("GateWoodlot", -28.0, 28.4),
+       text="Twelve trees to chop for logs, and grandpa's old sawmill.", **V2)
+unlock("loading_bay", "Loading Bay", "building", 1000, {}, ["helper_hut"], place(O + "PickupBay", 22.0, 26.0, 3.4, 2.2),
+       text="Vehicles park here with orders. Fill one in time for bonus cash and hearts.", **V2)
+unlock("storage_shed", "Storage Shed", "building", 800, {}, ["gate_woodlot"], place("World/Storage/StorageShed", STORAGE[0], STORAGE[1], 3.0, 2.4),
+       text="Stores 30 each of 6 item types. Tap it to take items back out.", **V2)
+unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["gate_golden_acres", "gate_woodlot"], gate("GateQuarry", 28.0, 28.4),
+       text="Eight rocks to mine for stone, and a kiln to repair.", **V2)
+unlock("lumberjack", "Lumberjack", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(gatherer("Lumberjack", "Woodlot", -33.0, 39.6)),
+       text="Chops the Woodlot and fills its crate.", **V2)
+unlock("carrier_log_sawmill", "Carrier: Logs to Sawmill", "worker", 3500, {}, ["restore_sawmill", "helper_hut"],
+       worker(carrier("CarrierLogSawmill", "World/Gather/Woodlot", B + "Sawmill", "log", -27.4, 39.3)), **V2)
+unlock("delivery_van", "Delivery Van", "build_site", 6000, {"plank": 20}, ["loading_bay", "restore_sawmill"], place(O + "VanBay", 28.0, 26.0, 3.4, 2.2),
+       text="A second parking spot, for bigger mixed orders.", **V2)
+unlock("builder", "Builder", "worker", 5000, {}, ["restore_sawmill", "helper_hut"], worker(builder("Builder", 1.9, 29.4)), hearts=2,
+       text="Carries materials to the restoration site you are working on.", **V2)
+unlock("quarry_worker", "Quarry Worker", "worker", 4000, {}, ["restore_kiln", "helper_hut"], worker(gatherer("QuarryWorker", "Quarry", 34.6, 38.4, 1)),
+       text="Mines the Quarry and fills its crate.", **V2)
+unlock("carrier_stone_kiln", "Carrier: Stone to Kiln", "worker", 4500, {}, ["restore_kiln", "helper_hut"],
+       worker(carrier("CarrierStoneKiln", "World/Gather/Quarry", B + "Kiln", "stone", 26.6, 38.6, 1)), **V2)
+unlock("belt_planks", "Plank Conveyor", "conveyor", 8000, {}, ["storage_shed", "restore_sawmill"], place("World/Conveyors/BeltPlanks", -21.0, 32.6, 1.8, 1.8),
+       track="side", text="Carries planks from the Sawmill to the Storage Shed.")
+unlock("loader", "Loader", "worker", 6000, {}, ["delivery_van", "helper_hut"], worker(loader("Loader", 19.4, 27.6)), hearts=3,
+       text="Carries stock to waiting vehicles.", **V2)
+# ---- Barnyard (opened by the Old Barn)
+unlock("chicken_pen", "Chicken Coop", "build_site", 2000, {"plank": 15}, ["restore_old_barn"], pen("ChickenPen"),
+       text="Three chickens. Give them wheat and water, collect eggs.", **V2)
+unlock("egg_shelf", "Egg Shelf", "shelf", 1500, {}, ["chicken_pen"], stall("egg"), **V2)
+extras("chicken", "ChickenPen", "Chicken", 3, 8, 300, "chicken_pen")
+unlock("hay_baler", "Hay Baler", "build_site", 3000, {"plank": 15}, ["restore_old_barn"], building("HayBaler"),
+       text="Presses 3 wheat into a hay bale.", **V2)
+unlock("feeder_chicken", "Feeder: Chickens", "worker", 2500, {}, ["chicken_pen", "helper_hut"], worker(feeder("FeederChicken", "ChickenPen", -16.4, 38.6)),
+       text="Keeps the chickens' troughs full.", **V2)
+unlock("egg_packer", "Egg Packer", "build_site", 4000, {"plank": 15}, ["chicken_pen"], building("EggPacker"),
+       text="Packs 6 eggs into a carton.", **V2)
+unlock("carton_shelf", "Egg Carton Shelf", "shelf", 3000, {}, ["egg_packer"], stall("carton"), **V2)
+unlock("belt_eggs", "Egg Conveyor", "conveyor", 5000, {}, ["egg_packer"], place("World/Conveyors/BeltEggs", -8.6, 38.9, 1.8, 1.8),
+       track="side", text="Carries eggs from the nest to the Egg Packer.")
+unlock("carrier_egg_shelf", "Carrier: Eggs to Shelf", "worker", 4000, {}, ["egg_shelf", "feeder_chicken"],
+       worker(carrier("CarrierEggShelf", P + "ChickenPen", "World/BarnStall/ShelfEgg", "egg", -4.6, 37.6)), **V2)
+unlock("cow_pen", "Cow Barn", "build_site", 8000, {"plank": 30}, ["hay_baler"], pen("CowPen"),
+       text="One cow. Give her hay and water, collect milk.", **V2)
+unlock("milk_shelf", "Milk Shelf", "shelf", 4000, {}, ["cow_pen"], stall("milk"), **V2)
+extras("cow", "CowPen", "Cow", 1, 4, 1500, "cow_pen")
+unlock("carrier_wheat_baler", "Carrier: Wheat to Baler", "worker", 4000, {}, ["hay_baler", "wheat_field_2", "helper_hut"],
+       worker(carrier("CarrierWheatBaler", F + "WheatField2", B + "HayBaler", "wheat", 9.2, 36.6)), **V2)
+unlock("feeder_cow", "Feeder: Cows", "worker", 2500, {}, ["cow_pen", "helper_hut"], worker(feeder("FeederCow", "CowPen", 4.6, 44.4, 1)),
+       text="Keeps the cows' troughs full.", **V2)
+unlock("belt_hay", "Hay Conveyor", "conveyor", 6000, {}, ["cow_pen"], place("World/Conveyors/BeltHay", 16.4, 37.6, 1.8, 1.8),
+       track="side", text="Carries hay from the Baler to the cows' feed trough.")
+unlock("dairy", "Dairy", "build_site", 12000, {"brick": 30}, ["cow_pen"], building("Dairy"),
+       text="Turns 2 milk into cheese.", **V2)
+unlock("cheese_shelf", "Cheese Shelf", "shelf", 8000, {}, ["dairy"], stall("cheese"), **V2)
+unlock("carrier_milk_shelf", "Carrier: Milk to Shelf", "worker", 6000, {}, ["milk_shelf", "feeder_cow"],
+       worker(carrier("CarrierMilkShelf", P + "CowPen", "World/BarnStall/ShelfMilk", "milk", 16.6, 44.6, 1)), **V2)
+unlock("bakery_cake", "Bakery: Cake Recipe", "recipe_slot", 10000, {}, ["bakery", "cow_pen", "chicken_pen"],
+       dict(target="", pad=(-17.0, -16.6), fp=(2.4, 2.4)), hearts=3, text="Flour, an egg and milk make a cake.", **V2)
+unlock("cake_shelf", "Cake Shelf", "shelf", 12000, {}, ["bakery_cake"], stall("cake"), **V2)
+unlock("pig_pen", "Pig Sty", "build_site", 15000, {"brick": 30}, ["cow_pen"], pen("PigPen"),
+       text="One pig. Feed it scraps or carrots, collect truffles. Compost Bins start making scraps.", **V2)
+unlock("truffle_shelf", "Truffle Shelf", "shelf", 10000, {}, ["pig_pen"], stall("truffle"), **V2)
+extras("pig", "PigPen", "Pig", 1, 4, 3000, "pig_pen")
+unlock("feeder_pig", "Feeder: Pigs", "worker", 2500, {}, ["pig_pen", "helper_hut"], worker(feeder("FeederPig", "PigPen", -16.4, 48.8)),
+       text="Keeps the pigs' troughs full.", **V2)
+# ---- Sheep Meadow (opened by the River Bridge)
+unlock("sheep_pen", "Sheep Fold", "build_site", 25000, {"plank": 30}, ["restore_river_bridge"], pen("SheepPen"), hearts=5,
+       text="Two sheep. Give them hay and water, collect wool.", **V2)
+unlock("wool_shelf", "Wool Shelf", "shelf", 12000, {}, ["sheep_pen"], stall("wool"), **V2)
+extras("sheep", "SheepPen", "Sheep", 2, 6, 2500, "sheep_pen")
+unlock("feeder_sheep", "Feeder: Sheep", "worker", 2500, {}, ["sheep_pen", "helper_hut"], worker(feeder("FeederSheep", "SheepPen", -14.6, 66.0, 1)),
+       text="Keeps the sheep's troughs full.", **V2)
+unlock("loom", "Loom", "build_site", 30000, {"plank": 40}, ["sheep_pen"], building("Loom"),
+       text="Weaves 3 wool into cloth.", **V2)
+unlock("cloth_shelf", "Cloth Shelf", "shelf", 15000, {}, ["loom"], stall("cloth"), **V2)
+
+# The Farm Journal: kind, target, count, reward, text
+GOALS = [
+    ("unlock", "carrot_field_2", 1, 20, "Buy a second carrot field"),
+    ("unlock", "helper_hut", 1, 50, "Build the Helper Hut"),
+    ("unlock", "harvester_carrot_1", 1, 50, "Hire a carrot harvester"),
+    ("unlock", "gate_golden_acres", 1, 100, "Open Golden Acres"),
+    ("unlock", "stone_mill", 1, 150, "Build the Stone Mill"),
+    ("unlock", "gate_woodlot", 1, 150, "Open the Woodlot"),
+    ("produce", "log", 20, 100, "Chop logs"),
+    ("restore", "sawmill", 1, 300, "Restore the Sawmill shack"),
+    ("produce", "plank", 20, 200, "Saw planks"),
+    ("unlock", "loading_bay", 1, 200, "Build the Loading Bay"),
+    ("order", "pickup", 1, 300, "Fill a pickup order"),
+    ("unlock", "storage_shed", 1, 150, "Build the Storage Shed"),
+    ("unlock", "gate_red_rows", 1, 300, "Open Red Rows"),
+    ("unlock", "gate_quarry", 1, 300, "Open the Quarry"),
+    ("restore", "kiln", 1, 500, "Restore the Brick Kiln"),
+    ("produce", "brick", 15, 400, "Fire bricks"),
+    ("restore", "old_barn", 1, 1000, "Restore the Old Barn"),
+    ("unlock", "chicken_pen", 1, 500, "Build the Chicken Coop"),
+    ("produce", "egg", 20, 500, "Collect eggs"),
+    ("unlock", "sauce_kitchen", 1, 500, "Build the Sauce Kitchen"),
+    ("unlock", "hay_baler", 1, 500, "Build the Hay Baler"),
+    ("unlock", "cow_pen", 1, 1000, "Build the Cow Barn"),
+    ("produce", "milk", 15, 800, "Collect milk"),
+    ("order", "van", 2, 1500, "Fill delivery van orders"),
+    ("unlock", "gate_pumpkin_hollow", 1, 1500, "Open Pumpkin Hollow"),
+    ("restore", "river_bridge", 1, 2000, "Rebuild the River Bridge"),
+    ("unlock", "bakery", 1, 2000, "Build the Bakery"),
+    ("unlock", "pig_pen", 1, 2000, "Build the Pig Sty"),
+    ("produce", "truffle", 5, 2000, "Find truffles"),
+    ("unlock", "sheep_pen", 1, 3000, "Build the Sheep Fold"),
+    ("unlock", "loom", 1, 3000, "Build the Loom"),
+    ("produce", "cloth", 10, 3000, "Weave cloth"),
+    ("restore", "windmill", 1, 4000, "Restore the Windmill"),
+    ("unlock", "bakery_cake", 1, 3000, "Learn the cake recipe"),
+    ("unlock", "gate_berry_hill", 1, 4000, "Open Berry Hill"),
+    ("restore", "farmhouse", 1, 6000, "Restore the Farmhouse"),
+    ("restore", "train_station", 1, 8000, "Restore the Train Station"),
+    ("order", "train", 1, 10000, "Load a freight train"),
+    ("restore", "warehouse", 1, 8000, "Build the Warehouse"),
+    ("restore", "harbour_dock", 1, 15000, "Restore the Harbour Dock"),
+    ("order", "ship", 1, 30000, "Load a cargo ship"),
+]
+BUILDING_INFO = {
+    "stone_mill": ("Stone Mill", "mill_speed_mult"), "sauce_kitchen": ("Sauce Kitchen", ""), "bakery": ("Bakery", ""),
+    "jam_cottage": ("Jam Cottage", ""), "sawmill": ("Sawmill", ""), "kiln": ("Brick Kiln", ""), "well": ("Well", ""),
+    "hay_baler": ("Hay Baler", ""), "egg_packer": ("Egg Packer", ""), "dairy": ("Dairy", ""), "loom": ("Loom", ""),
+}
+
 # Objects owned from the start (no unlock id).
 PREPLACED_TARGETS = {F + "CarrotField1", S + "Carrot"}
+DECOR_V2 = [
+    ("tree", -36.6, 49.4, 0, 1.1), ("pine", -19.4, 33.0, 0, 1.0), ("bush", -36.4, 37.6, 0, 1.0), ("bush", -19.6, 44.6, 0, 0.9),
+    ("pine", 36.6, 33.2, 0, 1.1), ("bush", 36.4, 47.6, 0, 1.0), ("flowers", 19.6, 33.0, 0, 1.2), ("crate", 36.2, 40.0, 15, 1.0),
+    ("tree", 16.2, 49.2, 0, 1.0), ("flowers", -16.6, 41.6, 0, 1.2), ("bush", -1.6, 49.6, 0, 0.8), ("flowers", 2.4, 32.6, 0, 1.2),
+    ("crate", 16.6, 38.2, -10, 1.0), ("bush", 0.6, 44.2, 30, 0.8),
+    ("tree", -16.2, 69.2, 0, 1.2), ("tree", 16.2, 69.0, 0, 1.1), ("flowers", -3.4, 60.4, 0, 1.3), ("flowers", 4.6, 66.0, 0, 1.3),
+    ("bush", 15.8, 58.6, 0, 1.0), ("flowers", -15.6, 58.6, 0, 1.2), ("bush", -2.6, 69.4, 0, 1.0),
+    ("flowers", -26.0, 25.4, 0, 1.1), ("bush", -37.0, 30.0, 0, 0.9), ("flowers", 37.0, 29.6, 0, 1.1), ("bush", 19.6, 25.0, 0, 0.8),
+    ("tree", -44.0, 58.0, 0, 1.3), ("pine", -30.0, 60.0, 0, 1.4), ("tree", 30.0, 61.0, 0, 1.3), ("pine", 44.0, 40.0, 0, 1.4),
+    ("pine", -24.0, 68.0, 0, 1.3), ("tree", 24.0, 70.0, 0, 1.4), ("pine", 0.0, 75.0, 0, 1.4), ("tree", -46.0, 30.0, 0, 1.3),
+]
 
 # decor: model, x, z, yaw, scale
 DECOR = [
@@ -288,13 +696,32 @@ DECOR = [
     ("pine", 42.0, 9.0, 0, 1.3), ("tree", -30.0, -9.0, 0, 1.3), ("pine", -33.0, -15.0, 0, 1.4),
     ("tree", 30.0, -10.0, 0, 1.3), ("pine", 33.0, -17.0, 0, 1.4), ("tree", -10.0, -29.5, 0, 1.3),
     ("pine", 6.0, -30.0, 0, 1.4), ("bush", -20.0, 17.6, 0, 1.2), ("bush", 21.0, 17.6, 0, 1.2),
-    ("tree", -30.0, 27.0, 0, 1.3), ("pine", -12.0, 27.5, 0, 1.3), ("tree", 9.0, 27.0, 0, 1.4),
-    ("pine", 28.0, 27.5, 0, 1.3), ("bush", 0.0, 26.0, 0, 1.2), ("bush", -40.0, 26.0, 0, 1.2),
 ]
 
 # ============================================================ writers
 def gdict(d):
-    return "{" + ", ".join('"%s": %s' % (k, num(v)) for k, v in d.items()) + "}"
+    return "{" + ", ".join('"%s": %s' % (k, gval(v)) for k, v in d.items()) + "}"
+
+
+def gval(v):
+    if isinstance(v, dict):
+        return gdict(v)
+    if isinstance(v, str):
+        return '"%s"' % v
+    return num(v)
+
+
+def names(ids):
+    return "Array[StringName]([%s])" % ", ".join('&"%s"' % i for i in ids)
+
+
+def resource(rel, cls, script, ext, body):
+    """Writes a .tres; ext = [(type, path)], referenced as ExtResource("2"), ("3")..."""
+    lines = ['[ext_resource type="Script" path="res://scripts/data/%s" id="1"]' % script]
+    for i, (kind, path) in enumerate(ext):
+        lines.append('[ext_resource type="%s" path="res://%s" id="%d"]' % (kind, path, i + 2))
+    write(rel, '[gd_resource type="Resource" script_class="%s" load_steps=%d format=3]\n\n%s\n\n[resource]\nscript = ExtResource("1")\n%s\n'
+          % (cls, len(lines) + 1, "\n".join(lines), "\n".join(body)))
 
 
 def gen_data():
@@ -306,7 +733,9 @@ def gen_data():
         if exists(icon):
             ext.append('[ext_resource type="Texture2D" path="res://%s" id="3"]' % icon)
             body.append('icon = ExtResource("3")')
-        body += ['scene = ExtResource("2")', "stack_height = %s" % num(h), "base_price = %d" % price]
+        cat, sellable, text = ITEM_META[iid]
+        body += ['scene = ExtResource("2")', "stack_height = %s" % num(h), "base_price = %d" % price,
+                 'description = "%s"' % text, "sellable = %s" % num(sellable), 'category = &"%s"' % cat]
         write("data/items/%s.tres" % iid,
               '[gd_resource type="Resource" script_class="ItemData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
               % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
@@ -325,7 +754,8 @@ item = ExtResource("2")
 grow_time_s = %s
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
-""" % (cid, cid, cid, num(grow)))
+description = "%s"
+""" % (cid, cid, cid, num(grow), CROP_TEXT[cid]))
     for (rid, inputs, out, cycle, icap, ocap) in RECIPES:
         write("data/recipes/%s.tres" % rid, """[gd_resource type="Resource" script_class="RecipeData" load_steps=3 format=3]
 
@@ -337,11 +767,12 @@ script = ExtResource("1")
 id = &"%s"
 inputs = %s
 output = ExtResource("2")
-output_count = 1
+output_count = %d
 cycle_time_s = %s
 input_cap = %d
 output_cap = %d
-""" % (out, rid, gdict(inputs), num(cycle), icap, ocap))
+description = "%s"
+""" % (out, rid, gdict(inputs), RECIPE_COUNT.get(rid, 1), num(cycle), icap, ocap, RECIPE_TEXT[rid]))
     for i, u in enumerate(U):
         prereqs = ", ".join('&"%s"' % p for p in u["prereqs"])
         write("data/unlocks/%02d_%s.tres" % (i, u["id"]), """[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
@@ -358,7 +789,10 @@ money_cost = %d
 material_costs = %s
 prerequisites = Array[StringName]([%s])
 target_node = NodePath("%s")
-""" % (u["id"], u["name"], u["kind"], i, u["cost"], gdict(u["mats"]), prereqs, u["target"]))
+heart_cost = %d
+track = &"%s"
+description = "%s"
+""" % (u["id"], u["name"], u["kind"], i, u["cost"], gdict(u["mats"]), prereqs, u["target"], u["hearts"], u["track"], u["text"]))
     for i, (uid, tab, name, icon_model, max_level, base, growth, stat, effect, extra, text) in enumerate(UPGRADES):
         icon = "art/icons/%s.png" % icon_model
         ext = ['[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]']
@@ -368,10 +802,45 @@ target_node = NodePath("%s")
             body.append('icon = ExtResource("2")')
         body += ["order = %d" % i, "max_level = %d" % max_level, "base_cost = %d" % base, "growth = %s" % num(growth),
                  'stat_key = "%s"' % stat, "effect_per_level = %s" % num(effect), "extra_effects = %s" % gdict(extra),
-                 'effect_text = "%s"' % text]
+                 'effect_text = "%s"' % text, "material_costs = %s" % gdict(UPGRADE_MATS.get(uid, {})),
+                 'description = "%s"' % UPGRADE_TEXT[uid]]
         write("data/upgrades/%s.tres" % uid,
               '[gd_resource type="Resource" script_class="UpgradeData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
               % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
+
+
+def gen_data_v2():
+    for (aid, name, feed, product, cycle, start, maximum, pen_cost, extra_cost, sound, text) in ANIMALS:
+        resource("data/animals/%s.tres" % aid, "AnimalData", "animal_data.gd", [("Resource", "data/items/%s.tres" % product)], [
+            'id = &"%s"' % aid, 'display_name = "%s"' % name, 'description = "%s"' % text, "feed_items = %s" % names(feed),
+            'product = ExtResource("2")', "cycle_s = %s" % num(cycle), "start_count = %d" % start, "max_count = %d" % maximum,
+            "extra_cost = %d" % extra_cost, "pen_cost = %d" % pen_cost, 'model = "animal_%s"' % aid, 'sound = "%s"' % sound])
+    for (nid, name, item, count, interval, regrow, model, depleted, sound, text) in RESOURCE_NODES:
+        resource("data/resource_nodes/%s.tres" % nid, "ResourceNodeData", "resource_node_data.gd", [("Resource", "data/items/%s.tres" % item)], [
+            'id = &"%s"' % nid, 'display_name = "%s"' % name, 'description = "%s"' % text, 'item = ExtResource("2")',
+            "yield_count = %d" % count, "interval_s = %s" % num(interval), "regrow_s = %s" % num(regrow),
+            'model = "%s"' % model, 'depleted_model = "%s"' % depleted, 'sound = "%s"' % sound])
+    for i, (rid, name, stages, prereqs, effect, stats, model, replaced, _pos, _off, _size, _solid, text) in enumerate(RESTORATIONS):
+        resource("data/restorations/%02d_%s.tres" % (i, rid), "RestorationData", "restoration_data.gd", [], [
+            'id = &"%s"' % rid, 'display_name = "%s"' % name, 'description = "%s"' % text, "order = %d" % i,
+            "stages = Array[Dictionary]([%s])" % ", ".join(gdict(st) for st in stages),
+            "prerequisites = %s" % names(prereqs), 'effect_id = &"restore_%s"' % rid, 'effect_text = "%s"' % effect,
+            "stat_effects = %s" % gdict(stats), 'model = "%s"' % model, "replaced_when_done = %s" % num(replaced)])
+    for (vid, name, slots, items, per_slot, cats, allowed, limit, cooldown, mult, hearts, model, text) in VEHICLES:
+        resource("data/vehicles/%s.tres" % vid, "VehicleData", "vehicle_data.gd", [], [
+            'id = &"%s"' % vid, 'display_name = "%s"' % name, 'description = "%s"' % text,
+            "slots_min = %d" % slots[0], "slots_max = %d" % slots[1], "items_min = %d" % items[0], "items_max = %d" % items[1],
+            "per_slot = %s" % num(per_slot), "allowed_categories = %s" % names(cats), "allowed_items = %s" % names(allowed),
+            "time_limit_s = %s" % num(float(limit)), "cooldown_s = %s" % num(float(cooldown)),
+            "reward_multiplier = %s" % num(mult), "hearts = %d" % hearts, 'model = "%s"' % model])
+    for i, (kind, target, count, reward, text) in enumerate(GOALS):
+        resource("data/goals/%02d_%s_%s.tres" % (i, kind, target), "GoalData", "goal_data.gd", [], [
+            'id = &"%s_%s"' % (kind, target), "order = %d" % i, 'text = "%s"' % text, 'kind = &"%s"' % kind,
+            'target = &"%s"' % target, "count = %d" % count, "reward_money = %d" % reward])
+    for (cid, name, src, dst, item, _unlock, _gate, text) in CONVEYORS:
+        resource("data/conveyors/%s.tres" % cid, "ConveyorData", "conveyor_data.gd", [], [
+            'id = &"%s"' % cid, 'display_name = "%s"' % name, 'description = "%s"' % text,
+            'from_node = NodePath("%s")' % src, 'to_node = NodePath("%s")' % dst, 'item_id = &"%s"' % item, "base_interval_s = 1.5"])
 
 
 def script_scene(rel, name, node_type, script, props=None, groups=None):
@@ -389,7 +858,7 @@ def model_scene(rel, name, model_id):
     script_scene(rel, name, "MeshInstance3D", "scripts/art/procedural_model.gd", {"model_id": '"%s"' % model_id})
 
 
-def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False):
+def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, collider=None):
     ext = ['[ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]',
            '[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]']
     refs = []
@@ -402,6 +871,12 @@ def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False):
         body.append("recipe_unlock_ids = Array[StringName]([%s])" % ", ".join('&"%s"' % x for x in unlock_ids))
     if grind:
         body.append("grind_sound = true")
+    title, speed_stat = BUILDING_INFO[os.path.basename(rel)[:-5]]
+    body.append('display_name = "%s"' % title)
+    if speed_stat:
+        body.append('speed_stat = "%s"' % speed_stat)
+    if collider:
+        body.append("collider_size = Vector3(%s, %s, %s)" % tuple(num(float(c)) for c in collider))
     write(rel, "[gd_scene load_steps=%d format=3]\n\n%s\n\n%s\n" % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
 
 
@@ -435,7 +910,23 @@ def gen_scenes():
     script_scene("scenes/ui/welcome_back.tscn", "WelcomeBack", "Control", "scripts/ui/welcome_back.gd")
     building_scene("scenes/buildings/stone_mill.tscn", "StoneMill", "mill", ["flour"], grind=True)
     building_scene("scenes/buildings/sauce_kitchen.tscn", "SauceKitchen", "kitchen", ["sauce"])
-    building_scene("scenes/buildings/bakery.tscn", "Bakery", "bakery", ["bread", "pie"], ["", "bakery_pie"])
+    building_scene("scenes/buildings/bakery.tscn", "Bakery", "bakery", ["bread", "pie", "cake"], ["", "bakery_pie", "bakery_cake"])
+    building_scene("scenes/buildings/sawmill.tscn", "Sawmill", "sawmill", ["plank"])
+    building_scene("scenes/buildings/kiln.tscn", "Kiln", "kiln", ["brick"], collider=(2.4, 2.0, 2.4))
+    building_scene("scenes/buildings/well.tscn", "Well", "well", ["water"], collider=(1.9, 1.6, 1.9))
+    building_scene("scenes/buildings/hay_baler.tscn", "HayBaler", "baler", ["hay"], collider=(2.5, 1.8, 2.0))
+    building_scene("scenes/buildings/egg_packer.tscn", "EggPacker", "packer", ["carton"], collider=(2.5, 2.0, 2.1))
+    building_scene("scenes/buildings/dairy.tscn", "Dairy", "dairy", ["cheese"], collider=(2.7, 2.0, 2.2))
+    building_scene("scenes/buildings/loom.tscn", "Loom", "loom", ["cloth"], collider=(2.6, 2.0, 2.1))
+    script_scene("scenes/farm/animal_pen.tscn", "AnimalPen", "Node3D", "scripts/farm/animal_pen.gd")
+    script_scene("scenes/farm/gather_area.tscn", "GatherArea", "Node3D", "scripts/farm/gather_area.gd")
+    script_scene("scenes/unlock/restoration_site.tscn", "RestorationSite", "Node3D", "scripts/unlock/restoration_site.gd")
+    script_scene("scenes/orders/vehicle_bay.tscn", "VehicleBay", "Node3D", "scripts/orders/vehicle_bay.gd")
+    script_scene("scenes/orders/orders_board.tscn", "OrdersBoard", "Node3D", "scripts/orders/orders_board.gd")
+    script_scene("scenes/buildings/conveyor.tscn", "Conveyor", "Node3D", "scripts/buildings/conveyor.gd")
+    script_scene("scenes/buildings/storage_shed.tscn", "StorageShed", "Node3D", "scripts/components/storage_container.gd")
+    script_scene("scenes/world/compost_bin.tscn", "CompostBin", "Node3D", "scripts/components/disposal_bin.gd")
+    script_scene("scenes/world/gift_crate.tscn", "GiftCrate", "Node3D", "scripts/world/gift_crate.gd")
     building_scene("scenes/buildings/jam_cottage.tscn", "JamCottage", "jam", ["jam"])
     write("scenes/market/farm_stand.tscn", """[gd_scene load_steps=4 format=3]
 
@@ -491,12 +982,14 @@ def gen_main():
         up = "../" * (len(from_parent.split("/")) + 1)
         return 'NodePath("%s%s")' % (up, target)
 
-    node("Main", None, ntype="Node3D", props={"script": res("main", "Script", "scripts/world/main.gd")}, groups=["main"])
+    node("Main", None, ntype="Node3D", groups=["main"], props={
+        "script": res("main", "Script", "scripts/world/main.gd"),
+        "gated": "{%s}" % ", ".join('NodePath("%s"): &"%s"' % (k, v) for k, v in GATED.items())})
     node("World", ".", ntype="NavigationRegion3D")
     node("Ground", "World", inst=res("ground", "PackedScene", "scenes/world/ground.tscn"), props={
         "zone_rects": "Array[Rect2]([%s])" % ", ".join(rect(z) for z in ZONES.values()),
         "path_rects": "Array[Rect2]([%s])" % ", ".join(rect(p) for p in PATHS),
-        "road_rect": rect(ROAD), "walk_rect": rect(WALK)})
+        "road_rect": rect(ROAD), "walk_rect": rect(WALK), "water_rects": "Array[Rect2]([%s])" % rect(RIVER)})
 
     node("Fences", "World", ntype="Node3D")
     fence = res("fence", "PackedScene", "scenes/world/fence.tscn")
@@ -516,7 +1009,7 @@ def gen_main():
 
     node("Decor", "World", ntype="Node3D")
     decor = res("decor", "PackedScene", "scenes/world/decor.tscn")
-    for i, (model, x, z, yaw, sc) in enumerate(DECOR):
+    for i, (model, x, z, yaw, sc) in enumerate(DECOR + DECOR_V2):
         node("%s%02d" % (camel(model), i), "World/Decor", inst=decor,
              props={"transform": xform(x, z, yaw, sc), "model_id": '"%s"' % model})
 
@@ -524,7 +1017,7 @@ def gen_main():
     gate_scene = res("zone_gate", "PackedScene", "scenes/unlock/zone_gate.tscn")
     for (name, title, x, z, yaw, zone) in GATES:
         node(name, "World/Zones", inst=gate_scene, props={
-            "transform": xform(x, z, yaw), "zone_name": '"%s"' % title, "zone_rect": rect(ZONES[zone])})
+            "transform": xform(x, z, yaw), "zone_name": '"%s"' % title, "zone_rect": rect(GATE_RECTS.get(zone, ZONES[zone]))})
 
     node("Fields", "World", ntype="Node3D")
     field_scene = res("field", "PackedScene", "scenes/farm/field.tscn")
@@ -546,10 +1039,79 @@ def gen_main():
         node("Shelf" + camel(item), "World/FarmStand", inst=shelf_scene, props={
             "transform": xform(SHELF_X[item], 0), "item": res("item_" + item, "Resource", "data/items/%s.tres" % item)})
 
+    # ---- v2 objects
+    def item_res(item):
+        return res("item_" + item, "Resource", "data/items/%s.tres" % item)
+
+    def vec3(x, y, z):
+        return "Vector3(%s, %s, %s)" % (num(float(x)), num(float(y)), num(float(z)))
+
+    node("BarnStall", "World", ntype="Node3D")
+    for item in STALL_ITEMS:
+        node("Shelf" + camel(item), "World/BarnStall", inst=shelf_scene, props={
+            "transform": xform(STALL_X[item], STALL_Z, 180), "item": item_res(item)})
+
+    node("Gather", "World", ntype="Node3D")
+    gather_scene = res("gather_area", "PackedScene", "scenes/farm/gather_area.tscn")
+    for (name, title, nid, points, crate) in GATHER:
+        node(name, "World/Gather", inst=gather_scene, props={
+            "node_data": res("rn_" + nid, "Resource", "data/resource_nodes/%s.tres" % nid), "area_name": '"%s"' % title,
+            "points": "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(x)), num(float(z))) for x, z in points),
+            "crate_position": vec3(crate[0], 0, crate[1])})
+
+    node("Pens", "World", ntype="Node3D")
+    pen_scene = res("animal_pen", "PackedScene", "scenes/farm/animal_pen.tscn")
+    for (name, animal, x, z, w, d) in PENS:
+        node(name, "World/Pens", inst=pen_scene, props={
+            "transform": xform(x, z), "data": res("animal_" + animal, "Resource", "data/animals/%s.tres" % animal),
+            "size": "Vector2(%s, %s)" % (num(float(w)), num(float(d)))})
+
+    node("Sites", "World", ntype="Node3D")
+    site_res = res("restoration_site", "PackedScene", "scenes/unlock/restoration_site.tscn")
+    for i, (rid, _name, _st, _pre, _eff, _stats, _model, _repl, pos, off, size, solid, _text) in enumerate(RESTORATIONS):
+        props = {"transform": xform(pos[0], pos[1], pos[2]),
+                 "data": res("restore_" + rid, "Resource", "data/restorations/%02d_%s.tres" % (i, rid)),
+                 "pad_size": "Vector2(%s, %s)" % (num(float(size[0])), num(float(size[1]))), "pad_offset": vec3(*off)}
+        if not solid:
+            props["solid"] = "false"
+        node("Site" + camel(rid), "World/Sites", inst=site_res, props=props)
+
+    node("Storage", "World", ntype="Node3D")
+    node("StorageShed", "World/Storage", inst=res("storage_shed", "PackedScene", "scenes/buildings/storage_shed.tscn"),
+         props={"transform": xform(STORAGE[0], STORAGE[1])})
+    node("GiftCrate", "World", inst=res("gift_crate", "PackedScene", "scenes/world/gift_crate.tscn"),
+         props={"transform": xform(GIFT_CRATE[0], GIFT_CRATE[1])})
+
+    node("Orders", "World", ntype="Node3D")
+    cash_scene = res("cash_pad", "PackedScene", "scenes/market/cash_pad.tscn")
+    for (name, x, z, key) in CASH_PADS:
+        node(name, "World/Orders", inst=cash_scene, props={"transform": xform(x, z), "pad_key": '"%s"' % key})
+    bay_scene = res("vehicle_bay", "PackedScene", "scenes/orders/vehicle_bay.tscn")
+    for (name, vid, x, z, yaw, offset, spacing, pad, extra) in BAYS:
+        props = {"transform": xform(x, z, yaw), "data": res("vehicle_" + vid, "Resource", "data/vehicles/%s.tres" % vid),
+                 "slot_offset": num(float(offset)), "slot_spacing": num(float(spacing)), "cash_pad_path": 'NodePath("../%s")' % pad}
+        props.update(extra)
+        node(name, "World/Orders", inst=bay_scene, props=props)
+    node("OrdersBoard", "World/Orders", inst=res("orders_board", "PackedScene", "scenes/orders/orders_board.tscn"),
+         props={"transform": xform(ORDERS_BOARD[0], ORDERS_BOARD[1])})
+
+    node("Bins", "World", ntype="Node3D")
+    bin_scene = res("compost_bin", "PackedScene", "scenes/world/compost_bin.tscn")
+    for (name, x, z, yaw, _gate) in BINS:
+        node(name, "World/Bins", inst=bin_scene, props={"transform": xform(x, z, yaw)})
+
+    node("Conveyors", "World", ntype="Node3D")
+    belt_scene = res("conveyor", "PackedScene", "scenes/buildings/conveyor.tscn")
+    for (cid, _name, _src, _dst, _item, _unlock, _gate, _text) in CONVEYORS:
+        node(camel(cid), "World/Conveyors", inst=belt_scene,
+             props={"data": res("conv_" + cid, "Resource", "data/conveyors/%s.tres" % cid)})
+
     node("Helpers", "World", ntype="Node3D")
     helper_scene = res("helper", "PackedScene", "scenes/helpers/helper.tscn")
     for name, (job, src, dst, item, variant, x, z) in HELPERS.items():
-        props = {"transform": xform(x, z), "job": job, "source_path": rel("World/Helpers", src), "color_variant": variant}
+        props = {"transform": xform(x, z), "job": job, "color_variant": variant}
+        if src:
+            props["source_path"] = rel("World/Helpers", src)
         if dst:
             props["dest_path"] = rel("World/Helpers", dst)
         if item:
@@ -569,7 +1131,7 @@ def gen_main():
     node("Player", ".", inst=res("player", "PackedScene", "scenes/player/player.tscn"),
          props={"transform": xform(PLAYER_START[0], PLAYER_START[1])})
     node("CameraRig", ".", inst=res("camera_rig", "PackedScene", "scenes/player/camera_rig.tscn"),
-         props={"home_rect": rect(ZONES["home"])})
+         props={"home_rect": rect(ZONES["home"]), "extra_rects": "Array[Rect2]([%s])" % rect(COMMONS_VIEW)})
     node("HUD", ".", inst=res("hud", "PackedScene", "scenes/ui/hud.tscn"))
 
     text = "[gd_scene load_steps=%d format=3]\n\n" % (len(order) + 1)
@@ -579,23 +1141,37 @@ def gen_main():
 
 def check():
     ids = {u["id"] for u in U}
+    known = ids | {"restore_" + r[0] for r in RESTORATIONS}
     targets = set()
     for u in U:
         for p in u["prereqs"]:
-            assert p in ids, "unknown prerequisite %s" % p
+            assert p in known, "unknown prerequisite %s" % p
         if u["target"]:
             assert u["target"] not in targets, "duplicate target " + u["target"]
             targets.add(u["target"])
     all_objects = {F + f[0] for f in FIELDS} | {B + b[0] for b in BUILDINGS} | {S + camel(i) for i in SHELF_ORDER} \
-        | {H + h for h in HELPERS} | {G + g[0] for g in GATES}
-    missing = all_objects - targets - PREPLACED_TARGETS
+        | {H + h for h in HELPERS} | {G + g[0] for g in GATES} | {P + p[0] for p in PENS} \
+        | {"World/BarnStall/Shelf" + camel(i) for i in STALL_ITEMS} | {O + b[0] for b in BAYS} \
+        | {"World/Conveyors/" + camel(c[0]) for c in CONVEYORS} | {"World/Storage/StorageShed"}
+    ids |= {"restore_" + r[0] for r in RESTORATIONS}
+    for r in RESTORATIONS:
+        for p in r[3]:
+            assert p in ids, "unknown restoration prerequisite %s" % p
+    for k, v in GATED.items():
+        assert v in ids, "unknown gate id %s" % v
+        assert k not in targets, "gated node is also an unlock target: " + k
+    for g in GOALS:
+        if g[0] == "unlock":
+            assert g[1] in ids, "unknown goal target %s" % g[1]
+    missing = all_objects - targets - PREPLACED_TARGETS - set(GATED)
     assert not missing, "objects without an unlock: %s" % missing
 
 
 if __name__ == "__main__":
     check()
     gen_data()
+    gen_data_v2()
     gen_scenes()
     gen_main()
-    print("generated %d items, %d crops, %d recipes, %d unlocks, %d upgrades, %d helpers" % (
-        len(ITEMS), len(CROPS), len(RECIPES), len(U), len(UPGRADES), len(HELPERS)))
+    print("generated %d items, %d crops, %d recipes, %d unlocks, %d upgrades, %d helpers, %d restorations, %d goals" % (
+        len(ITEMS), len(CROPS), len(RECIPES), len(U), len(UPGRADES), len(HELPERS), len(RESTORATIONS), len(GOALS)))

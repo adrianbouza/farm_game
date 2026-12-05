@@ -12,3 +12,6 @@ money_cost = 800
 material_costs = {}
 prerequisites = Array[StringName]([&"wheat_field_1"])
 target_node = NodePath("World/Buildings/StoneMill")
+heart_cost = 0
+track = &"main"
+description = ""

@@ -12,3 +12,6 @@ money_cost = 300
 material_costs = {}
 prerequisites = Array[StringName]([&"stone_mill"])
 target_node = NodePath("World/FarmStand/ShelfFlour")
+heart_cost = 0
+track = &"main"
+description = ""

@@ -8,6 +8,8 @@ extends Node3D
 @export var road_rect: Rect2 = Rect2(-40, 19, 80, 5)
 ## The player cannot leave this rectangle.
 @export var walk_rect: Rect2 = Rect2(-40, -30, 80, 50)
+## Rivers: drawn as water (fences keep everyone out of them).
+@export var water_rects: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -24,6 +26,13 @@ func _ready() -> void:
 				parts.append(_slab(Rect2(r.position.x + i * 4.0, r.position.y, minf(4.0, r.size.x - i * 4.0), r.size.y), 0.004, Config.COL_GRASS.lerp(Config.COL_GRASS_2, 0.22)))
 	for r in path_rects:
 		parts.append(_slab(r, 0.012, Config.COL_PATH))
+	for r in water_rects:
+		parts.append(_slab(r.grow(0.5), 0.014, Color("e9d9a6")))      # sandy banks
+		parts.append(_slab(r, 0.02, Config.COL_WATER))
+		var wx := r.position.x + 2.0
+		while wx < r.end.x - 2.0:
+			parts.append(_slab(Rect2(wx, r.position.y + r.size.y * (0.3 + 0.4 * fmod(wx * 0.37, 1.0)), 1.6, 0.14), 0.026, Config.COL_WATER.lightened(0.35)))
+			wx += 5.3
 	parts.append(_slab(road_rect, 0.012, Config.COL_ROAD))
 	var dash_z := road_rect.get_center().y
 	var x := road_rect.position.x + 1.0

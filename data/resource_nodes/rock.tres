@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/resource_node_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"rock"
+display_name = "Rock"
+description = "Stand next to a rock to mine it. It comes back."
+item = ExtResource("2")
+yield_count = 4
+interval_s = 0.45
+regrow_s = 40
+model = "rock"
+depleted_model = "rock_rubble"
+sound = "mine"

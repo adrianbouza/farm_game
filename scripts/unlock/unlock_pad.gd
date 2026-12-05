@@ -16,6 +16,8 @@ var _area: Area3D
 var _price: Label3D
 var _tag: Node3D
 var _badges: Dictionary = {}     # item_id -> Badge
+var _heart_badge: Badge
+var _heart_timer: float = 0.0
 var _shown: bool = false
 var _done: bool = false
 var _stand_time: float = 0.0
@@ -23,6 +25,7 @@ var _pay_accum: float = 0.0
 var _bill_timer: float = 0.0
 var _mat_timer: float = 0.0
 var _tween: Tween
+var _tap: Tappable
 
 
 func _ready() -> void:
@@ -43,26 +46,10 @@ func _build() -> void:
 	_root = Node3D.new()
 	add_child(_root)
 	# Footprint: translucent fill + white dashed outline.
-	_root.add_child(MeshKit.ground_quad(footprint, Color(1, 1, 1, 0.2), 0.02))
-	var dashes: Array = []
-	var hx := footprint.x * 0.5
-	var hz := footprint.y * 0.5
-	var white := Color(1, 1, 1, 1)
-	var nx := maxi(2, int(footprint.x / 0.8))
-	var nz := maxi(2, int(footprint.y / 0.8))
-	for i in nx:
-		var x := -hx + (i + 0.5) * footprint.x / nx
-		dashes.append(MeshKit.box(Vector3(footprint.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, -hz), white))
-		dashes.append(MeshKit.box(Vector3(footprint.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, hz), white))
-	for i in nz:
-		var z := -hz + (i + 0.5) * footprint.y / nz
-		dashes.append(MeshKit.box(Vector3(0.09, 0.03, footprint.y / nz * 0.6), Vector3(-hx, 0.035, z), white))
-		dashes.append(MeshKit.box(Vector3(0.09, 0.03, footprint.y / nz * 0.6), Vector3(hx, 0.035, z), white))
-	var outline := MeshInstance3D.new()
-	outline.mesh = MeshKit.build(dashes)
-	outline.material_override = MeshKit.flat_color(Color(1, 1, 1, 0.95))
-	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_root.add_child(outline)
+	# Build sites (anything that costs materials) use the dashed orange v2 look.
+	var orange := site_style or not data.material_costs.is_empty()
+	_root.add_child(MeshKit.ground_quad(footprint, Color(1.0, 0.75, 0.4, 0.26) if orange else Color(1, 1, 1, 0.2), 0.02))
+	_root.add_child(dashed_outline(footprint, Config.COL_SITE if orange else Color.WHITE))
 	if site_style:
 		var mound := MeshKit.model("build_site")
 		mound.position = Vector3(0, 0, -0.9)
@@ -105,6 +92,12 @@ func _build() -> void:
 		_price.offset = Vector2(30, -28)
 		_tag.add_child(_price)
 		rows = 125.0
+	if data.heart_cost > 0:
+		_heart_badge = Badge.new()
+		_heart_badge.set_icon(UiKit.item_icon(&"heart"))
+		_heart_badge.set_pixel_offset(Vector2(0, rows + 12.0))
+		_tag.add_child(_heart_badge)
+		rows += 104.0
 	# One badge per required material.
 	var ids: Array = data.material_costs.keys()
 	for i in ids.size():
@@ -130,7 +123,30 @@ func _build() -> void:
 	shape.position.y = 1.0
 	_area.add_child(shape)
 	add_child(_area)
+	_tap = Tappable.attach(self, Vector3(maxf(footprint.x, 1.6), 1.2, maxf(footprint.y, 1.6)), _info)
 	_refresh_labels()
+
+
+## Dashed rectangle lying on the ground (shared by pads, sites and order slots).
+static func dashed_outline(size: Vector2, color: Color) -> MeshInstance3D:
+	var dashes: Array = []
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var nx := maxi(2, int(size.x / 0.8))
+	var nz := maxi(2, int(size.y / 0.8))
+	for i in nx:
+		var x := -hx + (i + 0.5) * size.x / nx
+		dashes.append(MeshKit.box(Vector3(size.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, -hz), color))
+		dashes.append(MeshKit.box(Vector3(size.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, hz), color))
+	for i in nz:
+		var z := -hz + (i + 0.5) * size.y / nz
+		dashes.append(MeshKit.box(Vector3(0.09, 0.03, size.y / nz * 0.6), Vector3(-hx, 0.035, z), color))
+		dashes.append(MeshKit.box(Vector3(0.09, 0.03, size.y / nz * 0.6), Vector3(hx, 0.035, z), color))
+	var outline := MeshInstance3D.new()
+	outline.mesh = MeshKit.build(dashes)
+	outline.material_override = MeshKit.flat_color(Color(color.r, color.g, color.b, 0.95))
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return outline
 
 
 func _refresh_labels() -> void:
@@ -140,6 +156,8 @@ func _refresh_labels() -> void:
 		var remaining := GameState.remaining_cost(data)
 		_price.text = GameState.format_money(remaining)
 		_price.modulate = UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else Color("b0554f")
+	if _heart_badge != null:
+		_heart_badge.set_text("%d/%d" % [data.heart_cost - GameState.remaining_hearts(data), data.heart_cost])
 	for id in _badges:
 		var need := int(data.material_costs[String(id)])
 		var have := GameState.material_delivered(data, id)
@@ -162,6 +180,7 @@ func _refresh_visibility() -> void:
 		return
 	_shown = should
 	_area.monitoring = should
+	_tap.collision_layer = Tappable.LAYER if should else 0
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
@@ -190,6 +209,7 @@ func _physics_process(delta: float) -> void:
 			_stand_time += delta
 		return
 	_drain_money(delta, player)
+	_drain_hearts(delta)
 	_pull_materials(delta, player)
 	if GameState.is_paid_up(data):
 		_complete()
@@ -215,22 +235,56 @@ func _drain_money(delta: float, player: Player) -> void:
 	_refresh_labels()
 
 
+func _drain_hearts(delta: float) -> void:
+	if GameState.remaining_hearts(data) <= 0 or GameState.hearts <= 0:
+		return
+	_heart_timer += delta
+	if _heart_timer >= 0.15:
+		_heart_timer = 0.0
+		if GameState.pay_hearts_into(data, 1) > 0:
+			AudioManager.play("pop", 1.5, -6.0)
+			_refresh_labels()
+
+
+func _info() -> Dictionary:
+	var rows: Array = []
+	if data.money_cost > 0:
+		rows.append(Tappable.bar("Price", data.money_cost - GameState.remaining_cost(data), data.money_cost, UiKit.item_icon(&"cash")))
+	if data.heart_cost > 0:
+		rows.append(Tappable.bar("Hearts", data.heart_cost - GameState.remaining_hearts(data), data.heart_cost, UiKit.item_icon(&"heart")))
+	for key in data.material_costs:
+		var id := StringName(key)
+		rows.append(Tappable.bar(Tappable.item_name(id), GameState.material_delivered(data, id), int(data.material_costs[key]), UiKit.item_icon(id)))
+	rows.append(Tappable.row("How", "Stand on the pad to pay" + (" (God mode supplies everything)" if GameState.is_god_mode() else "")))
+	return {"title": data.display_name, "description": data.description if data.description != "" else "Unlocks: %s." % data.display_name, "rows": rows}
+
+
 func _pull_materials(delta: float, player: Player) -> void:
 	if data.material_costs.is_empty():
 		return
+	var god := GameState.is_god_mode()
+	var interval := Config.GOD_MODE_DROP_INTERVAL if god else Config.DROP_INTERVAL
 	_mat_timer += delta
 	var guard := 0
-	while _mat_timer >= Config.DROP_INTERVAL and guard < 32:
+	while _mat_timer >= interval and guard < 32:
 		guard += 1
 		var id := player.stack.pop_matching(func(x: StringName) -> bool: return GameState.material_needed(data, x) > 0)
+		var from := player.stack.last_pop_position
+		if id == &"" and god:
+			# God mode: whatever is still missing comes out of thin air.
+			for key in data.material_costs:
+				if GameState.material_needed(data, StringName(key)) > 0:
+					id = StringName(key)
+					from = player.global_position + Vector3(0, 1.4, 0)
+					break
 		if id == &"":
 			break
-		_mat_timer -= Config.DROP_INTERVAL
+		_mat_timer -= interval
 		GameState.deliver_material(data, id)
-		Fx.fly_item(id, player.stack.last_pop_position, global_position + Vector3(0, 0.3, 0))
+		Fx.fly_item(id, from, global_position + Vector3(0, 0.3, 0))
 		AudioManager.play("thud", 1.1, -6.0)
 		_refresh_labels()
-	_mat_timer = minf(_mat_timer, Config.DROP_INTERVAL)
+	_mat_timer = minf(_mat_timer, interval)
 
 
 func _complete() -> void:

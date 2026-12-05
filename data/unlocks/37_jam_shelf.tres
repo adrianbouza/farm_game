@@ -12,3 +12,6 @@ money_cost = 24000
 material_costs = {}
 prerequisites = Array[StringName]([&"jam_cottage"])
 target_node = NodePath("World/FarmStand/ShelfJam")
+heart_cost = 0
+track = &"main"
+description = ""

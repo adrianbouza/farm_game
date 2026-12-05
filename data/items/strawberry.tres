@@ -12,3 +12,6 @@ icon = ExtResource("3")
 scene = ExtResource("2")
 stack_height = 0.26
 base_price = 12
+description = "The best-selling raw crop. Makes jam."
+sellable = true
+category = &"crop"

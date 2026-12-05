@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_deals.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"better_deals"
+tab = "Orders"
+display_name = "Better Deals"
+icon = ExtResource("2")
+order = 17
+max_level = 8
+base_cost = 4000
+growth = 1.8
+stat_key = "order_reward_mult"
+effect_per_level = 0.1
+extra_effects = {}
+effect_text = "Order bonus {from%} to {to%}"
+material_costs = {}
+description = "Vehicle orders pay a bigger bonus."

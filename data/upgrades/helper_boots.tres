@@ -17,3 +17,5 @@ stat_key = "helper_speed"
 effect_per_level = 0.2
 extra_effects = {}
 effect_text = "Helper speed {from} to {to} m/s"
+material_costs = {}
+description = "Every helper walks faster."

@@ -1,0 +1,529 @@
+class_name RestorationSite
+extends Node3D
+## A run-down building rebuilt stage by stage. Stage 0 is "clear the rubble"
+## (stand on the pad); every later stage asks for materials, money and/or
+## hearts, exactly like a build site. The building grows piece by piece while
+## the stage fills. Progress lives in GameState.restoration.
+
+@export var data: RestorationData
+## Size of the dashed pad the player stands on (local X/Z).
+@export var pad_size: Vector2 = Vector2(3.0, 2.2)
+## Pad centre relative to the building.
+@export var pad_offset: Vector3 = Vector3(0, 0, 3.0)
+## False for things the player walks on or through (the bridge).
+@export var solid: bool = true
+
+var sink: SinkContainer
+
+var _ruin: Node3D
+var _built: Node3D            # finished stages + pieces of the current one
+var _pieces: Array = []       # per stage: Array of part lists
+var _shown: int = 0
+var _pad: Node3D
+var _area: Area3D
+var _tag: Node3D
+var _badges: Dictionary = {}  # key -> Badge
+var _sign: Label3D
+var _body: StaticBody3D
+var _stand: float = 0.0
+var _clear: float = 0.0
+var _pay: float = 0.0
+var _heart_t: float = 0.0
+var _bill_t: float = 0.0
+var _god_t: float = 0.0
+var _active: bool = false
+var _done: bool = false
+
+
+func _ready() -> void:
+	add_to_group("restoration_sites")
+	_done = GameState.restoration_done(data.id)
+	_split_pieces()
+	_built = Node3D.new()
+	add_child(_built)
+	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model)
+	add_child(_ruin)
+	var aabb := MeshKit.build(Models.parts(data.model), "model_" + data.model).get_aabb()
+	_body = StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(clampf(aabb.size.x, 1.0, 12.0), 2.0, clampf(aabb.size.z, 1.0, 12.0))
+	shape.shape = box
+	shape.position = Vector3(aabb.get_center().x, 1.0, aabb.get_center().z)
+	_body.add_child(shape)
+	add_child(_body)
+	if not solid:
+		_body.collision_layer = 0
+	_sign = UiKit.label3d(data.display_name, 46)
+	_sign.position = Vector3(aabb.get_center().x, minf(aabb.size.y, 4.5) + 0.7, aabb.get_center().z)
+	add_child(_sign)
+	_build_pad()
+	Tappable.attach(self, Vector3(maxf(aabb.size.x, 2.0), 2.4, maxf(aabb.size.z, 2.0)), _info, Vector3(aabb.get_center().x, 0, aabb.get_center().z))
+	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh())
+	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_badges())
+	_rebuild_visuals()
+	_refresh()
+
+
+# ---------------------------------------------------------------- state
+func state() -> Dictionary:
+	return GameState.restoration_state(data.id)
+
+
+func stage() -> int:
+	return int(state()["stage"])
+
+
+func total_stages() -> int:
+	return data.stages.size() + 1
+
+
+func is_active() -> bool:
+	return _active and not _done
+
+
+func current() -> Dictionary:
+	var s := stage()
+	return data.stages[s - 1] if s >= 1 and s <= data.stages.size() else {}
+
+
+func needs(item_id: StringName) -> int:
+	if not is_active() or stage() == 0:
+		return 0
+	var mats: Dictionary = current().get("materials", {})
+	return maxi(0, int(mats.get(String(item_id), 0)) - int((state()["mats"] as Dictionary).get(String(item_id), 0)))
+
+
+## Items the current stage still needs: item_id (StringName) -> count.
+func needed_items() -> Dictionary:
+	var out := {}
+	if not is_active() or stage() == 0:
+		return out
+	for key in current().get("materials", {}):
+		var n := needs(StringName(key))
+		if n > 0:
+			out[StringName(key)] = n
+	return out
+
+
+func money_left() -> int:
+	return maxi(0, int(current().get("money", 0)) - int(state()["money"]))
+
+
+func hearts_left() -> int:
+	return maxi(0, int(current().get("hearts", 0)) - int(state()["hearts"]))
+
+
+## 0..1 progress of the current stage (average over its requirements).
+func stage_progress() -> float:
+	if stage() == 0:
+		return clampf(_clear / Config.CLEAR_RUBBLE_TIME, 0.0, 1.0)
+	var c := current()
+	var parts: Array = []
+	if int(c.get("money", 0)) > 0:
+		parts.append(float(state()["money"]) / int(c["money"]))
+	if int(c.get("hearts", 0)) > 0:
+		parts.append(float(state()["hearts"]) / int(c["hearts"]))
+	var mats: Dictionary = c.get("materials", {})
+	for key in mats:
+		parts.append(float((state()["mats"] as Dictionary).get(key, 0)) / int(mats[key]))
+	if parts.is_empty():
+		return 1.0
+	var sum := 0.0
+	for p: float in parts:
+		sum += clampf(p, 0.0, 1.0)
+	return sum / parts.size()
+
+
+# ---------------------------------------------------------------- visuals
+## Splits the finished model into per-stage piece lists, bottom to top.
+func _split_pieces() -> void:
+	var parts: Array = Models.parts(data.model).duplicate()
+	parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: Vector3 = a["p"]
+		var pb: Vector3 = b["p"]
+		return pa.y < pb.y if not is_equal_approx(pa.y, pb.y) else pa.x < pb.x)
+	var total := 0
+	for st: Dictionary in data.stages:
+		total += maxi(1, int(st.get("piece_count", 8)))
+	var cursor := 0.0
+	var per := float(parts.size()) / maxf(total, 1.0)
+	_pieces.clear()
+	for st: Dictionary in data.stages:
+		var stage_pieces: Array = []
+		for i in maxi(1, int(st.get("piece_count", 8))):
+			var from := int(round(cursor))
+			cursor += per
+			var to := mini(int(round(cursor)), parts.size())
+			if to > from:
+				stage_pieces.append(parts.slice(from, to))
+		_pieces.append(stage_pieces)
+
+
+## Grey, broken version of the building: its lowest parts plus some rubble.
+func _ruin_parts() -> Array:
+	var src: Array = Models.parts(data.model)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(data.id))
+	var top := 0.1
+	for part: Dictionary in src:
+		top = maxf(top, (part["p"] as Vector3).y)
+	var out: Array = []
+	var minp := Vector3(INF, 0, INF)
+	var maxp := Vector3(-INF, 0, -INF)
+	for part: Dictionary in src:
+		var p: Vector3 = part["p"]
+		minp = Vector3(minf(minp.x, p.x), 0, minf(minp.z, p.z))
+		maxp = Vector3(maxf(maxp.x, p.x), 0, maxf(maxp.z, p.z))
+		if p.y > top * 0.42 or rng.randf() < 0.25:
+			continue
+		var d := part.duplicate()
+		var c: Color = d["c"]
+		var g := c.get_luminance() * 0.75 + 0.12
+		d["c"] = Color(g, g, g * 1.04)
+		var r: Vector3 = d.get("r", Vector3.ZERO)
+		d["r"] = r + Vector3(rng.randf_range(-7, 7), rng.randf_range(-5, 5), rng.randf_range(-7, 7))
+		out.append(d)
+	for i in 9:
+		var pos := Vector3(rng.randf_range(minp.x - 0.4, maxp.x + 0.4), 0.12, rng.randf_range(minp.z - 0.4, maxp.z + 0.6))
+		var col := [Models.GREY, Models.GREY_D, Models.WOOD_D, Color("6f8f4a")][i % 4] as Color
+		if i % 4 == 3:
+			out.append(MeshKit.sph(0.28, pos, col, Vector3(1.2, 0.7, 1.2)))
+		else:
+			out.append(MeshKit.box(Vector3(rng.randf_range(0.3, 0.8), 0.22, rng.randf_range(0.2, 0.5)), pos, col, Vector3(0, rng.randf_range(0, 180), rng.randf_range(-12, 12))))
+	return out
+
+
+func _rebuild_visuals() -> void:
+	for c in _built.get_children():
+		c.queue_free()
+	_shown = 0
+	if _done:
+		_ruin.visible = false
+		if data.replaced_when_done:
+			_set_body(false)
+			_sign.visible = false
+		else:
+			_built.add_child(MeshKit.model(data.model))
+		return
+	var s := stage()
+	_ruin.visible = s == 0
+	if s == 0:
+		return
+	# Finished stages as one mesh, the current stage piece by piece.
+	var done_parts: Array = []
+	for i in range(0, mini(s - 1, _pieces.size())):
+		for piece: Array in _pieces[i]:
+			done_parts.append_array(piece)
+	if not done_parts.is_empty():
+		_built.add_child(MeshKit.instance(done_parts))
+	_reveal(false)
+
+
+## Shows as many pieces of the current stage as its progress allows.
+func _reveal(animate: bool) -> void:
+	var s := stage()
+	if s < 1 or s > _pieces.size():
+		return
+	var stage_pieces: Array = _pieces[s - 1]
+	var want := int(floor(stage_progress() * stage_pieces.size() + 0.0001))
+	while _shown < want and _shown < stage_pieces.size():
+		var mi := MeshKit.instance(stage_pieces[_shown])
+		_built.add_child(mi)
+		if animate and is_inside_tree():
+			mi.position.y = 1.4
+			var tw := mi.create_tween()
+			tw.tween_property(mi, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			AudioManager.play("thud", randf_range(0.8, 1.0), -5.0)
+		_shown += 1
+
+
+func _set_body(on: bool) -> void:
+	_body.collision_layer = 1 if on and solid else 0
+
+
+func _build_pad() -> void:
+	_pad = Node3D.new()
+	_pad.position = pad_offset
+	add_child(_pad)
+	_pad.add_child(MeshKit.ground_quad(pad_size, Color(1.0, 0.75, 0.4, 0.28), 0.02))
+	_pad.add_child(UnlockPad.dashed_outline(pad_size, Config.COL_SITE))
+	_area = Area3D.new()
+	_area.collision_layer = 0
+	_area.collision_mask = 2
+	_area.monitorable = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(pad_size.x, 2.0, pad_size.y)
+	shape.shape = box
+	shape.position.y = 1.0
+	_area.add_child(shape)
+	_pad.add_child(_area)
+	sink = SinkContainer.new()
+	sink.name = "Sink"
+	sink.need_fn = needs
+	sink.receive_fn = _receive
+	sink.fly_offset = -pad_offset + Vector3(0, 1.2, 0)
+	sink.access_offset = Vector3.ZERO
+	_pad.add_child(sink)
+	sink.add_child(TransferZone.create(sink, TransferZone.Mode.GIVE, Vector3(pad_size.x, 2.0, pad_size.y), false))
+	_tag = Node3D.new()
+	_tag.position.y = 1.9
+	_pad.add_child(_tag)
+
+
+func _refresh() -> void:
+	_done = GameState.restoration_done(data.id)
+	var was := _active
+	_active = GameState.restoration_available(data) and not _done
+	_pad.visible = _active
+	_pad.process_mode = Node.PROCESS_MODE_INHERIT if _active else Node.PROCESS_MODE_DISABLED
+	_area.monitoring = _active
+	_sign.modulate = Color(1, 1, 1, 1.0 if _active else 0.55)
+	if _done:
+		_sign.visible = not data.replaced_when_done
+		_sign.modulate = Color(1, 1, 1, 0.0)
+	if was != _active or _badges.is_empty():
+		_rebuild_badges()
+	_refresh_badges()
+
+
+func _rebuild_badges() -> void:
+	for c in _tag.get_children():
+		c.queue_free()
+	_badges.clear()
+	if not _active:
+		return
+	var entries: Array = []      # [key, icon]
+	if stage() == 0:
+		entries.append(["clear", null])
+	else:
+		var c := current()
+		for key in c.get("materials", {}):
+			entries.append([String(key), UiKit.item_icon(StringName(key))])
+		if int(c.get("hearts", 0)) > 0:
+			entries.append(["#hearts", UiKit.item_icon(&"heart")])
+		if int(c.get("money", 0)) > 0:
+			entries.append(["#money", UiKit.item_icon(&"cash")])
+	for i in entries.size():
+		var badge := Badge.new()
+		badge.set_icon(entries[i][1])
+		badge.set_pixel_offset(Vector2(0, i * 100.0))
+		_tag.add_child(badge)
+		_badges[entries[i][0]] = badge
+	var title := UiKit.label3d("Stage %d/%d" % [stage() + 1, total_stages()], 40)
+	title.offset = Vector2(0, entries.size() * 100.0 + 4.0)
+	_tag.add_child(title)
+
+
+func _refresh_badges() -> void:
+	if not _active or _badges.is_empty():
+		return
+	var c := current()
+	for key: String in _badges:
+		var badge: Badge = _badges[key]
+		match key:
+			"clear":
+				badge.set_text("Clear %d%%" % int(stage_progress() * 100.0))
+			"#money":
+				badge.set_text(GameState.format_money(money_left()))
+			"#hearts":
+				badge.set_text("%d/%d" % [int(state()["hearts"]), int(c["hearts"])])
+			_:
+				var need := int((c["materials"] as Dictionary)[key])
+				badge.set_text("%d/%d" % [mini(int((state()["mats"] as Dictionary).get(key, 0)), need), need])
+
+
+# ---------------------------------------------------------------- progress
+func _receive(item_id: StringName) -> void:
+	var mats: Dictionary = state()["mats"]
+	mats[String(item_id)] = int(mats.get(String(item_id), 0)) + 1
+	_after_progress()
+
+
+func _after_progress() -> void:
+	_refresh_badges()
+	_reveal(true)
+	EventBus.restoration_changed.emit(data.id)
+	if _stage_complete():
+		_advance()
+
+
+func _stage_complete() -> bool:
+	if stage() == 0:
+		return _clear >= Config.CLEAR_RUBBLE_TIME
+	return money_left() <= 0 and hearts_left() <= 0 and needed_items().is_empty()
+
+
+func _advance() -> void:
+	var st := state()
+	st["stage"] = int(st["stage"]) + 1
+	st["money"] = 0
+	st["hearts"] = 0
+	st["mats"] = {}
+	_stand = 0.0
+	Fx.dust(global_position + Vector3(0, 0.5, 0))
+	if int(st["stage"]) > data.stages.size():
+		_finish()
+		return
+	AudioManager.play("kaching", 0.9, -6.0)
+	_rebuild_visuals()
+	_rebuild_badges()
+	_refresh_badges()
+	EventBus.restoration_changed.emit(data.id)
+	SaveManager.save_game()
+
+
+func _finish() -> void:
+	_done = true
+	_active = false
+	Fx.confetti(global_position + Vector3(0, 1.0, 0))
+	AudioManager.play("fanfare", 1.0, -2.0)
+	AudioManager.haptic(40)
+	EventBus.banner.emit("%s restored!" % data.display_name)
+	EventBus.camera_focus.emit(global_position, true)
+	_rebuild_visuals()
+	if not data.replaced_when_done:
+		var m := _built.get_child(_built.get_child_count() - 1) as Node3D
+		m.scale = Vector3(1.0, 0.85, 1.0)
+		var tw := m.create_tween()
+		tw.tween_property(m, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	GameState.complete_restoration(data.id)
+
+
+## Debug / tests: instantly completes the current stage.
+func finish_stage() -> void:
+	if _done or not GameState.restoration_available(data):
+		return
+	_active = true
+	if stage() == 0:
+		_clear = Config.CLEAR_RUBBLE_TIME
+	else:
+		var c := current()
+		var st := state()
+		st["money"] = int(c.get("money", 0))
+		st["hearts"] = int(c.get("hearts", 0))
+		st["mats"] = (c.get("materials", {}) as Dictionary).duplicate()
+	_advance()
+	_refresh()
+
+
+func _physics_process(delta: float) -> void:
+	if not is_active():
+		return
+	var player: Player = null
+	for b in _area.get_overlapping_bodies():
+		if b is Player:
+			player = b
+	if player == null:
+		_stand = 0.0
+		_pay = 0.0
+		return
+	if _stand < Config.UNLOCK_STAND_DELAY:
+		if player.velocity.length() < GameState.get_stat("player_speed") * 0.5:
+			_stand += delta
+		return
+	if stage() == 0:
+		_clear_rubble(delta, player)
+		return
+	var changed := false
+	if money_left() > 0 and GameState.money > 0:
+		var rate := maxf(int(current()["money"]) / Config.UNLOCK_DRAIN_SECONDS, Config.UNLOCK_MIN_DRAIN_RATE)
+		_pay += rate * delta
+		var amount := mini(int(_pay), mini(GameState.money, money_left()))
+		if amount > 0:
+			_pay -= amount
+			state()["money"] = int(state()["money"]) + amount
+			GameState.add_money(-amount)
+			changed = true
+			_bill_t -= delta
+			if _bill_t <= 0.0:
+				_bill_t = 0.07
+				Fx.fly_item(Pool.CASH, player.global_position + Vector3(0, 1.1, 0), _pad.global_position + Vector3(0, 0.25, 0))
+				AudioManager.play("cash", 1.3, -10.0)
+	# God mode: the materials still missing come out of thin air (stack items go
+	# in through the drop zone as usual).
+	if GameState.is_god_mode():
+		_god_t += delta
+		var guard := 0
+		var at_stage := stage()
+		while _god_t >= Config.GOD_MODE_DROP_INTERVAL and guard < 32:
+			guard += 1
+			var missing := needed_items()
+			if missing.is_empty() or _done or stage() != at_stage:
+				_god_t = 0.0
+				break
+			_god_t -= Config.GOD_MODE_DROP_INTERVAL
+			sink.push(missing.keys()[0], player.global_position + Vector3(0, 1.4, 0))
+		if _done or stage() != at_stage:
+			return
+	if hearts_left() > 0 and GameState.hearts > 0:
+		_heart_t += delta
+		if _heart_t >= 0.15:
+			_heart_t = 0.0
+			state()["hearts"] = int(state()["hearts"]) + 1
+			GameState.add_hearts(-1)
+			AudioManager.play("pop", 1.5, -6.0)
+			changed = true
+	if changed:
+		_after_progress()
+
+
+func _clear_rubble(delta: float, player: Player) -> void:
+	_clear += delta
+	var k := stage_progress()
+	_ruin.scale = Vector3.ONE * lerpf(1.0, 0.82, k)
+	_bill_t -= delta
+	if _bill_t <= 0.0:
+		_bill_t = 0.3
+		Fx.dust(global_position + Vector3(randf_range(-1, 1), 0.4, randf_range(-1, 1)))
+		AudioManager.play("thud", randf_range(0.7, 1.2), -7.0)
+	_refresh_badges()
+	if _clear >= Config.CLEAR_RUBBLE_TIME:
+		# Pays back a few logs and stones onto the stack.
+		for key: String in Config.CLEAR_REWARD:
+			for i in int(Config.CLEAR_REWARD[key]):
+				if GameState.items.has(StringName(key)) and player.stack.has_space_for(StringName(key)):
+					player.stack.push(StringName(key), global_position + Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)))
+		_ruin.scale = Vector3.ONE
+		_advance()
+
+
+func _info() -> Dictionary:
+	var rows: Array = []
+	if _done:
+		rows.append(Tappable.row("Status", "Restored"))
+	elif not GameState.restoration_available(data):
+		rows.append(Tappable.row("Status", "Not ready yet"))
+		for p in data.prerequisites:
+			if not GameState.is_unlocked(p):
+				rows.append(Tappable.row("Needs first", _unlock_name(p)))
+	else:
+		rows.append(Tappable.row("Stage", "%d of %d" % [stage() + 1, total_stages()]))
+		if stage() == 0:
+			rows.append(Tappable.row("To do", "Stand on the pad to clear the rubble"))
+		else:
+			var c := current()
+			var mats: Dictionary = c.get("materials", {})
+			for key in mats:
+				rows.append(Tappable.bar(Tappable.item_name(StringName(key)), int((state()["mats"] as Dictionary).get(key, 0)), int(mats[key]), UiKit.item_icon(StringName(key))))
+			if int(c.get("hearts", 0)) > 0:
+				rows.append(Tappable.bar("Hearts", int(state()["hearts"]), int(c["hearts"]), UiKit.item_icon(&"heart")))
+			if int(c.get("money", 0)) > 0:
+				rows.append(Tappable.bar("Money", int(state()["money"]), int(c["money"]), UiKit.item_icon(&"cash")))
+	rows.append(Tappable.row("When finished", data.effect_text))
+	var icon_path := "res://art/icons/restore_%s.png" % data.id
+	return {"title": data.display_name, "icon": load(icon_path) if ResourceLoader.exists(icon_path) else null,
+		"description": data.description, "rows": rows}
+
+
+static func _unlock_name(id: StringName) -> String:
+	var u: UnlockData = GameState.unlocks.get(id)
+	if u != null:
+		return u.display_name
+	var s := String(id)
+	if s.begins_with("restore_"):
+		var r: RestorationData = GameState.restorations.get(StringName(s.trim_prefix("restore_")))
+		if r != null:
+			return r.display_name + " restored"
+	return s.capitalize()

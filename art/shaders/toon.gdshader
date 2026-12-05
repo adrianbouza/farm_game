@@ -6,10 +6,13 @@ render_mode cull_back;
 uniform float sway = 0.0;        // idle bounce for ripe crops
 uniform float light_gain = 1.0;
 uniform float ambient = 0.74;       // shade band brightness (added here, not by the engine)
+uniform vec3 tint : source_color = vec3(1.0);   // e.g. gold for golden crops
+uniform float tint_mix = 0.0;
 uniform float vertex_gamma = 2.2;   // 1.0 when the renderer already linearises vertex colours
 
 void vertex() {
 	COLOR.rgb = pow(COLOR.rgb, vec3(vertex_gamma));
+	COLOR.rgb = mix(COLOR.rgb, tint, tint_mix);
 	if (sway > 0.0) {
 		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float s = sin(TIME * 3.0 + origin.x * 1.7 + origin.z * 2.3) * sway;

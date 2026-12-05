@@ -29,6 +29,9 @@ func _ready() -> void:
 	_button(grid, "Unlock all", unlock_all)
 	_button(grid, "Navmesh", func() -> void: NavigationServer3D.set_debug_enabled(not NavigationServer3D.get_debug_enabled()))
 	_button(grid, "Reset save", func() -> void: SaveManager.reset_game())
+	_button(grid, "+10 hearts", func() -> void: GameState.add_hearts(10))
+	_button(grid, "Finish stage", finish_stage)
+	_button(grid, "Fill storage", fill_storage)
 
 
 func _button(parent: Control, text: String, action: Callable) -> void:
@@ -40,18 +43,42 @@ func _button(parent: Control, text: String, action: Callable) -> void:
 	parent.add_child(b)
 
 
+## Unlocks the next pad; with no pad left, completes a stage of the active
+## restoration project instead.
 static func unlock_next() -> bool:
 	var ids := GameState.visible_pad_ids()
 	if ids.is_empty():
-		return false
+		return finish_stage()
 	GameState.unlock(ids[0])
 	return true
 
 
 static func unlock_all() -> void:
 	var guard := 0
-	while unlock_next() and guard < 500:
+	while unlock_next() and guard < 900:
 		guard += 1
+
+
+## Completes the current stage of the first restoration project in progress.
+static func finish_stage() -> bool:
+	var r := GameState.active_restoration()
+	if r == null:
+		return false
+	for s: RestorationSite in Engine.get_main_loop().get_nodes_in_group("restoration_sites"):
+		if s.data == r:
+			s.finish_stage()
+			return true
+	return false
+
+
+## Puts 30 of every building material into the Storage Shed (if owned).
+static func fill_storage() -> void:
+	for s: StorageContainer in Engine.get_main_loop().get_nodes_in_group("storage"):
+		if not s.is_visible_in_tree():
+			continue
+		for id: StringName in [&"log", &"plank", &"stone", &"brick"]:
+			while s.has_space_for(id) and s.count(id) < 30:
+				s.push(id)
 
 
 func _process(_delta: float) -> void:

@@ -5,6 +5,9 @@ extends Node3D
 
 const HALF := Vector2(1.1, 0.9)
 
+## Empty = the Farm Stand's pad. Any other key is a separate pad (loading bay...).
+@export var pad_key: String = ""
+
 var _mm: MultiMesh
 var _shown: int = -1
 var _collect_timer: float = 0.0
@@ -25,6 +28,17 @@ func _ready() -> void:
 	_refresh()
 
 
+func value() -> int:
+	return GameState.cash_pad_value if pad_key == "" else int(GameState.bay_cash.get(pad_key, 0))
+
+
+func set_value(v: int) -> void:
+	if pad_key == "":
+		GameState.cash_pad_value = v
+	else:
+		GameState.bay_cash[pad_key] = v
+
+
 func bundle_position(i: int) -> Vector3:
 	var per_layer := 20
 	@warning_ignore("integer_division")
@@ -37,7 +51,7 @@ func bundle_position(i: int) -> Vector3:
 
 
 func bundle_count() -> int:
-	var v := GameState.cash_pad_value
+	var v := value()
 	if v <= 0:
 		return 0
 	return clampi(int(ceil(float(v) / Config.CASH_BUNDLE_VALUE)), 1, Config.CASH_MAX_BUNDLES)
@@ -59,7 +73,7 @@ func add_payment(amount: int, from: Vector3) -> void:
 	if amount <= 0:
 		return
 	var before := bundle_count()
-	GameState.cash_pad_value += amount
+	set_value(value() + amount)
 	var after := bundle_count()
 	var flights := clampi(int(ceil(float(amount) / Config.CASH_BUNDLE_VALUE)), 1, 5)
 	for i in flights:
@@ -79,20 +93,20 @@ func _physics_process(delta: float) -> void:
 		return
 	if _float_accum > 0:
 		_float_timer -= delta
-		if _float_timer <= 0.0 or GameState.cash_pad_value == 0:
+		if _float_timer <= 0.0 or value() == 0:
 			Fx.float_text("+" + GameState.format_money(_float_accum), p.global_position + Vector3(0, 2.4, 0), Color("b6f29a"))
 			_float_accum = 0
-	if GameState.cash_pad_value <= 0 or not _player_in_reach(p):
+	if value() <= 0 or not _player_in_reach(p):
 		_collect_timer = 0.0
 		return
 	_collect_timer += delta
 	var guard := 0
-	while _collect_timer >= Config.CASH_COLLECT_INTERVAL and GameState.cash_pad_value > 0 and guard < 64:
+	while _collect_timer >= Config.CASH_COLLECT_INTERVAL and value() > 0 and guard < 64:
 		guard += 1
 		_collect_timer -= Config.CASH_COLLECT_INTERVAL
 		var n := bundle_count()
-		var chunk := int(ceil(float(GameState.cash_pad_value) / n))
-		GameState.cash_pad_value -= chunk
+		var chunk := int(ceil(float(value()) / n))
+		set_value(value() - chunk)
 		GameState.add_money(chunk)
 		if _float_accum == 0:
 			_float_timer = 0.5

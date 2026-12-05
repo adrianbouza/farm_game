@@ -15,3 +15,14 @@ signal banner(text: String)
 signal camera_focus(world_pos: Vector3, big: bool)
 ## The navigation mesh was rebuilt (a gate opened or a building appeared).
 signal nav_rebaked
+
+# ---- v2
+signal hearts_changed(amount: int)
+signal restoration_changed(id: StringName)
+signal restoration_finished(id: StringName)
+signal order_changed(vehicle_id: StringName)
+signal order_finished(vehicle_id: StringName, completed: bool)
+signal goal_changed
+## Ask the HUD to open the info card of a Tappable.
+signal show_info(tappable: Node)
+signal production_recorded(item_id: StringName, count: int)

@@ -12,3 +12,4 @@ item = ExtResource("2")
 grow_time_s = 5
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
+description = "Carrots regrow quickly. Walk over ripe plants to harvest them."

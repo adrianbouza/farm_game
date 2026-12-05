@@ -12,3 +12,6 @@ icon = ExtResource("3")
 scene = ExtResource("2")
 stack_height = 0.28
 base_price = 20
+description = "Three tomatoes in a jar."
+sellable = true
+category = &"processed"

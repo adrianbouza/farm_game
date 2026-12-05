@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiln"
+display_name = "Brick Kiln"
+description = "A crumbling kiln at the edge of the quarry."
+order = 1
+stages = Array[Dictionary]([{"materials": {"stone": 30}, "piece_count": 10}, {"materials": {"plank": 20}, "piece_count": 8}])
+prerequisites = Array[StringName]([&"gate_quarry"])
+effect_id = &"restore_kiln"
+effect_text = "Opens the Brick Kiln (2 stone and 1 log make 3 bricks)."
+stat_effects = {}
+model = "kiln"
+replaced_when_done = true

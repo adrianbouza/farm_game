@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/trough_feed.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"big_troughs"
+tab = "Animals"
+display_name = "Big Troughs"
+icon = ExtResource("2")
+order = 15
+max_level = 4
+base_cost = 3000
+growth = 1.8
+stat_key = "trough_capacity"
+effect_per_level = 10
+extra_effects = {}
+effect_text = "Trough capacity {from} to {to}"
+material_costs = {}
+description = "Feed and water troughs hold more."

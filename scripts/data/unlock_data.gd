@@ -11,3 +11,10 @@ extends Resource
 @export var material_costs: Dictionary = {}   ## item_id (String) -> count
 @export var prerequisites: Array[StringName] = []
 @export var target_node: NodePath       ## relative to the Main node of main.tscn
+## Reputation hearts drained by the pad, like money.
+@export var heart_cost: int = 0
+## Pads are shown in order, with a cap per track (Config.TRACK_CAPS):
+## "main" = the v1 guided sequence, "v2" = the restoration-era sequence,
+## "side" = optional extras (helpers, animals) that never block the others.
+@export var track: StringName = &"main"
+@export_multiline var description: String = ""

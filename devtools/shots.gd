@@ -19,7 +19,9 @@ func _ready() -> void:
 	bot.main = _main
 	bot.player = _main.get_node("Player")
 	add_child(bot)
-	if "--late" in OS.get_cmdline_user_args():
+	if "--v2" in OS.get_cmdline_user_args():
+		await _v2(bot)
+	elif "--late" in OS.get_cmdline_user_args():
 		await _late(bot)
 	else:
 		await _early(bot)
@@ -40,7 +42,7 @@ func _early(_bot: FarmBot) -> void:
 	await _wait(10.0)
 	await _shot("06_later")
 	_main.get_node("HUD")._settings.open()
-	_main.get_node("HUD")._settings._toggle("unlimited_money")
+	_main.get_node("HUD")._settings._toggle("god_mode")
 	await _wait(0.4)
 	await _shot("07_settings")
 	_main.get_node("HUD")._settings.close()
@@ -66,6 +68,59 @@ func _late(bot: FarmBot) -> void:
 	_main.get_node("HUD")._upgrade_panel.open()
 	await _wait(0.5)
 	await _shot("late_upgrades")
+
+
+func _v2(bot: FarmBot) -> void:
+	bot.enabled = false
+	var player: Player = _main.get_node("Player")
+	player.auto_move = null
+	var hud := _main.get_node("HUD")
+	# Early v2: Woodlot open, sawmill half rebuilt, loading bay with an order.
+	GameState.add_money(3000)
+	for id: StringName in [&"carrot_field_2", &"helper_hut", &"gate_golden_acres", &"gate_woodlot", &"loading_bay", &"storage_shed"]:
+		GameState.unlock(id)
+	var site: RestorationSite = _main.get_node("World/Sites/SiteSawmill")
+	site.finish_stage()
+	site.state()["mats"] = {"log": 11}
+	site.call("_after_progress")
+	(_main.get_node("World/Orders/PickupBay") as VehicleBay).state()["t"] = 0.0
+	await _wait(1.0)
+	player.global_position = Vector3(-26, 0, 39.5)
+	await _wait(5.0)
+	await _shot("v2_woodlot_site")
+	hud.call("tap", get_viewport().get_camera_3d().unproject_position(site.global_position + Vector3(0, 0.6, 0)))
+	await _wait(0.6)
+	await _shot("v2_info_card")
+	if "--quick" in OS.get_cmdline_user_args():
+		return
+	hud.call("info_card").close()
+	player.global_position = Vector3(24, 0, 27.6)
+	await _wait(2.0)
+	await _shot("v2_loading_bay")
+	player.global_position = Vector3(-6, 0, 24.8)
+	await _wait(1.6)
+	await _shot("v2_commons")
+	# Everything.
+	GameState.add_money(250000)
+	GameState.add_hearts(40)
+	preload("res://scripts/ui/debug_overlay.gd").unlock_all()
+	for pen: AnimalPen in get_tree().get_nodes_in_group("pens"):
+		for i in 12:
+			pen.feed.push(pen.data.feed_items[0])
+			pen.water.push(&"water")
+	Engine.time_scale = 6.0
+	await _wait(70.0)
+	Engine.time_scale = 1.0
+	for spot: Array in [["barnyard_west", Vector3(-8, 0, 41)], ["barnyard_east", Vector3(9, 0, 40)], ["woodlot", Vector3(-28, 0, 40)],
+			["quarry", Vector3(28, 0, 41)], ["meadow", Vector3(0, 0, 61)], ["bridge", Vector3(0, 0, 50)], ["commons_west", Vector3(-24, 0, 27)],
+			["commons_mid", Vector3(-6, 0, 27)], ["stall", Vector3(10, 0, 28.5)], ["bay", Vector3(28, 0, 27.5)], ["station", Vector3(-33, 0, 42)],
+			["harbour", Vector3(28, 0, 48)], ["bakery", Vector3(-14, 0, -12)]]:
+		player.global_position = spot[1]
+		await _wait(1.8)
+		await _shot("v2_" + spot[0])
+	hud._upgrade_panel.open()
+	await _wait(0.5)
+	await _shot("v2_upgrades")
 
 
 func _wait(seconds: float) -> void:

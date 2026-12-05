@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConveyorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/conveyor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"belt_flour"
+display_name = "Flour Conveyor"
+description = "Carries flour from the Stone Mill to the Bakery."
+from_node = NodePath("World/Buildings/StoneMill")
+to_node = NodePath("World/Buildings/Bakery")
+item_id = &"flour"
+base_interval_s = 1.5

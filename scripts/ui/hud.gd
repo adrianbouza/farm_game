@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Minimal HUD: money pill (top-right), settings + upgrades buttons (left
-## edge), floating joystick, next-goal arrow, banners and the modal panels.
+## Minimal HUD: money and hearts pills (top-right), the Farm Journal goal pill
+## (top centre), settings + upgrades buttons (left edge), floating joystick,
+## goal arrow, banners, the info card and the modal panels.
 
 const JOYSTICK := preload("res://scenes/ui/joystick.tscn")
 const UPGRADE_PANEL := preload("res://scenes/ui/upgrade_panel.tscn")
@@ -24,6 +25,15 @@ var _settings: Control
 var _welcome: Control
 var _debug: Control
 var _touches: Dictionary = {}
+var _hearts_pill: PanelContainer
+var _hearts_label: Label
+var _goal_pill: PanelContainer
+var _goal_label: Label
+var _goal_icon: TextureRect
+var _card: InfoCard
+var _press_pos: Vector2 = Vector2.ZERO
+var _press_ms: int = -100000
+var _arrow_target: Variant = null    # world position the arrow leads to
 
 
 func _ready() -> void:
@@ -67,6 +77,66 @@ func _ready() -> void:
 	_shown_money = GameState.money
 	_set_money_text(_shown_money)
 
+	# Reputation hearts, under the money.
+	_hearts_pill = PanelContainer.new()
+	_hearts_pill.add_theme_stylebox_override("panel", UiKit.stylebox(Color.WHITE, 22, true))
+	_hearts_pill.anchor_left = 1.0
+	_hearts_pill.anchor_right = 1.0
+	_hearts_pill.offset_right = -18.0 - safe.z
+	_hearts_pill.offset_top = 86.0 + safe.y
+	_hearts_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hearts_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hh := HBoxContainer.new()
+	hh.add_theme_constant_override("separation", 6)
+	hh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var heart := TextureRect.new()
+	heart.texture = UiKit.item_icon(&"heart")
+	heart.custom_minimum_size = Vector2(30, 30)
+	heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hh.add_child(heart)
+	_hearts_label = Label.new()
+	_hearts_label.add_theme_font_size_override("font_size", 24)
+	_hearts_label.add_theme_color_override("font_color", Color("c2417a"))
+	hh.add_child(_hearts_label)
+	var hpad := Control.new()
+	hpad.custom_minimum_size = Vector2(4, 0)
+	hh.add_child(hpad)
+	_hearts_pill.add_child(hh)
+	_root.add_child(_hearts_pill)
+	_on_hearts_changed(GameState.hearts)
+
+	# Farm Journal: the current goal, top centre. Tap it to be shown the way.
+	_goal_pill = PanelContainer.new()
+	_goal_pill.add_theme_stylebox_override("panel", UiKit.stylebox(Color(1, 1, 1, 0.94), 22, true))
+	_goal_pill.anchor_left = 0.5
+	_goal_pill.anchor_right = 0.5
+	_goal_pill.offset_top = 14.0 + safe.y
+	_goal_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_goal_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	_goal_pill.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_on_goal_tapped())
+	var gh := HBoxContainer.new()
+	gh.add_theme_constant_override("separation", 8)
+	gh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gpad := Control.new()
+	gpad.custom_minimum_size = Vector2(4, 0)
+	gh.add_child(gpad)
+	_goal_icon = TextureRect.new()
+	_goal_icon.custom_minimum_size = Vector2(30, 30)
+	_goal_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_goal_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gh.add_child(_goal_icon)
+	_goal_label = Label.new()
+	_goal_label.add_theme_font_size_override("font_size", 20)
+	gh.add_child(_goal_label)
+	var gpad2 := Control.new()
+	gpad2.custom_minimum_size = Vector2(6, 0)
+	gh.add_child(gpad2)
+	_goal_pill.add_child(gh)
+	_root.add_child(_goal_pill)
+
 	# Left edge buttons.
 	var settings_btn := HudIconButton.new("gear", UiKit.PURPLE)
 	settings_btn.position = Vector2(16 + safe.x, 150)
@@ -107,6 +177,10 @@ func _ready() -> void:
 	_banner.add_child(bm)
 	_root.add_child(_banner)
 
+	# Info card (tap an object).
+	_card = InfoCard.new()
+	_root.add_child(_card)
+
 	# Modal panels.
 	_upgrade_panel = UPGRADE_PANEL.instantiate()
 	_root.add_child(_upgrade_panel)
@@ -125,6 +199,10 @@ func _ready() -> void:
 	EventBus.money_changed.connect(_on_money_changed)
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _refresh_dot())
 	EventBus.banner.connect(show_banner)
+	EventBus.hearts_changed.connect(_on_hearts_changed)
+	EventBus.goal_changed.connect(_refresh_goal)
+	EventBus.show_info.connect(func(t: Node) -> void: _card.open(t as Tappable))
+	_refresh_goal()
 	_refresh_dot()
 	if GameState.pending_offline_earnings > 0:
 		_welcome.call("show_earnings", GameState.pending_offline_earnings, GameState.pending_offline_seconds)
@@ -176,6 +254,34 @@ func _refresh_dot() -> void:
 	_dot.visible = GameState.any_upgrade_affordable()
 
 
+func _on_hearts_changed(amount: int) -> void:
+	_hearts_label.text = str(amount)
+
+
+# ---------------------------------------------------------------- goal tracker
+func _refresh_goal() -> void:
+	var g := GoalTracker.current()
+	_goal_pill.visible = g != null
+	if g == null:
+		return
+	_goal_label.text = GoalTracker.text(g)
+	_goal_icon.texture = GoalTracker.icon(g)
+	_goal_icon.visible = _goal_icon.texture != null
+
+
+## Pans the camera to the goal and shows the arrow until the player gets there.
+func _on_goal_tapped() -> void:
+	var g := GoalTracker.current()
+	if g == null:
+		return
+	AudioManager.play("click")
+	var pos: Variant = GoalTracker.target_position(g)
+	if pos == null:
+		return
+	_arrow_target = pos
+	EventBus.camera_focus.emit(pos, false)
+
+
 # ---------------------------------------------------------------- banner
 func show_banner(text: String) -> void:
 	_banner_label.text = text
@@ -201,39 +307,82 @@ func _draw_arrow() -> void:
 
 func _process(_delta: float) -> void:
 	_update_arrow()
+	# Moving the joystick closes the info card.
+	if _card.is_open() and GameState.joystick_vector != Vector2.ZERO:
+		_card.close()
 
 
-## Points to the cheapest visible unlock pad when it is affordable and off-screen.
+## The arrow leads to the current goal after its pill was tapped, until the
+## player gets there (this replaces the v1 "cheapest pad" arrow).
 func _update_arrow() -> void:
 	var cam := get_viewport().get_camera_3d()
-	var best: UnlockPad = null
-	var best_cost := 0
-	for pad: UnlockPad in get_tree().get_nodes_in_group("unlock_pads"):
-		if not pad.is_shown():
-			continue
-		var cost := GameState.remaining_cost(pad.data)
-		if cost > GameState.money:
-			continue
-		if best == null or cost < best_cost:
-			best = pad
-			best_cost = cost
-	if best == null or cam == null:
+	var player := GameState.player()
+	if _arrow_target == null or cam == null or player == null:
+		_arrow.visible = false
+		return
+	var target: Vector3 = _arrow_target
+	if player.global_position.distance_to(target) < 4.5:
+		_arrow_target = null
 		_arrow.visible = false
 		return
 	var view := get_viewport().get_visible_rect().size
-	var screen := cam.unproject_position(best.global_position)
+	var screen := cam.unproject_position(target)
 	var inner := Rect2(Vector2(40, 40), view - Vector2(80, 80))
+	var bounce := absf(sin(Time.get_ticks_msec() * 0.006)) * 10.0
 	if inner.has_point(screen):
-		_arrow.visible = false
+		# On screen: hover above the target, pointing down at it.
+		_arrow.position = screen + Vector2(0, -70.0 - bounce)
+		_arrow.rotation = PI * 0.5
+		_arrow.visible = true
 		return
 	var center := view * 0.5
 	var dir := (screen - center).normalized()
 	var edge := Rect2(Vector2(70, 70), view - Vector2(140, 140))
 	var p := Vector2(clampf(screen.x, edge.position.x, edge.end.x), clampf(screen.y, edge.position.y, edge.end.y))
-	var bounce := absf(sin(Time.get_ticks_msec() * 0.006)) * 10.0
 	_arrow.position = p + dir * bounce
 	_arrow.rotation = dir.angle()
 	_arrow.visible = true
+
+
+# ---------------------------------------------------------------- tapping objects
+## A tap is a press released within TAP_MAX_TIME that moved less than
+## TAP_MAX_MOVE. It never moves the player (the joystick ignores it too).
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if event.pressed:
+		_press_pos = event.position
+		_press_ms = Time.get_ticks_msec()
+		return
+	var quick := Time.get_ticks_msec() - _press_ms <= int(Config.TAP_MAX_TIME * 1000.0)
+	if quick and event.position.distance_to(_press_pos) < Config.TAP_MAX_MOVE:
+		tap(event.position)
+
+
+## Opens the card of whatever is under `screen_pos`; tapping empty ground closes it.
+func tap(screen_pos: Vector2) -> Tappable:
+	var hit := pick(screen_pos)
+	if hit != null:
+		_card.open(hit)
+	else:
+		_card.close()
+	return hit
+
+
+func pick(screen_pos: Vector2) -> Tappable:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return null
+	var from := cam.project_ray_origin(screen_pos)
+	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen_pos) * 400.0, Tappable.LAYER)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit := cam.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.get("collider") as Tappable if not hit.is_empty() else null
+
+
+func info_card() -> InfoCard:
+	return _card
 
 
 # ---------------------------------------------------------------- debug

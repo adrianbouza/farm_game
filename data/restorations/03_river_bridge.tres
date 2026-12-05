@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"river_bridge"
+display_name = "River Bridge"
+description = "Washed away years ago. The meadow lies beyond."
+order = 3
+stages = Array[Dictionary]([{"materials": {"log": 20}, "piece_count": 8}, {"materials": {"plank": 40, "stone": 30}, "piece_count": 14}])
+prerequisites = Array[StringName]([&"restore_old_barn"])
+effect_id = &"restore_river_bridge"
+effect_text = "Opens the Sheep Meadow across the river."
+stat_effects = {}
+model = "bridge"
+replaced_when_done = false

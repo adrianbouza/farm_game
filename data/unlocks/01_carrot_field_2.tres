@@ -12,3 +12,6 @@ money_cost = 40
 material_costs = {}
 prerequisites = Array[StringName]([])
 target_node = NodePath("World/Fields/CarrotField2")
+heart_cost = 0
+track = &"main"
+description = ""

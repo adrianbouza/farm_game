@@ -11,11 +11,25 @@ var cash_pad_value: int = 0
 var income_history: Array = []           # automated income per INCOME_BUCKET
 var settings: Dictionary = {}
 var saved_containers: Dictionary = {}    # container id -> {item_id: count}
+# ---- v2
+var hearts: int = 0
+var partial_hearts: Dictionary = {}      # unlock id -> hearts already paid
+var restoration: Dictionary = {}         # id -> {"stage", "money", "hearts", "mats": {item: n}}
+var pens: Dictionary = {}                # pen id -> {"buckets": [...], "heart_t": seconds}
+var orders: Dictionary = {}              # vehicle id -> {"state", "t", "items", "loaded"}
+var goals_done: Dictionary = {}          # goal id -> true
+var production: Dictionary = {}          # item id -> counts per PRODUCTION_BUCKET (rolling)
+var produced_total: Dictionary = {}      # item id -> lifetime count
+var counters: Dictionary = {}            # misc lifetime counters ("orders_pickup", ...)
+var bay_cash: Dictionary = {}            # cash pad key -> dollars waiting
+var flags: Dictionary = {}               # one-time events ("welcome_gift", ...)
 
 # ---------------------------------------------------------------- runtime
 var joystick_vector: Vector2 = Vector2.ZERO
 var pending_offline_earnings: int = 0
 var pending_offline_seconds: float = 0.0
+## Seconds since the save was written (uncapped); consumed by vehicle cooldowns.
+var offline_elapsed: float = 0.0
 
 # ---------------------------------------------------------------- data tables
 var items: Dictionary = {}
@@ -25,11 +39,19 @@ var unlocks: Dictionary = {}
 var unlock_order: Array[UnlockData] = []
 var upgrade_defs: Dictionary = {}
 var upgrade_order: Array[UpgradeData] = []
+var animals: Dictionary = {}
+var resource_nodes: Dictionary = {}
+var restorations: Dictionary = {}
+var restoration_order: Array[RestorationData] = []
+var vehicles: Dictionary = {}
+var goals: Array[GoalData] = []
+var conveyors: Dictionary = {}
 
 var _containers: Array = []
 var _stat_cache: Dictionary = {}
 var _bucket_time: float = 0.0
 var _bucket_value: float = 0.0
+var _prod_time: float = 0.0
 
 
 func _ready() -> void:
@@ -52,13 +74,27 @@ func _load_data() -> void:
 		upgrade_defs[r.id] = r
 		upgrade_order.append(r)
 	upgrade_order.sort_custom(func(a, b): return a.order < b.order)
+	for r in _load_dir("res://data/animals"):
+		animals[r.id] = r
+	for r in _load_dir("res://data/resource_nodes"):
+		resource_nodes[r.id] = r
+	for r in _load_dir("res://data/restorations"):
+		restorations[r.id] = r
+		restoration_order.append(r)
+	restoration_order.sort_custom(func(a, b): return a.order < b.order)
+	for r in _load_dir("res://data/vehicles"):
+		vehicles[r.id] = r
+	for r in _load_dir("res://data/goals"):
+		goals.append(r)
+	goals.sort_custom(func(a, b): return a.order < b.order)
+	for r in _load_dir("res://data/conveyors"):
+		conveyors[r.id] = r
 
 
 func _load_dir(path: String) -> Array:
 	var out: Array = []
 	var dir := DirAccess.open(path)
 	if dir == null:
-		push_warning("Missing data folder: " + path)
 		return out
 	var names: Array = Array(dir.get_files())
 	names.sort()
@@ -76,6 +112,9 @@ func _load_dir(path: String) -> Array:
 
 ## Fresh game. Pre-placed unlocks are owned from the start.
 func reset_state() -> void:
+	var tracker := get_node_or_null("/root/GoalTracker")
+	if tracker != null:
+		tracker.call("reset")
 	money = Config.STARTING_MONEY
 	unlocked = {}
 	partial_payments = {}
@@ -84,7 +123,20 @@ func reset_state() -> void:
 	cash_pad_value = 0
 	income_history = []
 	saved_containers = {}
-	settings = {"music": true, "sfx": true, "vibration": true, "unlimited_money": false}
+	hearts = 0
+	partial_hearts = {}
+	restoration = {}
+	pens = {}
+	orders = {}
+	goals_done = {}
+	production = {}
+	produced_total = {}
+	counters = {}
+	bay_cash = {}
+	flags = {}
+	offline_elapsed = 0.0
+	_prod_time = 0.0
+	settings = {"music": true, "sfx": true, "vibration": true, "god_mode": false}
 	pending_offline_earnings = 0
 	pending_offline_seconds = 0.0
 	_bucket_time = 0.0
@@ -105,6 +157,15 @@ func _process(delta: float) -> void:
 		var max_buckets := int(Config.INCOME_WINDOW / Config.INCOME_BUCKET)
 		while income_history.size() > max_buckets:
 			income_history.pop_front()
+	_prod_time += delta
+	if _prod_time >= Config.PRODUCTION_BUCKET:
+		_prod_time -= Config.PRODUCTION_BUCKET
+		var keep := int(Config.PRODUCTION_WINDOW / Config.PRODUCTION_BUCKET)
+		for key in production:
+			var arr: Array = production[key]
+			arr.append(0)
+			while arr.size() > keep:
+				arr.pop_front()
 
 
 # ---------------------------------------------------------------- helpers
@@ -145,31 +206,48 @@ func add_money(amount: int) -> void:
 	if amount == 0:
 		return
 	money += amount
-	if is_unlimited_money() and money < Config.UNLIMITED_MONEY:
-		money = Config.UNLIMITED_MONEY
+	if is_god_mode() and money < Config.GOD_MODE_MONEY:
+		money = Config.GOD_MODE_MONEY
 	EventBus.money_changed.emit(money)
+
+
+func add_hearts(amount: int) -> void:
+	if amount == 0:
+		return
+	hearts = maxi(0, hearts + amount)
+	if is_god_mode() and hearts < Config.GOD_MODE_HEARTS:
+		hearts = Config.GOD_MODE_HEARTS
+	EventBus.hearts_changed.emit(hearts)
 
 
 # ---------------------------------------------------------------- test option
-func is_unlimited_money() -> bool:
-	return bool(settings.get("unlimited_money", false))
+func is_god_mode() -> bool:
+	return bool(settings.get("god_mode", false))
 
 
-## Test option: keeps the wallet full so every unlock and upgrade can be bought.
-## The real balance is remembered and given back when the option is turned off
-## (money earned while it was on is discarded).
-func set_unlimited_money(on: bool) -> void:
-	if on == is_unlimited_money():
+## Test option: everything needed to unlock everything. Money and hearts stay
+## full, unlock pads and restoration sites supply their own materials while
+## you stand on them, and upgrades need no materials. The real money and
+## hearts are remembered and given back when the option is turned off
+## (anything earned while it was on is discarded; unlocks are kept).
+func set_god_mode(on: bool) -> void:
+	if on == is_god_mode():
 		return
 	if on:
-		settings["money_before_unlimited"] = money
-		settings["unlimited_money"] = true
-		money = Config.UNLIMITED_MONEY
+		settings["money_before_god_mode"] = money
+		settings["hearts_before_god_mode"] = hearts
+		settings["god_mode"] = true
+		money = Config.GOD_MODE_MONEY
+		hearts = Config.GOD_MODE_HEARTS
 	else:
-		settings["unlimited_money"] = false
-		money = int(settings.get("money_before_unlimited", Config.STARTING_MONEY))
-		settings.erase("money_before_unlimited")
+		settings["god_mode"] = false
+		money = int(settings.get("money_before_god_mode", Config.STARTING_MONEY))
+		hearts = int(settings.get("hearts_before_god_mode", 0))
+		settings.erase("money_before_god_mode")
+		settings.erase("hearts_before_god_mode")
 	EventBus.money_changed.emit(money)
+	EventBus.hearts_changed.emit(hearts)
+	EventBus.pads_changed.emit()
 
 
 func spend(amount: int) -> bool:
@@ -233,8 +311,22 @@ func deliver_material(u: UnlockData, item_id: StringName) -> void:
 	d[String(item_id)] = int(d.get(String(item_id), 0)) + 1
 
 
+func remaining_hearts(u: UnlockData) -> int:
+	return maxi(0, u.heart_cost - int(partial_hearts.get(String(u.id), 0)))
+
+
+func pay_hearts_into(u: UnlockData, amount: int) -> int:
+	amount = mini(amount, mini(hearts, remaining_hearts(u)))
+	if amount <= 0:
+		return 0
+	var key := String(u.id)
+	partial_hearts[key] = int(partial_hearts.get(key, 0)) + amount
+	add_hearts(-amount)
+	return amount
+
+
 func is_paid_up(u: UnlockData) -> bool:
-	if remaining_cost(u) > 0:
+	if remaining_cost(u) > 0 or remaining_hearts(u) > 0:
 		return false
 	for item_id in u.material_costs:
 		if material_needed(u, StringName(item_id)) > 0:
@@ -247,7 +339,9 @@ func unlock(id: StringName) -> void:
 		return
 	unlocked[String(id)] = true
 	partial_payments.erase(String(id))
+	partial_hearts.erase(String(id))
 	material_progress.erase(String(id))
+	_stat_cache.clear()
 	EventBus.unlocked.emit(id)
 	EventBus.pads_changed.emit()
 	SaveManager.save_game()
@@ -263,11 +357,14 @@ func prerequisites_met(u: UnlockData) -> bool:
 ## Ids of the pads that should currently be shown (guided sequence).
 func visible_pad_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
+	var shown := {}
 	for u in unlock_order:
-		if out.size() >= Config.MAX_VISIBLE_PADS:
-			break
 		if is_unlocked(u.id) or not prerequisites_met(u):
 			continue
+		var n := int(shown.get(u.track, 0))
+		if n >= int(Config.TRACK_CAPS.get(String(u.track), 9999)):
+			continue
+		shown[u.track] = n + 1
 		out.append(u.id)
 	return out
 
@@ -290,7 +387,40 @@ func upgrade_cost(u: UpgradeData, level: int) -> int:
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
 	var lvl := get_upgrade_level(u.id)
-	return lvl < u.max_level and money >= upgrade_cost(u, lvl)
+	if lvl >= u.max_level or money < upgrade_cost(u, lvl):
+		return false
+	if is_god_mode():
+		return true     # god mode: materials are waived
+	for item_id in u.material_costs:
+		if count_materials(StringName(item_id)) < int(u.material_costs[item_id]):
+			return false
+	return true
+
+
+## Items of one type the player can pay with: carried + in Storage Sheds.
+func count_materials(item_id: StringName) -> int:
+	var n := 0
+	var p := player()
+	if p != null:
+		n += (p.get("stack") as ItemContainer).count(item_id)
+	for s: ItemContainer in get_tree().get_nodes_in_group("storage"):
+		if s.is_visible_in_tree():
+			n += s.count(item_id)
+	return n
+
+
+func take_materials(item_id: StringName, amount: int) -> void:
+	var p := player()
+	var sources: Array = []
+	for s: ItemContainer in get_tree().get_nodes_in_group("storage"):
+		if s.is_visible_in_tree():
+			sources.append(s)
+	if p != null:
+		sources.append(p.get("stack"))
+	for c: ItemContainer in sources:
+		while amount > 0 and c.count(item_id) > 0:
+			c.pop_id(item_id)
+			amount -= 1
 
 
 func any_upgrade_affordable() -> bool:
@@ -306,6 +436,8 @@ func buy_upgrade(id: StringName) -> bool:
 		return false
 	var lvl := get_upgrade_level(id)
 	add_money(-upgrade_cost(u, lvl))
+	for item_id in u.material_costs:
+		take_materials(StringName(item_id), int(u.material_costs[item_id]))
 	upgrades[String(id)] = lvl + 1
 	_stat_cache.clear()
 	EventBus.upgrade_bought.emit(id, lvl + 1)
@@ -333,6 +465,9 @@ func stat_at(key: String, level_overrides: Dictionary) -> float:
 			v += lvl * u.effect_per_level
 		if u.extra_effects.has(key):
 			v += lvl * float(u.extra_effects[key])
+	for r in restoration_order:
+		if r.stat_effects.has(key) and restoration_done(r.id):
+			v += float(r.stat_effects[key])
 	if Config.STAT_LIMITS.has(key):
 		var lim: Array = Config.STAT_LIMITS[key]
 		v = clampf(v, lim[0], lim[1])
@@ -348,6 +483,72 @@ func price_of(item_id: StringName) -> int:
 	if it == null:
 		return 0
 	return int(round(it.base_price * get_stat("price_mult")))
+
+
+# ---------------------------------------------------------------- restoration
+func restoration_state(id: StringName) -> Dictionary:
+	var key := String(id)
+	if not restoration.has(key):
+		restoration[key] = {"stage": 0, "money": 0, "hearts": 0, "mats": {}}
+	return restoration[key]
+
+
+func restoration_done(id: StringName) -> bool:
+	return unlocked.has("restore_" + String(id))
+
+
+func restoration_available(r: RestorationData) -> bool:
+	for p in r.prerequisites:
+		if not is_unlocked(p):
+			return false
+	return true
+
+
+func complete_restoration(id: StringName) -> void:
+	if restoration_done(id):
+		return
+	var r: RestorationData = restorations.get(id)
+	restoration.erase(String(id))
+	if r != null:
+		for extra in r.unlock_ids:
+			unlocked[String(extra)] = true
+	EventBus.restoration_finished.emit(id)
+	unlock(StringName("restore_" + String(id)))
+
+
+## The first restoration project that can be worked on right now (or null).
+func active_restoration() -> RestorationData:
+	for r in restoration_order:
+		if not restoration_done(r.id) and restoration_available(r):
+			return r
+	return null
+
+
+# ---------------------------------------------------------------- production stats
+func record_production(item_id: StringName, n: int = 1) -> void:
+	var key := String(item_id)
+	if not production.has(key):
+		production[key] = [0]
+	var arr: Array = production[key]
+	arr[arr.size() - 1] = int(arr[arr.size() - 1]) + n
+	produced_total[key] = int(produced_total.get(key, 0)) + n
+	EventBus.production_recorded.emit(item_id, n)
+
+
+## Items per second made over the last PRODUCTION_WINDOW.
+func production_rate(item_id: StringName) -> float:
+	var arr: Array = production.get(String(item_id), [])
+	if arr.is_empty():
+		return 0.0
+	var total := 0
+	for v in arr:
+		total += int(v)
+	var seconds := maxf((arr.size() - 1) * Config.PRODUCTION_BUCKET + _prod_time, Config.PRODUCTION_BUCKET)
+	return total / seconds
+
+
+func bump(counter: String, n: int = 1) -> void:
+	counters[counter] = int(counters.get(counter, 0)) + n
 
 
 # ---------------------------------------------------------------- containers
@@ -386,3 +587,37 @@ func collect_containers() -> Dictionary:
 
 func forget_containers() -> void:
 	_containers.clear()
+
+
+# ---------------------------------------------------------------- item lookup (v2)
+## A visible container that currently holds `item_id` (Storage Sheds first,
+## then the nearest crate / output pad). Shelves are never used as a source.
+func find_source(item_id: StringName, near: Vector3, exclude: Node = null) -> ItemContainer:
+	var best: ItemContainer = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("item_sources"):
+		if n == exclude or not (n as Node3D).is_visible_in_tree():
+			continue
+		var c: ItemContainer = n.call("get_source_container", item_id)
+		if c == null or c == exclude or not c.is_visible_in_tree() or c.count(item_id) <= 0:
+			continue
+		var d := c.global_position.distance_to(near)
+		if n.is_in_group("storage"):
+			d -= 10000.0
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+
+## Sellable items the farm can currently produce (used by the order generator).
+func makeable_items() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for n in get_tree().get_nodes_in_group("producers"):
+		if not (n as Node3D).is_visible_in_tree():
+			continue
+		for id: StringName in n.call("produced_items"):
+			var data: ItemData = items.get(id)
+			if data != null and data.sellable and not out.has(id):
+				out.append(id)
+	return out

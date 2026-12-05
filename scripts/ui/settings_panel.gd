@@ -45,7 +45,7 @@ func _ready() -> void:
 
 	var entries: Array = [["music", "Music"], ["sfx", "Sound effects"], ["vibration", "Vibration"]]
 	if Config.test_options_enabled:
-		entries.append(["unlimited_money", "Unlimited money (test)"])
+		entries.append(["god_mode", "God mode (test)"])
 	for entry: Array in entries:
 		var row := HBoxContainer.new()
 		var l := Label.new()
@@ -103,8 +103,8 @@ func _style(b: Button, col: Color) -> void:
 
 
 func _toggle(key: String) -> void:
-	if key == "unlimited_money":
-		GameState.set_unlimited_money(not GameState.is_unlimited_money())
+	if key == "god_mode":
+		GameState.set_god_mode(not GameState.is_god_mode())
 	else:
 		GameState.settings[key] = not bool(GameState.settings.get(key, true))
 		AudioManager.apply_settings()
@@ -115,7 +115,7 @@ func _toggle(key: String) -> void:
 
 func _refresh() -> void:
 	for key in _toggles:
-		var on: bool = GameState.settings.get(key, key != "unlimited_money")
+		var on: bool = GameState.settings.get(key, key != "god_mode")
 		var b: Button = _toggles[key]
 		b.text = "On" if on else "Off"
 		_style(b, UiKit.GREEN if on else Color("b5ae9e"))

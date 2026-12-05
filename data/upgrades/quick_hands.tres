@@ -17,3 +17,5 @@ stat_key = "pickup_interval"
 effect_per_level = -0.006
 extra_effects = {}
 effect_text = "Pick-up every {from} to {to} s"
+material_costs = {}
+description = "Pick up and drop items faster."

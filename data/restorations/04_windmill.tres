@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"windmill"
+display_name = "Broken Windmill"
+description = "Its sails need new cloth."
+order = 4
+stages = Array[Dictionary]([{"materials": {"brick": 30}, "piece_count": 8}, {"materials": {"plank": 40, "wheat": 30}, "piece_count": 10}, {"materials": {"cloth": 10}, "hearts": 8, "piece_count": 8}])
+prerequisites = Array[StringName]([&"restore_old_barn", &"stone_mill"])
+effect_id = &"restore_windmill"
+effect_text = "The Stone Mill works twice as fast and a conveyor carries flour to the Bakery."
+stat_effects = {"mill_speed_mult": 1}
+model = "windmill"
+replaced_when_done = false

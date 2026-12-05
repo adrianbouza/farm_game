@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lumber"
+display_name = "Lumber Truck"
+description = "Buys building materials."
+slots_min = 1
+slots_max = 3
+items_min = 20
+items_max = 60
+per_slot = false
+allowed_categories = Array[StringName]([])
+allowed_items = Array[StringName]([&"log", &"plank", &"brick"])
+time_limit_s = 300
+cooldown_s = 90
+reward_multiplier = 1.5
+hearts = 1
+model = "veh_lumber"

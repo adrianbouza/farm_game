@@ -12,6 +12,7 @@ var _pickup_timer: float = 0.0
 var _pitch_steps: int = 0
 var _pitch_idle: float = 0.0
 var _step_timer: float = 0.0
+var _barrow: Node3D
 
 
 func _ready() -> void:
@@ -40,6 +41,25 @@ func _ready() -> void:
 	listener.position.y = 1.0
 	add_child(listener)
 	listener.make_current()
+	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _refresh_barrow())
+	_refresh_barrow()
+
+
+func has_wheelbarrow() -> bool:
+	return GameState.get_stat("wheelbarrow") > 0.0
+
+
+## Wheelbarrow upgrade: the stack moves into a barrow pushed in front.
+func _refresh_barrow() -> void:
+	var on := has_wheelbarrow()
+	if on and _barrow == null:
+		_barrow = MeshKit.model("wheelbarrow")
+		_barrow.position = Vector3(0, 0, 0.95)
+		add_child(_barrow)
+	if _barrow != null:
+		_barrow.visible = on
+	stack.pile = on
+	stack.position = Vector3(0, 0.55, 1.1) if on else Vector3(0, 0.62, -0.44)
 
 
 func _input_vector() -> Vector2:
@@ -79,7 +99,7 @@ func _physics_process(delta: float) -> void:
 	position.y = 0.0
 	if dir.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-delta * 14.0))
-	model.animate(delta, velocity.length() / speed)
+	model.animate(delta, velocity.length() / speed, has_wheelbarrow())
 
 	# Automatic harvesting at the pick-up interval.
 	var interval: float = GameState.get_stat("pickup_interval")
@@ -110,6 +130,14 @@ func _try_harvest() -> bool:
 		if stack.has_space_for(id) and f.harvest_near(global_position, Config.HARVEST_RADIUS):
 			stack.push(id, f.last_harvest_position)
 			on_item_picked()
+			# Wide Scythe: also takes every other ripe tile within its radius.
+			var level := int(GameState.get_stat("scythe_level"))
+			if level > 0:
+				var radius := Config.SCYTHE_BASE + Config.SCYTHE_STEP * (level - 1)
+				var guard := 0
+				while guard < 24 and stack.has_space_for(id) and f.harvest_near(global_position, radius):
+					guard += 1
+					stack.push(id, f.last_harvest_position)
 			return true
 	return false
 

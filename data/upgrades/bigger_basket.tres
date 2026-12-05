@@ -17,3 +17,5 @@ stat_key = "player_capacity"
 effect_per_level = 2
 extra_effects = {}
 effect_text = "Capacity {from} to {to}"
+material_costs = {}
+description = "Carry a taller stack."

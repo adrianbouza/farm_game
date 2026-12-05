@@ -12,3 +12,6 @@ money_cost = 2400
 material_costs = {}
 prerequisites = Array[StringName]([&"gate_pumpkin_hollow"])
 target_node = NodePath("World/Fields/PumpkinField1")
+heart_cost = 0
+track = &"main"
+description = ""

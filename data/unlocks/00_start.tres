@@ -12,3 +12,6 @@ money_cost = 0
 material_costs = {}
 prerequisites = Array[StringName]([])
 target_node = NodePath("")
+heart_cost = 0
+track = &"main"
+description = ""

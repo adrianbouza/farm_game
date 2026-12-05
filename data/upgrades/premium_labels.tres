@@ -17,3 +17,5 @@ stat_key = "price_mult"
 effect_per_level = 0.1
 extra_effects = {}
 effect_text = "Sale prices {from%} to {to%}"
+material_costs = {}
+description = "Everything sells for more."

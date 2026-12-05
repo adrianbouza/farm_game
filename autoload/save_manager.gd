@@ -64,6 +64,18 @@ func build_save() -> Dictionary:
 		"cash_pad_value": GameState.cash_pad_value,
 		"income_history": GameState.income_history,
 		"settings": GameState.settings,
+		# ---- v2
+		"hearts": GameState.hearts,
+		"partial_hearts": GameState.partial_hearts,
+		"restoration": GameState.restoration,
+		"pens": GameState.pens,
+		"orders": GameState.orders,
+		"goals_done": GameState.goals_done.keys(),
+		"production": GameState.production,
+		"produced_total": GameState.produced_total,
+		"counters": GameState.counters,
+		"bay_cash": GameState.bay_cash,
+		"flags": GameState.flags,
 	}
 
 
@@ -112,7 +124,19 @@ func migrate(data: Dictionary) -> Dictionary:
 		data["settings"] = data.get("settings", {})
 		data["income_history"] = data.get("income_history", [])
 		version = 1
-	# Future: if version < 2: ... (e.g. prestige fields)
+	if version < 2:
+		# v1 -> v2: money, unlocks, upgrades and containers are kept as they are.
+		# Hearts start at 0, every restoration site starts at its first stage,
+		# and the farm gets a one-time welcome gift for the first project.
+		data["hearts"] = 0
+		data["restoration"] = {}
+		data["money"] = int(data.get("money", 0)) + Config.WELCOME_GIFT_MONEY
+		var conts: Dictionary = data.get("containers", {})
+		conts["gift_crate"] = {"log": Config.WELCOME_GIFT_LOGS}
+		data["containers"] = conts
+		data["flags"] = {"welcome_gift": true, "show_v2_welcome": true}
+		version = 2
+	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
 
@@ -137,6 +161,40 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	var st: Dictionary = data.get("settings", {})
 	for k in st:
 		GameState.settings[String(k)] = st[k]
+	# Older builds called the test option "Unlimited money".
+	if GameState.settings.has("unlimited_money"):
+		var was_on := bool(GameState.settings["unlimited_money"])
+		GameState.settings["god_mode"] = was_on or bool(GameState.settings.get("god_mode", false))
+		for old in ["money", "hearts"]:
+			if GameState.settings.has(old + "_before_unlimited"):
+				GameState.settings[old + "_before_god_mode"] = GameState.settings[old + "_before_unlimited"]
+				GameState.settings.erase(old + "_before_unlimited")
+		GameState.settings.erase("unlimited_money")
+	# ---- v2 (all optional so older and newer saves both load)
+	GameState.hearts = int(data.get("hearts", 0))
+	GameState.partial_hearts = _int_dict(data.get("partial_hearts", {}))
+	var rest: Variant = data.get("restoration", {})
+	if typeof(rest) == TYPE_DICTIONARY:
+		for id in rest:
+			var src: Dictionary = rest[id]
+			GameState.restoration[String(id)] = {
+				"stage": int(src.get("stage", 0)), "money": int(src.get("money", 0)),
+				"hearts": int(src.get("hearts", 0)), "mats": _int_dict(src.get("mats", {}))}
+	for key in ["pens", "orders", "production"]:
+		var d: Variant = data.get(key, {})
+		if typeof(d) == TYPE_DICTIONARY:
+			GameState.set(key, (d as Dictionary).duplicate(true))
+	for id in data.get("goals_done", []):
+		GameState.goals_done[String(id)] = true
+	GameState.produced_total = _int_dict(data.get("produced_total", {}))
+	GameState.counters = _int_dict(data.get("counters", {}))
+	GameState.bay_cash = _int_dict(data.get("bay_cash", {}))
+	var fl: Variant = data.get("flags", {})
+	if typeof(fl) == TYPE_DICTIONARY:
+		GameState.flags = (fl as Dictionary).duplicate()
+	var saved_at := int(data.get("saved_at_unix", 0))
+	if with_offline and saved_at > 0:
+		GameState.offline_elapsed = maxf(0.0, float(int(Time.get_unix_time_from_system()) - saved_at))
 	GameState.invalidate_stats()
 	if with_offline:
 		_compute_offline(int(data.get("saved_at_unix", 0)))

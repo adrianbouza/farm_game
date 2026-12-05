@@ -33,6 +33,15 @@ func _ready() -> void:
 	_badge.position.y = 2.0
 	add_child(_badge)
 	EventBus.upgrade_bought.connect(func(_id: StringName, _lvl: int) -> void: _on_changed())
+	Tappable.attach(self, Vector3(2.0, 1.6, 1.1), func() -> Dictionary:
+		return {"title": "%s Shelf" % item.display_name, "icon": item.icon,
+			"description": "Customers buy from here. Stand behind the shelf to stock it.",
+			"rows": [
+				Tappable.row("Accepts", item.display_name),
+				Tappable.row("Sells for", GameState.format_money(GameState.price_of(item.id))),
+				Tappable.bar("Stock", total(), get_capacity(), item.icon),
+				Tappable.row("Helpers", Tappable.helpers_for(self)),
+			]})
 	super._ready()
 	_on_changed()
 

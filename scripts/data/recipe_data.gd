@@ -9,3 +9,4 @@ extends Resource
 @export var cycle_time_s: float = 3.0
 @export var input_cap: int = 8          ## per input type
 @export var output_cap: int = 12
+@export_multiline var description: String = ""

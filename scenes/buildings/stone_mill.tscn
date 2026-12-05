@@ -9,3 +9,5 @@ script = ExtResource("1")
 model_id = "mill"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
 grind_sound = true
+display_name = "Stone Mill"
+speed_stat = "mill_speed_mult"

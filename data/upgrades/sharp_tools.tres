@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_tools.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sharp_tools"
+tab = "Player"
+display_name = "Sharp Tools"
+icon = ExtResource("2")
+order = 12
+max_level = 5
+base_cost = 1500
+growth = 1.7
+stat_key = "gather_speed_mult"
+effect_per_level = 0.15
+extra_effects = {}
+effect_text = "Chop and mine speed {from%} to {to%}"
+material_costs = {}
+description = "Trees and rocks give up their items faster."
