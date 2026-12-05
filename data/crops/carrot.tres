@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/carrot.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_carrot.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_sprout.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrot"
+item = ExtResource("2")
+grow_time_s = 5
+ripe_scene = ExtResource("3")
+sprout_scene = ExtResource("4")

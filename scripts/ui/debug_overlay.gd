@@ -1,0 +1,64 @@
+extends PanelContainer
+## Debug overlay (F1 on desktop, three-finger tap on mobile). Disabled in
+## release builds through Config.debug_overlay_enabled.
+
+var _stats: Label
+
+
+func _ready() -> void:
+	visible = false
+	add_theme_stylebox_override("panel", UiKit.stylebox(Color(0.1, 0.1, 0.12, 0.85), 14))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	add_child(v)
+	_stats = Label.new()
+	_stats.add_theme_color_override("font_color", Color.WHITE)
+	_stats.add_theme_font_size_override("font_size", 16)
+	v.add_child(_stats)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	v.add_child(grid)
+	_button(grid, "+$1K", func() -> void: GameState.add_money(1000))
+	_button(grid, "+$100K", func() -> void: GameState.add_money(100000))
+	_button(grid, "Unlock next", unlock_next)
+	_button(grid, "Time x1", func() -> void: Engine.time_scale = 1.0)
+	_button(grid, "Time x5", func() -> void: Engine.time_scale = 5.0)
+	_button(grid, "Time x20", func() -> void: Engine.time_scale = 20.0)
+	_button(grid, "Unlock all", unlock_all)
+	_button(grid, "Navmesh", func() -> void: NavigationServer3D.set_debug_enabled(not NavigationServer3D.get_debug_enabled()))
+	_button(grid, "Reset save", func() -> void: SaveManager.reset_game())
+
+
+func _button(parent: Control, text: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(action)
+	parent.add_child(b)
+
+
+static func unlock_next() -> bool:
+	var ids := GameState.visible_pad_ids()
+	if ids.is_empty():
+		return false
+	GameState.unlock(ids[0])
+	return true
+
+
+static func unlock_all() -> void:
+	var guard := 0
+	while unlock_next() and guard < 500:
+		guard += 1
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	_stats.text = "FPS %d   draw calls %d   time x%d   customers %d" % [
+		Engine.get_frames_per_second(),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Engine.time_scale),
+		get_tree().get_nodes_in_group("customers").size()]

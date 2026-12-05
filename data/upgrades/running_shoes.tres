@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_shoes.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"running_shoes"
+tab = "Player"
+display_name = "Running Shoes"
+icon = ExtResource("2")
+order = 1
+max_level = 10
+base_cost = 80
+growth = 1.6
+stat_key = "player_speed"
+effect_per_level = 0.25
+extra_effects = {}
+effect_text = "Speed {from} to {to} m/s"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wheat_field_2"
+display_name = "Wheat Field"
+kind = &"build_site"
+order = 10
+money_cost = 400
+material_costs = {"carrot": 10}
+prerequisites = Array[StringName]([&"stone_mill"])
+target_node = NodePath("World/Fields/WheatField2")

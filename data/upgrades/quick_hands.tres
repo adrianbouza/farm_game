@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_hands.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"quick_hands"
+tab = "Player"
+display_name = "Quick Hands"
+icon = ExtResource("2")
+order = 2
+max_level = 10
+base_cost = 120
+growth = 1.6
+stat_key = "pickup_interval"
+effect_per_level = -0.006
+extra_effects = {}
+effect_text = "Pick-up every {from} to {to} s"

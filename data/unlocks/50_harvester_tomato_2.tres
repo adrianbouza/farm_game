@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harvester_tomato_2"
+display_name = "Tomato Harvester"
+kind = &"worker"
+order = 50
+money_cost = 12000
+material_costs = {}
+prerequisites = Array[StringName]([&"jam_cottage", &"tomato_field_2", &"helper_hut"])
+target_node = NodePath("World/Helpers/HarvesterTomato2")

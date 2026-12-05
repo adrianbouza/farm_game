@@ -1,0 +1,100 @@
+class_name CameraRig
+extends Node3D
+## Fixed-angle orthographic camera with an isometric feel. Follows the player
+## with a little lag, stays inside the unlocked farm, steps the zoom out as
+## zones unlock and can pan briefly to show a new unlock.
+
+@export var home_rect: Rect2 = Rect2(-14, -4, 28, 22)
+
+var camera: Camera3D
+
+var _focus_pos: Vector3
+var _focus_left: float = 0.0
+var _focus_grace: float = 0.0
+var _shake_left: float = 0.0
+var _bounds: Rect2
+
+
+func _ready() -> void:
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 0.5
+	camera.far = 220.0
+	camera.basis = Basis(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG)) * Basis(Vector3.RIGHT, -deg_to_rad(Config.CAMERA_PITCH_DEG))
+	camera.position = camera.basis.z * 70.0
+	add_child(camera)
+	camera.make_current()
+	EventBus.camera_focus.connect(_on_focus)
+	EventBus.unlocked.connect(func(_id: StringName) -> void: _update_bounds.call_deferred())
+	_update_bounds()
+	_update_bounds.call_deferred()   # again once Main has applied the unlock states
+	camera.size = _desired_size()
+	var p := GameState.player()
+	if p != null:
+		global_position = _clamp(p.global_position)
+
+
+func _update_bounds() -> void:
+	_bounds = home_rect
+	for g: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
+		if g.is_open:
+			_bounds = _bounds.merge(g.zone_rect)
+
+
+func unlocked_zone_count() -> int:
+	var n := 0
+	for g: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
+		if g.is_open:
+			n += 1
+	return n
+
+
+func _desired_size() -> float:
+	var size := Config.CAMERA_BASE_SIZE + Config.CAMERA_ZOOM_PER_ZONE * unlocked_zone_count()
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	# Portrait: keep a minimum width in view by zooming out.
+	if size * aspect < Config.CAMERA_MIN_WIDTH:
+		size = Config.CAMERA_MIN_WIDTH / aspect
+	return size
+
+
+func _clamp(p: Vector3) -> Vector3:
+	var r := _bounds.grow(-1.0)
+	return Vector3(clampf(p.x, r.position.x, r.end.x), 0.0, clampf(p.z, r.position.y, r.end.y))
+
+
+func _on_focus(world_pos: Vector3, big: bool) -> void:
+	if big:
+		_shake_left = 0.1
+	if not Config.unlock_camera_pan:
+		return
+	_focus_pos = Vector3(world_pos.x, 0, world_pos.z)
+	_focus_left = Config.CAMERA_PAN_TIME
+	_focus_grace = 0.25
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	var player := GameState.player() as Player
+	var target := global_position
+	if player != null:
+		target = _clamp(player.global_position)
+	if _focus_left > 0.0:
+		_focus_left -= real
+		_focus_grace -= real
+		# Moving skips the pan.
+		if _focus_grace <= 0.0 and player != null and player.is_moving():
+			_focus_left = 0.0
+		else:
+			target = _focus_pos
+	global_position = global_position.lerp(target, 1.0 - exp(-real / Config.CAMERA_FOLLOW_LAG))
+	camera.size = lerpf(camera.size, _desired_size(), 1.0 - exp(-real * 2.5))
+	if _shake_left > 0.0:
+		_shake_left -= real
+		var px := camera.size / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+		camera.h_offset = randf_range(-2.0, 2.0) * px
+		camera.v_offset = randf_range(-2.0, 2.0) * px
+	else:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0

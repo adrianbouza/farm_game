@@ -1,0 +1,18 @@
+class_name UpgradeData
+extends Resource
+## One row of the Upgrade panel. cost(level n) = base_cost * growth^n (2 s.f.).
+
+@export var id: StringName
+@export var tab: String = "Player"
+@export var display_name: String = ""
+@export var icon: Texture2D
+@export var order: int = 0
+@export var max_level: int = 10
+@export var base_cost: int = 100
+@export var growth: float = 1.6
+@export var stat_key: String = ""
+@export var effect_per_level: float = 0.0
+## Optional additional stats changed per level: stat_key -> effect per level.
+@export var extra_effects: Dictionary = {}
+## Text template for the row. {from} and {to} are replaced with stat values.
+@export var effect_text: String = "{from} to {to}"

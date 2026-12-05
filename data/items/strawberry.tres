@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/items/item_strawberry.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/icons/strawberry.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"strawberry"
+display_name = "Strawberry"
+icon = ExtResource("3")
+scene = ExtResource("2")
+stack_height = 0.26
+base_price = 12

@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop.gd" id="1"]
+
+[node name="HelperHut" type="Node3D"]
+script = ExtResource("1")
+model_id = "helper_hut"
+collider_size = Vector3(2.2, 2, 2)

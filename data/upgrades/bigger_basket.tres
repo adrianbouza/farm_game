@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_basket.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bigger_basket"
+tab = "Player"
+display_name = "Bigger Basket"
+icon = ExtResource("2")
+order = 0
+max_level = 17
+base_cost = 50
+growth = 1.55
+stat_key = "player_capacity"
+effect_per_level = 2
+extra_effects = {}
+effect_text = "Capacity {from} to {to}"

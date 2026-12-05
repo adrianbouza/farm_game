@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cashier"
+display_name = "Cashier"
+kind = &"worker"
+order = 9
+money_cost = 1000
+material_costs = {}
+prerequisites = Array[StringName]([&"flour_shelf", &"helper_hut"])
+target_node = NodePath("World/Helpers/Cashier")

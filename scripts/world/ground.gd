@@ -1,0 +1,70 @@
+class_name Ground
+extends Node3D
+## Flat ground: dark border grass, light zone grass, sandy paths, the road,
+## the floor collider and invisible walls around the playable area.
+
+@export var zone_rects: Array[Rect2] = []
+@export var path_rects: Array[Rect2] = []
+@export var road_rect: Rect2 = Rect2(-40, 19, 80, 5)
+## The player cannot leave this rectangle.
+@export var walk_rect: Rect2 = Rect2(-40, -30, 80, 50)
+
+
+func _ready() -> void:
+	var K := MeshKit
+	var parts: Array = []
+	var outer := walk_rect.merge(road_rect).grow(70.0)
+	parts.append(_slab(outer, -0.04, Config.COL_BORDER))
+	for r in zone_rects:
+		parts.append(_slab(r, 0.0, Config.COL_GRASS))
+		# Soft mowing stripes so the grass is not one flat colour.
+		var stripes := int(r.size.x / 4.0)
+		for i in stripes:
+			if i % 2 == 0:
+				parts.append(_slab(Rect2(r.position.x + i * 4.0, r.position.y, minf(4.0, r.size.x - i * 4.0), r.size.y), 0.004, Config.COL_GRASS.lerp(Config.COL_GRASS_2, 0.22)))
+	for r in path_rects:
+		parts.append(_slab(r, 0.012, Config.COL_PATH))
+	parts.append(_slab(road_rect, 0.012, Config.COL_ROAD))
+	var dash_z := road_rect.get_center().y
+	var x := road_rect.position.x + 1.0
+	while x < road_rect.end.x - 1.0:
+		parts.append(_slab(Rect2(x, dash_z - 0.1, 1.4, 0.2), 0.02, Config.COL_PATH.lightened(0.25)))
+		x += 3.2
+	var mi := K.instance(parts, "", "flat")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+	# Floor collider (also the source geometry for the navigation mesh).
+	var floor_body := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	var nav_area := walk_rect.merge(road_rect).grow(1.0)
+	floor_box.size = Vector3(nav_area.size.x, 1.0, nav_area.size.y)
+	floor_shape.shape = floor_box
+	floor_shape.position = Vector3(nav_area.get_center().x, -0.5, nav_area.get_center().y)
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
+
+	# Invisible walls on the "bounds" layer: stop the player, ignored by navmesh.
+	var walls := StaticBody3D.new()
+	walls.collision_layer = 8
+	walls.collision_mask = 0
+	var c := walk_rect.get_center()
+	var t := 2.0
+	for wall: Array in [
+		[Vector3(c.x, 1, walk_rect.position.y - t * 0.5), Vector3(walk_rect.size.x + t * 2, 2, t)],
+		[Vector3(c.x, 1, walk_rect.end.y + t * 0.5), Vector3(walk_rect.size.x + t * 2, 2, t)],
+		[Vector3(walk_rect.position.x - t * 0.5, 1, c.y), Vector3(t, 2, walk_rect.size.y + t * 2)],
+		[Vector3(walk_rect.end.x + t * 0.5, 1, c.y), Vector3(t, 2, walk_rect.size.y + t * 2)],
+	]:
+		var s := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = wall[1]
+		s.shape = b
+		s.position = wall[0]
+		walls.add_child(s)
+	add_child(walls)
+
+
+func _slab(r: Rect2, top: float, col: Color) -> Dictionary:
+	return MeshKit.box(Vector3(r.size.x, 0.02, r.size.y), Vector3(r.get_center().x, top - 0.01, r.get_center().y), col)

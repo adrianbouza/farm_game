@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_pie_shelf"
+display_name = "Carrier: Pie to Shelf"
+kind = &"worker"
+order = 46
+money_cost = 9000
+material_costs = {}
+prerequisites = Array[StringName]([&"gate_berry_hill", &"pie_shelf", &"helper_hut"])
+target_node = NodePath("World/Helpers/CarrierPieShelf")

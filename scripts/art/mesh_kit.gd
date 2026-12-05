@@ -1,0 +1,202 @@
+class_name MeshKit
+extends RefCounted
+## Builds low-poly meshes from lists of primitive "parts" and merges each model
+## into a single vertex-coloured ArrayMesh sharing one toon material.
+
+enum { BOX, SPHERE, CYLINDER, CAPSULE, DOME }
+
+static var _cache: Dictionary = {}
+static var _materials: Dictionary = {}
+
+
+# ---------------------------------------------------------------- part helpers
+static func box(size: Vector3, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO) -> Dictionary:
+	return {"t": BOX, "size": size, "p": pos, "c": col, "r": rot}
+
+
+static func sph(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> Dictionary:
+	return {"t": SPHERE, "radius": radius, "p": pos, "c": col, "s": sc, "r": rot}
+
+
+static func dome(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> Dictionary:
+	return {"t": DOME, "radius": radius, "p": pos, "c": col, "s": sc, "r": rot}
+
+
+static func cyl(r_top: float, r_bottom: float, height: float, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO, sides: int = 12) -> Dictionary:
+	return {"t": CYLINDER, "rt": r_top, "rb": r_bottom, "h": height, "p": pos, "c": col, "r": rot, "sides": sides}
+
+
+static func cap(radius: float, height: float, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO) -> Dictionary:
+	return {"t": CAPSULE, "radius": radius, "h": height, "p": pos, "c": col, "r": rot}
+
+
+# ---------------------------------------------------------------- materials
+## kind: "toon" (outlined), "flat" (no outline, for ground), "sway" (ripe crops)
+static func material(kind: String = "toon") -> ShaderMaterial:
+	if _materials.has(kind):
+		return _materials[kind]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://art/shaders/toon.gdshader")
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# The Compatibility (Web) renderer hands shaders linear vertex colours
+		# and a light colour that is PI times larger; compensate so both
+		# renderers show the same palette.
+		m.set_shader_parameter("vertex_gamma", 1.0)
+		m.set_shader_parameter("light_gain", 0.27)
+	if kind == "sway":
+		m.set_shader_parameter("sway", 0.05)
+	if kind != "flat":
+		var o := ShaderMaterial.new()
+		o.shader = load("res://art/shaders/outline.gdshader")
+		o.set_shader_parameter("outline_color", Config.COL_OUTLINE)
+		if kind == "sway":
+			o.set_shader_parameter("sway", 0.05)
+		m.next_pass = o
+	_materials[kind] = m
+	return m
+
+
+## Unshaded (optionally translucent) colour for ground markers and overlays.
+static func flat_color(col: Color) -> StandardMaterial3D:
+	var key := "flat_" + col.to_html()
+	if _materials.has(key):
+		return _materials[key]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	if col.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_materials[key] = m
+	return m
+
+
+# ---------------------------------------------------------------- building
+static func build(parts: Array, key: String = "") -> ArrayMesh:
+	if key != "" and _cache.has(key):
+		return _cache[key]
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for part: Dictionary in parts:
+		var t: int = part["t"]
+		var prim := _primitive(part)
+		var arr := prim.get_mesh_arrays()
+		var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var pi: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var rot: Vector3 = part.get("r", Vector3.ZERO)
+		var basis := Basis.from_euler(rot * (PI / 180.0))
+		var sc: Vector3 = part.get("s", Vector3.ONE)
+		var pos: Vector3 = part["p"]
+		var col: Color = part["c"]
+		var half_h: float = float(part.get("h", 0.0)) * 0.5
+		var base := verts.size()
+		for i in pv.size():
+			var v := pv[i]
+			var n := pn[i]
+			var od: Vector3
+			match t:
+				BOX:
+					od = Vector3(signf(v.x), signf(v.y), signf(v.z))
+				CYLINDER:
+					var radial := Vector3(v.x, 0.0, v.z)
+					od = radial.normalized() if radial.length() > 0.0001 else Vector3.ZERO
+					if absf(absf(v.y) - half_h) < 0.0001:
+						od.y = signf(v.y)
+				_:
+					od = (n / sc).normalized()
+			verts.append(basis * (v * sc) + pos)
+			normals.append((basis * (n / sc)).normalized())
+			od = basis * od
+			uv.append(Vector2(od.x, od.y))
+			uv2.append(Vector2(od.z, 0.0))
+			colors.append(col)
+		for idx in pi:
+			indices.append(base + idx)
+	var mesh := ArrayMesh.new()
+	if verts.is_empty():
+		return mesh
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if key != "":
+		_cache[key] = mesh
+	return mesh
+
+
+static func _primitive(part: Dictionary) -> PrimitiveMesh:
+	match int(part["t"]):
+		BOX:
+			var b := BoxMesh.new()
+			b.size = part["size"]
+			return b
+		SPHERE, DOME:
+			var s := SphereMesh.new()
+			s.radius = part["radius"]
+			s.radial_segments = 12
+			if part["t"] == DOME:
+				s.is_hemisphere = true
+				s.height = part["radius"]
+				s.rings = 4
+			else:
+				s.height = float(part["radius"]) * 2.0
+				s.rings = 6
+			return s
+		CYLINDER:
+			var c := CylinderMesh.new()
+			c.top_radius = part["rt"]
+			c.bottom_radius = part["rb"]
+			c.height = part["h"]
+			c.radial_segments = part["sides"]
+			c.rings = 0
+			return c
+		_:
+			var k := CapsuleMesh.new()
+			k.radius = part["radius"]
+			k.height = maxf(part["h"], float(part["radius"]) * 2.0)
+			k.radial_segments = 12
+			k.rings = 4
+			return k
+
+
+## MeshInstance3D for a list of parts using the shared toon material.
+static func instance(parts: Array, key: String = "", material_kind: String = "toon") -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = build(parts, key)
+	mi.material_override = material(material_kind)
+	return mi
+
+
+## A named model from the Models library. To swap in artist-made art, save a
+## scene at res://scenes/models/<model_id>.tscn and it is used instead.
+static func model(model_id: String, material_kind: String = "toon") -> Node3D:
+	var override := "res://scenes/models/%s.tscn" % model_id
+	if ResourceLoader.exists(override):
+		return (load(override) as PackedScene).instantiate() as Node3D
+	return instance(Models.parts(model_id), "model_" + model_id, material_kind)
+
+
+## A flat rectangle lying on the ground (unshaded, may be translucent).
+static func ground_quad(size: Vector2, col: Color, y: float = 0.02) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = size
+	mi.mesh = q
+	mi.material_override = flat_color(col)
+	mi.position.y = y
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func clear_caches() -> void:
+	_cache.clear()
+	_materials.clear()

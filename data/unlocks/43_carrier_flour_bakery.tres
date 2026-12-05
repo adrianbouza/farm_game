@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_flour_bakery"
+display_name = "Carrier: Flour to Bakery"
+kind = &"worker"
+order = 43
+money_cost = 8000
+material_costs = {}
+prerequisites = Array[StringName]([&"gate_berry_hill", &"carrier_flour_shelf"])
+target_node = NodePath("World/Helpers/CarrierFlourBakery")

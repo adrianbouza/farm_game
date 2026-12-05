@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_sauce_shelf"
+display_name = "Carrier: Sauce to Shelf"
+kind = &"worker"
+order = 29
+money_cost = 6000
+material_costs = {}
+prerequisites = Array[StringName]([&"carrier_tomato_kitchen", &"sauce_shelf"])
+target_node = NodePath("World/Helpers/CarrierSauceShelf")

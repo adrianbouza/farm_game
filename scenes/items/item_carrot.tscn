@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/procedural_model.gd" id="1"]
+
+[node name="ItemCarrot" type="MeshInstance3D"]
+script = ExtResource("1")
+model_id = "item_carrot"
