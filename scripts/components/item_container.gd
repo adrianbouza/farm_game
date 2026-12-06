@@ -21,6 +21,13 @@ var access_offset: Vector3 = Vector3.ZERO
 ## v4: set by a TransferZone while the farmer stands in it taking items;
 ## helpers leave the pile alone meanwhile.
 var player_taking: bool = false
+## v4: a feeder waiting here for animal feed goes first; carriers that share
+## the pile leave it alone until the feeder leaves (or is gone).
+var feeder_waiting: Node = null
+
+
+func feeder_first(asker: Node) -> bool:
+	return is_instance_valid(feeder_waiting) and feeder_waiting != asker
 
 
 func _ready() -> void:

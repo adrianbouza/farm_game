@@ -274,6 +274,11 @@ func _resolve() -> bool:
 
 
 func _set_state(s: State) -> void:
+	if job == Job.FEEDER and _src != null:
+		if s == State.LOAD:
+			_src.feeder_waiting = self
+		elif _src.feeder_waiting == self:
+			_src.feeder_waiting = null
 	state = s
 	state_time = 0.0
 
@@ -430,7 +435,7 @@ func _load(delta: float) -> void:
 			else:
 				_set_state(State.IDLE)
 			return
-		if _src.is_visible_in_tree() and _src.count(item_id) > 0 and not _src.player_taking:
+		if _src.is_visible_in_tree() and _src.count(item_id) > 0 and not _src.player_taking and not _src.feeder_first(self):
 			_src.pop_id(item_id)
 			stack.push(item_id, _src.last_pop_position)
 			_wait = 0.0
@@ -558,6 +563,9 @@ func _pick_task() -> bool:
 					continue
 				for n in get_tree().get_nodes_in_group("item_sources"):
 					if not (n as Node3D).is_visible_in_tree() or n.is_in_group("storage"):
+						continue
+					# A field hands out its crate for any id: only its own crop counts.
+					if n is Field and (n as Field).item_id() != fid:
 						continue
 					var c: ItemContainer = n.call("get_source_container", fid)
 					if c != null and c.is_visible_in_tree():
