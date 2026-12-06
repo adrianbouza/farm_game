@@ -7,6 +7,8 @@ enum { BOX, SPHERE, CYLINDER, CAPSULE, DOME }
 
 static var _cache: Dictionary = {}
 static var _materials: Dictionary = {}
+static var _outlined: Array = []       # WeakRef of every material with an outline pass
+static var _outlines_on: bool = true
 
 
 # ---------------------------------------------------------------- part helpers
@@ -55,9 +57,47 @@ static func material(kind: String = "toon") -> ShaderMaterial:
 		o.set_shader_parameter("outline_color", Config.COL_OUTLINE)
 		if kind == "sway" or kind == "gold":
 			o.set_shader_parameter("sway", 0.05)
-		m.next_pass = o
+		m.set_meta("outline", o)
+		m.next_pass = o if _outlines_on else null
+		_outlined.append(weakref(m))
 	_materials[kind] = m
 	return m
+
+
+## Tags parts with a palette slot (1..8, see toon.gdshader): their vertex
+## colour is multiplied by that slot's colour of the character material.
+static func pal(parts: Array, slot: int) -> Array:
+	for part: Dictionary in parts:
+		part["pal"] = slot
+	return parts
+
+
+## A toon material of its own for one character; `colors` = slot -> Color.
+static func palette_material(colors: Dictionary) -> ShaderMaterial:
+	var base := material("toon")
+	var m := ShaderMaterial.new()
+	m.shader = base.shader
+	m.set_shader_parameter("vertex_gamma", base.get_shader_parameter("vertex_gamma"))
+	m.set_shader_parameter("light_gain", base.get_shader_parameter("light_gain"))
+	m.set_shader_parameter("use_palette", true)
+	for slot in colors:
+		m.set_shader_parameter("pal_%d" % int(slot), colors[slot])
+	m.set_meta("outline", base.get_meta("outline"))
+	m.next_pass = base.get_meta("outline") if _outlines_on else null
+	_outlined.append(weakref(m))
+	return m
+
+
+## Graphics quality: the outline pass doubles the draw calls, so "Low" drops it.
+static func set_outlines(on: bool) -> void:
+	_outlines_on = on
+	var alive: Array = []
+	for ref: WeakRef in _outlined:
+		var m := ref.get_ref() as ShaderMaterial
+		if m != null:
+			m.next_pass = m.get_meta("outline") if on else null
+			alive.append(ref)
+	_outlined = alive
 
 
 ## Unshaded (optionally translucent) colour for ground markers and overlays.
@@ -97,6 +137,7 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 		var pos: Vector3 = part["p"]
 		var col: Color = part["c"]
 		var half_h: float = float(part.get("h", 0.0)) * 0.5
+		var pal: float = float(part.get("pal", 0))
 		var base := verts.size()
 		for i in pv.size():
 			var v := pv[i]
@@ -116,7 +157,7 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 			normals.append((basis * (n / sc)).normalized())
 			od = basis * od
 			uv.append(Vector2(od.x, od.y))
-			uv2.append(Vector2(od.z, 0.0))
+			uv2.append(Vector2(od.z, pal))
 			colors.append(col)
 		for idx in pi:
 			indices.append(base + idx)
@@ -204,3 +245,4 @@ static func ground_quad(size: Vector2, col: Color, y: float = 0.02) -> MeshInsta
 static func clear_caches() -> void:
 	_cache.clear()
 	_materials.clear()
+	_outlined.clear()

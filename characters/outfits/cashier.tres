@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="OutfitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_pencil.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/icons/job_cashier.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+job_id = &"cashier"
+display_name = "Cashier"
+hat = "paper_cap"
+hat_color = Color(0.9843, 0.9529, 0.8745, 1)
+top = "striped_apron"
+top_color = Color(0.3608, 0.7216, 0.3529, 1)
+top2_color = Color(0.9843, 0.9843, 0.9608, 1)
+bottom = "jeans"
+bottom_color = Color(0.2902, 0.3098, 0.3529, 1)
+boots = "sneakers"
+boots_color = Color(0.9451, 0.9294, 0.8941, 1)
+accessories = Array[String](["name_badge"])
+accent_color = Color(0.8235, 0.651, 0.4745, 1)
+prop_scene = ExtResource("2")
+prop_slot = "ear"
+prop_position = Vector3(0.01, 0.02, 0)
+prop_rotation = Vector3(12, 0, 0)
+action = &""
+badge_icon = ExtResource("3")
+signature_color = Color(0.3608, 0.7216, 0.3529, 1)

@@ -26,3 +26,6 @@ signal goal_changed
 ## Ask the HUD to open the info card of a Tappable.
 signal show_info(tappable: Node)
 signal production_recorded(item_id: StringName, count: int)
+# ---- v3
+signal appearance_changed                       # the player's look was edited
+signal helper_hired(helper: Node)

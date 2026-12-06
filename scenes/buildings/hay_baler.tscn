@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/recipes/hay.tres" id="r0"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/hay.tres" id="r0"]
 
 [node name="HayBaler" type="Node3D"]
 script = ExtResource("1")

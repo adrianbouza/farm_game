@@ -48,7 +48,7 @@ func set_kind(k: Kind, text: String = "") -> void:
 		return
 	_bg.modulate = COLORS[k]
 	if text == "":
-		text = {Kind.NEED: "!", Kind.FULL: "MAX", Kind.SLEEP: "Zzz", Kind.CLOCK: "0:59"}[k]
+		text = {Kind.NEED: "!", Kind.FULL: "FULL", Kind.SLEEP: "Zzz", Kind.CLOCK: "0:59"}[k]
 	_label.text = text
 	_label.font_size = 58 if text.length() <= 1 else 30
 

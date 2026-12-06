@@ -2,11 +2,17 @@ extends Node
 ## Dev tool: renders every item / upgrade model to art/icons/<id>.png.
 ## Run (needs a window, not --headless):
 ##   godot --path . res://devtools/render_icons.tscn
+## With "-- --app-icon" it paints the 1024 px app icon (opaque, as the App
+## Store requires) to art/app_icon_1024.png instead.
 
 const SIZE := 160
 
 
 func _ready() -> void:
+	if "--app-icon" in OS.get_cmdline_user_args():
+		await _app_icon("res://art/app_icon_1024.png")
+		get_tree().quit()
+		return
 	var jobs: Dictionary = {"cash": "item_cash", "shelf": "shelf", "heart": "icon_heart"}
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
@@ -15,6 +21,11 @@ func _ready() -> void:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
+	# Job badges: the tool of each helper outfit.
+	for job: String in ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader"]:
+		var o := load("res://characters/outfits/%s.tres" % job) as OutfitData
+		if o != null and o.prop_scene != null:
+			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://art/icons"))
 	for file_name: String in jobs:
 		await _render(jobs[file_name], "res://art/icons/%s.png" % file_name)
@@ -57,4 +68,76 @@ func _render(model_id: String, path: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	img.save_png(path)
+	vp.queue_free()
+
+
+## The app icon: the red barn with a pile of carrots on a grassy hill under
+## a blue sky. Square and opaque; iOS rounds the corners itself.
+func _app_icon(path: String) -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1024, 1024)
+	vp.transparent_bg = false
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_8X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("5fb8ec")
+	sky_mat.sky_horizon_color = Color("cdeefc")
+	sky_mat.ground_horizon_color = Color("cdeefc")
+	sky_mat.ground_bottom_color = Color("6fb043")
+	sky_mat.sun_angle_max = 0.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.BLACK
+	env.ambient_light_energy = 0.0
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	sun.light_energy = 0.3
+	vp.add_child(sun)
+	# Grassy hill.
+	var hill := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 9.0
+	sphere.height = 18.0
+	sphere.radial_segments = 64
+	sphere.rings = 32
+	hill.mesh = sphere
+	var grass := StandardMaterial3D.new()
+	grass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grass.albedo_color = Color("7cc04a")
+	hill.material_override = grass
+	hill.position = Vector3(0, -9.0, 0)
+	vp.add_child(hill)
+	var barn := MeshKit.instance(Models.parts("old_barn"), "model_old_barn")
+	vp.add_child(barn)
+	var aabb := barn.mesh.get_aabb()
+	barn.position = Vector3(-aabb.get_center().x, -aabb.position.y, -aabb.get_center().z)
+	var w := aabb.size.x
+	for i in 3:
+		var carrot := MeshKit.instance(Models.parts("item_carrot"), "model_item_carrot")
+		carrot.scale = Vector3.ONE * 2.6
+		carrot.position = Vector3(-0.2 + i * 0.75, 0.02 + (0.28 if i == 1 else 0.0), aabb.size.z * 0.78 + absf(i - 1) * 0.2)
+		carrot.rotation_degrees = Vector3(0, 70.0 + i * 20.0, 0)
+		vp.add_child(carrot)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.basis = Basis(Vector3.UP, deg_to_rad(35.0)) * Basis(Vector3.RIGHT, deg_to_rad(-24.0))
+	cam.size = w * 1.75
+	vp.add_child(cam)
+	cam.position = Vector3(0.35, aabb.size.y * 0.5, aabb.size.z * 0.2) + cam.basis.z * 20.0
+	cam.make_current()
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	img.save_png(path)
+	print("app icon saved: ", path)
 	vp.queue_free()

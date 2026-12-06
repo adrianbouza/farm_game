@@ -1,6 +1,6 @@
 class_name ItemStack
 extends ItemContainer
-## Vertical stack carried by a character, with spring wobble and a MAX label.
+## Vertical stack carried by a character, with spring wobble and a "FULL" stamp.
 
 var capacity_getter: Callable
 var show_labels: bool = false
@@ -10,7 +10,7 @@ var body: CharacterBody3D          # whose velocity drives the wobble
 var pile: bool = false : set = set_pile
 
 var _holder: Node3D
-var _max_label: Label3D
+var _max_label: Sprite3D      # red rubber-stamp "FULL"
 var _count_label: Label3D
 var _sway: Vector2 = Vector2.ZERO
 var _sway_vel: Vector2 = Vector2.ZERO
@@ -25,11 +25,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	if show_labels:
-		_max_label = UiKit.label3d("MAX", 84)
-		_max_label.outline_size = 26
+		_max_label = UiKit.sprite3d(UiKit.tex("stamp_full"), 0.7, 6)
 		_max_label.visible = false
 		add_child(_max_label)
-		_count_label = UiKit.label3d("", 60)
+		_count_label = UiKit.label3d("", 56)
 		_count_label.visible = false
 		add_child(_count_label)
 	super._ready()

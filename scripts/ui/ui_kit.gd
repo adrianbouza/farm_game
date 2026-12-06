@@ -1,26 +1,176 @@
 class_name UiKit
 extends RefCounted
-## Shared UI helpers: the rounded font, generated textures, style boxes.
+## Shared UI helpers for the wood-and-paper farm look: fonts, the theme
+## (res://ui/theme/farm_theme.tres holds every style), painted textures and
+## small widget factories.
 
-const TEXT_DARK := Color("4a3323")
-const GREEN := Color("5cc85a")
-const GREEN_DARK := Color("3f9e45")
-const PURPLE := Color("a678e8")
-const RED := Color("ef5350")
-const CARD := Color("fffdf6")
+const THEME_PATH := "res://ui/theme/farm_theme.tres"
+const TEX_DIR := "res://ui/theme/"
+const FONT_PATH := "res://fonts/Baloo2.ttf"
+
+# Palette (mirrors the "Farm" colours of the theme).
+const WOOD := Color("c98a4b")
+const WOOD_DARK := Color("a86b35")
+const PAPER := Color("fff6e3")
+const INK := Color("4a2e1a")
+const LEAF := Color("6baf3c")
+const LEAF_DARK := Color("4f8a2a")
+const TOMATO := Color("e0533d")
+const MUTED := Color("8a6f55")
+const GOLD := Color("ffd23f")
+const TEXT_DARK := INK
 
 static var _font: Font
+static var _font_regular: Font
 static var _textures: Dictionary = {}
 static var _theme: Theme
 
 
+## Room (left, top, right, bottom) taken by notches, rounded corners and the
+## home indicator, in canvas units. Zero on desktop.
+static func safe_margins(vp: Viewport) -> Vector4:
+	if Config.fake_safe_margins != null:
+		return Config.fake_safe_margins
+	if not OS.has_feature("mobile") or vp == null:
+		return Vector4.ZERO
+	var safe := DisplayServer.get_display_safe_area()
+	var win := DisplayServer.window_get_size()
+	if win.x <= 0 or win.y <= 0 or safe.size.x <= 0 or safe.size.y <= 0:
+		return Vector4.ZERO
+	var k := vp.get_visible_rect().size.x / float(win.x)
+	var m := Vector4(safe.position.x, safe.position.y, win.x - safe.end.x, win.y - safe.end.y) * k
+	return Vector4(maxf(m.x, 0.0), maxf(m.y, 0.0), maxf(m.z, 0.0), maxf(m.w, 0.0))
+
+
+## Height of the on-screen keyboard in canvas units (0 when hidden).
+static func keyboard_height(vp: Viewport) -> float:
+	if Config.fake_keyboard_height >= 0.0:
+		return Config.fake_keyboard_height
+	if vp == null or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	var h := DisplayServer.virtual_keyboard_get_height()
+	var win := DisplayServer.window_get_size()
+	if h <= 0 or win.x <= 0:
+		return 0.0
+	return h * vp.get_visible_rect().size.x / float(win.x)
+
+
+## Heavy weight: headers, numbers, buttons and world-space text.
 static func font() -> Font:
 	if _font == null:
-		var fv := FontVariation.new()
-		fv.base_font = load("res://fonts/Fredoka.ttf")
-		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
-		_font = fv
+		_font = _variation(800)
 	return _font
+
+
+## Regular weight: body text on paper cards.
+static func font_regular() -> Font:
+	if _font_regular == null:
+		_font_regular = _variation(500)
+	return _font_regular
+
+
+static func _variation(weight: int) -> Font:
+	var fv := FontVariation.new()
+	fv.base_font = load(FONT_PATH)
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	return fv
+
+
+static func theme() -> Theme:
+	if _theme == null:
+		_theme = load(THEME_PATH) as Theme if ResourceLoader.exists(THEME_PATH) else Theme.new()
+	return _theme
+
+
+## A painted texture from res://ui/theme (see devtools/build_theme.gd).
+static func tex(file: String) -> Texture2D:
+	if _textures.has(file):
+		return _textures[file]
+	var path := TEX_DIR + file + ".png"
+	var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	_textures[file] = t
+	return t
+
+
+static func badge_disc() -> Texture2D:
+	return tex("disc_paper")
+
+
+static func glow_texture() -> Texture2D:
+	return tex("glow")
+
+
+static func arrow_texture() -> Texture2D:
+	return tex("arrow_down")
+
+
+# ---------------------------------------------------------------- widgets
+static func label(text: String, size: int = 20, variation: String = "") -> Label:
+	var l := Label.new()
+	l.text = text
+	if variation != "":
+		l.theme_type_variation = variation
+	l.add_theme_font_size_override("font_size", size)
+	return l
+
+
+static func header(text: String, size: int = 30) -> Label:
+	return label(text, size, "HeaderLabel")
+
+
+static func muted(text: String, size: int = 17) -> Label:
+	return label(text, size, "MutedLabel")
+
+
+## Wooden pill button. `kind`: "" (wood), "green" (confirm), "red" (delete),
+## "text" (small text-only button).
+static func button(text: String, kind: String = "", min_size: Vector2 = Vector2(0, 56), font_size: int = 24) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = min_size
+	match kind:
+		"green": b.theme_type_variation = "GreenButton"
+		"red": b.theme_type_variation = "RedButton"
+		"text": b.theme_type_variation = "TextButton"
+	b.add_theme_font_size_override("font_size", font_size)
+	juice(b)
+	return b
+
+
+## Buttons squash to 0.9 while pressed and spring back.
+static func juice(b: BaseButton) -> void:
+	b.button_down.connect(func() -> void: _squash(b, 0.9, 0.06))
+	b.button_up.connect(func() -> void: _squash(b, 1.0, 0.28))
+
+
+static func _squash(c: Control, to: float, time: float) -> void:
+	if not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size * 0.5
+	var tw := c.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	if to < 1.0:
+		tw.tween_property(c, "scale", Vector2(to, to), time)
+	else:
+		tw.tween_property(c, "scale", Vector2.ONE, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+static func panel(variation: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = variation
+	return p
+
+
+static func icon_rect(texture: Texture2D, size: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = texture
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 ## Anti-aliased rounded rectangle texture (used for world-space pills/bubbles).
@@ -67,13 +217,21 @@ static func label3d(text: String, size: int = 64) -> Label3D:
 	l.font = font()
 	l.font_size = size
 	l.outline_size = int(size * 0.3)
-	l.outline_modulate = Config.COL_OUTLINE
+	l.outline_modulate = INK
 	l.pixel_size = 0.006
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.render_priority = 6
 	l.outline_render_priority = 5
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return l
+
+
+## Ink text for paper labels in the world (no outline).
+static func ink_label3d(text: String, size: int = 48) -> Label3D:
+	var l := label3d(text, size)
+	l.modulate = INK
+	l.outline_size = 0
 	return l
 
 
@@ -90,43 +248,13 @@ static func sprite3d(tex: Texture2D, world_height: float, priority: int = 3) -> 
 
 
 static func item_icon(item_id: StringName) -> Texture2D:
-	if item_id == &"cash" or item_id == &"heart":
+	if item_id == &"heart":
+		return tex("heart_patch")      # red-and-white checked patch
+	if item_id == &"cash":
 		var path := "res://art/icons/%s.png" % item_id
 		return load(path) if ResourceLoader.exists(path) else null
 	var data: ItemData = GameState.items.get(item_id)
 	return data.icon if data != null else null
-
-
-static func theme() -> Theme:
-	if _theme != null:
-		return _theme
-	var t := Theme.new()
-	t.default_font = font()
-	t.default_font_size = 22
-	t.set_color("font_color", "Label", TEXT_DARK)
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var col := GREEN
-		if state == "hover":
-			col = GREEN.lightened(0.08)
-		elif state == "pressed":
-			col = GREEN_DARK
-		elif state == "disabled":
-			col = Color("c9c5ba")
-		var sb := stylebox(col, 14)
-		sb.border_color = col.darkened(0.25)
-		sb.border_width_bottom = 4
-		sb.content_margin_left = 16
-		sb.content_margin_right = 16
-		if state == "focus":
-			sb = StyleBoxFlat.new()
-			sb.draw_center = false
-		t.set_stylebox(state, "Button", sb)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		t.set_color(c, "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color("8d887c"))
-	t.set_stylebox("panel", "PanelContainer", stylebox(CARD, 26, true))
-	_theme = t
-	return t
 
 
 ## Round face emote (happy = yellow smile, unhappy = red frown) for customers.
@@ -172,3 +300,4 @@ static func clear_caches() -> void:
 	_textures.clear()
 	_theme = null
 	_font = null
+	_font_regular = null

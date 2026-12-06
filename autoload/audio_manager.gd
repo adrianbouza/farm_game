@@ -6,12 +6,12 @@ extends Node
 const SFX_NAMES := ["pop", "thud", "cash", "kaching", "fanfare", "step", "happy", "unhappy", "click", "grind",
 	"squelch", "chop", "mine", "cluck", "moo", "oink", "baa", "horn"]
 const POOL_SIZE := 10
-const MUSIC_VOLUME_DB := -4.4   # 60 %
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _music: AudioStreamPlayer
+var _music_source: AudioStream
 var _last_played: Dictionary = {}
 
 
@@ -34,11 +34,22 @@ func _ready() -> void:
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
-	_music.volume_db = MUSIC_VOLUME_DB
 	add_child(_music)
-	if ResourceLoader.exists("res://audio/music.wav"):
-		_music.stream = looped(load("res://audio/music.wav"))
+	ProfileManager.settings_changed.connect(apply_settings)
 	apply_settings()
+	# The farm theme plays from the home screen onward.
+	if ResourceLoader.exists("res://audio/music.wav"):
+		play_music(load("res://audio/music.wav"))
+
+
+## Starts (or keeps) a looping music track; each world brings its own.
+func play_music(stream: AudioStream) -> void:
+	if stream == null or stream == _music_source:
+		return
+	_music_source = stream
+	_music.stream = looped(stream)
+	if DisplayServer.get_name() != "headless":
+		_music.play()
 
 
 ## Returns a looping copy of a WAV stream.
@@ -57,13 +68,16 @@ func get_stream(sfx: String) -> AudioStream:
 	return _streams.get(sfx)
 
 
+## Volumes are 0..100 sliders in the profile.
 func apply_settings() -> void:
-	var music_on: bool = GameState.settings.get("music", true)
-	var sfx_on: bool = GameState.settings.get("sfx", true)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), not music_on)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("SFX"), not sfx_on)
-	if _music.stream != null and not _music.playing and DisplayServer.get_name() != "headless":
-		_music.play()
+	_set_bus("Music", int(ProfileManager.get_setting("music_volume")))
+	_set_bus("SFX", int(ProfileManager.get_setting("sfx_volume")))
+
+
+func _set_bus(bus_name: String, percent: int) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	AudioServer.set_bus_mute(idx, percent <= 0)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(percent / 100.0, 0.0001, 1.0)))
 
 
 func play(sfx: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
@@ -85,5 +99,5 @@ func play(sfx: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 
 ## Short haptic tick on phones (toggle in settings).
 func haptic(ms: int = 12) -> void:
-	if GameState.settings.get("vibration", true) and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+	if bool(ProfileManager.get_setting("vibration")) and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		Input.vibrate_handheld(ms)

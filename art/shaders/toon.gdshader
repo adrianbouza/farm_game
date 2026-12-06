@@ -9,9 +9,32 @@ uniform float ambient = 0.74;       // shade band brightness (added here, not by
 uniform vec3 tint : source_color = vec3(1.0);   // e.g. gold for golden crops
 uniform float tint_mix = 0.0;
 uniform float vertex_gamma = 2.2;   // 1.0 when the renderer already linearises vertex colours
+// Character palette: MeshKit stores a slot number (1..8) in UV2.y and the
+// vertex colour is multiplied by that slot's colour, so one mesh can be worn
+// in any colour (skin tone, hair, clothes) by changing material parameters.
+uniform bool use_palette = false;
+uniform vec3 pal_1 : source_color = vec3(1.0);
+uniform vec3 pal_2 : source_color = vec3(1.0);
+uniform vec3 pal_3 : source_color = vec3(1.0);
+uniform vec3 pal_4 : source_color = vec3(1.0);
+uniform vec3 pal_5 : source_color = vec3(1.0);
+uniform vec3 pal_6 : source_color = vec3(1.0);
+uniform vec3 pal_7 : source_color = vec3(1.0);
+uniform vec3 pal_8 : source_color = vec3(1.0);
 
 void vertex() {
 	COLOR.rgb = pow(COLOR.rgb, vec3(vertex_gamma));
+	if (use_palette) {
+		int slot = int(UV2.y + 0.5);
+		if (slot == 1) { COLOR.rgb *= pal_1; }
+		else if (slot == 2) { COLOR.rgb *= pal_2; }
+		else if (slot == 3) { COLOR.rgb *= pal_3; }
+		else if (slot == 4) { COLOR.rgb *= pal_4; }
+		else if (slot == 5) { COLOR.rgb *= pal_5; }
+		else if (slot == 6) { COLOR.rgb *= pal_6; }
+		else if (slot == 7) { COLOR.rgb *= pal_7; }
+		else if (slot == 8) { COLOR.rgb *= pal_8; }
+	}
 	COLOR.rgb = mix(COLOR.rgb, tint, tint_mix);
 	if (sway > 0.0) {
 		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

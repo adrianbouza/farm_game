@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WorldData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snowy_peaks"
+display_name = "Snowy Peaks"
+description = "A mountain farm with reindeer, pine and warm cocoa."
+order = 2
+palette = {"ground": Color(0.9333, 0.9608, 0.9843, 1), "ground_2": Color(0.8667, 0.9137, 0.9529, 1), "border": Color(0.7255, 0.8118, 0.8784, 1), "path": Color(0.8118, 0.8588, 0.902, 1), "road": Color(0.7176, 0.7725, 0.8235, 1), "water": Color(0.5608, 0.8157, 0.9412, 1), "sky": Color(0.7255, 0.8118, 0.8784, 1)}
+unlock_requirement = "finish:desert_oasis"
+coming_soon = true

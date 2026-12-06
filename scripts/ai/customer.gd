@@ -29,7 +29,8 @@ func setup(p_stand: FarmStand, p_wants: Dictionary) -> void:
 func _ready() -> void:
 	add_to_group("customers")
 	speed = Config.CUSTOMER_SPEED
-	build_body(Config.CUSTOMER_COLORS[randi() % Config.CUSTOMER_COLORS.size()])
+	# Civilian clothes only: a random look, never a work outfit.
+	build_body(AppearanceData.random())
 	hands = ItemStack.new()
 	hands.persistent = false
 	hands.wobble = false
@@ -104,6 +105,7 @@ func _next_target() -> void:
 func _leave(happy: bool) -> void:
 	state = State.LEAVING
 	_show_emote(happy)
+	model.set_base_expression(&"happy" if happy else &"strained")
 	AudioManager.play("happy" if happy else "unhappy", 1.0, -8.0)
 	EventBus.customer_left.emit(happy)
 	go_to(stand.exit_position())
@@ -138,7 +140,7 @@ func _physics_process(delta: float) -> void:
 		State.LEAVING:
 			if walk(delta):
 				queue_free()
-	model.animate(delta, velocity.length() / speed, hands.total() > 0)
+	model.animate(delta, velocity.length() / speed, CharacterRig.Carry.FRONT if hands.total() > 0 else CharacterRig.Carry.NONE)
 
 
 func _tick_shelf(delta: float) -> void:

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="OutfitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_axe.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/icons/job_lumberjack.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+job_id = &"lumberjack"
+display_name = "Lumberjack"
+hat = "pompom"
+hat_color = Color(0.7529, 0.2235, 0.1686, 1)
+top = "flannel_check"
+top_color = Color(0.7529, 0.2235, 0.1686, 1)
+top2_color = Color(0.9843, 0.9843, 0.9608, 1)
+bottom = "jeans"
+bottom_color = Color(0.2314, 0.3529, 0.6588, 1)
+boots = "work"
+boots_color = Color(0.4196, 0.2902, 0.1804, 1)
+accessories = Array[String]([])
+accent_color = Color(0.8235, 0.651, 0.4745, 1)
+prop_scene = ExtResource("2")
+prop_slot = "back"
+prop_position = Vector3(-0.1, -0.22, 0)
+prop_rotation = Vector3(0, 90, 35)
+action = &"chop"
+badge_icon = ExtResource("3")
+signature_color = Color(0.7529, 0.2235, 0.1686, 1)

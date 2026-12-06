@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="OutfitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_sickle.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/icons/job_harvester.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+job_id = &"harvester"
+display_name = "Harvester"
+hat = "straw_wide"
+hat_color = Color(0.9137, 0.7686, 0.4157, 1)
+top = "overalls"
+top_color = Color(0.3098, 0.498, 0.749, 1)
+top2_color = Color(0.9843, 0.9843, 0.9608, 1)
+bottom = "jeans"
+bottom_color = Color(0.2706, 0.4392, 0.6235, 1)
+boots = "work"
+boots_color = Color(0.4196, 0.2902, 0.1804, 1)
+accessories = Array[String]([])
+accent_color = Color(0.8235, 0.651, 0.4745, 1)
+prop_scene = ExtResource("2")
+prop_slot = "belt"
+prop_position = Vector3(0.03, 0.02, 0)
+prop_rotation = Vector3(0, 90, 180)
+action = &"swipe"
+badge_icon = ExtResource("3")
+signature_color = Color(0.3098, 0.498, 0.749, 1)

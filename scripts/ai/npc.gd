@@ -1,11 +1,11 @@
 class_name Npc
 extends CharacterBody3D
-## Shared body for helpers and customers: capsule figure + navigation.
+## Shared body for helpers and customers: the modular character rig + navigation.
 ## Paths come from the baked navigation map and are walked as a polyline, which
 ## stays exact at any time scale (no overshoot, no physics pushing, no getting
 ## stuck on corners).
 
-var model: CharacterModel
+var model: CharacterRig
 var agent: NavigationAgent3D
 var speed: float = 3.0
 var loops_done: int = 0
@@ -17,7 +17,7 @@ var _has_dest: bool = false
 var _retry: float = 0.0
 
 
-func build_body(color: Color) -> void:
+func build_body(look: AppearanceData, outfit: OutfitData = null) -> void:
 	collision_layer = 4
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
@@ -27,9 +27,9 @@ func build_body(color: Color) -> void:
 	shape.shape = capsule
 	shape.position.y = 0.8
 	add_child(shape)
-	model = CharacterModel.new()
+	model = CharacterRig.new()
 	add_child(model)
-	model.setup(color)
+	model.apply(look, outfit)
 	agent = NavigationAgent3D.new()
 	agent.radius = 0.4
 	agent.avoidance_enabled = false

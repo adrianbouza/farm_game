@@ -165,6 +165,8 @@ func _physics_process(delta: float) -> void:
 			node["timer"] = 0.0
 			continue
 		node["timer"] = float(node["timer"]) + delta * speed
+		if user.has_method("on_gathering"):
+			user.call("on_gathering", id, world)
 		var guard := 0
 		while float(node["timer"]) >= node_data.interval_s and int(node["left"]) > 0 and guard < 8:
 			guard += 1

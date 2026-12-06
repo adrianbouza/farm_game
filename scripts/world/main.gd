@@ -1,6 +1,6 @@
 extends Node3D
 ## Root of the farm map. Every unlockable object is already placed in
-## main.tscn; this script hides the locked ones, reveals them when
+## the world's map.tscn; this script hides the locked ones, reveals them when
 ## GameState.unlock() fires and keeps the navigation mesh up to date.
 
 ## Nodes that exist only once an unlock id is owned (a restoration, a zone...):
@@ -30,6 +30,9 @@ func _ready() -> void:
 		_gate_state[path] = on
 		set_node_active(gnode, on, false)
 	EventBus.unlocked.connect(_on_unlocked)
+	EventBus.restoration_finished.connect(func(_id: StringName) -> void: _check_world_completed())
+	Graphics.apply(self)
+	ProfileManager.settings_changed.connect(func() -> void: Graphics.apply(self))
 	(func() -> void: GameState.offline_elapsed = 0.0).call_deferred()
 	if GameState.flags.get("show_v2_welcome", false):
 		GameState.flags.erase("show_v2_welcome")
@@ -40,7 +43,8 @@ func _ready() -> void:
 
 func _setup_environment() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = GameState.palette("sky", Config.COL_BORDER)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	# The toon shader adds its own ambient term so every renderer matches.
 	env.ambient_light_color = Color.BLACK
@@ -90,6 +94,18 @@ func _do_bake() -> void:
 	EventBus.nav_rebaked.emit()
 
 
+## A world counts as finished once everything is unlocked and every
+## restoration project is done; that can open another world on the world
+## select screen ("finish world X in any slot").
+func _check_world_completed() -> void:
+	if GameState.world_data == null or not GameState.all_unlocked():
+		return
+	for r in GameState.restoration_order:
+		if not GameState.restoration_done(r.id):
+			return
+	ProfileManager.mark_completed(GameState.world_data.id)
+
+
 # ---------------------------------------------------------------- unlocks
 func _target_of(u: UnlockData) -> Node:
 	if u.target_node.is_empty():
@@ -109,7 +125,9 @@ func set_node_active(node: Node, on: bool, animate: bool) -> void:
 		(node as Node3D).visible = on
 	node.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	_set_collision(node, on)
-	if on and animate and node is Node3D:
+	if on and animate and node.has_method("on_hired"):
+		node.call("on_hired")
+	elif on and animate and node is Node3D:
 		var n3 := node as Node3D
 		n3.scale = Vector3.ONE * 0.01
 		var tw := n3.create_tween()
@@ -158,4 +176,5 @@ func _on_unlocked(id: StringName) -> void:
 	AudioManager.haptic(30)
 	if is_zone:
 		EventBus.banner.emit("%s unlocked!" % u.display_name)
+	_check_world_completed()
 	rebake_navigation()

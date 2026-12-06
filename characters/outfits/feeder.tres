@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="OutfitData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_bucket.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://art/icons/job_feeder.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+job_id = &"feeder"
+display_name = "Feeder"
+hat = "beanie"
+hat_color = Color(0.2471, 0.5608, 0.3529, 1)
+top = "rubber_apron"
+top_color = Color(0.2471, 0.5608, 0.3529, 1)
+top2_color = Color(0.9569, 0.9255, 0.8471, 1)
+bottom = "work_trousers"
+bottom_color = Color(0.4353, 0.4157, 0.3529, 1)
+boots = "rubber_tall"
+boots_color = Color(0.1843, 0.4196, 0.2706, 1)
+accessories = Array[String]([])
+accent_color = Color(0.8235, 0.651, 0.4745, 1)
+prop_scene = ExtResource("2")
+prop_slot = "hand"
+prop_position = Vector3(0, -0.03, 0)
+prop_rotation = Vector3(0, 0, 0)
+action = &"pour"
+badge_icon = ExtResource("3")
+signature_color = Color(0.2471, 0.5608, 0.3529, 1)

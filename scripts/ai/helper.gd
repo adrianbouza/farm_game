@@ -10,6 +10,7 @@ enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER }
 enum State { IDLE, MOVE_TO_SOURCE, LOAD, MOVE_TO_TARGET, UNLOAD, DOZE }
 
 const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader"]
+const OUTFIT_DIR := "res://characters/outfits/%s.tres"
 
 @export var job: Job = Job.HARVESTER
 ## Harvester: the Field. Carrier: where items come from. Cashier: the Checkout.
@@ -19,7 +20,6 @@ const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builde
 ## Carrier only: building or shelf that receives the items.
 @export var dest_path: NodePath
 @export var item_id: StringName
-@export var color_variant: int = 0
 
 var state: State = State.IDLE
 var state_time: float = 0.0      # seconds in the current state (stuck detection)
@@ -40,19 +40,39 @@ var _doze_timer: float = 0.0
 var _state_before_doze: State = State.IDLE
 var _zzz: Label3D
 var _home: Vector3
+var _look: AppearanceData
+var _outfit: OutfitData
+var _badge: Node3D
+var _badge_timer: float = 0.0
+var _carry_prop: Node3D
+var _poof: float = -1.0
 
 
 func _ready() -> void:
 	add_to_group("helpers")
-	var colors: Array = Config.HELPER_COLORS[KINDS[job]]
-	build_body(colors[color_variant % colors.size()])
+	# Face, skin and hair are random but the same every session for this
+	# helper; the clothes and the tool come from the job's OutfitData.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(get_path()))
+	_look = AppearanceData.random(rng)
+	_look.extra = "freckles" if _look.extra == "freckles" else "none"
+	_outfit = outfit_for(outfit_id())
+	build_body(_look, _outfit)
 	stack = ItemStack.new()
 	stack.name = "Stack"
 	stack.persistent = false
 	stack.body = self
 	stack.capacity_getter = _carry_capacity
 	stack.position = Vector3(0, 0.62, -0.44)
+	if _outfit != null and _outfit.prop_slot == "front":
+		stack.position = _outfit.prop_position + Vector3(0, 0.15, 0.02)     # rides on the hand truck
 	add_child(stack)
+	if _outfit != null and _outfit.carry_scene != null:
+		_carry_prop = _outfit.carry_scene.instantiate() as Node3D
+		_carry_prop.position = stack.position - Vector3(0, 0.07, 0)
+		_carry_prop.visible = false
+		add_child(_carry_prop)
+	_build_badge()
 	_zzz = UiKit.label3d("Zzz", 72)
 	_zzz.position.y = 2.3
 	_zzz.visible = false
@@ -60,6 +80,76 @@ func _ready() -> void:
 	_doze_timer = randf_range(Config.DOZE_MIN, Config.DOZE_MAX)
 	_home = global_position
 	Tappable.attach(self, Vector3(1.0, 1.9, 1.0), _info)
+
+
+## Which OutfitData this helper wears ("lumberjack" and "quarry_worker" are
+## the two kinds of gatherer).
+func outfit_id() -> StringName:
+	if job == Job.GATHERER:
+		var area := get_node_or_null(source_path) as GatherArea
+		return &"lumberjack" if area == null or area.node_data == null or area.node_data.item == null or area.node_data.item.id == &"log" else &"quarry_worker"
+	return StringName(KINDS[job])
+
+
+## A world may dress a job differently (WorldData.outfits); otherwise the
+## shared outfit in res://characters/outfits is used.
+static func outfit_for(id: StringName) -> OutfitData:
+	var w := GameState.world_data
+	if w != null and w.outfits.get(String(id)) is OutfitData:
+		return w.outfits[String(id)]
+	var path := OUTFIT_DIR % id
+	return load(path) as OutfitData if ResourceLoader.exists(path) else null
+
+
+func _build_badge() -> void:
+	_badge = Node3D.new()
+	_badge.position.y = 2.25
+	_badge.visible = false
+	add_child(_badge)
+	_badge.add_child(UiKit.sprite3d(UiKit.badge_disc(), 0.62, 4))
+	if _outfit != null and _outfit.badge_icon != null:
+		_badge.add_child(UiKit.sprite3d(_outfit.badge_icon, 0.46, 5))
+
+
+## The job badge shows when the player is close or this helper's card is open.
+func _tick_badge(delta: float) -> void:
+	_badge_timer -= delta / maxf(Engine.time_scale, 0.001)
+	if _badge_timer > 0.0:
+		return
+	_badge_timer = 0.2
+	var p := GameState.player()
+	var near := p != null and p.global_position.distance_to(global_position) <= Config.JOB_BADGE_RADIUS
+	_badge.visible = (near or InfoCard.open_owner == self) and not _zzz.visible
+
+
+## Hire moment: arrive in plain clothes, then "poof" into the work outfit.
+func on_hired() -> void:
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if model == null:
+		return
+	model.apply(_look)
+	_poof = Config.HIRE_POOF_TIME
+	model.play(&"spin")
+	Fx.sparkle(global_position + Vector3(0, 1.0, 0))
+	Fx.dust(global_position + Vector3(0, 0.3, 0))
+	EventBus.helper_hired.emit(self)
+
+
+func is_being_hired() -> bool:
+	return _poof >= 0.0
+
+
+func _tick_poof(delta: float) -> void:
+	velocity = Vector3.ZERO
+	_poof -= delta
+	if _poof <= 0.0:
+		_poof = -1.0
+		model.apply(_look, _outfit)
+		model.play(&"celebrate")
+		Fx.sparkle(global_position + Vector3(0, 1.3, 0))
+		AudioManager.play("happy", 1.3, -8.0)
+	model.animate(delta, 0.0)
 
 
 func is_dynamic() -> bool:
@@ -152,7 +242,12 @@ func _set_state(s: State) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _poof >= 0.0:
+		_tick_poof(delta)
+		return
+	_tick_badge(delta)
 	if not _resolve():
+		model.animate(delta, 0.0)
 		return
 	speed = GameState.get_stat("helper_speed")
 	state_time += delta
@@ -168,7 +263,29 @@ func _physics_process(delta: float) -> void:
 				_tick_carrier(delta)
 			_:
 				_tick_dynamic(delta)
-	model.animate(delta, velocity.length() / speed)
+	_animate(delta)
+
+
+## Tool animation for the job, carrying pose and the carried-crate prop.
+func _animate(delta: float) -> void:
+	var carrying := stack.total() > 0
+	if _carry_prop != null:
+		_carry_prop.visible = carrying
+	var working := false
+	match job:
+		Job.HARVESTER, Job.GATHERER:
+			working = state == State.LOAD
+		Job.FEEDER, Job.BUILDER:
+			working = state == State.UNLOAD and carrying
+	if _outfit != null and _outfit.action != &"":
+		if working:
+			model.play(_outfit.action, job != Job.HARVESTER)
+		else:
+			model.stop_action()
+	var carry := CharacterRig.Carry.NONE
+	if carrying and not working:
+		carry = CharacterRig.Carry.FRONT if _outfit != null and _outfit.prop_slot == "front" else CharacterRig.Carry.STACK
+	model.animate(delta, velocity.length() / maxf(speed, 0.01), carry)
 
 
 # ---------------------------------------------------------------- harvester

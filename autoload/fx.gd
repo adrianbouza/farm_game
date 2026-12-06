@@ -41,6 +41,8 @@ func _emit(kind: String, pos: Vector3) -> void:
 		p = arr[i]
 	_particles[kind] = arr
 	p.global_position = pos
+	# Graphics quality scales the particle count.
+	p.amount = maxi(1, int(round(int(p.get_meta("full_amount", p.amount)) * Graphics.particle_scale())))
 	p.restart()
 
 
@@ -108,6 +110,7 @@ func _make_particles(kind: String) -> CPUParticles3D:
 			g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
 			g.colors = PackedColorArray([Color("ff5a5f"), Color("ffd23f"), Color("3fa9e8"), Color("6fd36b"), Color("f06fb4")])
 			p.color_initial_ramp = g
+	p.set_meta("full_amount", p.amount)
 	return p
 
 
@@ -125,17 +128,29 @@ func fly_item(id: StringName, from: Vector3, to: Vector3, on_done: Callable = Ca
 
 
 # ---------------------------------------------------------------- floating text
-func float_text(text: String, pos: Vector3, color: Color = Color.WHITE) -> void:
+## "+$12" floats up as a small paper ticket.
+func float_text(text: String, pos: Vector3, color: Color = UiKit.INK) -> void:
 	var parent := _parent()
 	if parent == null:
 		return
-	var l := UiKit.label3d(text, 72)
-	l.modulate = color
-	parent.add_child(l)
-	l.global_position = pos
-	var tw := l.create_tween()
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.global_position = pos
+	var size := 54
+	var width_m := maxf(0.9, UiKit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.006 + 0.5)
+	var ticket := UiKit.sprite3d(UiKit.tex("ticket"), 0.5, 5)
+	if ticket.texture != null:
+		ticket.scale.x = width_m / (ticket.texture.get_width() * ticket.pixel_size)
+	root.add_child(ticket)
+	var l := UiKit.ink_label3d(text, size)
+	# Light colours (the old green/gold pops) would vanish on paper: keep ink
+	# unless the caller asks for a strong colour such as heart red.
+	l.modulate = color.darkened(0.25) if color.get_luminance() < 0.6 else UiKit.INK
+	l.render_priority = 7
+	root.add_child(l)
+	var tw := root.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", pos.y + 1.6, 0.8).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.8).set_ease(Tween.EASE_IN)
-	tw.tween_property(l, "outline_modulate:a", 0.0, 0.8).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(l.queue_free)
+	tw.tween_property(root, "position:y", pos.y + 1.6, 0.9).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ticket, "modulate:a", 0.0, 0.3).set_delay(0.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.6)
+	tw.chain().tween_callback(root.queue_free)
