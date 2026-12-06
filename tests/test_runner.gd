@@ -709,6 +709,17 @@ func _test_full_sequence_and_helpers() -> void:
 		GameState.buy_upgrade(&"helper_bags")
 	var worst_move := 0.0
 	var elapsed := 0.0
+	# Orders are random: one can ask for something the farm barely makes
+	# (wool from unhappy sheep), so track every vehicle that left with cargo.
+	var departures: Array = []
+	var with_cargo := [0]
+	var on_finish := func(vehicle_id: StringName, completed: bool) -> void:
+		var st: Dictionary = GameState.orders.get(String(vehicle_id), {})
+		var loaded: Dictionary = st.get("loaded", {})
+		if not loaded.is_empty():
+			with_cargo[0] += 1
+		departures.append("%s %s: loaded %s of %s" % [vehicle_id, "done" if completed else "expired", str(loaded), str(st.get("items", {}))])
+	EventBus.order_finished.connect(on_finish)
 	while elapsed < 600.0:
 		await _sim(5.0)
 		elapsed += 5.0
@@ -731,8 +742,13 @@ func _test_full_sequence_and_helpers() -> void:
 			pens_ok = false
 	print("    produced: ", GameState.produced_total)
 	check(pens_ok, "chickens, cows and pigs produced while the farm ran itself")
-	check(int(GameState.counters.get("orders_pickup", 0)) + int(GameState.counters.get("orders_van", 0)) + int(GameState.counters.get("orders_lumber", 0)) > 0,
-		"the loader completed vehicle orders alone (hearts now %d)" % GameState.hearts)
+	EventBus.order_finished.disconnect(on_finish)
+	for d: String in departures:
+		print("    order ", d)
+	var completed := 0
+	for key in ["orders_pickup", "orders_van", "orders_lumber", "orders_train", "orders_ship"]:
+		completed += int(GameState.counters.get(key, 0))
+	check(with_cargo[0] > 0, "the loader filled vehicles alone (%d left with cargo, %d orders completed)" % [with_cargo[0], completed])
 	check(by_job[0] > 0 and by_job[1] > 0 and by_job[2] > 0, "harvesters (%d loops), carriers (%d loops) and the cashier all worked" % [by_job[0], by_job[1]])
 	check(idle.is_empty(), "every helper completed its job loop (idle: %s)" % str(idle))
 	check(worst_move < 60.0, "no helper stuck while walking (longest walk %.0f s)" % worst_move)
