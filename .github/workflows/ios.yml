@@ -1,0 +1,263 @@
+# iOS build of Harvest Haul. Manual only: Actions > iOS > Run workflow.
+#
+#   signed = on  (default) -> tests, signed App Store build, upload to TestFlight
+#                             (upload can be switched off: the .ipa is still kept)
+#   signed = off           -> unsigned build, only proves the Xcode project compiles
+#
+# Version = the "version" input, build number = the run number.
+# Signing secrets (see README "Exporting > iOS"): APPLE_TEAM_ID,
+# IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD, IOS_APPSTORE_PROFILE_BASE64,
+# ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, KEYCHAIN_PASSWORD.
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version shown in TestFlight (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+      signed:
+        description: "Sign the build (off = compile check only)"
+        type: boolean
+        default: true
+      upload:
+        description: "Upload to TestFlight (signed builds only)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.stable"     # export template folder name
+  GODOT_RELEASE: "4.7-stable"     # godotengine/godot-builds release tag
+  BUNDLE_ID: "com.adriapps.sementeira"
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    name: iOS build
+    needs: tests
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      SIGNED: ${{ inputs.signed }}
+      UPLOAD: ${{ inputs.signed && inputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Paths
+        run: echo "GODOT=$HOME/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Check signing secrets
+        if: env.SIGNED == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_APPSTORE_PROFILE_BASE64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_APPSTORE_PROFILE_BASE64 \
+                      ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 KEYCHAIN_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Cache Godot and iOS templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_VERSION }}
+          key: godot-${{ env.GODOT_RELEASE }}-macos-ios
+
+      - name: Install Godot and iOS templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}"
+          editor="Godot_v${GODOT_RELEASE}_macos.universal.zip"
+          templates="Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          curl -fsSL -o "$editor" "$base/$editor"
+          curl -fsSL -o "$templates" "$base/$templates"
+          grep -E "  (${editor}|${templates})\$" SHA512-SUMS.txt | shasum -a 512 -c -
+          unzip -q "$editor"
+          # Only the iOS template is needed (the full archive is 1.3 GB).
+          tdir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}"
+          mkdir -p "$tdir"
+          unzip -q -j "$templates" "templates/ios.zip" "templates/version.txt" -d "$tdir"
+          rm "$editor" "$templates"
+          ls -la "$tdir"
+
+      - name: Import project
+        run: |
+          "$GODOT" --headless --path . --import
+
+      - name: Version numbers
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          short="$INPUT_VERSION"
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Version $short ($GITHUB_RUN_NUMBER)"
+
+      - name: Install certificate, profile and API key
+        if: env.SIGNED == 'true'
+        env:
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_APPSTORE_PROFILE_BASE64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Temporary keychain holding only the distribution certificate.
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$kc"
+          printf '%s' "$IOS_DIST_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -k "$kc" -P "$IOS_DIST_CERT_PASSWORD" -f pkcs12 \
+            -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          echo "KEYCHAIN_PATH=$kc" >> "$GITHUB_ENV"
+
+          # App Store provisioning profile.
+          profile="$RUNNER_TEMP/appstore.mobileprovision"
+          printf '%s' "$IOS_APPSTORE_PROFILE_BASE64" | base64 --decode > "$profile"
+          security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
+          uuid=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+          pname=$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+                   "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"
+            cp "$profile" "$d/$uuid.mobileprovision"
+          done
+          echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$pname" >> "$GITHUB_ENV"
+
+          # App Store Connect API key (used to upload).
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Export Xcode project from Godot
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # Godot refuses to export without a team ID; unsigned builds use a placeholder.
+          team="${APPLE_TEAM_ID:-}"
+          if [ "$SIGNED" != "true" ] || [ -z "$team" ]; then team="AAAAAAAAAA"; fi
+          python3 tools/ci/patch_ios_preset.py --team-id "$team" \
+            --short-version "${{ steps.version.outputs.short }}" --build "${{ steps.version.outputs.build }}" \
+            --profile-uuid "${PROFILE_UUID:-}"
+          mkdir -p build/ios
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/HarvestHaul.xcodeproj
+          test -d build/ios/HarvestHaul.xcodeproj || { echo "::error::Godot did not write the Xcode project"; exit 1; }
+
+      - name: Build (unsigned)
+        if: env.SIGNED != 'true'
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project build/ios/HarvestHaul.xcodeproj -scheme HarvestHaul -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/HarvestHaul.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 40
+          du -sh "$RUNNER_TEMP/HarvestHaul.xcarchive/Products/Applications/"*.app
+
+      - name: Build and sign archive
+        if: env.SIGNED == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild archive -project build/ios/HarvestHaul.xcodeproj -scheme HarvestHaul -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/HarvestHaul.xcarchive" \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN_PATH" | tail -n 40
+
+      - name: Export .ipa and upload to TestFlight
+        if: env.SIGNED == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          write_options() {
+            cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$1</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          }
+          # 1) .ipa kept as a workflow artifact.
+          write_options export
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HarvestHaul.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
+          ls -la "$RUNNER_TEMP/export"
+          # 2) Upload to App Store Connect (TestFlight).
+          if [ "$UPLOAD" = "true" ]; then
+            write_options upload
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HarvestHaul.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/upload" \
+              -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            echo "Uploaded ${{ steps.version.outputs.short }} (${{ steps.version.outputs.build }}). It shows up in TestFlight after Apple's processing."
+          fi
+
+      - name: Upload .ipa and symbols
+        if: env.SIGNED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarvestHaul-${{ steps.version.outputs.short }}-${{ steps.version.outputs.build }}
+          path: |
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/HarvestHaul.xcarchive/dSYMs
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN_PATH:-}" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/appstore.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision" \
+                  "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          fi
