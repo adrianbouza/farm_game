@@ -45,7 +45,8 @@ jobs:
   build:
     name: iOS build
     needs: tests
-    runs-on: macos-26
+    # App Store uploads need the iOS 27 SDK (Xcode 27) from April 2027.
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       SIGNED: ${{ inputs.signed }}
