@@ -89,7 +89,7 @@ func _make_slot(i: int) -> void:
 	root.position = Vector3((i - (data.slots_max - 1) * 0.5) * slot_spacing, 0, slot_offset)
 	add_child(root)
 	root.add_child(MeshKit.ground_quad(Vector2(slot_spacing - 0.25, 1.7), Color(1, 1, 1, 0.25), 0.03))
-	root.add_child(UnlockPad.dashed_outline(Vector2(slot_spacing - 0.25, 1.7), Color.WHITE))
+	root.add_child(UnlockPad.rope_outline(Vector2(slot_spacing - 0.25, 1.7)))
 	var sink := SinkContainer.new()
 	sink.need_fn = func(id: StringName) -> int: return _slot_need(i, id)
 	sink.receive_fn = _receive

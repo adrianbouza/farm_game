@@ -481,6 +481,14 @@ static func parts(id: String) -> Array:
 			for i in 6:
 				p.append(K.box(v(1.9, 0.3, 1.9), v(-5.5 + i * 2.2, 1.35, 0), cols[i]))
 			return p
+		# ------------------------------------------------------------ unlock pads (v3)
+		"pad_signpost":
+			return [K.cyl(0.07, 0.09, 1.9, v(0, 0.95, 0), Models.WOOD_D, v(0, 0, 0), 8), K.cyl(0.1, 0.1, 0.06, v(0, 1.92, 0), Models.WOOD, v(0, 0, 0), 8),
+				K.box(v(1.0, 0.09, 0.09), v(0, 1.72, 0), Models.WOOD), K.sph(0.07, v(-0.5, 1.72, 0), Models.WOOD_D), K.sph(0.07, v(0.5, 1.72, 0), Models.WOOD_D),
+				K.cyl(0.16, 0.2, 0.1, v(0, 0.05, 0), Models.SOIL, v(0, 0, 0), 8)]
+		"pad_mat":
+			return [K.cyl(0.72, 0.76, 0.05, v(0, 0.025, 0), Models.STRAW, v(0, 0, 0), 16), K.cyl(0.52, 0.52, 0.055, v(0, 0.03, 0), Models.WOOD_L, v(0, 0, 0), 16),
+				K.cyl(0.3, 0.3, 0.06, v(0, 0.035, 0), Models.STRAW, v(0, 0, 0), 12)]
 		# ------------------------------------------------------------ upgrade icons
 		"up_scythe":
 			return [K.box(v(0.07, 0.95, 0.07), v(0, 0.48, 0), Models.WOOD_D, v(0, 0, -18)), K.box(v(0.55, 0.12, 0.04), v(-0.12, 0.92, 0), Models.GREY_L, v(0, 0, 12)), K.box(v(0.2, 0.08, 0.04), v(-0.42, 0.82, 0), Models.GREY_L, v(0, 0, 50))]
@@ -494,4 +502,4 @@ static func parts(id: String) -> Array:
 			return [K.box(v(0.6, 0.42, 0.06), v(0, 0.4, 0), Models.CREAM), K.box(v(0.4, 0.06, 0.07), v(0, 0.5, 0), Models.CASH), K.box(v(0.3, 0.06, 0.07), v(-0.05, 0.36, 0), Models.CASH), K.sph(0.1, v(0.26, 0.2, 0.04), Models.RED, v(1, 1, 0.4))]
 		"up_belt":
 			return [K.box(v(0.8, 0.1, 0.34), v(0, 0.3, 0), Models.GREY_D), K.cyl(0.13, 0.13, 0.36, v(-0.4, 0.3, 0), Models.GREY_L, v(90, 0, 0), 8), K.cyl(0.13, 0.13, 0.36, v(0.4, 0.3, 0), Models.GREY_L, v(90, 0, 0), 8), K.box(v(0.24, 0.2, 0.24), v(0, 0.45, 0), Models.WOOD_L)]
-	return []
+	return CharacterProps.parts(id)

@@ -7,7 +7,7 @@ var _stats: Label
 
 func _ready() -> void:
 	visible = false
-	add_theme_stylebox_override("panel", UiKit.stylebox(Color(0.1, 0.1, 0.12, 0.85), 14))
+	theme_type_variation = "DarkPanel"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)
@@ -28,7 +28,7 @@ func _ready() -> void:
 	_button(grid, "Time x20", func() -> void: Engine.time_scale = 20.0)
 	_button(grid, "Unlock all", unlock_all)
 	_button(grid, "Navmesh", func() -> void: NavigationServer3D.set_debug_enabled(not NavigationServer3D.get_debug_enabled()))
-	_button(grid, "Reset save", func() -> void: SaveManager.reset_game())
+	_button(grid, "Save now", func() -> void: SaveManager.save_game(true))
 	_button(grid, "+10 hearts", func() -> void: GameState.add_hearts(10))
 	_button(grid, "Finish stage", finish_stage)
 	_button(grid, "Fill storage", fill_storage)

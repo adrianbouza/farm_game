@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/recipes/bread.tres" id="r0"]
-[ext_resource type="Resource" path="res://data/recipes/pie.tres" id="r1"]
-[ext_resource type="Resource" path="res://data/recipes/cake.tres" id="r2"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/bread.tres" id="r0"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/pie.tres" id="r1"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/cake.tres" id="r2"]
 
 [node name="Bakery" type="Node3D"]
 script = ExtResource("1")

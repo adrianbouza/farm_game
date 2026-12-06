@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the data .tres files, the small asset scenes and scenes/main.tscn.
+"""Generates the data .tres files, the small asset scenes and the world files
+(worlds/green_valley/map.tscn, world.tres, showcase.tscn).
 
 This is how the project content was first produced. The generated files are
 ordinary Godot resources and can be edited by hand or in the editor afterwards;
@@ -740,7 +741,7 @@ def gen_data():
               '[gd_resource type="Resource" script_class="ItemData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
               % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
     for (cid, grow) in CROPS:
-        write("data/crops/%s.tres" % cid, """[gd_resource type="Resource" script_class="CropData" load_steps=5 format=3]
+        write("worlds/green_valley/data/crops/%s.tres" % cid, """[gd_resource type="Resource" script_class="CropData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/items/%s.tres" id="2"]
@@ -757,7 +758,7 @@ sprout_scene = ExtResource("4")
 description = "%s"
 """ % (cid, cid, cid, num(grow), CROP_TEXT[cid]))
     for (rid, inputs, out, cycle, icap, ocap) in RECIPES:
-        write("data/recipes/%s.tres" % rid, """[gd_resource type="Resource" script_class="RecipeData" load_steps=3 format=3]
+        write("worlds/green_valley/data/recipes/%s.tres" % rid, """[gd_resource type="Resource" script_class="RecipeData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/items/%s.tres" id="2"]
@@ -775,7 +776,7 @@ description = "%s"
 """ % (out, rid, gdict(inputs), RECIPE_COUNT.get(rid, 1), num(cycle), icap, ocap, RECIPE_TEXT[rid]))
     for i, u in enumerate(U):
         prereqs = ", ".join('&"%s"' % p for p in u["prereqs"])
-        write("data/unlocks/%02d_%s.tres" % (i, u["id"]), """[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+        write("worlds/green_valley/data/unlocks/%02d_%s.tres" % (i, u["id"]), """[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
 
@@ -804,41 +805,41 @@ description = "%s"
                  'stat_key = "%s"' % stat, "effect_per_level = %s" % num(effect), "extra_effects = %s" % gdict(extra),
                  'effect_text = "%s"' % text, "material_costs = %s" % gdict(UPGRADE_MATS.get(uid, {})),
                  'description = "%s"' % UPGRADE_TEXT[uid]]
-        write("data/upgrades/%s.tres" % uid,
+        write("worlds/green_valley/data/upgrades/%s.tres" % uid,
               '[gd_resource type="Resource" script_class="UpgradeData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
               % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
 
 
 def gen_data_v2():
     for (aid, name, feed, product, cycle, start, maximum, pen_cost, extra_cost, sound, text) in ANIMALS:
-        resource("data/animals/%s.tres" % aid, "AnimalData", "animal_data.gd", [("Resource", "data/items/%s.tres" % product)], [
+        resource("worlds/green_valley/data/animals/%s.tres" % aid, "AnimalData", "animal_data.gd", [("Resource", "data/items/%s.tres" % product)], [
             'id = &"%s"' % aid, 'display_name = "%s"' % name, 'description = "%s"' % text, "feed_items = %s" % names(feed),
             'product = ExtResource("2")', "cycle_s = %s" % num(cycle), "start_count = %d" % start, "max_count = %d" % maximum,
             "extra_cost = %d" % extra_cost, "pen_cost = %d" % pen_cost, 'model = "animal_%s"' % aid, 'sound = "%s"' % sound])
     for (nid, name, item, count, interval, regrow, model, depleted, sound, text) in RESOURCE_NODES:
-        resource("data/resource_nodes/%s.tres" % nid, "ResourceNodeData", "resource_node_data.gd", [("Resource", "data/items/%s.tres" % item)], [
+        resource("worlds/green_valley/data/resource_nodes/%s.tres" % nid, "ResourceNodeData", "resource_node_data.gd", [("Resource", "data/items/%s.tres" % item)], [
             'id = &"%s"' % nid, 'display_name = "%s"' % name, 'description = "%s"' % text, 'item = ExtResource("2")',
             "yield_count = %d" % count, "interval_s = %s" % num(interval), "regrow_s = %s" % num(regrow),
             'model = "%s"' % model, 'depleted_model = "%s"' % depleted, 'sound = "%s"' % sound])
     for i, (rid, name, stages, prereqs, effect, stats, model, replaced, _pos, _off, _size, _solid, text) in enumerate(RESTORATIONS):
-        resource("data/restorations/%02d_%s.tres" % (i, rid), "RestorationData", "restoration_data.gd", [], [
+        resource("worlds/green_valley/data/restorations/%02d_%s.tres" % (i, rid), "RestorationData", "restoration_data.gd", [], [
             'id = &"%s"' % rid, 'display_name = "%s"' % name, 'description = "%s"' % text, "order = %d" % i,
             "stages = Array[Dictionary]([%s])" % ", ".join(gdict(st) for st in stages),
             "prerequisites = %s" % names(prereqs), 'effect_id = &"restore_%s"' % rid, 'effect_text = "%s"' % effect,
             "stat_effects = %s" % gdict(stats), 'model = "%s"' % model, "replaced_when_done = %s" % num(replaced)])
     for (vid, name, slots, items, per_slot, cats, allowed, limit, cooldown, mult, hearts, model, text) in VEHICLES:
-        resource("data/vehicles/%s.tres" % vid, "VehicleData", "vehicle_data.gd", [], [
+        resource("worlds/green_valley/data/vehicles/%s.tres" % vid, "VehicleData", "vehicle_data.gd", [], [
             'id = &"%s"' % vid, 'display_name = "%s"' % name, 'description = "%s"' % text,
             "slots_min = %d" % slots[0], "slots_max = %d" % slots[1], "items_min = %d" % items[0], "items_max = %d" % items[1],
             "per_slot = %s" % num(per_slot), "allowed_categories = %s" % names(cats), "allowed_items = %s" % names(allowed),
             "time_limit_s = %s" % num(float(limit)), "cooldown_s = %s" % num(float(cooldown)),
             "reward_multiplier = %s" % num(mult), "hearts = %d" % hearts, 'model = "%s"' % model])
     for i, (kind, target, count, reward, text) in enumerate(GOALS):
-        resource("data/goals/%02d_%s_%s.tres" % (i, kind, target), "GoalData", "goal_data.gd", [], [
+        resource("worlds/green_valley/data/goals/%02d_%s_%s.tres" % (i, kind, target), "GoalData", "goal_data.gd", [], [
             'id = &"%s_%s"' % (kind, target), "order = %d" % i, 'text = "%s"' % text, 'kind = &"%s"' % kind,
             'target = &"%s"' % target, "count = %d" % count, "reward_money = %d" % reward])
     for (cid, name, src, dst, item, _unlock, _gate, text) in CONVEYORS:
-        resource("data/conveyors/%s.tres" % cid, "ConveyorData", "conveyor_data.gd", [], [
+        resource("worlds/green_valley/data/conveyors/%s.tres" % cid, "ConveyorData", "conveyor_data.gd", [], [
             'id = &"%s"' % cid, 'display_name = "%s"' % name, 'description = "%s"' % text,
             'from_node = NodePath("%s")' % src, 'to_node = NodePath("%s")' % dst, 'item_id = &"%s"' % item, "base_interval_s = 1.5"])
 
@@ -863,7 +864,7 @@ def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, coll
            '[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]']
     refs = []
     for i, r in enumerate(recipes):
-        ext.append('[ext_resource type="Resource" path="res://data/recipes/%s.tres" id="r%d"]' % (r, i))
+        ext.append('[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/%s.tres" id="r%d"]' % (r, i))
         refs.append('ExtResource("r%d")' % i)
     body = ['[node name="%s" type="Node3D"]' % name, 'script = ExtResource("1")', 'model_id = "%s"' % model,
             'recipes = Array[ExtResource("2")]([%s])' % ", ".join(refs)]
@@ -906,7 +907,6 @@ def gen_scenes():
     script_scene("scenes/ui/hud.tscn", "HUD", "CanvasLayer", "scripts/ui/hud.gd")
     script_scene("scenes/ui/joystick.tscn", "Joystick", "Control", "scripts/ui/joystick.gd")
     script_scene("scenes/ui/upgrade_panel.tscn", "UpgradePanel", "Control", "scripts/ui/upgrade_panel.gd")
-    script_scene("scenes/ui/settings.tscn", "Settings", "Control", "scripts/ui/settings_panel.gd")
     script_scene("scenes/ui/welcome_back.tscn", "WelcomeBack", "Control", "scripts/ui/welcome_back.gd")
     building_scene("scenes/buildings/stone_mill.tscn", "StoneMill", "mill", ["flour"], grind=True)
     building_scene("scenes/buildings/sauce_kitchen.tscn", "SauceKitchen", "kitchen", ["sauce"])
@@ -1023,7 +1023,7 @@ def gen_main():
     field_scene = res("field", "PackedScene", "scenes/farm/field.tscn")
     for (name, crop, cols, rows, x, z) in FIELDS:
         node(name, "World/Fields", inst=field_scene, props={
-            "transform": xform(x, z), "crop": res("crop_" + crop, "Resource", "data/crops/%s.tres" % crop),
+            "transform": xform(x, z), "crop": res("crop_" + crop, "Resource", "worlds/green_valley/data/crops/%s.tres" % crop),
             "cols": cols, "rows": rows})
 
     node("Buildings", "World", ntype="Node3D")
@@ -1055,7 +1055,7 @@ def gen_main():
     gather_scene = res("gather_area", "PackedScene", "scenes/farm/gather_area.tscn")
     for (name, title, nid, points, crate) in GATHER:
         node(name, "World/Gather", inst=gather_scene, props={
-            "node_data": res("rn_" + nid, "Resource", "data/resource_nodes/%s.tres" % nid), "area_name": '"%s"' % title,
+            "node_data": res("rn_" + nid, "Resource", "worlds/green_valley/data/resource_nodes/%s.tres" % nid), "area_name": '"%s"' % title,
             "points": "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(x)), num(float(z))) for x, z in points),
             "crate_position": vec3(crate[0], 0, crate[1])})
 
@@ -1063,14 +1063,14 @@ def gen_main():
     pen_scene = res("animal_pen", "PackedScene", "scenes/farm/animal_pen.tscn")
     for (name, animal, x, z, w, d) in PENS:
         node(name, "World/Pens", inst=pen_scene, props={
-            "transform": xform(x, z), "data": res("animal_" + animal, "Resource", "data/animals/%s.tres" % animal),
+            "transform": xform(x, z), "data": res("animal_" + animal, "Resource", "worlds/green_valley/data/animals/%s.tres" % animal),
             "size": "Vector2(%s, %s)" % (num(float(w)), num(float(d)))})
 
     node("Sites", "World", ntype="Node3D")
     site_res = res("restoration_site", "PackedScene", "scenes/unlock/restoration_site.tscn")
     for i, (rid, _name, _st, _pre, _eff, _stats, _model, _repl, pos, off, size, solid, _text) in enumerate(RESTORATIONS):
         props = {"transform": xform(pos[0], pos[1], pos[2]),
-                 "data": res("restore_" + rid, "Resource", "data/restorations/%02d_%s.tres" % (i, rid)),
+                 "data": res("restore_" + rid, "Resource", "worlds/green_valley/data/restorations/%02d_%s.tres" % (i, rid)),
                  "pad_size": "Vector2(%s, %s)" % (num(float(size[0])), num(float(size[1]))), "pad_offset": vec3(*off)}
         if not solid:
             props["solid"] = "false"
@@ -1088,7 +1088,7 @@ def gen_main():
         node(name, "World/Orders", inst=cash_scene, props={"transform": xform(x, z), "pad_key": '"%s"' % key})
     bay_scene = res("vehicle_bay", "PackedScene", "scenes/orders/vehicle_bay.tscn")
     for (name, vid, x, z, yaw, offset, spacing, pad, extra) in BAYS:
-        props = {"transform": xform(x, z, yaw), "data": res("vehicle_" + vid, "Resource", "data/vehicles/%s.tres" % vid),
+        props = {"transform": xform(x, z, yaw), "data": res("vehicle_" + vid, "Resource", "worlds/green_valley/data/vehicles/%s.tres" % vid),
                  "slot_offset": num(float(offset)), "slot_spacing": num(float(spacing)), "cash_pad_path": 'NodePath("../%s")' % pad}
         props.update(extra)
         node(name, "World/Orders", inst=bay_scene, props=props)
@@ -1104,12 +1104,12 @@ def gen_main():
     belt_scene = res("conveyor", "PackedScene", "scenes/buildings/conveyor.tscn")
     for (cid, _name, _src, _dst, _item, _unlock, _gate, _text) in CONVEYORS:
         node(camel(cid), "World/Conveyors", inst=belt_scene,
-             props={"data": res("conv_" + cid, "Resource", "data/conveyors/%s.tres" % cid)})
+             props={"data": res("conv_" + cid, "Resource", "worlds/green_valley/data/conveyors/%s.tres" % cid)})
 
     node("Helpers", "World", ntype="Node3D")
     helper_scene = res("helper", "PackedScene", "scenes/helpers/helper.tscn")
     for name, (job, src, dst, item, variant, x, z) in HELPERS.items():
-        props = {"transform": xform(x, z), "job": job, "color_variant": variant}
+        props = {"transform": xform(x, z), "job": job}
         if src:
             props["source_path"] = rel("World/Helpers", src)
         if dst:
@@ -1136,7 +1136,155 @@ def gen_main():
 
     text = "[gd_scene load_steps=%d format=3]\n\n" % (len(order) + 1)
     text += "\n".join(ext[k] for k in order) + "\n\n" + "\n\n".join(nodes) + "\n"
-    write("scenes/main.tscn", text)
+    write("worlds/green_valley/map.tscn", text)
+
+
+# ============================================================ worlds (v3)
+WORLD_PALETTE = {"ground": "a8dc6a", "ground_2": "8ccb55", "border": "6fb043", "path": "f6c77e", "road": "e9b566",
+                 "water": "59b7e8", "sky": "6fb043"}
+PLACEHOLDER_WORLDS = [
+    # folder/id, name, order, description, requirement, palette
+    ("desert_oasis", "Desert Oasis", 1, "Date palms, camels and a market under the sun.", "finish:green_valley",
+     {"ground": "f0d58a", "ground_2": "e6c574", "border": "d9a95a", "path": "fbe9b8", "road": "e2b877", "water": "4fc3d9", "sky": "d9a95a"}),
+    ("snowy_peaks", "Snowy Peaks", 2, "A mountain farm with reindeer, pine and warm cocoa.", "finish:desert_oasis",
+     {"ground": "eef5fb", "ground_2": "dde9f3", "border": "b9cfe0", "path": "cfdbe6", "road": "b7c5d2", "water": "8fd0f0", "sky": "b9cfe0"}),
+]
+
+
+def palette_text(pal):
+    def col(h):
+        return "Color(%s, 1)" % ", ".join("%.4g" % (int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4))
+    return "{" + ", ".join('"%s": %s' % (k, col(v)) for k, v in pal.items()) + "}"
+
+
+def gen_worlds():
+    ext = ['[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]']
+    counter = [1]
+
+    def ref(kind, path):
+        counter[0] += 1
+        ext.append('[ext_resource type="%s" path="res://%s" id="%d"]' % (kind, path, counter[0]))
+        return 'ExtResource("%d")' % counter[0]
+
+    def listing(cls, paths):
+        return "Array[%s]([%s])" % (cls, ", ".join(ref("Resource", p) for p in paths))
+
+    d = "worlds/green_valley/data/"
+    body = ['id = &"green_valley"', 'display_name = "Green Valley"',
+            'description = "Rolling fields, a red barn and a river: the farm where it all starts."', "order = 0"]
+    for key in ("icon", "preview"):
+        rel = "worlds/green_valley/%s.png" % key
+        if exists(rel) and exists(rel + ".import"):
+            body.append('%s = %s' % ("icon" if key == "icon" else "preview_image", ref("Texture2D", rel)))
+    body += [
+        'map_scene = "res://worlds/green_valley/map.tscn"',
+        'showcase_scene = "res://worlds/green_valley/showcase.tscn"',
+        "crops = " + listing("CROPDATA", [d + "crops/%s.tres" % c[0] for c in CROPS]),
+        "animals = " + listing("ANIMALDATA", [d + "animals/%s.tres" % a[0] for a in ANIMALS]),
+        "recipes = " + listing("RECIPEDATA", [d + "recipes/%s.tres" % r[0] for r in RECIPES]),
+        "resource_nodes = " + listing("RESOURCENODEDATA", [d + "resource_nodes/%s.tres" % r[0] for r in RESOURCE_NODES]),
+        "restorations = " + listing("RESTORATIONDATA", [d + "restorations/%02d_%s.tres" % (i, r[0]) for i, r in enumerate(RESTORATIONS)]),
+        "vehicles = " + listing("VEHICLEDATA", [d + "vehicles/%s.tres" % v[0] for v in VEHICLES]),
+        "conveyors = " + listing("CONVEYORDATA", [d + "conveyors/%s.tres" % c[0] for c in CONVEYORS]),
+        "upgrades = " + listing("UPGRADEDATA", [d + "upgrades/%s.tres" % u[0] for u in UPGRADES]),
+        "goals = " + listing("GOALDATA", [d + "goals/%02d_%s_%s.tres" % (i, g[0], g[1]) for i, g in enumerate(GOALS)]),
+        "unlock_table = " + listing("UNLOCKDATA", [d + "unlocks/%02d_%s.tres" % (i, u["id"]) for i, u in enumerate(U)]),
+        "starting_money = 100",
+        "music = " + ref("AudioStream", "audio/music.wav"),
+        "palette = " + palette_text(WORLD_PALETTE),
+        'unlock_requirement = "always"', "coming_soon = false"]
+    # Typed arrays need their element script: one extra reference per class.
+    for tag, script in (("CROPDATA", "crop_data.gd"), ("ANIMALDATA", "animal_data.gd"), ("RECIPEDATA", "recipe_data.gd"),
+                        ("RESOURCENODEDATA", "resource_node_data.gd"), ("RESTORATIONDATA", "restoration_data.gd"),
+                        ("VEHICLEDATA", "vehicle_data.gd"), ("CONVEYORDATA", "conveyor_data.gd"), ("UPGRADEDATA", "upgrade_data.gd"),
+                        ("GOALDATA", "goal_data.gd"), ("UNLOCKDATA", "unlock_data.gd")):
+        r = ref("Script", "scripts/data/" + script)
+        body = [b.replace("Array[%s]" % tag, "Array[%s]" % r) for b in body]
+    write("worlds/green_valley/world.tres",
+          '[gd_resource type="Resource" script_class="WorldData" load_steps=%d format=3]\n\n%s\n\n[resource]\nscript = ExtResource("1")\n%s\n'
+          % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
+    write("worlds/green_valley/showcase.tscn", """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/showcase.gd" id="1"]
+
+[node name="Showcase" type="Node3D"]
+script = ExtResource("1")
+crop_models = PackedStringArray("crop_carrot", "crop_wheat", "crop_pumpkin", "crop_tomato")
+building_models = PackedStringArray("old_barn_done", "windmill", "helper_hut", "farmhouse")
+animal_models = PackedStringArray("animal_chicken", "animal_cow", "animal_sheep")
+animal_styles = PackedStringArray("chicken", "cow", "sheep")
+helper_jobs = PackedStringArray("harvester", "carrier", "builder", "feeder", "lumberjack")
+""")
+    for (wid, name, order, text, req, pal) in PLACEHOLDER_WORLDS:
+        write("worlds/%s/world.tres" % wid, """[gd_resource type="Resource" script_class="WorldData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"%s"
+display_name = "%s"
+description = "%s"
+order = %d
+palette = %s
+unlock_requirement = "%s"
+coming_soon = true
+""" % (wid, name, text, order, palette_text(pal), req))
+
+
+# ============================================================ characters (v3)
+PROPS = ["sickle", "bag", "pencil", "bucket", "axe", "pickaxe", "hammer", "dolly", "crate"]
+# job id: (name, hat, hat colour, top, top colour, shirt colour, bottom, bottom colour, boots, boots colour,
+#          accessories, accent, prop, slot, prop position, prop rotation, action, carry prop, signature colour)
+OUTFITS = {
+    "harvester": ("Harvester", "straw_wide", "e9c46a", "overalls", "4f7fbf", "fbfbf5", "jeans", "45709f", "work", "6b4a2e",
+                  [], "d2a679", "sickle", "belt", (0.03, 0.02, 0), (0, 90, 180), "swipe", "", "4f7fbf"),
+    "carrier": ("Carrier", "flat_cap", "a67c52", "vest", "8a5a2b", "f4ecd8", "work_trousers", "6f5a45", "work", "4a3a30",
+                ["gloves"], "d9b27c", "bag", "belt", (0.07, -0.06, -0.06), (0, 90, 0), "", "crate", "b08a5a"),
+    "cashier": ("Cashier", "paper_cap", "fbf3df", "striped_apron", "5cb85a", "fbfbf5", "jeans", "4a4f5a", "sneakers", "f1ede4",
+                ["name_badge"], "d2a679", "pencil", "ear", (0.01, 0.02, 0), (12, 0, 0), "", "", "5cb85a"),
+    "feeder": ("Feeder", "beanie", "3f8f5a", "rubber_apron", "3f8f5a", "f4ecd8", "work_trousers", "6f6a5a", "rubber_tall", "2f6b45",
+               [], "d2a679", "bucket", "hand", (0, -0.03, 0), (0, 0, 0), "pour", "", "3f8f5a"),
+    "lumberjack": ("Lumberjack", "pompom", "c0392b", "flannel_check", "c0392b", "fbfbf5", "jeans", "3b5aa8", "work", "6b4a2e",
+                   [], "d2a679", "axe", "back", (-0.1, -0.22, 0), (0, 90, 35), "chop", "", "c0392b"),
+    "quarry_worker": ("Quarry worker", "miner_helmet", "f2c94c", "work_suit", "7d8792", "fbfbf5", "work_trousers", "6b7480", "work", "3a3a3f",
+                      ["knee_pads"], "d2a679", "pickaxe", "back", (0.1, -0.22, 0), (0, 90, -35), "mine", "", "7d8792"),
+    "builder": ("Builder", "hard_hat", "f7d038", "hivis", "f28c28", "fbfbf5", "jeans", "3b5aa8", "work", "6b4a2e",
+                ["tool_belt"], "d2a679", "hammer", "belt", (0.06, -0.3, 0), (0, 90, 0), "hammer", "", "f28c28"),
+    "loader": ("Loader", "cap_back", "2c3e66", "coverall", "2c3e66", "fbfbf5", "jeans", "2c3e66", "work", "3a3a3f",
+               [], "d2a679", "dolly", "front", (0, 0, -0.62), (0, 0, 0), "", "", "2c3e66"),
+}
+
+
+def hexcol(h):
+    return "Color(%s, 1)" % ", ".join("%.4g" % (int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4))
+
+
+def gen_characters():
+    for prop in PROPS:
+        model_scene("characters/props/prop_%s.tscn" % prop, "Prop" + camel(prop), "prop_" + prop)
+    for job, (name, hat, hat_c, top, top_c, shirt_c, bottom, bottom_c, boots, boots_c, acc, accent, prop, slot, pos, rot, action, carry, sig) in OUTFITS.items():
+        ext = ['[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]',
+               '[ext_resource type="PackedScene" path="res://characters/props/prop_%s.tscn" id="2"]' % prop]
+        body = ['script = ExtResource("1")', 'job_id = &"%s"' % job, 'display_name = "%s"' % name, 'hat = "%s"' % hat, "hat_color = " + hexcol(hat_c),
+                'top = "%s"' % top, "top_color = " + hexcol(top_c), "top2_color = " + hexcol(shirt_c), 'bottom = "%s"' % bottom,
+                "bottom_color = " + hexcol(bottom_c), 'boots = "%s"' % boots, "boots_color = " + hexcol(boots_c),
+                "accessories = Array[String]([%s])" % ", ".join('"%s"' % a for a in acc), "accent_color = " + hexcol(accent),
+                'prop_scene = ExtResource("2")', 'prop_slot = "%s"' % slot, "prop_position = Vector3(%s, %s, %s)" % tuple(num(float(v)) for v in pos),
+                "prop_rotation = Vector3(%s, %s, %s)" % tuple(num(float(v)) for v in rot), 'action = &"%s"' % action]
+        n = 3
+        if carry:
+            ext.append('[ext_resource type="PackedScene" path="res://characters/props/prop_%s.tscn" id="%d"]' % (carry, n))
+            body.append('carry_scene = ExtResource("%d")' % n)
+            n += 1
+        icon = "art/icons/job_%s.png" % job
+        if exists(icon) and exists(icon + ".import"):
+            ext.append('[ext_resource type="Texture2D" path="res://%s" id="%d"]' % (icon, n))
+            body.append('badge_icon = ExtResource("%d")' % n)
+        body.append("signature_color = " + hexcol(sig))
+        write("characters/outfits/%s.tres" % job,
+              '[gd_resource type="Resource" script_class="OutfitData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
+              % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
 
 
 def check():
@@ -1173,5 +1321,7 @@ if __name__ == "__main__":
     gen_data_v2()
     gen_scenes()
     gen_main()
+    gen_worlds()
+    gen_characters()
     print("generated %d items, %d crops, %d recipes, %d unlocks, %d upgrades, %d helpers, %d restorations, %d goals" % (
         len(ITEMS), len(CROPS), len(RECIPES), len(U), len(UPGRADES), len(HELPERS), len(RESTORATIONS), len(GOALS)))

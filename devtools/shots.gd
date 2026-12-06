@@ -1,6 +1,7 @@
 extends Node
 ## Dev tool: plays the game with the bot and saves screenshots.
 ##   godot --path . res://devtools/shots.tscn -- --test --out=/some/dir [--late]
+##   (--fake-safe=44,30,36,21 adds notch margins, in canvas units)
 
 var _out := "user://shots"
 var _main: Node3D
@@ -10,11 +11,43 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
-	Config.save_enabled = false
+		# --fake-safe=left,top,right,bottom: pretend the screen has a notch.
+		if a.begins_with("--fake-safe="):
+			var v := a.trim_prefix("--fake-safe=").split_floats(",")
+			if v.size() == 4:
+				Config.fake_safe_margins = Vector4(v[0], v[1], v[2], v[3])
 	Config.unlock_camera_pan = false
-	GameState.reset_state()
-	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	if Config.fake_safe_margins != null:
+		_notch_overlay(Config.fake_safe_margins)
+	if "--preview" in OS.get_cmdline_user_args():
+		# Paints the world card picture of the default world from its showcase.
+		var w := WorldRegistry.default_world()
+		GameState.load_world(w.id)
+		var show: Node3D = (load(w.showcase_scene) as PackedScene).instantiate()
+		show.set("orbit_degrees_per_second", 0.0)
+		add_child(show)
+		await _wait(1.0)
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+		img.save_png("res://worlds/%s/preview.png" % w.id)
+		print("preview saved")
+		get_tree().quit()
+		return
+	if "--menus" in OS.get_cmdline_user_args():
+		await _menus()
+		get_tree().quit()
+		return
+	Config.save_enabled = false
+	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	SaveManager.farm_name = "Sunny Hollow Farm"
+	SaveManager.appearance = AppearanceData.preset(1).to_dict()
+	_main = (load(GameState.world_data.map_scene) as PackedScene).instantiate()
 	add_child(_main)
+	if "--jobs" in OS.get_cmdline_user_args():
+		await _jobs()
+		get_tree().quit()
+		return
 	var bot := FarmBot.new()
 	bot.main = _main
 	bot.player = _main.get_node("Player")
@@ -41,14 +74,126 @@ func _early(_bot: FarmBot) -> void:
 	await _shot("05_later")
 	await _wait(10.0)
 	await _shot("06_later")
-	_main.get_node("HUD")._settings.open()
-	_main.get_node("HUD")._settings._toggle("god_mode")
-	await _wait(0.4)
+	var hud := _main.get_node("HUD")
+	hud._settings.open()
+	await _wait(0.5)
 	await _shot("07_settings")
-	_main.get_node("HUD")._settings.close()
-	_main.get_node("HUD")._welcome.show_earnings(12345, 5400.0)
-	await _wait(0.4)
+	hud._settings.close()
+	hud._welcome.show_earnings(12345, 5400.0)
+	await _wait(0.5)
 	await _shot("08_welcome")
+	hud._welcome.close()
+	hud.open_pause()
+	await _wait(0.5)
+	await _shot("09_pause")
+	hud._pause.emit_signal("outfit_requested")
+	await _wait(0.6)
+	await _shot("10_outfit")
+	hud._editor.emit_signal("cancelled")
+	hud._pause.close()
+	hud._upgrade_panel.open()
+	await _wait(0.5)
+	await _shot("11_upgrades")
+	hud._upgrade_panel.close()
+	hud._orders.open()
+	await _wait(0.5)
+	await _shot("12_orders")
+
+
+## Front end: every screen of the new game flow, with real slot files in the
+## test save folder (user://test/).
+func _menus() -> void:
+	# The router swaps the current scene, so this tool first moves out of it.
+	await get_tree().process_frame
+	var tree := get_tree()
+	var dummy := Node.new()
+	tree.root.add_child(dummy)
+	tree.current_scene = dummy
+	reparent(tree.root)
+	for n in range(1, Config.SLOT_COUNT + 1):
+		SaveManager.delete_slot(n)
+	await SceneRouter.go_home()
+	await _wait(1.2)
+	await _shot("m01_home_fresh")
+	await SceneRouter.go("slots")
+	await _wait(0.6)
+	await _shot("m02_slots_empty")
+	SceneRouter.begin_new_game(1)
+	await _wait(0.6)
+	await _shot("m03_world_select")
+	SceneRouter.go("farmer_editor")
+	await _wait(0.8)
+	await _shot("m04_farmer_editor")
+	SceneRouter.draft["appearance"] = AppearanceData.preset(3).to_dict()
+	SceneRouter.go("name_farm")
+	await _wait(0.8)
+	await _shot("m05_name_farm")
+	# Two farms on disk, then the filled cards and the home screen with Continue.
+	SaveManager.create_slot(1, WorldRegistry.DEFAULT_WORLD, "Sunny Hollow Farm", AppearanceData.preset(3).to_dict())
+	SaveManager.close_slot()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(1)))
+	d["money"] = 4321
+	d["hearts"] = 7
+	d["play_time_s"] = 11520
+	SaveManager.write_atomic(SaveManager.slot_path(1), JSON.stringify(d))
+	SaveManager.create_slot(3, WorldRegistry.DEFAULT_WORLD, "Mossy Creek Farm", AppearanceData.preset(4).to_dict())
+	SaveManager.close_slot()
+	await SceneRouter.go("slots")
+	await _wait(0.8)
+	await _shot("m06_slots_filled")
+	var slots: Node = get_tree().current_scene.call("current_screen")
+	slots.call("ask_delete", 3)
+	await _wait(0.5)
+	await _shot("m07_delete_confirm")
+	await SceneRouter.go_home()
+	await _wait(1.0)
+	await _shot("m08_home_continue")
+	SceneRouter.go("credits")
+	await _wait(0.5)
+	await _shot("m09_credits")
+	for n in range(1, Config.SLOT_COUNT + 1):
+		SaveManager.delete_slot(n)
+
+
+## Every helper job side by side, in colour and in greyscale (each job must be
+## identifiable by silhouette, hat and tool alone).
+func _jobs() -> void:
+	var player: Player = _main.get_node("Player")
+	player.global_position = Vector3(0, 0, 9.5)
+	var jobs := ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var holder := Node3D.new()
+	_main.add_child(holder)
+	for i in jobs.size():
+		var rig := CharacterRig.new()
+		holder.add_child(rig)
+		rig.apply(AppearanceData.random(rng), Helper.outfit_for(StringName(jobs[i])))
+		rig.position = Vector3(-7.0 + i * 2.0, 0, 12.5)
+		rig.rotation.y = PI * 0.25
+		rig.snap()
+	for i in 6:
+		var rig := CharacterRig.new()
+		holder.add_child(rig)
+		rig.apply(AppearanceData.random(rng))
+		rig.position = Vector3(-5.0 + i * 2.0, 0, 14.5)
+		rig.rotation.y = PI * 0.25
+		rig.snap()
+	await _wait(1.0)
+	await _shot("jobs_colour")
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var grey := ColorRect.new()
+	grey.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform sampler2D screen : hint_screen_texture, filter_linear;\nvoid fragment() { vec3 c = texture(screen, SCREEN_UV).rgb; COLOR = vec4(vec3(dot(c, vec3(0.299, 0.587, 0.114))), 1.0); }"
+	mat.shader = sh
+	grey.material = mat
+	layer.add_child(grey)
+	await _wait(0.3)
+	await _shot("jobs_grey")
 
 
 func _late(bot: FarmBot) -> void:
@@ -123,6 +268,21 @@ func _v2(bot: FarmBot) -> void:
 	await _shot("v2_upgrades")
 
 
+## Red strips over the pretend notch / home-indicator areas.
+func _notch_overlay(m: Vector4) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var view := get_viewport().get_visible_rect().size
+	for r: Rect2 in [Rect2(0, 0, m.x, view.y), Rect2(0, 0, view.x, m.y), Rect2(view.x - m.z, 0, m.z, view.y), Rect2(0, view.y - m.w, view.x, m.w)]:
+		var c := ColorRect.new()
+		c.color = Color(1, 0, 0, 0.35)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.position = r.position
+		c.size = r.size
+		layer.add_child(c)
+
+
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
@@ -132,5 +292,4 @@ func _shot(shot_name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(_out)
 	img.save_png(_out.path_join(shot_name + ".png"))
-	print("pixel ", img.get_pixel(300, 440).to_html(false), " ", img.get_pixel(880, 470).to_html(false))
 	print("shot ", shot_name, "  money=", GameState.money, "  draw_calls=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "  fps=", Engine.get_frames_per_second())

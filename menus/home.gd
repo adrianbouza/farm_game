@@ -1,0 +1,186 @@
+extends MenuScreen
+## Home screen: the "Harvest Haul" wooden sign swinging at the top, and the
+## stacked buttons in the lower half. Continue is hidden until a save exists.
+
+const SETTINGS := preload("res://menus/settings.tscn")
+const CREDITS := preload("res://menus/credits.tscn")
+
+var _sign: Control
+var _logo: TextureRect
+var _continue: Button
+var _continue_info: Label
+var _settings: PaperCard
+var _credits: PaperCard
+var _notice: PaperCard
+var _stack: VBoxContainer
+var _time: float = 0.0
+var _credits_btn: Button
+var _quit_btn: Button
+
+
+func _ready() -> void:
+	# Logo: painted wooden sign hanging from two ropes, gently swinging.
+	_sign = Control.new()
+	_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sign)
+	for x: float in [-190.0, 190.0]:
+		var rope := TextureRect.new()
+		rope.texture = UiKit.tex("rope")
+		rope.stretch_mode = TextureRect.STRETCH_TILE
+		rope.size = Vector2(12, 60)
+		rope.position = Vector2(x - 6.0, -8.0)
+		rope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sign.add_child(rope)
+	_logo = TextureRect.new()
+	_logo.texture = UiKit.tex("logo_sign")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sign.add_child(_logo)
+
+	_stack = VBoxContainer.new()
+	_stack.add_theme_constant_override("separation", 12)
+	add_child(_stack)
+	_continue = UiKit.button("Continue", "green", Vector2(320, 84), 34)
+	_continue.pressed.connect(_on_continue)
+	_stack.add_child(_continue)
+	_continue_info = UiKit.label("", 16, "WoodLabel")
+	_continue_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stack.add_child(_continue_info)
+	var play := UiKit.button("Play", "", Vector2(320, 64), 28)
+	play.pressed.connect(func() -> void:
+		AudioManager.play("click")
+		SceneRouter.go("slots"))
+	_stack.add_child(play)
+	var settings := UiKit.button("Settings", "", Vector2(320, 64), 28)
+	settings.pressed.connect(func() -> void: open_overlay("settings"))
+	_stack.add_child(settings)
+
+	var credits := UiKit.button("Credits", "text", Vector2(0, 40), 20)
+	credits.name = "CreditsButton"
+	credits.anchor_top = 1.0
+	credits.anchor_bottom = 1.0
+	_credits_btn = credits
+	credits.pressed.connect(func() -> void: open_overlay("credits"))
+	add_child(credits)
+	# Quit: desktop only (hidden on mobile and in browsers).
+	if SceneRouter.can_quit():
+		var quit := UiKit.button("Quit", "text", Vector2(0, 40), 20)
+		quit.name = "QuitButton"
+		quit.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		quit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_quit_btn = quit
+		quit.pressed.connect(SceneRouter.quit)
+		add_child(quit)
+
+	_settings = SETTINGS.instantiate()
+	add_child(_settings)
+	_credits = CREDITS.instantiate()
+	add_child(_credits)
+	get_viewport().size_changed.connect(_arrange)
+	_arrange()
+	refresh()
+
+
+## Slot that Continue loads: the last played one (or the most recent save).
+static func continue_slot() -> int:
+	if SaveManager.slot_exists(ProfileManager.last_slot):
+		return ProfileManager.last_slot
+	var best := 0
+	var best_time := -1
+	for n in range(1, Config.SLOT_COUNT + 1):
+		var s := SaveManager.summary(n)
+		if not s.is_empty() and int(s["last_played_at"]) > best_time:
+			best_time = int(s["last_played_at"])
+			best = n
+	return best
+
+
+func continue_visible() -> bool:
+	return _continue.visible
+
+
+func refresh() -> void:
+	var slot := continue_slot()
+	_continue.visible = slot > 0
+	_continue_info.visible = slot > 0
+	if slot > 0:
+		var s := SaveManager.summary(slot)
+		_continue_info.text = "%s  ·  %s" % [s["farm_name"], SaveManager.format_play_time(int(s["play_time_s"]))]
+	_arrange()
+	# One-time message after a v2 save was moved into a slot.
+	if ProfileManager.notices.has("v2_migrated"):
+		var moved := int(ProfileManager.notices["v2_migrated"])
+		ProfileManager.take_notice("v2_migrated")
+		_notice = PaperCard.create("Welcome back", Vector2(460, 0))
+		add_child(_notice)
+		var l := UiKit.label("Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer." % moved, 21)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size = Vector2(400, 0)
+		_notice.content.add_child(l)
+		var ok := UiKit.button("OK", "green", Vector2(0, 56))
+		ok.pressed.connect(_notice.close)
+		_notice.content.add_child(ok)
+		_notice.open.call_deferred()
+
+
+func notice_text() -> String:
+	return (_notice.content.get_child(0) as Label).text if _notice != null else ""
+
+
+func open_overlay(which: String) -> void:
+	AudioManager.play("click")
+	if which == "settings":
+		_settings.open()
+	else:
+		_credits.open()
+
+
+func _on_continue() -> void:
+	AudioManager.play("click")
+	var slot := continue_slot()
+	if slot > 0:
+		SceneRouter.play_slot(slot)
+
+
+func apply_safe_area() -> void:
+	super.apply_safe_area()
+	if _stack != null:
+		_arrange()
+
+
+func _arrange() -> void:
+	var view := get_viewport_rect().size
+	var s := safe()
+	for b: Control in [_credits_btn, _quit_btn]:
+		if b == null:
+			continue
+		b.offset_top = -52.0 - s.w
+		b.offset_bottom = -12.0 - s.w
+	if _credits_btn != null:
+		_credits_btn.offset_left = EDGE + s.x
+	if _quit_btn != null:
+		_quit_btn.offset_right = -EDGE - s.z
+	var logo_w := minf(view.x * 0.62, 560.0) if not is_portrait() else minf(view.x * 0.9, 560.0)
+	var logo_h := logo_w * 300.0 / 720.0
+	_sign.position = Vector2(view.x * 0.5, 0)
+	_logo.size = Vector2(logo_w, logo_h)
+	_logo.position = Vector2(-logo_w * 0.5, 44.0 + s.y)
+	for i in 2:
+		var rope := _sign.get_child(i) as Control
+		rope.position.x = (-0.5 if i == 0 else 0.5) * logo_w * 0.68 - 6.0
+		rope.size.y = 60.0 + s.y
+	_stack.reset_size()
+	var size := _stack.get_combined_minimum_size()
+	_stack.size = size
+	# Centred in the lower half.
+	var top := maxf(view.y * 0.5 + (view.y * 0.5 - size.y) * 0.5 - 10.0, 44.0 + s.y + logo_h + 16.0)
+	_stack.position = Vector2((view.x - size.x) * 0.5, minf(top, view.y - size.y - 12.0 - s.w))
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	_time += delta
+	_sign.rotation = sin(_time * 1.1) * 0.022

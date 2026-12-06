@@ -1,8 +1,9 @@
 class_name InfoCard
 extends Control
 ## The card that opens when an object is tapped: a bottom sheet in portrait, a
-## right-side panel in landscape (about 35% of the screen). The game keeps
-## running; the content is rebuilt from the Tappable's dictionary while open.
+## right-side panel in landscape (about 35% of the screen). It is a docked
+## PaperCard. The game keeps running; the content is rebuilt from the
+## Tappable's dictionary while open.
 ##
 ## Dictionary keys: title, icon, description, rows, buttons.
 ## Row kinds: {label, value} | {label, bar: [now, max], icon, button} |
@@ -11,8 +12,10 @@ extends Control
 
 const SHARE := 0.35
 
-var _panel: PanelContainer
-var _title: Label
+## The node whose card is open (helpers show their job badge meanwhile).
+static var open_owner: Node
+
+var _paper: PaperCard
 var _icon: TextureRect
 var _desc: Label
 var _rows: VBoxContainer
@@ -20,45 +23,33 @@ var _buttons: HBoxContainer
 var _target: Tappable
 var _signature: String = ""
 var _slow: float = 0.0
-var _tween: Tween
 var _shown: bool = false
+## Opened from the toolbar: the card only shows, it cannot act.
+var _read_only: bool = false
+## Space kept free at the bottom-right for the toolbar (set by the HUD).
+var bottom_inset: float = 0.0
+var top_inset: float = 84.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel = PanelContainer.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_panel.visible = false
-	add_child(_panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	_panel.add_child(margin)
-	var v := VBoxContainer.new()
+	_paper = PaperCard.create("", Vector2.ZERO, false)
+	add_child(_paper)
+	_paper.closed.connect(_on_paper_closed)
+	var v := _paper.content
 	v.add_theme_constant_override("separation", 8)
-	margin.add_child(v)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
-	_icon = TextureRect.new()
-	_icon.custom_minimum_size = Vector2(48, 48)
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon = UiKit.icon_rect(null, 44)
 	header.add_child(_icon)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 28)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.clip_text = true
-	header.add_child(_title)
-	var close_btn := HudIconButton.new("close", UiKit.RED, 44.0)
-	close_btn.pressed.connect(close)
-	header.add_child(close_btn)
-	v.add_child(header)
-	_desc = Label.new()
+	_desc = UiKit.muted("", 16)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.add_theme_font_size_override("font_size", 17)
-	_desc.add_theme_color_override("font_color", Color("8a6f55"))
-	v.add_child(_desc)
+	# Without a width a wrapping label asks for one column of letters (very tall).
+	_desc.custom_minimum_size = Vector2(220, 0)
+	_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_desc)
+	v.add_child(header)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -81,9 +72,13 @@ func target() -> Tappable:
 	return _target
 
 
+func title_text() -> String:
+	return _paper.title
+
+
 ## True if a canvas position is on the card (taps there are not world taps).
 func covers(pos: Vector2) -> bool:
-	return _shown and _panel.get_global_rect().has_point(pos)
+	return _shown and _paper.card.get_global_rect().has_point(pos)
 
 
 func _portrait() -> bool:
@@ -91,62 +86,48 @@ func _portrait() -> bool:
 	return s.x < s.y
 
 
-## Rect of the card when shown (hidden = slid off the edge).
-func _rect(shown: bool) -> Rect2:
+func _rect() -> Rect2:
 	var s := get_viewport_rect().size
 	if _portrait():
 		var h := maxf(s.y * SHARE, 300.0)
-		return Rect2(8, s.y - h - 8 if shown else s.y + 8, s.x - 16, h)
+		return Rect2(8, s.y - h - 8 - bottom_inset, s.x - 16, h)
 	var w := clampf(s.x * SHARE, 340.0, 520.0)
-	return Rect2(s.x - w - 10 if shown else s.x + 10, 84, w, s.y - 100)
+	return Rect2(s.x - w - 12, top_inset + 34.0, w, s.y - top_inset - 46.0 - bottom_inset)
 
 
 func _layout() -> void:
-	var r := _rect(_shown)
-	_panel.position = r.position
-	_panel.size = r.size
+	_paper.set_dock_rect(_rect())
 
 
-func open(t: Tappable) -> void:
+func open(t: Tappable, read_only: bool = false) -> void:
 	if t == null or not is_instance_valid(t):
 		return
-	var was := _shown
 	_target = t
+	_read_only = read_only
+	open_owner = t.get_parent()
 	_signature = ""
-	_refresh(true)
 	_shown = true
-	_panel.visible = true
-	if not was:
-		var from := _rect(false)
-		_panel.position = from.position
-		_panel.size = from.size
-		_slide(_rect(true).position, false)
-		AudioManager.play("click", 1.1, -4.0)
+	_layout()
+	_refresh(true)
+	_paper.open()
 
 
 func close() -> void:
 	if not _shown:
 		return
+	_paper.close()
+
+
+func _on_paper_closed() -> void:
 	_shown = false
 	_target = null
-	_slide(_rect(false).position, true)
-	AudioManager.play("click", 0.9, -6.0)
-
-
-func _slide(to: Vector2, hide_after: bool) -> void:
-	if _tween != null:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.set_ignore_time_scale(true)
-	_tween.tween_property(_panel, "position", to, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if hide_after:
-		_tween.tween_callback(func() -> void: _panel.visible = false)
+	open_owner = null
 
 
 func _process(delta: float) -> void:
 	if not _shown:
 		return
-	if _target == null or not is_instance_valid(_target) or not _target.is_visible_in_tree() or _target.collision_layer == 0:
+	if _target == null or not is_instance_valid(_target) or (not _read_only and (not _target.is_visible_in_tree() or _target.collision_layer == 0)):
 		close()
 		return
 	_slow += delta / maxf(Engine.time_scale, 0.001)
@@ -175,42 +156,40 @@ func _refresh(force: bool) -> void:
 	if not force and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
 	_signature = sig
-	_title.text = str(d.get("title", ""))
+	_paper.set_title(str(d.get("title", "")))
 	_icon.texture = d.get("icon")
 	_icon.visible = _icon.texture != null
 	_desc.text = str(d.get("description", ""))
-	_desc.visible = _desc.text != ""
+	_desc.get_parent().visible = _desc.text != "" or _icon.visible
 	for c in _rows.get_children():
 		c.queue_free()
 	for c in _buttons.get_children():
 		c.queue_free()
+	var after := func() -> void:
+		_signature = ""
+		if _target != null and is_instance_valid(_target):
+			_refresh(true)
 	for row: Dictionary in d.get("rows", []):
-		_rows.add_child(_make_row(row))
-	for b: Dictionary in d.get("buttons", []):
-		_buttons.add_child(_make_button(b, true))
-	_buttons.visible = not (d.get("buttons", []) as Array).is_empty()
+		_rows.add_child(make_row(row, _read_only, after))
+	var buttons: Array = [] if _read_only else d.get("buttons", [])
+	for b: Dictionary in buttons:
+		_buttons.add_child(make_button(b, true, after))
+	_buttons.visible = not buttons.is_empty()
 	_layout()
 
 
-func _make_button(b: Dictionary, wide: bool) -> Button:
-	var btn := Button.new()
-	btn.text = str(b.get("text", ""))
-	btn.focus_mode = Control.FOCUS_NONE
+static func make_button(b: Dictionary, wide: bool, after: Callable = Callable()) -> Button:
+	var btn := UiKit.button(str(b.get("text", "")), "green" if not wide else "", Vector2(0, 50) if wide else Vector2(92, 42), 18)
 	btn.disabled = bool(b.get("disabled", false))
-	btn.add_theme_font_size_override("font_size", 18)
 	if wide:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 46)
-	else:
-		btn.custom_minimum_size = Vector2(84, 36)
 	var action: Callable = b.get("action", Callable())
 	btn.pressed.connect(func() -> void:
 		if action.is_valid():
 			action.call()
 		AudioManager.play("click")
-		_signature = ""
-		if _target != null and is_instance_valid(_target):
-			_refresh(true))
+		if after.is_valid():
+			after.call())
 	return btn
 
 
@@ -223,21 +202,15 @@ static func _small_icon(tex: Texture2D, px: float = 30.0) -> TextureRect:
 	return t
 
 
-static func _text(s: String, size: int, color: Color = UiKit.TEXT_DARK) -> Label:
-	var l := Label.new()
-	l.text = s
-	l.add_theme_font_size_override("font_size", size)
+static func _text(s: String, size: int, color: Color = UiKit.INK, bold: bool = true) -> Label:
+	var l := UiKit.label(s, size, "NumberLabel" if bold else "")
 	l.add_theme_color_override("font_color", color)
 	return l
 
 
-func _make_row(row: Dictionary) -> Control:
-	var panel := PanelContainer.new()
-	var sb := UiKit.stylebox(Color("f3ecd9"), 12)
-	sb.set_content_margin_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	panel.add_theme_stylebox_override("panel", sb)
+## One row of a card. With `read_only`, row buttons are left out.
+static func make_row(row: Dictionary, read_only: bool = false, after: Callable = Callable()) -> Control:
+	var panel := UiKit.panel("RowPanel")
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	panel.add_child(h)
@@ -252,9 +225,9 @@ func _make_row(row: Dictionary) -> Control:
 			h.add_child(_text(str(int(inputs[key])), 20))
 			h.add_child(_small_icon(UiKit.item_icon(StringName(key))))
 		if inputs.is_empty():
-			h.add_child(_text("Makes", 18, Color("8a6f55")))
+			h.add_child(_text("Makes", 18, UiKit.MUTED))
 		else:
-			h.add_child(_text("→" if UiKit.font().has_char(0x2192) else ">", 22, Color("8a6f55")))
+			h.add_child(_text("→" if UiKit.font().has_char(0x2192) else ">", 22, UiKit.MUTED))
 		h.add_child(_text(str(int(r.get("count", 1))), 20))
 		h.add_child(_small_icon(UiKit.item_icon(r.get("output", &""))))
 		h.add_child(_text(Tappable.item_name(r.get("output", &"")), 18))
@@ -275,19 +248,15 @@ func _make_row(row: Dictionary) -> Control:
 		col.add_child(top)
 		var track := ProgressBar.new()
 		track.show_percentage = false
-		track.custom_minimum_size = Vector2(0, 10)
+		track.custom_minimum_size = Vector2(0, 14)
 		track.max_value = maxf(float(bar[1]), 1.0)
 		track.value = float(bar[0])
-		track.add_theme_stylebox_override("background", UiKit.stylebox(Color("d9d2c0"), 5))
-		var fill := UiKit.stylebox(UiKit.GREEN, 5)
-		fill.set_content_margin_all(0)
-		track.add_theme_stylebox_override("fill", fill)
 		col.add_child(track)
 		h.add_child(col)
-		if row.has("button"):
-			h.add_child(_make_button(row["button"], false))
+		if row.has("button") and not read_only:
+			h.add_child(make_button(row["button"], false, after))
 		return panel
-	var label := _text(str(row.get("label", "")), 17, Color("8a6f55"))
+	var label := _text(str(row.get("label", "")), 17, UiKit.MUTED, false)
 	h.add_child(label)
 	var value := _text(str(row.get("value", "")), 17)
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL

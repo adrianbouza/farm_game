@@ -5,7 +5,7 @@ extends Node
 ##
 ## Exit code 0 = all passed. Uses user://test_save.json, never the real save.
 
-const MAIN := preload("res://scenes/main.tscn")
+const MAIN := preload("res://worlds/green_valley/map.tscn")
 const DebugOverlay := preload("res://scripts/ui/debug_overlay.gd")
 
 var _main: Node3D
@@ -15,14 +15,19 @@ var _passed: int = 0
 
 
 func _ready() -> void:
-	Config.save_path = "user://test_save.json"
-	Config.save_backup_path = "user://test_save.bak.json"
+	# --test makes Config.save_dir "user://test/", never the real saves.
 	Config.unlock_camera_pan = false
 	Config.dozing_enabled = false
-	SaveManager.delete_save()
+	_wipe_saves()
 	await get_tree().process_frame
+	await _test_v3_front_end()
+	await _test_mobile_layout()
+	await _test_v3_characters()
+	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	SaveManager.current_slot = 1
 	_unit_tests()
 	await _test_first_loop()
+	await _test_v3_in_game()
 	await _test_mixed_delivery()
 	await _test_checkout_rules()
 	await _test_partial_payment()
@@ -37,9 +42,375 @@ func _ready() -> void:
 	await _test_v2_migration_and_goals()
 	await _test_corrupt_save()
 	Engine.time_scale = 1.0
-	SaveManager.delete_save()
+	_wipe_saves()
 	print("\n==== %d passed, %d failed ====" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+# ---------------------------------------------------------------- v3
+func _wipe_saves() -> void:
+	for n in range(1, Config.SLOT_COUNT + 1):
+		SaveManager.delete_slot(n)
+	for f in ["profile.json", "save.json", "save_v2_backup.json", "slots/slot_1.bak.json"]:
+		if FileAccess.file_exists(Config.save_dir + f):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(Config.save_dir + f))
+	SaveManager.close_slot()
+	ProfileManager.reset()
+
+
+func _slot_files() -> Array:
+	var out: Array = []
+	var d := DirAccess.open(SaveManager.slots_dir())
+	if d != null:
+		out = Array(d.get_files())
+	out.sort()
+	return out
+
+
+func _screen(path: String) -> Control:
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.theme = UiKit.theme()
+	add_child(holder)
+	var node: Control = (load(path) as PackedScene).instantiate()
+	holder.add_child(node)
+	return node
+
+
+# ---------------------------------------------------------------- mobile / iOS
+func _test_mobile_layout() -> void:
+	print("\n[mobile] notches, on-screen keyboard, iOS preset")
+	check(UiKit.safe_margins(get_viewport()) == Vector4.ZERO, "no safe-area margins on desktop")
+	var safe := Vector4(44, 30, 36, 21)
+	Config.fake_safe_margins = safe
+	var view := get_viewport().get_visible_rect().size
+
+	var name_screen := _screen("res://menus/name_farm.tscn")
+	await get_tree().process_frame
+	var back: Control = name_screen.get("_back")
+	check(back.position == Vector2(MenuScreen.EDGE + safe.x, MenuScreen.EDGE + safe.y), "back button sits inside the safe area")
+	var tab: Control = name_screen.get("_title_tab")
+	check(is_equal_approx(tab.offset_top, MenuScreen.EDGE + safe.y), "screen title sits below the notch")
+
+	var slots := _screen("res://menus/save_slots.tscn")
+	await get_tree().process_frame
+	var areas: Array = slots.get("_areas")
+	var m: MarginContainer = areas[0][0] if not areas.is_empty() else null
+	check(m != null and m.get_theme_constant("margin_left") >= int(safe.x) and m.get_theme_constant("margin_bottom") >= int(safe.w),
+		"save slot cards keep clear of notch and home indicator")
+
+	var home := _screen("res://menus/home.tscn")
+	await get_tree().process_frame
+	var credits: Control = home.get_node("CreditsButton")
+	var stack: Control = home.get("_stack")
+	check(credits.get_global_rect().position.x >= safe.x and credits.get_global_rect().end.y <= view.y - safe.w,
+		"home: Credits button inside the safe area")
+	check(stack.get_global_rect().end.y <= view.y - safe.w + 0.5, "home: button stack above the home indicator")
+
+	# Modal card: inside the safe area, then lifted above the keyboard.
+	var card := PaperCard.create("Rename farm", Vector2(430, 0))
+	home.add_child(card)
+	var edit := LineEdit.new()
+	card.content.add_child(edit)
+	card.open()
+	await get_tree().create_timer(0.6).timeout
+	check(card.insets() == safe, "modal card keeps clear of the notch")
+	Config.fake_keyboard_height = 300.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(is_equal_approx(card.insets().w, 300.0), "modal card makes room for the keyboard")
+	check(card.card.get_global_rect().end.y <= view.y - 300.0 + 0.5 or card.card.size.y > view.y - 300.0 - safe.y,
+		"modal card is above the keyboard")
+	card.close()
+
+	# Name your farm: the name field stays visible above the keyboard.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(is_equal_approx(name_screen.call("keyboard_lift"), 300.0), "Name your farm: card lifted above the keyboard")
+	var name_edit: LineEdit = name_screen.get("_edit")
+	check(name_edit.get_global_rect().end.y <= view.y - 300.0 + 0.5, "Name your farm: name field above the keyboard")
+	Config.fake_keyboard_height = -1.0
+	await get_tree().process_frame
+	check(is_equal_approx(name_screen.call("keyboard_lift"), safe.w), "keyboard hidden: card back in place")
+	Config.fake_safe_margins = null
+	for n: Control in [name_screen, slots, home]:
+		n.get_parent().queue_free()
+
+	# iOS export preset and app icon.
+	var presets := ConfigFile.new()
+	var ios := ""
+	if presets.load("res://export_presets.cfg") == OK:
+		for sec in presets.get_sections():
+			if presets.get_value(sec, "platform", "") == "iOS":
+				ios = sec
+	check(ios != "", "export_presets.cfg has an iOS preset")
+	if ios != "":
+		var opts := ios + ".options"
+		check(presets.get_value(opts, "application/bundle_identifier", "") == "com.adriapps.sementeira", "iOS bundle id is com.adriapps.sementeira")
+		check(presets.get_value(opts, "application/export_project_only", false) == true, "iOS preset exports the Xcode project (CI builds it)")
+		check(String(presets.get_value(ios, "exclude_filter", "")).contains("tests/*"), "iOS export leaves out tests and dev tools")
+		var icon_path := String(presets.get_value(opts, "icons/icon_1024x1024", ""))
+		var img := Image.load_from_file(ProjectSettings.globalize_path(icon_path)) if icon_path != "" else null
+		check(img != null and img.get_size() == Vector2i(1024, 1024) and img.detect_alpha() == Image.ALPHA_NONE,
+			"app icon is 1024 x 1024 and opaque (App Store rule)")
+
+
+func _test_v3_front_end() -> void:
+	print("\n[v3] fresh install: home, save slots, new game flow")
+	check(String(ProjectSettings.get_setting("application/run/main_scene")).ends_with("boot.tscn") or ResourceLoader.exists("res://boot.tscn"), "boot.tscn is the main scene")
+	var home := _screen("res://menus/home.tscn")
+	await get_tree().process_frame
+	check(not home.call("continue_visible"), "fresh install: Continue is hidden")
+	var slots := _screen("res://menus/save_slots.tscn")
+	await get_tree().process_frame
+	var empty := 0
+	for n in range(1, Config.SLOT_COUNT + 1):
+		if String(slots.call("card_for", n).name).begins_with("Empty"):
+			empty += 1
+	check(empty == 5, "Play shows five empty slots")
+
+	# New game flow: nothing is written until Start farming.
+	# (The draft is what SceneRouter.begin_new_game(2) prepares; the router
+	# itself would swap this test scene for the front end.)
+	SceneRouter.draft = {"slot": 2, "world_id": "green_valley", "appearance": AppearanceData.preset(2).to_dict(), "farm_name": ""}
+	SceneRouter.draft["farm_name"] = "A name that is far too long for a farm"
+	check(_slot_files().is_empty() and not FileAccess.file_exists(ProfileManager.path()), "nothing on disk before Start farming")
+	var name_screen := _screen("res://menus/name_farm.tscn")
+	await get_tree().process_frame
+	var name_script: GDScript = load("res://menus/name_farm.gd")
+	var ok_names := true
+	for i in 60:
+		var nm: String = name_script.call("random_name")
+		ok_names = ok_names and nm.length() <= Config.FARM_NAME_MAX and nm.ends_with("Farm")
+	check(ok_names, "random farm names fit in %d characters" % Config.FARM_NAME_MAX)
+	name_screen.get_parent().queue_free()
+	var d := SceneRouter.draft
+	check(SaveManager.create_slot(int(d["slot"]), StringName(String(d["world_id"])), String(d["farm_name"]), d["appearance"]), "Start farming creates the slot")
+	check(_slot_files() == ["slot_2.json"], "slot file written by Start farming")
+	var sum := SaveManager.summary(2)
+	check(String(sum["farm_name"]).length() == Config.FARM_NAME_MAX, "farm name cut to %d characters" % Config.FARM_NAME_MAX)
+	check(int(sum["money"]) == GameState.starting_money() and String(sum["world_id"]) == "green_valley", "new farm starts with the v1 starting state in Green Valley")
+	check(AppearanceData.from_dict(sum["appearance"]).equals(AppearanceData.preset(2)), "chosen look saved as player_appearance")
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(2)))
+	check(int(raw["version"]) == 3 and raw.has("play_time_s") and raw.has("created_at") and raw.has("last_played_at"), "slot file has the v3 fields")
+	SaveManager.close_slot()
+	SceneRouter.draft = {}
+
+	# Five farms, the sixth needs a deletion.
+	for n in [1, 3, 4, 5]:
+		SaveManager.create_slot(n, &"green_valley", "Farm %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.close_slot()
+	check(SaveManager.first_free_slot() == 0 and not SaveManager.create_slot(3, &"green_valley", "Sixth", {}), "five farms fill the slots; a sixth is refused")
+	slots.call("refresh")
+	await get_tree().process_frame
+	check(String(slots.call("message_text")).contains("Delete a farm"), "all slots full: a short message explains")
+	check(String(slots.call("card_for", 4).get_meta("summary")["farm_name"]) == "Farm 4", "slot card shows the farm's data")
+	check(ProfileManager.last_slot == 5, "profile remembers the last slot")
+	home.call("refresh")
+	check(home.call("continue_visible") and load("res://menus/home.gd").call("continue_slot") == 5, "Continue appears and points at the last played slot")
+
+	# Rename and delete.
+	SaveManager.rename_slot(4, "Clover Ridge Farm")
+	check(String(SaveManager.summary(4)["farm_name"]) == "Clover Ridge Farm", "rename changes the farm name")
+	var fake_thumb := Image.create(320, 180, false, Image.FORMAT_RGB8)
+	fake_thumb.save_png(SaveManager.thumb_path(4))
+	fake_thumb.save_png(SaveManager.thumb_path(5))
+	var confirm: PaperCard = slots.call("ask_delete", 4)
+	await get_tree().process_frame
+	var hold := confirm.content.get_node("DeleteForever") as HoldButton
+	check((confirm.content.get_child(0) as Label).text == "Clover Ridge Farm", "delete confirmation shows the farm name")
+	hold.simulate_hold(0.5)
+	check(SaveManager.slot_exists(4), "a short press on Delete forever does nothing")
+	hold.simulate_hold(1.0)
+	await get_tree().process_frame
+	check(_slot_files() == ["slot_1.json", "slot_2.json", "slot_3.json", "slot_5.json", "slot_5.png"], "holding 1 s deletes only that slot's file and thumbnail")
+	check(SaveManager.first_free_slot() == 4, "the freed slot can be used again")
+	var bad := FileAccess.open(SaveManager.slot_path(4), FileAccess.WRITE)
+	bad.store_string("{ not json")
+	bad.close()
+	check(SaveManager.summary(4).is_empty() and SaveManager.first_free_slot() == 4, "an unreadable slot shows as empty")
+	check(SaveManager.create_slot(4, &"green_valley", "Again", {}) and FileAccess.file_exists(SaveManager.slots_dir() + "slot_4.bak.json"), "starting a farm there keeps the broken file as a backup")
+	SaveManager.delete_slot(4)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveManager.slots_dir() + "slot_4.bak.json"))
+	slots.get_parent().queue_free()
+	home.get_parent().queue_free()
+
+	print("\n[v3] worlds")
+	var ids: Array = []
+	for w in WorldRegistry.worlds:
+		ids.append(String(w.id))
+	check(ids == ["green_valley", "desert_oasis", "snowy_peaks"], "registry finds Green Valley and two placeholder worlds")
+	var select := _screen("res://menus/world_select.tscn")
+	await get_tree().process_frame
+	check(bool(select.call("card_for", &"green_valley").get_meta("playable")), "Green Valley can be chosen")
+	var soon := 0
+	for id: StringName in [&"desert_oasis", &"snowy_peaks"]:
+		var card: Control = select.call("card_for", id)
+		if not bool(card.get_meta("playable")) and (card.find_child("Requirement", true, false) as Label).text == "Coming soon":
+			soon += 1
+	check(soon == 2, "two worlds are marked Coming soon")
+	# A new WorldData folder appears on the screen with no code change.
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world"))
+	var tw := WorldData.new()
+	tw.id = &"zz_test_world"
+	tw.display_name = "Test Island"
+	tw.order = 99
+	tw.unlock_requirement = "finish:green_valley"
+	tw.map_scene = "res://worlds/green_valley/map.tscn"
+	ResourceSaver.save(tw, "res://worlds/zz_test_world/world.tres")
+	WorldRegistry.scan()
+	select.call("refresh")
+	await get_tree().process_frame
+	var tcard: Control = select.call("card_for", &"zz_test_world")
+	check(tcard != null and (tcard.find_child("Requirement", true, false) as Label).text == "Finish Green Valley in any slot", "a new world folder adds a locked card with its requirement")
+	ProfileManager.mark_completed(&"green_valley")
+	check(WorldRegistry.playable(WorldRegistry.get_world(&"zz_test_world")), "finishing Green Valley unlocks it")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world/world.tres"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world"))
+	WorldRegistry.scan()
+	select.get_parent().queue_free()
+
+	print("\n[v3] settings live in the profile")
+	ProfileManager.set_setting("music_volume", 35)
+	ProfileManager.set_setting("joystick", "left")
+	ProfileManager.load_profile()
+	check(int(ProfileManager.get_setting("music_volume")) == 35 and String(ProfileManager.get_setting("joystick")) == "left", "settings survive a restart (profile.json)")
+	check(int(ProfileManager.DEFAULT_SETTINGS["music_volume"]) == 60 and int(ProfileManager.DEFAULT_SETTINGS["sfx_volume"]) == 80
+		and String(ProfileManager.DEFAULT_SETTINGS["joystick"]) == "floating" and not bool(ProfileManager.DEFAULT_SETTINGS["show_fps"]), "setting defaults match the spec")
+	check(ProfileManager.completed_worlds.has("green_valley"), "completed worlds are kept in the profile")
+
+	print("\n[v3] a v2 save moves into slot 1")
+	_wipe_saves()
+	var v2 := {"version": 2, "money": 4321, "hearts": 6, "unlocked": ["start", "carrot_field_2"], "upgrades": {"bigger_basket": 1},
+		"settings": {"music": false, "sfx": true, "vibration": false}, "saved_at_unix": int(Time.get_unix_time_from_system())}
+	var f := FileAccess.open(SaveManager.legacy_path(), FileAccess.WRITE)
+	f.store_string(JSON.stringify(v2))
+	f.close()
+	SaveManager.migrate_legacy()
+	var moved := SaveManager.summary(1)
+	check(not moved.is_empty() and int(moved["money"]) == 4321 and String(moved["farm_name"]) == "My Farm" and String(moved["world_id"]) == "green_valley"
+		and int(moved["play_time_s"]) == 0, "v2 save appears in slot 1 as My Farm in Green Valley")
+	check(AppearanceData.from_dict(moved["appearance"]).equals(AppearanceData.preset(0)), "migrated farm gets preset 1 as its farmer")
+	check(not FileAccess.file_exists(SaveManager.legacy_path()) and FileAccess.file_exists(Config.save_dir + "save_v2_backup.json"), "old file renamed to save_v2_backup.json")
+	check(int(ProfileManager.get_setting("music_volume")) == 0 and not bool(ProfileManager.get_setting("vibration")), "v2 settings moved to the profile")
+	var home2 := _screen("res://menus/home.tscn")
+	await get_tree().process_frame
+	check(String(home2.call("notice_text")).begins_with("Your farm is safe in slot 1"), "one-time message on the home screen")
+	check(not ProfileManager.notices.has("v2_migrated"), "the message is shown only once")
+	home2.get_parent().queue_free()
+	check(SaveManager.load_slot(1) and GameState.money == 4321 and GameState.is_unlocked(&"carrot_field_2"), "the migrated slot loads")
+	_wipe_saves()
+	await get_tree().process_frame
+
+
+func _test_v3_characters() -> void:
+	print("\n[v3] characters and outfits")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var look := AppearanceData.random(rng)
+	check(AppearanceData.from_dict(JSON.parse_string(JSON.stringify(look.to_dict()))).equals(look), "appearance survives a save round trip")
+	check(AppearanceData.PRESETS.size() >= 6, "at least six presets")
+	check(AppearanceData.count("body") == 3 and AppearanceData.count("skin") == 8 and AppearanceData.count("face") == 6 and AppearanceData.count("hair") == 7
+		and AppearanceData.count("hat") == 6 and AppearanceData.count("top") == 5 and AppearanceData.count("bottom") == 4 and AppearanceData.count("boots") == 3
+		and AppearanceData.count("extra") == 4, "every slot has the options from the spec")
+	var seen := {}
+	var jobs := [&"harvester", &"carrier", &"cashier", &"feeder", &"lumberjack", &"quarry_worker", &"builder", &"loader"]
+	var complete := true
+	for job: StringName in jobs:
+		var o := Helper.outfit_for(job)
+		complete = complete and o != null and o.hat != "" and o.prop_scene != null and o.badge_icon != null
+		if o != null:
+			seen["%s|%s" % [o.hat, o.top]] = true
+	check(complete, "every job has an outfit with hat, tool and badge icon")
+	check(seen.size() == jobs.size(), "no two jobs share hat and top")
+	var rig := CharacterRig.new()
+	add_child(rig)
+	rig.apply(look, Helper.outfit_for(&"lumberjack"))
+	var parts_ok := true
+	for part in ["body", "head", "hat_node", "arm_l", "arm_r", "leg_l", "leg_r"]:
+		parts_ok = parts_ok and rig.get(part) is Node3D
+	check(parts_ok and rig.head.get_node_or_null("Face") != null, "the rig has one node per part and a face")
+	var faces := {}
+	for e: StringName in FaceKit.EXPRESSIONS:
+		faces[FaceKit.texture(0, e).get_image().get_data().hex_encode().hash()] = true
+	check(faces.size() == 5, "five different expressions")
+	rig.express(&"surprised", 1.0)
+	check(rig.current_expression() == &"surprised", "expressions can be flashed")
+	rig.play(&"chop")
+	check(rig.is_playing(&"chop"), "tool animation plays")
+	rig.queue_free()
+	var offenders: Array = []
+	for dir_path in ["res://scripts/ai", "res://scripts/farm", "res://scripts/buildings", "res://scripts/world", "res://scripts/player", "res://autoload"]:
+		var dd := DirAccess.open(dir_path)
+		if dd == null:
+			continue
+		for file in dd.get_files():
+			if file.ends_with(".gd"):
+				var src := FileAccess.get_file_as_string(dir_path + "/" + file)
+				if src.contains("COL_PLAYER ") or src.contains("HELPER_COLORS") or src.contains("CUSTOMER_COLORS") or src.contains("color_variant"):
+					offenders.append(file)
+	check(offenders.is_empty(), "gameplay code has no character colours %s" % str(offenders))
+
+
+func _test_v3_in_game() -> void:
+	print("\n[v3] in game: HUD, pause menu, hire moment")
+	await _fresh()
+	var hud := _main.get_node("HUD")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rects: Dictionary = hud.call("layout_rects")
+	var view := get_viewport().get_visible_rect()
+	var names := rects.keys()
+	var clean := true
+	for i in names.size():
+		clean = clean and view.encloses(rects[names[i]])
+		for j in range(i + 1, names.size()):
+			if (rects[names[i]] as Rect2).intersects(rects[names[j]]):
+				clean = false
+				print("    overlap: ", names[i], " / ", names[j])
+	check(clean, "plank, Menu badge, journal note and toolbar are on screen and do not overlap")
+	var screen_center := view.size * 0.5
+	var covered := false
+	for k in names:
+		covered = covered or (rects[k] as Rect2).has_point(screen_center)
+	check(not covered, "no HUD element covers the player")
+	check(hud.call("journal_open"), "the journal note starts unfolded")
+	await get_tree().create_timer(5.6, true, false, true).timeout
+	check(not hud.call("journal_open"), "it folds into the notebook icon after 5 s")
+	hud.call("open_storage")
+	var tap: Tappable = null
+	for t in _main.find_children("Tappable", "", true, false):
+		if t is Tappable and (t as Tappable).is_visible_in_tree():
+			tap = t
+			break
+	if tap != null:
+		hud.call("info_card").open(tap)
+		await get_tree().create_timer(0.6, true, false, true).timeout
+		var card_rect: Rect2 = hud.call("info_card")._paper.card.get_global_rect()
+		check(view.encloses(card_rect) and not card_rect.intersects(rects["toolbar"]) and not card_rect.intersects(rects["menu"]), "an open info card stays clear of the toolbar and the Menu badge")
+		hud.call("info_card").close()
+	hud.call("open_pause")
+	check(get_tree().paused, "the Menu badge pauses the game")
+	hud.get("_pause").call("close")
+	check(not get_tree().paused, "Resume continues")
+	check(_player.model is CharacterRig and (_player.model as CharacterRig).appearance.equals(AppearanceData.from_dict(SaveManager.appearance)), "the player wears the saved look")
+	SaveManager.set_appearance(AppearanceData.preset(5).to_dict())
+	check((_player.model as CharacterRig).appearance.equals(AppearanceData.preset(5)), "Change outfit updates the player at once")
+	# Hire moment: plain clothes, poof, then the work outfit.
+	var hired: Helper = null
+	var guard := 0
+	while hired == null and guard < 40:
+		guard += 1
+		if not DebugOverlay.unlock_next():
+			break
+		for h: Helper in get_tree().get_nodes_in_group("helpers"):
+			if h.is_being_hired():
+				hired = h
+	check(hired != null and (hired.model as CharacterRig).outfit == null, "a new helper arrives in plain clothes")
+	if hired != null:
+		await _sim(Config.HIRE_POOF_TIME + 0.4)
+		var o := (hired.model as CharacterRig).outfit
+		check(not hired.is_being_hired() and o != null and o.job_id == hired.outfit_id(), "after the poof it wears its job outfit")
 
 
 # ---------------------------------------------------------------- helpers
@@ -184,7 +555,7 @@ func _test_first_loop() -> void:
 	bot.queue_free()
 	check(earned_at > 0.0, "cash collected from a served customer after %.1f s (limit 30 s)" % earned_at)
 	check(not over, "stack never exceeded capacity (%d)" % cap)
-	check(saw_max, "MAX label shown on a full stack")
+	check(saw_max, "FULL stamp shown on a full stack")
 	check(min_ripe < 16, "walking over ripe tiles harvested them")
 
 
@@ -301,7 +672,7 @@ func _test_data_driven() -> void:
 	carrot.base_price = 7
 	check(GameState.price_of(&"carrot") == 7, "changing base_price on carrot.tres changes the sale price")
 	carrot.base_price = old_price
-	var crop: CropData = load("res://data/crops/carrot.tres")
+	var crop: CropData = load("res://worlds/green_valley/data/crops/carrot.tres")
 	check(is_equal_approx(crop.grow_time_s, 5.0) and (_node("World/Fields/CarrotField1") as Field).crop == crop, "fields read grow time from the crop resource")
 
 
@@ -396,9 +767,9 @@ func _test_full_sequence_and_helpers() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	# Pretend the game was closed ten hours ago.
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Config.save_path))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(1)))
 	data["saved_at_unix"] = int(Time.get_unix_time_from_system()) - 36000
-	var f := FileAccess.open(Config.save_path, FileAccess.WRITE)
+	var f := FileAccess.open(SaveManager.slot_path(1), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
 	SaveManager.load_game()
@@ -489,13 +860,15 @@ func _test_corrupt_save() -> void:
 	print("\n[accept] corrupted save is backed up and a new game starts")
 	_main.queue_free()
 	await get_tree().process_frame
-	var f := FileAccess.open(Config.save_path, FileAccess.WRITE)
+	var f := FileAccess.open(SaveManager.slot_path(1), FileAccess.WRITE)
 	f.store_string("{ this is not json")
 	f.close()
 	SaveManager.load_game()
 	check(GameState.money == Config.STARTING_MONEY and GameState.unlocked.size() == 1, "new game started")
-	check(FileAccess.file_exists(Config.save_backup_path), "broken file copied to save.bak.json")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Config.save_backup_path))
+	var bak := SaveManager.slots_dir() + "slot_1.bak.json"
+	check(FileAccess.file_exists(bak), "broken file copied to slot_1.bak.json")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(bak))
+	SaveManager.current_slot = 1
 	_main = null
 
 

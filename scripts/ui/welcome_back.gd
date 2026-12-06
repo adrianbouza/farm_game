@@ -1,65 +1,39 @@
-extends Control
-## "Welcome back" popup with the offline earnings and a Collect button.
+extends PaperCard
+## "Welcome back" card with the offline earnings and a Collect button.
 
 var _amount: int = 0
 var _amount_label: Label
 var _detail: Label
 
 
+func _init() -> void:
+	super._init()
+	title = "Welcome back!"
+	card_min_size = Vector2(440, 0)
+	dismissable = false
+	show_close = false
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	visible = false
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(440, 0)
-	center.add_child(card)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	card.add_child(margin)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	margin.add_child(v)
-	var title := Label.new()
-	title.text = "Welcome back!"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 38)
-	v.add_child(title)
-	_detail = Label.new()
+	super._ready()
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	_detail = UiKit.muted("", 19)
 	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detail.add_theme_color_override("font_color", Color("8a6f55"))
-	v.add_child(_detail)
-	_amount_label = Label.new()
+	content.add_child(_detail)
+	_amount_label = UiKit.header("", 56)
 	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_amount_label.add_theme_font_size_override("font_size", 56)
-	_amount_label.add_theme_color_override("font_color", UiKit.GREEN_DARK)
-	v.add_child(_amount_label)
+	_amount_label.add_theme_color_override("font_color", UiKit.LEAF_DARK)
+	content.add_child(_amount_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
-	v.add_child(buttons)
-	var collect := Button.new()
-	collect.text = "Collect"
-	collect.custom_minimum_size = Vector2(180, 58)
-	collect.focus_mode = Control.FOCUS_NONE
-	collect.add_theme_font_size_override("font_size", 28)
+	content.add_child(buttons)
+	var collect := UiKit.button("Collect", "green", Vector2(190, 62), 28)
 	collect.pressed.connect(func() -> void: _collect(1))
 	buttons.add_child(collect)
-	# Stub for a future rewarded ad; hidden behind a feature flag in v1.
+	# Stub for a future rewarded ad; hidden behind a feature flag.
 	if Config.rewarded_x2_enabled:
-		var double := Button.new()
-		double.text = "x2"
-		double.custom_minimum_size = Vector2(100, 58)
-		double.focus_mode = Control.FOCUS_NONE
+		var double := UiKit.button("x2", "", Vector2(100, 62), 28)
 		double.pressed.connect(func() -> void: _collect(2))
 		buttons.add_child(double)
 
@@ -71,12 +45,12 @@ func show_earnings(amount: int, seconds: float) -> void:
 	@warning_ignore("integer_division")
 	var away := "%d min" % minutes if minutes < 60 else "%dh %02dm" % [minutes / 60, minutes % 60]
 	_detail.text = "Your helpers kept selling for %s" % away
-	visible = true
+	open()
 
 
 func _collect(multiplier: int) -> void:
 	GameState.add_money(_amount * multiplier)
 	GameState.pending_offline_earnings = 0
 	AudioManager.play("kaching")
-	visible = false
+	close()
 	SaveManager.save_game()

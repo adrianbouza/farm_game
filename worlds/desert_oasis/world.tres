@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WorldData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"desert_oasis"
+display_name = "Desert Oasis"
+description = "Date palms, camels and a market under the sun."
+order = 1
+palette = {"ground": Color(0.9412, 0.8353, 0.5412, 1), "ground_2": Color(0.902, 0.7725, 0.4549, 1), "border": Color(0.851, 0.6627, 0.3529, 1), "path": Color(0.9843, 0.9137, 0.7216, 1), "road": Color(0.8863, 0.7216, 0.4667, 1), "water": Color(0.3098, 0.7647, 0.851, 1), "sky": Color(0.851, 0.6627, 0.3529, 1)}
+unlock_requirement = "finish:green_valley"
+coming_soon = true

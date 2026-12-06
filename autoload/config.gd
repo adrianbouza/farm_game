@@ -10,11 +10,20 @@ var rewarded_x2_enabled: bool = false      # "x2" button on Welcome Back (stub)
 var dozing_enabled: bool = true            # helpers fall asleep now and then
 var unlock_camera_pan: bool = true
 var save_enabled: bool = true
-var save_path: String = "user://save.json"
-var save_backup_path: String = "user://save.bak.json"
+## Folder that holds profile.json, slots/ and (before v3) save.json.
+var save_dir: String = "user://"
+## Test hooks (tests, screenshot tool): when set, replace the device's
+## safe-area margins (Vector4 left, top, right, bottom) and on-screen
+## keyboard height, in canvas units. See UiKit.safe_margins().
+var fake_safe_margins: Variant = null
+var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const SLOT_COUNT := 5
+const THUMBNAIL_SIZE := Vector2i(320, 180)
+const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
+const FARM_NAME_MAX := 20
 const AUTOSAVE_INTERVAL := 10.0
 
 # ---------------------------------------------------------------- economy
@@ -137,6 +146,10 @@ const CARRIER_WAIT_FOR_MORE := 1.0
 const DOZE_MIN := 60.0
 const DOZE_MAX := 120.0
 const DOZE_WAKE_RADIUS := 2.0
+const JOB_BADGE_RADIUS := 6.0        # job badge shows when the player is this close
+const HIRE_POOF_TIME := 0.5          # plain clothes -> work outfit
+const PLAYER_ARROW_TIME := 30.0      # seconds the "this is you" arrow stays each session
+const COL_PLAYER_RING := Color("fff6dc")   # warm white, used by no other character
 
 # ---------------------------------------------------------------- customers
 const CUSTOMER_SPEED := 3.5
@@ -169,26 +182,11 @@ const COL_SOIL_BORDER := Color("c07a3a")
 const COL_WOOD := Color("c98a4b")
 const COL_WOOD_DARK := Color("a56a34")
 const COL_OUTLINE := Color("3a2616")
-const COL_PLAYER := Color("3fa9e8")
-const HELPER_COLORS := {
-	"harvester": [Color("f5cf3d"), Color("ea5348")],
-	"carrier": [Color("f06fb4"), Color("f39a3c")],
-	"cashier": [Color("9a62e0")],
-	"feeder": [Color("58c7b2")],
-	"gatherer": [Color("7a9a3a"), Color("8d8d99")],
-	"builder": [Color("f08a24")],
-	"loader": [Color("3f6fd8")],
-}
 const COL_WATER := Color("59b7e8")
 const COL_HEART := Color("f0609a")
 const COL_SITE := Color("f39a3c")
-const CUSTOMER_COLORS := [
-	Color("f7b7c5"), Color("b9e3f7"), Color("fbe7a1"), Color("c9f0c0"),
-	Color("d9c2f5"), Color("ffd1a8"), Color("a8ead9"),
-]
 
 
 func _ready() -> void:
 	if "--test" in OS.get_cmdline_user_args():
-		save_path = "user://test_save.json"
-		save_backup_path = "user://test_save.bak.json"
+		save_dir = "user://test/"

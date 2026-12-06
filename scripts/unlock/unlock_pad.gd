@@ -9,6 +9,10 @@ extends Node3D
 ## Build-site look (soil mound) for unlocks that cost materials.
 @export var site_style: bool = false
 
+const ROPE := Color("e6c98f")
+## Where the signpost stands, behind the spot the player stands on.
+const SIGNPOST := Vector3(0.0, 0.0, -1.05)
+
 var data: UnlockData
 
 var _root: Node3D
@@ -49,12 +53,16 @@ func _build() -> void:
 	# Build sites (anything that costs materials) use the dashed orange v2 look.
 	var orange := site_style or not data.material_costs.is_empty()
 	_root.add_child(MeshKit.ground_quad(footprint, Color(1.0, 0.75, 0.4, 0.26) if orange else Color(1, 1, 1, 0.2), 0.02))
-	_root.add_child(dashed_outline(footprint, Config.COL_SITE if orange else Color.WHITE))
+	_root.add_child(rope_outline(footprint, Config.COL_SITE if orange else ROPE))
 	if site_style:
 		var mound := MeshKit.model("build_site")
-		mound.position = Vector3(0, 0, -0.9)
+		mound.position = Vector3(-1.0, 0, -0.9)
 		_root.add_child(mound)
-	_root.add_child(MeshKit.model("pad_button"))
+	# Where to stand, and the wooden signpost that carries the price tag.
+	_root.add_child(MeshKit.model("pad_mat"))
+	var post := MeshKit.model("pad_signpost")
+	post.position = SIGNPOST
+	_root.add_child(post)
 
 	# "unlock" hint lying on the ground.
 	var hint := Label3D.new()
@@ -72,41 +80,42 @@ func _build() -> void:
 	# Name + price tag above the button. Everything shares one anchor and is
 	# laid out with screen-space pixel offsets so it stacks cleanly at any angle.
 	_tag = Node3D.new()
-	_tag.position.y = 1.7
+	_tag.position = SIGNPOST + Vector3(0, 1.62, 0)
 	_root.add_child(_tag)
 	var rows := 0.0     # height used so far, in label pixels
 	if data.money_cost > 0:
-		_tag.add_child(UiKit.sprite3d(UiKit.rounded_texture(330, 170, 44, Color(1, 1, 1, 0.97)), 0.95, 2))
-		var caption := UiKit.label3d("Price", 40)
-		caption.modulate = UiKit.TEXT_DARK
-		caption.outline_size = 0
-		caption.offset = Vector2(0, 40)
+		# Paper price tag hanging from the signpost by a string.
+		var paper := UiKit.sprite3d(UiKit.tex("price_tag"), 1.15, 2)
+		if paper.texture != null:
+			paper.offset = Vector2(0, 8)
+		_tag.add_child(paper)
+		var caption := UiKit.ink_label3d("Price", 34)
+		caption.modulate = UiKit.MUTED
+		caption.offset = Vector2(0, 28)
 		_tag.add_child(caption)
-		var icon := UiKit.sprite3d(UiKit.item_icon(&"cash"), 0.42, 3)
+		var icon := UiKit.sprite3d(UiKit.item_icon(&"cash"), 0.38, 3)
 		if icon.texture != null:
-			icon.offset = Vector2(-0.52 / icon.pixel_size, -0.17 / icon.pixel_size)
+			icon.offset = Vector2(-0.5 / icon.pixel_size, -0.2 / icon.pixel_size)
 		_tag.add_child(icon)
-		_price = UiKit.label3d("", 62)
-		_price.modulate = UiKit.TEXT_DARK
-		_price.outline_size = 0
-		_price.offset = Vector2(30, -28)
+		_price = UiKit.ink_label3d("", 56)
+		_price.offset = Vector2(28, -32)
 		_tag.add_child(_price)
-		rows = 125.0
+		rows = 128.0
 	if data.heart_cost > 0:
 		_heart_badge = Badge.new()
 		_heart_badge.set_icon(UiKit.item_icon(&"heart"))
-		_heart_badge.set_pixel_offset(Vector2(0, rows + 12.0))
+		_heart_badge.set_pixel_offset(Vector2(0, rows + 34.0))
 		_tag.add_child(_heart_badge)
-		rows += 104.0
+		rows += 112.0
 	# One badge per required material.
 	var ids: Array = data.material_costs.keys()
 	for i in ids.size():
 		var badge := Badge.new()
 		badge.set_icon(UiKit.item_icon(StringName(ids[i])))
-		badge.set_pixel_offset(Vector2(0, rows + 12.0))
+		badge.set_pixel_offset(Vector2(0, rows + 34.0))
 		_tag.add_child(badge)
 		_badges[StringName(ids[i])] = badge
-		rows += 104.0
+		rows += 112.0
 	var title := UiKit.label3d(data.display_name, 46)
 	title.offset = Vector2(0, rows + 6.0)
 	_tag.add_child(title)
@@ -127,24 +136,29 @@ func _build() -> void:
 	_refresh_labels()
 
 
-## Dashed rectangle lying on the ground (shared by pads, sites and order slots).
-static func dashed_outline(size: Vector2, color: Color) -> MeshInstance3D:
-	var dashes: Array = []
+## Rope laid around a rectangle on the ground, with small wooden pegs at the
+## corners (shared by pads, restoration sites and order slots).
+static func rope_outline(size: Vector2, color: Color = ROPE) -> MeshInstance3D:
+	var K := MeshKit
+	var parts: Array = []
 	var hx := size.x * 0.5
 	var hz := size.y * 0.5
-	var nx := maxi(2, int(size.x / 0.8))
-	var nz := maxi(2, int(size.y / 0.8))
-	for i in nx:
-		var x := -hx + (i + 0.5) * size.x / nx
-		dashes.append(MeshKit.box(Vector3(size.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, -hz), color))
-		dashes.append(MeshKit.box(Vector3(size.x / nx * 0.6, 0.03, 0.09), Vector3(x, 0.035, hz), color))
-	for i in nz:
-		var z := -hz + (i + 0.5) * size.y / nz
-		dashes.append(MeshKit.box(Vector3(0.09, 0.03, size.y / nz * 0.6), Vector3(-hx, 0.035, z), color))
-		dashes.append(MeshKit.box(Vector3(0.09, 0.03, size.y / nz * 0.6), Vector3(hx, 0.035, z), color))
-	var outline := MeshInstance3D.new()
-	outline.mesh = MeshKit.build(dashes)
-	outline.material_override = MeshKit.flat_color(Color(color.r, color.g, color.b, 0.95))
+	var dark := color.darkened(0.22)
+	for edge: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)],
+			[Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
+		var a: Vector3 = edge[0]
+		var b: Vector3 = edge[1]
+		var length := a.distance_to(b)
+		var along_x := absf(b.x - a.x) > absf(b.z - a.z)
+		var twists := maxi(2, int(round(length / 0.34)))
+		for i in twists:
+			var mid := a.lerp(b, (i + 0.5) / twists) + Vector3(0, 0.07, 0)
+			var seg := length / twists + 0.01
+			parts.append(K.box(Vector3(seg, 0.07, 0.08) if along_x else Vector3(0.08, 0.07, seg), mid, color if i % 2 == 0 else dark))
+	for corner: Vector3 in [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]:
+		parts.append(K.cyl(0.06, 0.08, 0.3, corner + Vector3(0, 0.15, 0), Config.COL_WOOD_DARK, Vector3.ZERO, 8))
+		parts.append(K.cyl(0.09, 0.09, 0.05, corner + Vector3(0, 0.3, 0), Config.COL_WOOD, Vector3.ZERO, 8))
+	var outline := K.instance(parts, "rope_%s_%s" % [size, color.to_html(false)])
 	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return outline
 

@@ -247,7 +247,7 @@ func _build_pad() -> void:
 	_pad.position = pad_offset
 	add_child(_pad)
 	_pad.add_child(MeshKit.ground_quad(pad_size, Color(1.0, 0.75, 0.4, 0.28), 0.02))
-	_pad.add_child(UnlockPad.dashed_outline(pad_size, Config.COL_SITE))
+	_pad.add_child(UnlockPad.rope_outline(pad_size, Config.COL_SITE))
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = 2

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="OutfitData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://characters/outfit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_bag.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://characters/props/prop_crate.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://art/icons/job_carrier.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+job_id = &"carrier"
+display_name = "Carrier"
+hat = "flat_cap"
+hat_color = Color(0.651, 0.4863, 0.3216, 1)
+top = "vest"
+top_color = Color(0.5412, 0.3529, 0.1686, 1)
+top2_color = Color(0.9569, 0.9255, 0.8471, 1)
+bottom = "work_trousers"
+bottom_color = Color(0.4353, 0.3529, 0.2706, 1)
+boots = "work"
+boots_color = Color(0.2902, 0.2275, 0.1882, 1)
+accessories = Array[String](["gloves"])
+accent_color = Color(0.851, 0.698, 0.4863, 1)
+prop_scene = ExtResource("2")
+prop_slot = "belt"
+prop_position = Vector3(0.07, -0.06, -0.06)
+prop_rotation = Vector3(0, 90, 0)
+action = &""
+carry_scene = ExtResource("3")
+badge_icon = ExtResource("4")
+signature_color = Color(0.6902, 0.5412, 0.3529, 1)

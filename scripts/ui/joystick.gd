@@ -1,8 +1,17 @@
 extends Control
-## Floating virtual joystick: appears where the thumb (or mouse) lands,
-## translucent white ring + knob, hidden when not touching.
+## Virtual joystick drawn as a wooden wheel with a leaf knob. By default it
+## floats (appears where the thumb lands); the "Joystick side" setting can fix
+## it to the bottom left or right instead. The toolbar and every other HUD
+## button swallow their own presses, so they never start the joystick.
 
 const RADIUS := 70.0
+const WOOD := Color("dba865")
+const WOOD_D := Color("a86b35")
+const INK := Color("4a2e1a")
+const LEAF := Color("6baf3c")
+
+## Kept free by the HUD: (left, top, right, bottom) margins in canvas units.
+var safe: Vector4 = Vector4.ZERO
 
 var _active: bool = false
 var _origin: Vector2 = Vector2.ZERO
@@ -14,14 +23,35 @@ var _press_ms: int = 0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ProfileManager.settings_changed.connect(queue_redraw)
+	get_viewport().size_changed.connect(queue_redraw)
+
+
+func mode() -> String:
+	return String(ProfileManager.get_setting("joystick"))
+
+
+## Centre of the wheel in the fixed modes.
+func fixed_center() -> Vector2:
+	var view := get_viewport_rect().size
+	if mode() == "right":
+		# Above the toolbar, which owns the bottom-right corner.
+		return Vector2(view.x - 120.0 - safe.z, view.y - 250.0 - safe.w)
+	return Vector2(120.0 + safe.x, view.y - 140.0 - safe.w)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if mode() != "floating":
+			if event.position.distance_to(fixed_center()) > RADIUS * 1.8:
+				return     # outside the wheel: only a tap (info cards)
+			_origin = fixed_center()
+			_engaged = true
+		else:
+			_origin = event.position
+			_engaged = false
 		_active = true
-		_origin = event.position
 		_knob = Vector2.ZERO
-		_engaged = false
 		_press_ms = Time.get_ticks_msec()
 		queue_redraw()
 
@@ -50,14 +80,50 @@ func release() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PAUSED:
 		_active = false
 		GameState.joystick_vector = Vector2.ZERO
 
 
 func _draw() -> void:
-	if not _active or not (_engaged or Time.get_ticks_msec() - _press_ms > int(Config.TAP_MAX_TIME * 1000.0)):
+	var fixed := mode() != "floating"
+	var shown := _active and (_engaged or Time.get_ticks_msec() - _press_ms > int(Config.TAP_MAX_TIME * 1000.0))
+	if not shown and not fixed:
 		return
-	draw_circle(_origin, RADIUS, Color(1, 1, 1, 0.16))
-	draw_arc(_origin, RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.75), 5.0, true)
-	draw_circle(_origin + _knob * RADIUS, 30.0, Color(1, 1, 1, 0.85))
+	var c := _origin if shown else fixed_center()
+	var alpha := 0.9 if shown else 0.5
+	_wheel(c, alpha)
+	_leaf_knob(c + (_knob if shown else Vector2.ZERO) * RADIUS, alpha)
+
+
+## The ring: a wooden wheel with pegs, like a cart wheel seen from above.
+func _wheel(c: Vector2, alpha: float) -> void:
+	var ink := Color(INK, alpha)
+	draw_circle(c, RADIUS - 6.0, Color(1, 0.96, 0.89, 0.16 * alpha))
+	draw_arc(c, RADIUS, 0.0, TAU, 56, ink, 17.0, true)
+	draw_arc(c, RADIUS, 0.0, TAU, 56, Color(WOOD, alpha), 11.0, true)
+	draw_arc(c, RADIUS - 2.5, 0.0, TAU, 56, Color(WOOD_D, alpha * 0.6), 2.0, true)
+	for i in 8:
+		var dir := Vector2.from_angle(i * TAU / 8.0)
+		draw_line(c + dir * (RADIUS - 5.0), c + dir * (RADIUS + 5.0), Color(WOOD_D, alpha), 3.0, true)
+		draw_circle(c + dir * (RADIUS + 11.0), 6.5, ink)
+		draw_circle(c + dir * (RADIUS + 11.0), 4.0, Color(WOOD, alpha))
+
+
+func _leaf_knob(p: Vector2, alpha: float) -> void:
+	var pts := PackedVector2Array()
+	var axis := Vector2(1, -1).normalized()
+	var side := Vector2(1, 1).normalized()
+	for i in 17:
+		var t := i / 16.0
+		pts.append(p + axis * lerpf(-30.0, 30.0, t) + side * sin(t * PI) * 19.0)
+	for i in 17:
+		var t := 1.0 - i / 16.0
+		pts.append(p + axis * lerpf(-30.0, 30.0, t) - side * sin(t * PI) * 19.0)
+	draw_colored_polygon(pts, Color(LEAF, alpha))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(INK, alpha), 4.0, true)
+	draw_line(p - axis * 26.0, p + axis * 24.0, Color(INK, alpha * 0.8), 2.5, true)
+	for k: float in [-10.0, 6.0]:
+		draw_line(p + axis * k, p + axis * (k + 9.0) + side * 9.0, Color(INK, alpha * 0.6), 2.0, true)
+		draw_line(p + axis * k, p + axis * (k + 9.0) - side * 9.0, Color(INK, alpha * 0.6), 2.0, true)

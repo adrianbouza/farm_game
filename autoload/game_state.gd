@@ -46,6 +46,8 @@ var restoration_order: Array[RestorationData] = []
 var vehicles: Dictionary = {}
 var goals: Array[GoalData] = []
 var conveyors: Dictionary = {}
+## The world whose tables are loaded (see load_world).
+var world_data: WorldData
 
 var _containers: Array = []
 var _stat_cache: Dictionary = {}
@@ -55,40 +57,70 @@ var _prod_time: float = 0.0
 
 
 func _ready() -> void:
-	_load_data()
-	reset_state()
-
-
-func _load_data() -> void:
 	for r in _load_dir("res://data/items"):
 		items[r.id] = r
-	for r in _load_dir("res://data/crops"):
-		crops[r.id] = r
-	for r in _load_dir("res://data/recipes"):
-		recipes[r.id] = r
-	for r in _load_dir("res://data/unlocks"):
-		unlocks[r.id] = r
-		unlock_order.append(r)
-	unlock_order.sort_custom(func(a, b): return a.order < b.order)
-	for r in _load_dir("res://data/upgrades"):
-		upgrade_defs[r.id] = r
-		upgrade_order.append(r)
-	upgrade_order.sort_custom(func(a, b): return a.order < b.order)
-	for r in _load_dir("res://data/animals"):
-		animals[r.id] = r
-	for r in _load_dir("res://data/resource_nodes"):
-		resource_nodes[r.id] = r
-	for r in _load_dir("res://data/restorations"):
-		restorations[r.id] = r
-		restoration_order.append(r)
-	restoration_order.sort_custom(func(a, b): return a.order < b.order)
-	for r in _load_dir("res://data/vehicles"):
-		vehicles[r.id] = r
-	for r in _load_dir("res://data/goals"):
-		goals.append(r)
-	goals.sort_custom(func(a, b): return a.order < b.order)
-	for r in _load_dir("res://data/conveyors"):
-		conveyors[r.id] = r
+	load_world(WorldRegistry.DEFAULT_WORLD)
+
+
+## Swaps in the data tables of a world (crops, recipes, unlock sequence...).
+## Items are shared by every world. Also resets the saved state.
+func load_world(id: StringName) -> bool:
+	var w := WorldRegistry.get_world(id)
+	if w == null or w.coming_soon:
+		push_warning("World '%s' cannot be loaded" % id)
+		if world_data != null:
+			return false
+		w = WorldRegistry.default_world()
+		if w == null:
+			return false
+	if w != world_data:
+		world_data = w
+		crops = {}
+		recipes = {}
+		unlocks = {}
+		upgrade_defs = {}
+		animals = {}
+		resource_nodes = {}
+		restorations = {}
+		vehicles = {}
+		conveyors = {}
+		for r in w.crops:
+			crops[r.id] = r
+		for r in w.recipes:
+			recipes[r.id] = r
+		unlock_order.assign(w.unlock_table)
+		unlock_order.sort_custom(func(a, b): return a.order < b.order)
+		for r in unlock_order:
+			unlocks[r.id] = r
+		upgrade_order.assign(w.upgrades)
+		upgrade_order.sort_custom(func(a, b): return a.order < b.order)
+		for r in upgrade_order:
+			upgrade_defs[r.id] = r
+		for r in w.animals:
+			animals[r.id] = r
+		for r in w.resource_nodes:
+			resource_nodes[r.id] = r
+		restoration_order.assign(w.restorations)
+		restoration_order.sort_custom(func(a, b): return a.order < b.order)
+		for r in restoration_order:
+			restorations[r.id] = r
+		for r in w.vehicles:
+			vehicles[r.id] = r
+		goals.assign(w.goals)
+		goals.sort_custom(func(a, b): return a.order < b.order)
+		for r in w.conveyors:
+			conveyors[r.id] = r
+	reset_state()
+	return w.id == id
+
+
+## Colour of the current world's palette ("ground", "path", "water"...).
+func palette(key: String, fallback: Color) -> Color:
+	return world_data.color(key, fallback) if world_data != null else fallback
+
+
+func starting_money() -> int:
+	return world_data.starting_money if world_data != null else Config.STARTING_MONEY
 
 
 func _load_dir(path: String) -> Array:
@@ -115,7 +147,7 @@ func reset_state() -> void:
 	var tracker := get_node_or_null("/root/GoalTracker")
 	if tracker != null:
 		tracker.call("reset")
-	money = Config.STARTING_MONEY
+	money = starting_money()
 	unlocked = {}
 	partial_payments = {}
 	material_progress = {}
@@ -136,7 +168,8 @@ func reset_state() -> void:
 	flags = {}
 	offline_elapsed = 0.0
 	_prod_time = 0.0
-	settings = {"music": true, "sfx": true, "vibration": true, "god_mode": false}
+	# Per-farm test options only; the real settings live in ProfileManager.
+	settings = {"god_mode": false}
 	pending_offline_earnings = 0
 	pending_offline_seconds = 0.0
 	_bucket_time = 0.0
@@ -241,7 +274,7 @@ func set_god_mode(on: bool) -> void:
 		hearts = Config.GOD_MODE_HEARTS
 	else:
 		settings["god_mode"] = false
-		money = int(settings.get("money_before_god_mode", Config.STARTING_MONEY))
+		money = int(settings.get("money_before_god_mode", starting_money()))
 		hearts = int(settings.get("hearts_before_god_mode", 0))
 		settings.erase("money_before_god_mode")
 		settings.erase("hearts_before_god_mode")
