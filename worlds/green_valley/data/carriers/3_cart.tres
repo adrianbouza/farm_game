@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CarrierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/carrier_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/customers/carrier_cart.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cart"
+display_name = "Wooden hand cart"
+tier = 3
+items_min = 12
+items_max = 18
+types_min = 2
+types_max = 4
+unlock_stand_level = 6
+mix_weight = 25
+prop_scene = ExtResource("2")
+prop_offset = Vector3(0, 0, 1.45)
+load_offset = Vector3(0, 0.42, 1.45)
+pile = true

@@ -13,15 +13,17 @@ import wave
 
 SR = 22050
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "audio")
+MUSIC_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music_src")
 random.seed(7)
 
 
-def save(name, samples, peak=0.9):
+def save(name, samples, peak=0.9, out=None):
+    out = out or OUT
     m = max(1e-9, max(abs(s) for s in samples))
     k = peak / m
     data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, s * k)) * 32767)) for s in samples)
-    os.makedirs(OUT, exist_ok=True)
-    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+    os.makedirs(out, exist_ok=True)
+    with wave.open(os.path.join(out, name + ".wav"), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(SR)
@@ -197,7 +199,9 @@ def music():
             breath = random.uniform(-1, 1) * 0.03
             track.append((math.sin(phase) + 0.12 * math.sin(2 * phase) + breath) * a)
         add(track, pos * beat, 0.22)
-    save("music", buf, 0.7)
+    # v4: the game plays audio/music.ogg. The WAV is only the encoder's input
+    # (see devtools/encode_music.py), kept out of the exported project.
+    save("music", buf, 0.7, MUSIC_SRC)
 
 
 if __name__ == "__main__":

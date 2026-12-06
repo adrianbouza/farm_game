@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tiles_CarrotField1_8"
+order = 1
+text = "Grow the carrot field to 8 tiles"
+kind = &"tiles"
+target = &"CarrotField1"
+count = 8
+reward_money = 10

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_sign.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"stand_level"
+tab = "Farm Stand"
+display_name = "Stand Level"
+icon = ExtResource("2")
+order = 8
+max_level = 8
+base_cost = 500
+growth = 1.7
+stat_key = "stand_level"
+effect_per_level = 1
+extra_effects = {"spawn_interval": -0.3, "max_customers": 1}
+effect_text = "Stand level {from} to {to}"
+material_costs = {}
+description = "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes."
+early_costs = PackedInt32Array(9, 22, 60)
+requires = &""

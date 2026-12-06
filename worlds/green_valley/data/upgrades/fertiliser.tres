@@ -19,3 +19,5 @@ extra_effects = {}
 effect_text = "Grow time {from%} to {to%}"
 material_costs = {}
 description = "Crops regrow sooner."
+early_costs = PackedInt32Array(19, 25, 40)
+requires = &"gate_golden_acres"

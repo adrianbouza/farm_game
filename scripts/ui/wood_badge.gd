@@ -22,6 +22,7 @@ func _init(p_kind: String = "barn", p_size: float = 64.0, p_tone: String = "wood
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	UiKit.juice(self)
 	_dot = TextureRect.new()
+	_dot.name = "Dot"
 	_dot.texture = UiKit.tex("berry_dot")
 	_dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,4 +64,9 @@ func _draw() -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	var c := size * Vector2(0.5, 0.46 + (0.03 if down else 0.0))
-	UiIcons.draw(self, kind, c, size.x * 0.56)
+	UiIcons.draw(self, kind, c, icon_size())
+
+
+## Side of the icon drawn on the badge: never under 32 (v4, Section 2.2).
+func icon_size() -> float:
+	return maxf(size.x * 0.56, UiScale.MIN_BUTTON_ICON)

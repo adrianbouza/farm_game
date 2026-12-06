@@ -12,19 +12,18 @@ func _init() -> void:
 	super._init()
 	title = "Orders"
 	card_min_size = Vector2(520, 460)
+	scroll_content = false
+	sheet_heights = [BottomSheet.MIN_SHARE, BottomSheet.MAX_SHARE]      # swipe up for a long list
 
 
 func _ready() -> void:
 	super._ready()
-	var view := get_viewport_rect().size
-	card.custom_minimum_size = Vector2(minf(520.0, view.x - 24.0), minf(460.0, view.y - 120.0))
-	var scroll := ScrollContainer.new()
+	var scroll := UiKit.scroll_list()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
+	_list.add_theme_constant_override("separation", 12)
 	scroll.add_child(_list)
 
 
@@ -73,9 +72,7 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	if infos.is_empty():
-		var none := UiKit.muted("No vehicles visit yet. Unlock the Loading Bay and trucks will come with orders.", 18)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_list.add_child(none)
+		_list.add_child(UiKit.wrapped("No vehicles visit yet. Unlock the Loading Bay and trucks will come with orders.", 18, "MutedLabel"))
 		return
 	for d: Dictionary in infos:
 		_list.add_child(UiKit.header(str(d.get("title", "")), 24))

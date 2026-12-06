@@ -9,14 +9,14 @@ const SCREEN_SCENES := {
 }
 
 var _ui: Control
+var _safe: SafeAreaContainer
+var _device: String = ""
 var _screens: Dictionary = {}
 var _current: Control
 var _shade: ColorRect
 
 
 func _ready() -> void:
-	_apply_ui_scale()
-	get_tree().root.size_changed.connect(_apply_ui_scale)
 	var w := WorldRegistry.default_world()
 	if w != null and w.showcase_scene != "" and ResourceLoader.exists(w.showcase_scene):
 		# The showcase uses the palette of its own world.
@@ -36,15 +36,27 @@ func _ready() -> void:
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_shade)
+	# Every screen lives inside the safe area.
+	_safe = SafeAreaContainer.new()
+	_ui.add_child(_safe)
+	_device = UiScale.device
+	UiScale.layout_changed.connect(_on_layout_changed)
 	SceneRouter.screen_changed.connect(_show)
 	_show(SceneRouter.screen)
 
 
-func _apply_ui_scale() -> void:
-	var win := DisplayServer.window_get_size()
-	var factor := 1.7 if win.x < win.y else 1.0
-	if not is_equal_approx(get_tree().root.content_scale_factor, factor):
-		get_tree().root.content_scale_factor = factor
+## Screens are built for a phone or for a tablet/desktop. If the kind of
+## device changes (a desktop window dragged across the threshold), they are
+## built again; a rotation only re-lays them out.
+func _on_layout_changed() -> void:
+	if UiScale.device == _device:
+		return
+	_device = UiScale.device
+	for key in _screens:
+		(_screens[key] as Node).queue_free()
+	_screens.clear()
+	_current = null
+	_show(SceneRouter.screen)
 
 
 func current_screen() -> Control:
@@ -64,7 +76,7 @@ func _show(screen: String) -> void:
 	if not _screens.has(screen):
 		var node: Control = (load(SCREEN_SCENES[screen]) as PackedScene).instantiate()
 		node.visible = false
-		_ui.add_child(node)
+		_safe.add_child(node)
 		_screens[screen] = node
 	var next: Control = _screens[screen]
 	if next != _current:

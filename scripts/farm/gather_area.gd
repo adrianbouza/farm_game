@@ -10,7 +10,10 @@ extends Node3D
 @export var points: PackedVector2Array = PackedVector2Array()
 @export var crate_position: Vector3 = Vector3.ZERO
 
+## The harvest basket: it only stands in the world once a Lumberjack or
+## Quarry Worker works here (v4, 5.3).
 var crate: PileContainer
+var _basket_on: bool = false
 
 var _nodes: Array = []      # {pos, left, regrow, timer, full, stump, shake}
 
@@ -40,6 +43,43 @@ func _ready() -> void:
 		add_child(body)
 		_nodes.append({"pos": pos, "left": node_data.yield_count, "regrow": 0.0, "timer": 0.0, "full": full, "stump": stump, "shake": 0.0})
 	_build_crate()
+	_set_basket(false)
+	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_basket.call_deferred(true))
+	_refresh_basket.call_deferred(false)
+
+
+func has_worker() -> bool:
+	for h: Helper in get_tree().get_nodes_in_group("helpers"):
+		if h.job == Helper.Job.GATHERER and h.visible and h.get_node_or_null(h.source_path) == self:
+			return true
+	return false
+
+
+func has_basket() -> bool:
+	return _basket_on
+
+
+func _set_basket(on: bool) -> void:
+	_basket_on = on
+	crate.visible = on
+	crate.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	(crate.get_node("Body") as StaticBody3D).collision_layer = 1 if on else 0
+
+
+func _refresh_basket(announce: bool) -> void:
+	if not is_inside_tree():
+		return
+	var on := has_worker()
+	if on == _basket_on:
+		return
+	_set_basket(on)
+	if on and announce and is_visible_in_tree():
+		crate.scale = Vector3.ONE * 0.01
+		crate.create_tween().tween_property(crate, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Fx.dust(crate.global_position + Vector3(0, 0.3, 0))
+		var main := GameState.world()
+		if main != null and main.has_method("rebake_navigation"):
+			main.call("rebake_navigation")
 
 
 func _build_crate() -> void:
@@ -54,7 +94,11 @@ func _build_crate() -> void:
 	crate.access_offset = Vector3(0, 0, 1.05)
 	add_child(crate)
 	crate.add_child(MeshKit.model("field_crate"))
+	var sign_label := UiKit.label3d("Harvest basket", 30)
+	sign_label.position.y = 2.15
+	crate.add_child(sign_label)
 	var body := StaticBody3D.new()
+	body.name = "Body"
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.9, 1.0, 0.9)

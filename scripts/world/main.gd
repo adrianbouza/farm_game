@@ -30,6 +30,7 @@ func _ready() -> void:
 		_gate_state[path] = on
 		set_node_active(gnode, on, false)
 	EventBus.unlocked.connect(_on_unlocked)
+	EventBus.level_up.connect(_on_level_up)
 	EventBus.restoration_finished.connect(func(_id: StringName) -> void: _check_world_completed())
 	Graphics.apply(self)
 	ProfileManager.settings_changed.connect(func() -> void: Graphics.apply(self))
@@ -37,6 +38,10 @@ func _ready() -> void:
 	if GameState.flags.get("show_v2_welcome", false):
 		GameState.flags.erase("show_v2_welcome")
 		(func() -> void: EventBus.banner.emit("Welcome back! A gift is waiting by the stand")).call_deferred()
+	if GameState.flags.has("v4_refund"):
+		var back := int(GameState.flags["v4_refund"])
+		GameState.flags.erase("v4_refund")
+		(func() -> void: EventBus.banner.emit("Fields now grow tile by tile: %s paid back" % GameState.format_money(back))).call_deferred()
 	EventBus.pads_changed.emit()
 	rebake_navigation()
 
@@ -50,6 +55,14 @@ func _setup_environment() -> void:
 	env.ambient_light_color = Color.BLACK
 	env.ambient_light_energy = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# v4: distance haze, so the far scenery fades instead of ending.
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = GameState.palette("sky", Config.COL_BORDER).lightened(0.35)
+	env.fog_density = 0.55
+	env.fog_depth_begin = 84.0
+	env.fog_depth_end = 118.0
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -77,6 +90,15 @@ func _setup_navigation() -> void:
 	world.navigation_mesh = nm
 
 
+## v4 level-up moment: confetti and a jingle (the camera pulls back, see CameraRig).
+func _on_level_up(world_pos: Vector3, _text: String) -> void:
+	if not Config.engagement.level_up_moments:
+		return
+	Fx.confetti(world_pos + Vector3(0, 1.4, 0))
+	AudioManager.play("fanfare", 1.0, -4.0)
+	AudioManager.haptic(40)
+
+
 ## Rebuilds the navigation mesh at the end of the frame (gate opened, building
 ## appeared). Baked on the main thread so it also works in single-threaded Web.
 func rebake_navigation() -> void:
@@ -91,7 +113,49 @@ func _do_bake() -> void:
 	world.bake_navigation_mesh(false)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	_free_player()
 	EventBus.nav_rebaked.emit()
+
+
+## The farmer was standing on the pad of something solid that has just
+## appeared around them: step them out on the side facing the Farm Stand.
+func _step_out_of(node: Node3D) -> void:
+	var p := GameState.player() as CharacterBody3D
+	if p == null or node.find_children("*", "StaticBody3D", true, false).is_empty():
+		return
+	var from := node.global_position
+	var away := p.global_position - from
+	away.y = 0.0
+	if away.length() > 1.9:
+		return
+	var stand := get_tree().get_first_node_in_group("farm_stand") as Node3D
+	var dir := (stand.global_position - from) if stand != null else Vector3(0, 0, 1)
+	dir.y = 0.0
+	if dir.length() < 0.5:
+		dir = Vector3(0, 0, 1)
+	var to := from + dir.normalized() * 2.4
+	p.global_position = Vector3(to.x, p.global_position.y, to.z)
+	p.velocity = Vector3.ZERO
+
+
+## A building can appear where the farmer stands (they were on its pad). If
+## that leaves them off the walkable ground, wedged behind it, step them out.
+func _free_player() -> void:
+	var p := GameState.player() as CharacterBody3D
+	if p == null or not is_inside_tree():
+		return
+	var map := get_world_3d().navigation_map
+	var here := p.global_position
+	var free := NavigationServer3D.map_get_closest_point(map, here)
+	if free == Vector3.ZERO and NavigationServer3D.map_get_iteration_id(map) == 0:
+		return        # the map has not synced yet
+	var gap := Vector2(free.x - here.x, free.z - here.z).length()
+	if free.y > 0.3:
+		return        # that is the top of an object, not the ground
+	if gap > 0.45 and gap < 6.0:
+		p.global_position = Vector3(free.x, here.y, free.z)
+		p.velocity = Vector3.ZERO
+		Fx.dust(p.global_position + Vector3(0, 0.2, 0))
 
 
 ## A world counts as finished once everything is unlocked and every
@@ -172,9 +236,16 @@ func _on_unlocked(id: StringName) -> void:
 		set_node_active(node, true, true)
 		if node is Node3D:
 			EventBus.camera_focus.emit((node as Node3D).global_position, is_zone)
+			if not is_zone and u.kind != &"worker":
+				_step_out_of(node as Node3D)
 	AudioManager.play("fanfare", 1.0, -2.0)
 	AudioManager.haptic(30)
 	if is_zone:
 		EventBus.banner.emit("%s unlocked!" % u.display_name)
+		if node is Node3D:
+			EventBus.level_up.emit((node as Node3D).global_position, "%s unlocked!" % u.display_name)
 	_check_world_completed()
 	rebake_navigation()
+	# New things pop in from a tiny scale: bake again once they have their
+	# full size, or walkers would path straight through them.
+	get_tree().create_timer(0.55, false).timeout.connect(rebake_navigation)

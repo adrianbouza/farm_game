@@ -11,6 +11,7 @@ var _portrait: CharacterPortrait
 var _start: Button
 var _center: CenterContainer
 var _card: PanelContainer
+var _lift: float = 0.0
 
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _ready() -> void:
 	add_child(center)
 	var card := PanelContainer.new()
 	_card = card
-	card.custom_minimum_size = Vector2(460, 0)
+	card.custom_minimum_size = Vector2(minf(460.0, UiScale.view_size().x - 24.0), 0)
 	center.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -35,7 +36,7 @@ func _ready() -> void:
 	_portrait.custom_minimum_size = Vector2(0, 190)
 	v.add_child(_portrait)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
 	v.add_child(row)
 	_edit = LineEdit.new()
 	_edit.max_length = Config.FARM_NAME_MAX
@@ -43,6 +44,8 @@ func _ready() -> void:
 	_edit.custom_minimum_size = Vector2(0, 58)
 	_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_edit.placeholder_text = "Farm name"
+	if UiScale.is_phone():
+		_edit.add_theme_font_size_override("font_size", 20)      # 20 characters fit the field
 	row.add_child(_edit)
 	var dice := WoodBadge.new("dice", 58.0)
 	dice.tooltip_text = "Another name"
@@ -50,7 +53,7 @@ func _ready() -> void:
 		AudioManager.play("pop", 1.2, -5.0)
 		_edit.text = random_name())
 	row.add_child(dice)
-	v.add_child(UiKit.muted("Up to %d characters. You can rename the farm later." % Config.FARM_NAME_MAX, 15))
+	v.add_child(UiKit.wrapped("Up to %d characters. You can rename the farm later." % Config.FARM_NAME_MAX, 16, "MutedLabel"))
 	_start = UiKit.button("Start farming", "green", Vector2(0, 72), 30)
 	_start.pressed.connect(start)
 	v.add_child(_start)
@@ -63,20 +66,30 @@ func _process(_delta: float) -> void:
 	if _center == null or not is_visible_in_tree():
 		return
 	var s := safe()
+	var view := get_viewport_rect().size
+	# How far the keyboard rises above the bottom of this screen (which is
+	# the bottom of the safe area), in screen units.
+	var below := view.y - (global_position.y + size.y)
 	var kb := UiKit.keyboard_height(get_viewport())
-	var top := s.y + (64.0 if kb > 0.0 else 0.0)
-	var bottom := maxf(kb, s.w)
+	_lift = maxf(kb, below + s.w)
+	var top := s.y + (BACK_SIZE + 8.0 if kb > 0.0 else 0.0)
+	var bottom := maxf(kb - below, s.w)
 	if not is_equal_approx(_center.offset_top, top) or not is_equal_approx(_center.offset_bottom, -bottom):
 		_center.offset_top = top
 		_center.offset_bottom = -bottom
-	var room := get_viewport_rect().size.y - top - bottom
-	var want_portrait := kb <= 0.0 or room >= _card.get_combined_minimum_size().y + (0.0 if _portrait.visible else 200.0)
+	var card_w := minf(460.0, size.x - 24.0)
+	if not is_equal_approx(_card.custom_minimum_size.x, card_w):
+		_card.custom_minimum_size.x = card_w
+	var room := size.y - top - bottom
+	var want_portrait := room >= _card.get_combined_minimum_size().y + (0.0 if _portrait.visible else 200.0)
 	if _portrait.visible != want_portrait:
 		_portrait.visible = want_portrait
 
 
+## Room kept free at the bottom of the screen (keyboard or home indicator),
+## in screen units.
 func keyboard_lift() -> float:
-	return -_center.offset_bottom
+	return _lift
 
 
 static func random_name() -> String:

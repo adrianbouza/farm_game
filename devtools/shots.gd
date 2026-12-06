@@ -1,7 +1,15 @@
 extends Node
 ## Dev tool: plays the game with the bot and saves screenshots.
 ##   godot --path . res://devtools/shots.tscn -- --test --out=/some/dir [--late]
-##   (--fake-safe=44,30,36,21 adds notch margins, in canvas units)
+##   (--fake-safe=44,30,36,21 adds notch margins, in logical units)
+##
+## v4 check screens (Section 2.5): every HUD state and panel with --ui, every
+## menu screen with --menus, at the size given by Godot's own --resolution:
+##   godot --path . --resolution 360x640 devtools/shots.tscn -- --test --ui --out=/some/dir
+## Sizes to capture: 360x640, 390x844, 844x390, 768x1024, 1920x1080. On a
+## small monitor use twice the size and say what the window stands for, e.g.
+##   --resolution 720x1280 ... -- --test --ui --device=phone
+## (--device=phone|tablet is read by UiScale; the layout is the same, sharper.)
 
 var _out := "user://shots"
 var _main: Node3D
@@ -46,6 +54,10 @@ func _ready() -> void:
 	add_child(_main)
 	if "--jobs" in OS.get_cmdline_user_args():
 		await _jobs()
+		get_tree().quit()
+		return
+	if "--ui" in OS.get_cmdline_user_args():
+		await _ui()
 		get_tree().quit()
 		return
 	var bot := FarmBot.new()
@@ -100,6 +112,65 @@ func _early(_bot: FarmBot) -> void:
 	await _shot("12_orders")
 
 
+## The HUD and every in-game panel, for the layout check of v4 (Section 2.5).
+func _ui() -> void:
+	var hud := _main.get_node("HUD")
+	var view := get_viewport().get_visible_rect().size
+	print("window ", get_tree().root.size, "  logical ", view, "  device ", UiScale.device, "  portrait ", UiScale.portrait)
+	GameState.add_money(1234)
+	await _wait(1.2)
+	await _shot("u01_hud_goal_open")
+	hud.show_banner("Golden Acres unlocked!")
+	hud.show_ticket("+$12")
+	await _wait(0.5)
+	await _shot("u02_hud_toast")
+	await _wait(5.0)
+	hud.show_banner("Welcome back! A gift is waiting by the stand")
+	await _wait(0.5)
+	await _shot("u03_hud_goal_folded")
+	hud._upgrade_panel.open()
+	await _wait(0.6)
+	await _shot("u04_upgrades")
+	hud._upgrade_panel.close()
+	hud._orders.open()
+	await _wait(0.6)
+	await _shot("u05_orders")
+	hud._orders.close()
+	hud.open_pause()
+	await _wait(0.6)
+	await _shot("u06_pause")
+	hud._pause.emit_signal("settings_requested")
+	await _wait(0.6)
+	await _shot("u07_settings")
+	hud._settings.close()
+	await _wait(0.4)
+	hud._pause.emit_signal("outfit_requested")
+	await _wait(0.9)
+	await _shot("u08_outfit")
+	hud._editor.emit_signal("cancelled")
+	hud._pause.close()
+	hud._welcome.show_earnings(12345, 5400.0)
+	await _wait(0.6)
+	await _shot("u09_welcome_back")
+	hud._welcome.close()
+	await _wait(0.4)
+	# Info card: the first tappable thing in the world.
+	for t in _main.find_children("*", "Area3D", true, false):
+		if t is Tappable and (t as Tappable).is_visible_in_tree() and (t as Tappable).collision_layer != 0:
+			hud.info_card().open(t)
+			break
+	await _wait(0.6)
+	await _shot("u10_info_card")
+	if hud.info_card().paper().is_sheet():
+		hud.info_card().paper().grab().simulate_swipe(-200.0)
+		await _wait(0.5)
+		await _shot("u11_info_card_expanded")
+	hud.info_card().close()
+	hud.toggle_debug()
+	await _wait(0.4)
+	await _shot("u12_debug_overlay")
+
+
 ## Front end: every screen of the new game flow, with real slot files in the
 ## test save folder (user://test/).
 func _menus() -> void:
@@ -138,6 +209,9 @@ func _menus() -> void:
 	SaveManager.write_atomic(SaveManager.slot_path(1), JSON.stringify(d))
 	SaveManager.create_slot(3, WorldRegistry.DEFAULT_WORLD, "Mossy Creek Farm", AppearanceData.preset(4).to_dict())
 	SaveManager.close_slot()
+	for n in [2, 4, 5]:
+		SaveManager.create_slot(n, WorldRegistry.DEFAULT_WORLD, "Farm number %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.close_slot()
 	await SceneRouter.go("slots")
 	await _wait(0.8)
 	await _shot("m06_slots_filled")
@@ -151,6 +225,13 @@ func _menus() -> void:
 	SceneRouter.go("credits")
 	await _wait(0.5)
 	await _shot("m09_credits")
+	for c in get_tree().root.find_children("*", "Control", true, false):
+		if c is PaperCard and (c as PaperCard).is_open():
+			(c as PaperCard).close()
+	await _wait(0.5)
+	SceneRouter.go("settings")
+	await _wait(0.8)
+	await _shot("m10_settings")
 	for n in range(1, Config.SLOT_COUNT + 1):
 		SaveManager.delete_slot(n)
 
@@ -222,7 +303,7 @@ func _v2(bot: FarmBot) -> void:
 	var hud := _main.get_node("HUD")
 	# Early v2: Woodlot open, sawmill half rebuilt, loading bay with an order.
 	GameState.add_money(3000)
-	for id: StringName in [&"carrot_field_2", &"helper_hut", &"gate_golden_acres", &"gate_woodlot", &"loading_bay", &"storage_shed"]:
+	for id: StringName in [&"helper_hut", &"gate_golden_acres", &"wheat_field_1", &"gate_woodlot", &"loading_bay", &"storage_shed"]:
 		GameState.unlock(id)
 	var site: RestorationSite = _main.get_node("World/Sites/SiteSawmill")
 	site.finish_stage()

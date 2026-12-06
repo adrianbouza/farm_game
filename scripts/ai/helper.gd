@@ -134,6 +134,43 @@ func on_hired() -> void:
 	Fx.sparkle(global_position + Vector3(0, 1.0, 0))
 	Fx.dust(global_position + Vector3(0, 0.3, 0))
 	EventBus.helper_hired.emit(self)
+	if job == Job.CARRIER:
+		_show_route.call_deferred()
+
+
+## v4: a dotted line from the basket to where this carrier takes it, for a
+## few seconds after hiring, so the player sees the job at a glance.
+func _show_route() -> void:
+	if not _resolve() or _src == null or _dst == null or not is_inside_tree():
+		return
+	var parent := get_parent() as Node3D
+	var map := get_world_3d().navigation_map
+	var a := NavigationServer3D.map_get_closest_point(map, _src.to_global(_src.access_offset))
+	var b := NavigationServer3D.map_get_closest_point(map, _dst.to_global(_dst.access_offset))
+	var path := NavigationServer3D.map_get_path(map, a, b, true)
+	if path.size() < 2:
+		path = PackedVector3Array([a, b])
+	var parts: Array = []
+	var carry := 0.0
+	for i in range(1, path.size()):
+		var seg := path[i] - path[i - 1]
+		var length := seg.length()
+		var d := carry
+		while d < length:
+			var p := path[i - 1] + seg * (d / maxf(length, 0.001))
+			parts.append(MeshKit.cyl(0.11, 0.11, 0.03, Vector3(p.x, 0.06, p.z), Color("fff3b0"), Vector3.ZERO, 8))
+			d += 0.6
+		carry = d - length
+	if parts.is_empty():
+		return
+	var line := MeshKit.instance(parts, "")
+	line.name = "RouteLine"
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(line)
+	line.global_position = Vector3.ZERO
+	var tw := line.create_tween()
+	tw.tween_interval(Config.ROUTE_LINE_TIME)
+	tw.tween_callback(line.queue_free)
 
 
 func is_being_hired() -> bool:
@@ -249,7 +286,7 @@ func _physics_process(delta: float) -> void:
 	if not _resolve():
 		model.animate(delta, 0.0)
 		return
-	speed = GameState.get_stat("helper_speed")
+	speed = GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult")
 	state_time += delta
 	if job == Job.CASHIER:
 		_tick_cashier(delta)
@@ -393,7 +430,7 @@ func _load(delta: float) -> void:
 			else:
 				_set_state(State.IDLE)
 			return
-		if _src.is_visible_in_tree() and _src.count(item_id) > 0:
+		if _src.is_visible_in_tree() and _src.count(item_id) > 0 and not _src.player_taking:
 			_src.pop_id(item_id)
 			stack.push(item_id, _src.last_pop_position)
 			_wait = 0.0
@@ -406,8 +443,13 @@ func _load(delta: float) -> void:
 					_depart()
 					return
 			elif is_dynamic():
-				_set_state(State.IDLE)
-				return
+				# v4: a feeder waits a little at an empty basket, like the
+				# carriers it shares it with; otherwise it never gets a turn.
+				_wait += 0.2
+				if job != Job.FEEDER or _wait >= 8.0:
+					_wait = 0.0
+					_set_state(State.IDLE)
+					return
 			_timer = 0.2
 			return
 
@@ -507,7 +549,24 @@ func _pick_task() -> bool:
 					_dst = target
 					item_id = opt[1]
 					found = true
-			return found
+			if found:
+				return true
+			# Nothing in stock anywhere: go and wait where the feed comes from
+			# when the trough is running low.
+			for fid: StringName in _pen.data.feed_items:
+				if _pen.feed.total() * 2 > _pen.feed.get_capacity():
+					continue
+				for n in get_tree().get_nodes_in_group("item_sources"):
+					if not (n as Node3D).is_visible_in_tree() or n.is_in_group("storage"):
+						continue
+					var c: ItemContainer = n.call("get_source_container", fid)
+					if c != null and c.is_visible_in_tree():
+						_src = c
+						_dst = _pen.feed
+						item_id = fid
+						_wait = 0.0
+						return true
+			return false
 		Job.BUILDER:
 			var sites: Array = get_tree().get_nodes_in_group("restoration_sites")
 			sites.sort_custom(func(a: RestorationSite, b: RestorationSite) -> bool: return a.data.order < b.data.order)

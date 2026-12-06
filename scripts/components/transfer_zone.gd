@@ -13,6 +13,10 @@ var show_marker: bool = true
 var hold: bool = false
 ## Marks items pushed by this zone's users as "stocked by hand".
 var _timer: float = 0.0
+## Items moved without a pause: each one makes the next a little faster.
+var _streak: int = 0
+var _need: Sprite3D
+var _need_time: float = 0.0
 
 
 func _ready() -> void:
@@ -48,25 +52,82 @@ func _physics_process(delta: float) -> void:
 			break
 	if user == null:
 		_timer = 0.0
+		_streak = 0
 		hold = false
+		container.player_taking = false
+		_show_need(&"")
 		return
 	if hold:
 		return
 	var stack: ItemStack = user.get("stack")
+	# v4: the farmer goes first. While they stand here taking, helpers wait.
+	container.player_taking = mode != Mode.GIVE and user.is_in_group("player") and not stack.is_full()
 	stack.show_count()
 	_timer += delta
 	var pickup: float = GameState.get_stat("pickup_interval")
 	var guard := 0
+	var moved := false
 	while guard < 64:
 		guard += 1
-		if mode != Mode.TAKE and _timer >= Config.DROP_INTERVAL and _give(stack):
-			_timer -= Config.DROP_INTERVAL
+		var k := speed_up(_streak)
+		if mode != Mode.TAKE and _timer >= Config.DROP_INTERVAL * k and _give(stack):
+			_timer -= Config.DROP_INTERVAL * k
+			_streak += 1
+			moved = true
 			continue
-		if mode != Mode.GIVE and _timer >= pickup and _take(stack, user):
-			_timer -= pickup
+		if mode != Mode.GIVE and _timer >= pickup * k and _take(stack, user):
+			_timer -= pickup * k
+			_streak += 1
+			moved = true
 			continue
 		break
 	_timer = minf(_timer, maxf(pickup, Config.DROP_INTERVAL))
+	if not moved and _timer >= maxf(pickup, Config.DROP_INTERVAL):
+		_streak = 0
+	# Nothing to give here: show what this spot takes.
+	_need_time = 0.0 if moved else _need_time + delta
+	_show_need(needed_item(stack) if not moved and _need_time > 0.25 and user is Player else &"")
+
+
+## Share of the normal interval after `streak` items in a row (v4: every item
+## is 10% faster than the last, down to a quarter of the starting time).
+static func speed_up(streak: int) -> float:
+	if not Config.engagement.accelerating_transfers:
+		return 1.0
+	return maxf(Config.TRANSFER_MIN_SHARE, pow(Config.TRANSFER_ACCEL, streak))
+
+
+## The item this drop zone is waiting for when `stack` has none of it
+## (&"" when the zone takes nothing, is full, or the stack could give).
+func needed_item(stack: ItemStack) -> StringName:
+	if mode == Mode.TAKE or container == null:
+		return &""
+	var ids: Variant = container.get("accept_ids")
+	if typeof(ids) != TYPE_ARRAY or (ids as Array).size() != 1:
+		return &""
+	var want := StringName((ids as Array)[0])
+	if not container.has_space_for(want):
+		return &""
+	return &"" if stack.count(want) > 0 else want
+
+
+func _show_need(id: StringName) -> void:
+	if id == &"":
+		if _need != null:
+			_need.visible = false
+		return
+	if _need == null:
+		_need = UiKit.sprite3d(null, 0.5, 6)
+		_need.position.y = 2.6
+		add_child(_need)
+		var l := UiKit.label3d("needs", 30)
+		l.position.y = 0.42
+		_need.add_child(l)
+	var tex := UiKit.item_icon(id)
+	if tex != null and _need.texture != tex:
+		_need.texture = tex
+		_need.pixel_size = 0.5 / tex.get_height()
+	_need.visible = true
 
 
 func _give(stack: ItemStack) -> bool:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_berry_hill"
+display_name = "Berry Hill"
+kind = &"expansion"
+order = 39
+money_cost = 950
+material_costs = {}
+prerequisites = Array[StringName]([&"bakery"])
+target_node = NodePath("World/Zones/GateBerryHill")
+heart_cost = 0
+track = &"main"
+description = ""

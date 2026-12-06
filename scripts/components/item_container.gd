@@ -18,6 +18,10 @@ var last_pop_meta: Variant = null
 ## Where an NPC stands to use this container (local space).
 var access_offset: Vector3 = Vector3.ZERO
 
+## v4: set by a TransferZone while the farmer stands in it taking items;
+## helpers leave the pile alone meanwhile.
+var player_taking: bool = false
+
 
 func _ready() -> void:
 	if persistent:

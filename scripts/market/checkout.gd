@@ -3,7 +3,13 @@ extends Node3D
 ## Counter with a register. Customers are only served while the player (or a
 ## hired cashier) stands in the checkout zone.
 
+## The spot behind the counter where the player serves (local X, Z size).
+## v4: wide, so the whole middle of the stand's corridor serves.
+const ZONE := Vector2(4.2, 1.5)
+
 var cashier_present: bool = false
+var served_total: int = 0
+var tips_total: int = 0
 var cash_pad: CashPad
 var queue: Array[Customer] = []
 
@@ -29,12 +35,12 @@ func _ready() -> void:
 	_zone.monitorable = false
 	var zshape := CollisionShape3D.new()
 	var zbox := BoxShape3D.new()
-	zbox.size = Vector3(2.2, 2.0, 1.5)
+	zbox.size = Vector3(ZONE.x, 2.0, ZONE.y)
 	zshape.shape = zbox
 	zshape.position = Vector3(0, 1.0, -1.25)
 	_zone.add_child(zshape)
 	add_child(_zone)
-	_marker = MeshKit.ground_quad(Vector2(2.2, 1.5), Color(1, 1, 1, 1), 0.025)
+	_marker = MeshKit.ground_quad(ZONE, Color(1, 1, 1, 1), 0.025)
 	_marker.material_override = (_marker.material_override as StandardMaterial3D).duplicate()
 	(_marker.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_marker.position.z = -1.25
@@ -61,7 +67,17 @@ func index_of(c: Customer) -> int:
 
 
 func slot_position(i: int) -> Vector3:
-	return to_global(Vector3(0.3 + i * 0.5, 0, 1.3 + i * 0.85))
+	return to_global(Vector3(0.25 + i * 0.12, 0, 1.3 + i * 0.95))
+
+
+## Where the player stands to serve (centre of the zone, world space).
+func serve_position() -> Vector3:
+	return to_global(Vector3(0, 0, -1.25))
+
+
+## Seconds to serve a customer with `items` in the basket.
+static func serve_time(items: int) -> float:
+	return Config.SERVE_TIME + Config.SERVE_TIME_PER_ITEM * items
 
 
 func cashier_position() -> Vector3:
@@ -88,10 +104,22 @@ func _physics_process(delta: float) -> void:
 		_serve_timer = 0.0
 		return
 	_serve_timer += delta
-	if _serve_timer >= Config.SERVE_TIME:
+	if _serve_timer >= serve_time(queue[0].basket_size()):
 		_serve_timer = 0.0
 		var customer: Customer = queue.pop_front()
-		var paid := customer.complete_purchase()
+		var items := customer.basket_size()
+		var filled := customer.order_filled()
+		var rush := 1.0 + (Config.engagement.rush_pay_bonus if GameState.rush_left > 0.0 else 0.0)
+		var paid := customer.complete_purchase(rush)
+		served_total += 1
 		if cash_pad != null:
-			cash_pad.add_payment(paid, register_position())
+			cash_pad.add_payment(paid, register_position(), items)
+		# A fully filled order tips 10%, as a coin pop of its own.
+		if filled and Config.engagement.tips_enabled and paid > 0:
+			var tip := maxi(1, int(round(paid * Config.TIP_RATE)))
+			tips_total += tip
+			if cash_pad != null:
+				cash_pad.add_payment(tip, register_position() + Vector3(0, 0.4, 0), 1)
+			Fx.float_text("Tip +" + GameState.format_money(tip), register_position() + Vector3(0, 0.9, 0), Color("b8860b"))
+			AudioManager.play("pop", 1.5, -6.0)
 		AudioManager.play("kaching", 1.0, -3.0)

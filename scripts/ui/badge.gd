@@ -3,6 +3,9 @@ extends Node3D
 ## World-space capacity badge: a small wooden sign on a stick with the count
 ## written in ink on a paper label ("5/15"). When full it turns into a red
 ## rubber-stamp "FULL" with a slight tilt.
+##
+## v4 (Section 2.2): the whole badge grows when the camera zooms out or the
+## screen is small, so its text never reads under 14 logical units on screen.
 
 const TEXT_SIZE := 46
 const SIGN_HEIGHT := 0.8          # metres, board + stick
@@ -15,6 +18,8 @@ var _label: Label3D
 var _has_icon: bool = false
 var _full: bool = false
 var _shift: Vector2 = Vector2.ZERO   # screen-space offset in metres
+static var _fit_frame: int = -1
+static var _fit: float = 1.0
 
 
 func _init() -> void:
@@ -27,6 +32,26 @@ func _init() -> void:
 	add_child(_icon)
 	_label = UiKit.ink_label3d("", TEXT_SIZE)
 	add_child(_label)
+
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	# One measurement per frame, shared by every badge.
+	var frame := Engine.get_process_frames()
+	if frame != _fit_frame:
+		_fit_frame = frame
+		_fit = UiScale.world_text_scale(get_viewport().get_camera_3d(), TEXT_SIZE, _label.pixel_size)
+	if not is_equal_approx(scale.x, _fit):
+		scale = Vector3.ONE * _fit
+
+
+## Size of the badge text on screen, in logical units (layout tests).
+func text_size_on_screen() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.size <= 0.0:
+		return 0.0
+	return TEXT_SIZE * _label.pixel_size * global_transform.basis.get_scale().x * get_viewport().get_visible_rect().size.y / cam.size
 
 
 func set_icon(tex: Texture2D) -> void:

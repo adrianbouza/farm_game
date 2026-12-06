@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harvester_strawberry_1"
+display_name = "Strawberry Harvester"
+kind = &"worker"
+order = 44
+money_cost = 1500
+material_costs = {}
+prerequisites = Array[StringName]([&"jam_cottage", &"helper_hut"])
+target_node = NodePath("World/Helpers/HarvesterStrawberry1")
+heart_cost = 0
+track = &"main"
+description = "Harvests the field and fills a harvest basket beside it."

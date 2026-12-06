@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CarrierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/carrier_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/customers/carrier_basket.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"basket"
+display_name = "Wicker basket"
+tier = 1
+items_min = 3
+items_max = 5
+types_min = 1
+types_max = 2
+unlock_stand_level = 2
+mix_weight = 20
+prop_scene = ExtResource("2")
+prop_offset = Vector3(0.34, 0.62, 0.3)
+load_offset = Vector3(0.34, 0.74, 0.3)

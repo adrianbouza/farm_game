@@ -30,6 +30,8 @@ var _bill_timer: float = 0.0
 var _mat_timer: float = 0.0
 var _tween: Tween
 var _tap: Tappable
+var ring: ProgressRing
+var _mat_streak: int = 0
 
 
 func _ready() -> void:
@@ -60,6 +62,10 @@ func _build() -> void:
 		_root.add_child(mound)
 	# Where to stand, and the wooden signpost that carries the price tag.
 	_root.add_child(MeshKit.model("pad_mat"))
+	ring = ProgressRing.new()
+	ring.radius = 0.95
+	ring.progress = -1.0
+	_root.add_child(ring)
 	var post := MeshKit.model("pad_signpost")
 	post.position = SIGNPOST
 	_root.add_child(post)
@@ -163,9 +169,18 @@ static func rope_outline(size: Vector2, color: Color = ROPE) -> MeshInstance3D:
 	return outline
 
 
+## 0..1: how much of the money price the player could pay right now.
+func affordability() -> float:
+	if data == null or data.money_cost <= 0:
+		return 1.0
+	return clampf(float(data.money_cost - GameState.remaining_cost(data) + GameState.money) / data.money_cost, 0.0, 1.0)
+
+
 func _refresh_labels() -> void:
 	if data == null or _done:
 		return
+	if ring != null:
+		ring.set_progress(affordability() if Config.engagement.progress_rings and data.money_cost > 0 else -1.0)
 	if _price != null:
 		var remaining := GameState.remaining_cost(data)
 		_price.text = GameState.format_money(remaining)
@@ -216,6 +231,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		_stand_time = 0.0
 		_pay_accum = 0.0
+		_mat_streak = 0
 		return
 	# Walking across the pad does not count as standing on it.
 	if _stand_time < Config.UNLOCK_STAND_DELAY:
@@ -277,7 +293,7 @@ func _pull_materials(delta: float, player: Player) -> void:
 	if data.material_costs.is_empty():
 		return
 	var god := GameState.is_god_mode()
-	var interval := Config.GOD_MODE_DROP_INTERVAL if god else Config.DROP_INTERVAL
+	var interval := Config.GOD_MODE_DROP_INTERVAL if god else Config.DROP_INTERVAL * TransferZone.speed_up(_mat_streak)
 	_mat_timer += delta
 	var guard := 0
 	while _mat_timer >= interval and guard < 32:
@@ -294,6 +310,7 @@ func _pull_materials(delta: float, player: Player) -> void:
 		if id == &"":
 			break
 		_mat_timer -= interval
+		_mat_streak += 1
 		GameState.deliver_material(data, id)
 		Fx.fly_item(id, from, global_position + Vector3(0, 0.3, 0))
 		AudioManager.play("thud", 1.1, -6.0)

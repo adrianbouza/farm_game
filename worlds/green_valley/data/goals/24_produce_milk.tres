@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"produce_milk"
+order = 24
+text = "Collect milk"
+kind = &"produce"
+target = &"milk"
+count = 15
+reward_money = 800

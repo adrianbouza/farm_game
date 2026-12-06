@@ -105,12 +105,25 @@ static func arrow_texture() -> Texture2D:
 
 
 # ---------------------------------------------------------------- widgets
+## Text is never smaller than 16 logical units (v4, Section 2.2).
 static func label(text: String, size: int = 20, variation: String = "") -> Label:
 	var l := Label.new()
 	l.text = text
 	if variation != "":
 		l.theme_type_variation = variation
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(size, UiScale.MIN_BODY_TEXT))
+	return l
+
+
+## A label that wraps inside whatever width its container gives it.
+static func wrapped(text: String, size: int = 18, variation: String = "", centred: bool = false) -> Label:
+	var l := label(text, size, variation)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Without a width a wrapping label asks for one column of letters (very tall).
+	l.custom_minimum_size = Vector2(200, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if centred:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
 
@@ -128,14 +141,78 @@ static func button(text: String, kind: String = "", min_size: Vector2 = Vector2(
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = min_size
+	# Every button is at least a thumb: 56 x 56 (v4, Section 2.2).
+	b.custom_minimum_size = min_size.max(Vector2(UiScale.MIN_TAP, UiScale.MIN_TAP))
 	match kind:
 		"green": b.theme_type_variation = "GreenButton"
 		"red": b.theme_type_variation = "RedButton"
 		"text": b.theme_type_variation = "TextButton"
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", maxi(font_size, UiScale.MIN_BODY_TEXT))
 	juice(b)
 	return b
+
+
+## A tab of a tab strip: 56 tall, with a 32 x 32 icon and/or a short text.
+static func tab_button(text: String, icon: Control = null, min_width: float = 56.0) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.theme_type_variation = "TabButton"
+	b.add_theme_font_size_override("font_size", 17)
+	b.custom_minimum_size = Vector2(maxf(min_width, UiScale.MIN_TAP), UiScale.MIN_TAP)
+	if icon == null:
+		b.text = text
+		return b
+	b.tooltip_text = text
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(icon)
+	var width := UiScale.MIN_BUTTON_ICON + 24.0
+	if text != "":
+		var l := label(text, 17, "NumberLabel")
+		l.name = "Caption"
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(l)
+		width += font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 8.0
+	b.add_child(row)
+	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, width)
+	return b
+
+
+## A list that scrolls by finger drag with momentum (v4, Section 2.4):
+## vertical by default, or a horizontal strip. Buttons and rows inside let the
+## drag through to the list (see touch_scroll).
+static func scroll_list(horizontal: bool = false) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if horizontal else ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if horizontal else ScrollContainer.SCROLL_MODE_AUTO
+	s.scroll_deadzone = 10
+	touch_scroll(s)
+	return s
+
+
+## Godot's ScrollContainer scrolls by drag (with momentum) on touch screens,
+## but a Button under the finger keeps the drag to itself. This makes every
+## button and panel added under `node` pass the drag on; a button whose press
+## turned into a scroll is cancelled by the engine, so it does not fire.
+static func touch_scroll(node: Node) -> void:
+	if node.has_meta("_touch_scroll"):
+		return
+	node.set_meta("_touch_scroll", true)
+	node.child_entered_tree.connect(_pass_drag)
+	for c in node.get_children():
+		_pass_drag(c)
+
+
+static func _pass_drag(c: Node) -> void:
+	if c is Control and not (c is Range or c is LineEdit or c is ScrollContainer):
+		if (c as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+	touch_scroll(c)
 
 
 ## Buttons squash to 0.9 while pressed and spring back.

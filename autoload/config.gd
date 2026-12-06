@@ -7,7 +7,9 @@ var debug_overlay_enabled: bool = OS.is_debug_build()
 ## Shows test options (e.g. "God mode") in the Settings panel.
 var test_options_enabled: bool = OS.is_debug_build()
 var rewarded_x2_enabled: bool = false      # "x2" button on Welcome Back (stub)
-var dozing_enabled: bool = true            # helpers fall asleep now and then
+## v4: helpers no longer doze off (waking them was a chore). The code is kept
+## behind this flag; tests can turn it on.
+var dozing_enabled: bool = false
 var unlock_camera_pan: bool = true
 var save_enabled: bool = true
 ## Folder that holds profile.json, slots/ and (before v3) save.json.
@@ -19,7 +21,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -27,7 +29,7 @@ const FARM_NAME_MAX := 20
 const AUTOSAVE_INTERVAL := 10.0
 
 # ---------------------------------------------------------------- economy
-const STARTING_MONEY := 100
+const STARTING_MONEY := 0
 const GOD_MODE_MONEY := 1_000_000_000_000   # wallet level kept by the "God mode" test option
 const MAX_VISIBLE_PADS := 3
 ## Unlock pads shown at once per UnlockData.track (missing = no cap).
@@ -40,23 +42,29 @@ const WELCOME_GIFT_LOGS := 20
 const OFFLINE_RATE := 0.5            # share of automated income paid offline
 const INCOME_WINDOW := 300.0         # seconds of play that are averaged
 const INCOME_BUCKET := 10.0
-const CASH_BUNDLE_VALUE := 5         # dollars represented by one visible bundle
 const CASH_MAX_BUNDLES := 40
-const CASH_PICKUP_RADIUS := 1.2
+## v4: cash flies to the player from this far away (the Piggy Bank adds more).
+const CASH_PICKUP_RADIUS := 2.5
+## Fly radius per Piggy Bank level; past the last level it is "anywhere".
+const PIGGY_RADIUS := [2.5, 4.0, 8.0, 12.0, 16.0]
+## Payment: one bundle per item up to this many, then gold-banded bundles.
+const CASH_PLAIN_ITEMS := 10
+const CASH_GOLD_ITEMS := 10
+const TIP_RATE := 0.10
 const CASH_COLLECT_INTERVAL := 0.03
 
 # ---------------------------------------------------------------- stats
 ## Base value of every stat. Upgrades add `level * effect_per_level`.
 const BASE_STATS := {
-	"player_speed": 4.5,
-	"player_capacity": 6.0,
+	"player_speed": 5.0,
+	"player_capacity": 10.0,
 	"pickup_interval": 0.10,
 	"helper_speed": 3.0,
 	"helper_carry_bonus": 0.0,
 	"doze_chance": 1.0,
 	"grow_time_mult": 1.0,
-	"shelf_capacity": 8.0,
-	"spawn_interval": 5.0,
+	"shelf_capacity": 12.0,
+	"spawn_interval": 4.0,
 	"max_customers": 4.0,
 	"price_mult": 1.0,
 	"offline_cap_hours": 2.0,
@@ -71,22 +79,30 @@ const BASE_STATS := {
 	"conveyor_interval": 1.5,
 	"mill_speed_mult": 1.0,
 	"storage_tier": 0.0,
+	# ---- v4
+	"stand_level": 0.0,
+	"helper_speed_mult": 1.0,
+	"piggy_level": 0.0,
 }
 ## [min, max] clamp applied after upgrades.
 const STAT_LIMITS := {
-	"player_speed": [1.0, 7.0],
+	"player_speed": [1.0, 7.5],
 	"player_capacity": [1.0, 90.0],
 	"conveyor_interval": [0.5, 10.0],
 	"pickup_interval": [0.04, 1.0],
 	"doze_chance": [0.0, 1.0],
 	"grow_time_mult": [0.25, 1.0],
-	"shelf_capacity": [1.0, 24.0],
+	"shelf_capacity": [1.0, 48.0],
 	"spawn_interval": [1.5, 60.0],
 	"max_customers": [1.0, 12.0],
 }
 
 # ---------------------------------------------------------------- player
 const DROP_INTERVAL := 0.08
+## v4: transfers speed up while they run: each item shortens the interval by
+## TRANSFER_ACCEL, down to TRANSFER_MIN_SHARE of the starting interval.
+const TRANSFER_ACCEL := 0.9
+const TRANSFER_MIN_SHARE := 0.25
 const PLAYER_ACCEL_TIME := 0.1
 const HARVEST_RADIUS := 0.8
 const ITEM_FLY_TIME := 0.25
@@ -137,6 +153,14 @@ const UNLOCK_MIN_DRAIN_RATE := 10.0
 # ---------------------------------------------------------------- farm
 const FIELD_CRATE_CAPACITY := 8
 const SPROUT_PHASE := 0.3            # share of grow time shown as a sprout
+## v4: tile pegs. Standing on one this long pays for it.
+const TILE_STAND_DELAY := 0.3
+const TILE_PEG_RADIUS := 0.55
+const TILE_PEGS_SHOWN := 2
+## A full field pays this many harvests of the whole field, once.
+const FULL_FIELD_HARVESTS := 10
+## Seconds the dotted line from a basket to its carrier's destination is shown.
+const ROUTE_LINE_TIME := 5.0
 
 # ---------------------------------------------------------------- helpers
 const HARVESTER_CARRY := 4
@@ -152,14 +176,16 @@ const PLAYER_ARROW_TIME := 30.0      # seconds the "this is you" arrow stays eac
 const COL_PLAYER_RING := Color("fff6dc")   # warm white, used by no other character
 
 # ---------------------------------------------------------------- customers
-const CUSTOMER_SPEED := 3.5
+const CUSTOMER_SPEED := 4.5
 const FIRST_CUSTOMER_DELAY := 0.5
-const CUSTOMER_PATIENCE := 20.0
-const CUSTOMER_MIN_ITEMS := 1
-const CUSTOMER_MAX_ITEMS := 4
-const CUSTOMER_TAKE_INTERVAL := 0.2
-const QUEUE_MAX := 5
-const SERVE_TIME := 0.6
+const CUSTOMER_PATIENCE := 30.0
+const CUSTOMER_TAKE_INTERVAL := 0.1
+const QUEUE_MAX := 6
+## Checkout: SERVE_TIME + SERVE_TIME_PER_ITEM for each item in the basket.
+const SERVE_TIME := 0.5
+const SERVE_TIME_PER_ITEM := 0.03
+## Metres kept between a spawn / exit point and anything a camera can show.
+const SPAWN_MARGIN := 10.0
 
 # ---------------------------------------------------------------- camera
 const CAMERA_YAW_DEG := 45.0
@@ -170,6 +196,14 @@ const CAMERA_MAX_ZOOM_STEPS := 5     # v1 had 4 zones; v2 areas add one more ste
 const CAMERA_MIN_WIDTH := 13.0       # metres kept visible in portrait
 const CAMERA_FOLLOW_LAG := 0.15
 const CAMERA_PAN_TIME := 1.0
+## v4: where the farmer sits on a portrait screen, as a share from the top.
+const CAMERA_PORTRAIT_ANCHOR := 0.55
+## Level-up moment: the camera pulls back by this share for this long.
+const CAMERA_PULLBACK := 0.18
+const CAMERA_PULLBACK_TIME := 1.0
+## The widest and tallest screens the game is laid out for (width / height).
+const ASPECT_WIDEST := 2.4
+const ASPECT_TALLEST := 0.44
 
 # ---------------------------------------------------------------- palette
 const COL_GRASS := Color("a8dc6a")
@@ -187,6 +221,13 @@ const COL_HEART := Color("f0609a")
 const COL_SITE := Color("f39a3c")
 
 
+## v4 engagement systems (combo, rush hour, lucky parcel, stars...): numbers and on/off switches.
+var engagement: EngagementConfig = load("res://data/engagement.tres") if ResourceLoader.exists("res://data/engagement.tres") else EngagementConfig.new()
+
+
 func _ready() -> void:
 	if "--test" in OS.get_cmdline_user_args():
-		save_dir = "user://test/"
+		# HH_TEST_DIR=name moves the test saves to user://name/, so two test
+		# runs (two checkouts) can go at the same time without sharing files.
+		var dir := OS.get_environment("HH_TEST_DIR").strip_edges().validate_filename()
+		save_dir = "user://%s/" % (dir if dir != "" else "test")

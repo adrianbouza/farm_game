@@ -15,9 +15,11 @@ var _focus_left: float = 0.0
 var _focus_grace: float = 0.0
 var _shake_left: float = 0.0
 var _bounds: Rect2
+var _pullback: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("camera_rig")
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.near = 0.5
@@ -27,6 +29,9 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	EventBus.camera_focus.connect(_on_focus)
+	EventBus.level_up.connect(func(_pos: Vector3, _text: String) -> void:
+		if Config.engagement.level_up_moments:
+			_pullback = Config.CAMERA_PULLBACK_TIME)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _update_bounds.call_deferred())
 	_update_bounds()
 	_update_bounds.call_deferred()   # again once Main has applied the unlock states
@@ -53,14 +58,29 @@ func unlocked_zone_count() -> int:
 	return n
 
 
-func _desired_size() -> float:
-	var size := Config.CAMERA_BASE_SIZE + Config.CAMERA_ZOOM_PER_ZONE * mini(unlocked_zone_count(), Config.CAMERA_MAX_ZOOM_STEPS)
+func aspect() -> float:
 	var vp := get_viewport().get_visible_rect().size
-	var aspect := vp.x / maxf(vp.y, 1.0)
-	# Portrait: keep a minimum width in view by zooming out.
-	if size * aspect < Config.CAMERA_MIN_WIDTH:
-		size = Config.CAMERA_MIN_WIDTH / aspect
+	return vp.x / maxf(vp.y, 1.0)
+
+
+func _desired_size() -> float:
+	# Portrait keeps a minimum width in view by zooming out (see SpawnPlanner).
+	var size := SpawnPlanner.camera_size(aspect(), unlocked_zone_count())
+	if _pullback > 0.0:
+		size *= 1.0 + Config.CAMERA_PULLBACK
 	return size
+
+
+## The rectangle the camera's focus point stays in.
+func bounds() -> Rect2:
+	return _bounds.grow(-1.0)
+
+
+## v4: on a portrait screen the farmer sits at 55% from the top, so the thumb
+## and the toolbar do not cover what lies ahead. Returns the camera's vertical
+## offset in metres (0 in landscape).
+func portrait_offset() -> float:
+	return (Config.CAMERA_PORTRAIT_ANCHOR - 0.5) * camera.size if aspect() < 1.0 else 0.0
 
 
 func _clamp(p: Vector3) -> Vector3:
@@ -92,13 +112,15 @@ func _process(delta: float) -> void:
 			_focus_left = 0.0
 		else:
 			target = _focus_pos
+	_pullback = maxf(0.0, _pullback - real)
 	global_position = global_position.lerp(target, 1.0 - exp(-real / Config.CAMERA_FOLLOW_LAG))
-	camera.size = lerpf(camera.size, _desired_size(), 1.0 - exp(-real * 2.5))
+	camera.size = lerpf(camera.size, _desired_size(), 1.0 - exp(-real * (5.0 if _pullback > 0.0 else 2.5)))
+	var lift := portrait_offset()
 	if _shake_left > 0.0:
 		_shake_left -= real
 		var px := camera.size / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 		camera.h_offset = randf_range(-2.0, 2.0) * px
-		camera.v_offset = randf_range(-2.0, 2.0) * px
+		camera.v_offset = lift + randf_range(-2.0, 2.0) * px
 	else:
 		camera.h_offset = 0.0
-		camera.v_offset = 0.0
+		camera.v_offset = lift

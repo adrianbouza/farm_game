@@ -11,6 +11,11 @@ var basket: Array = []           # [item_id, stocked_by_helper]
 var state: State = State.TO_SHELF
 var at_slot: bool = false
 var hands: ItemStack
+## v4: what the shopping goes in (hands, basket, trolley, hand cart, cargo bike).
+var carrier: CarrierData
+## Items the order asked for when the customer arrived.
+var order_total: int = 0
+var prop: Node3D
 
 var _shelf: Shelf
 var _current_id: StringName
@@ -18,12 +23,18 @@ var _patience: float = 0.0
 var _timer: float = 0.0
 var _queue_index: int = -1
 var _bubble: Node3D
+var _bubble_ids: Array = []
+var _bubble_labels: Dictionary = {}
 var _side: float = 0.0
 
 
-func setup(p_stand: FarmStand, p_wants: Dictionary) -> void:
+func setup(p_stand: FarmStand, p_wants: Dictionary, p_carrier: CarrierData = null) -> void:
 	stand = p_stand
 	wants = p_wants
+	carrier = p_carrier
+	order_total = 0
+	for id in wants:
+		order_total += int(wants[id])
 
 
 func _ready() -> void:
@@ -36,6 +47,14 @@ func _ready() -> void:
 	hands.wobble = false
 	hands.capacity_getter = func() -> int: return 99
 	hands.position = Vector3(0, 0.85, 0.5)
+	if carrier != null:
+		hands.position = carrier.load_offset
+		hands.pile = carrier.pile
+		if carrier.prop_scene != null:
+			# The carrier is a real prop that fills up as they shop.
+			prop = carrier.prop_scene.instantiate() as Node3D
+			prop.position = carrier.prop_offset
+			add_child(prop)
 	add_child(hands)
 	_side = randf_range(-0.55, 0.55)
 	_refresh_bubble()
@@ -44,13 +63,20 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- bubble
 func _refresh_bubble() -> void:
-	if _bubble != null:
-		_bubble.queue_free()
-		_bubble = null
 	var entries: Array = []
 	for id in wants:
 		if int(wants[id]) > 0:
 			entries.append(id)
+	# Same products as before: only the counts change (a cargo bike takes 30 items).
+	if _bubble != null and entries == _bubble_ids:
+		for id in entries:
+			(_bubble_labels[id] as Label3D).text = "x%d" % int(wants[id])
+		return
+	if _bubble != null:
+		_bubble.queue_free()
+		_bubble = null
+	_bubble_ids = entries
+	_bubble_labels = {}
 	if entries.is_empty():
 		return
 	_bubble = Node3D.new()
@@ -70,9 +96,11 @@ func _refresh_bubble() -> void:
 		l.outline_size = 0
 		l.offset = Vector2((cx + 0.24) / l.pixel_size, 0)
 		_bubble.add_child(l)
+		_bubble_labels[entries[i]] = l
 
 
 func _show_emote(happy: bool) -> void:
+	_bubble_ids = []
 	if _bubble != null:
 		_bubble.queue_free()
 	_bubble = Node3D.new()
@@ -140,7 +168,8 @@ func _physics_process(delta: float) -> void:
 		State.LEAVING:
 			if walk(delta):
 				queue_free()
-	model.animate(delta, velocity.length() / speed, CharacterRig.Carry.FRONT if hands.total() > 0 else CharacterRig.Carry.NONE)
+	var pushing := prop != null and carrier.tier >= 2
+	model.animate(delta, velocity.length() / speed, CharacterRig.Carry.FRONT if hands.total() > 0 or pushing else CharacterRig.Carry.NONE)
 
 
 func _tick_shelf(delta: float) -> void:
@@ -175,12 +204,21 @@ func _tick_shelf(delta: float) -> void:
 			_next_target()
 
 
+func basket_size() -> int:
+	return basket.size()
+
+
+## True when the customer got everything the order asked for.
+func order_filled() -> bool:
+	return order_total > 0 and basket.size() >= order_total
+
+
 ## Called by the checkout when this customer has been served.
-## Returns the money paid.
-func complete_purchase() -> int:
+## Returns the money paid (`pay_mult` is the rush-hour bonus).
+func complete_purchase(pay_mult: float = 1.0) -> int:
 	var paid := 0
 	for entry: Array in basket:
-		var price := GameState.price_of(entry[0])
+		var price := int(round(GameState.price_of(entry[0]) * pay_mult))
 		paid += price
 		GameState.record_sale(entry[0], price, entry[1])
 	basket.clear()

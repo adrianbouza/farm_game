@@ -19,3 +19,5 @@ extra_effects = {}
 effect_text = "Sale prices {from%} to {to%}"
 material_costs = {}
 description = "Everything sells for more."
+early_costs = PackedInt32Array(30, 45, 60)
+requires = &"stone_mill"

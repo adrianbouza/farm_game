@@ -29,7 +29,15 @@ extends Resource
 ## differently. Jobs that are not listed use res://characters/outfits.
 @export var outfits: Dictionary = {}
 
-@export var starting_money: int = 100
+# ---- v4
+## What customers carry their shopping in, smallest first.
+@export var carriers: Array[CarrierData] = []
+## Unlock ids that no longer exist -> the price a save that owns one gets back.
+@export var removed_unlocks: Dictionary = {}
+## Old upgrade id -> the upgrade that replaced it (levels carry over).
+@export var renamed_upgrades: Dictionary = {}
+
+@export var starting_money: int = 0
 @export var music: AudioStream
 @export var ambient_sounds: Array[AudioStream] = []
 ## Colours: ground, ground_2, border, path, road, water, sky.

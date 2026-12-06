@@ -1,6 +1,9 @@
 class_name UpgradeData
 extends Resource
-## One row of the Upgrade panel. cost(level n) = base_cost * growth^n (2 s.f.).
+## One row of the Upgrade panel.
+## v4 cost: the first levels are `early_costs`; after them the cost grows from
+## the last early cost by `growth` per level. With no early costs it is the v1
+## formula, base_cost * growth^n (2 s.f.).
 
 @export var id: StringName
 @export var tab: String = "Player"
@@ -10,6 +13,10 @@ extends Resource
 @export var max_level: int = 10
 @export var base_cost: int = 100
 @export var growth: float = 1.6
+## Cheap first levels (v4), one cost per level.
+@export var early_costs: PackedInt32Array = PackedInt32Array()
+## v4: the upgrade is offered in the shop once this unlock is owned ("" = always).
+@export var requires: StringName = &""
 @export var stat_key: String = ""
 @export var effect_per_level: float = 0.0
 ## Optional additional stats changed per level: stat_key -> effect per level.

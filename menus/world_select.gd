@@ -8,11 +8,17 @@ var _scroll: ScrollContainer
 var _cards: Dictionary = {}      # world id -> Control
 
 
+func _is_panel() -> bool:
+	return true
+
+
 func _ready() -> void:
 	add_back(func() -> void: SceneRouter.go("slots"))
 	add_title("Choose world")
 	var area := content_area(96.0, 16.0, 14.0)
 	_scroll = ScrollContainer.new()
+	_scroll.scroll_deadzone = 10
+	UiKit.touch_scroll(_scroll)
 	area.add_child(_scroll)
 	_box = BoxContainer.new()
 	_box.add_theme_constant_override("separation", 14)
@@ -20,7 +26,7 @@ func _ready() -> void:
 	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_scroll.add_child(_box)
-	get_viewport().size_changed.connect(refresh)
+	UiScale.layout_changed.connect(refresh)
 	refresh()
 
 
@@ -30,7 +36,8 @@ func refresh() -> void:
 	var portrait := is_portrait()
 	_box.vertical = portrait
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if portrait else ScrollContainer.SCROLL_MODE_AUTO
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if portrait else ScrollContainer.SCROLL_MODE_DISABLED
+	# On a phone sheet the list never makes the sheet taller than the screen.
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if portrait or uses_sheet() else ScrollContainer.SCROLL_MODE_DISABLED
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -53,16 +60,26 @@ func _card(w: WorldData) -> Control:
 	var open := WorldRegistry.playable(w)
 	var card := PanelContainer.new()
 	card.name = "World_" + String(w.id)
-	card.custom_minimum_size = Vector2(300, 0)
+	# A phone on its side shows the picture beside the text, to fit the sheet.
+	var low := uses_sheet() and not is_portrait()
+	card.custom_minimum_size = Vector2(400 if low else 280, 0)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	card.set_meta("playable", open)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
-	card.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(0, 168)
+	holder.custom_minimum_size = Vector2(150, 120) if low else Vector2(0, 150 if uses_sheet() else 168)
 	holder.clip_contents = true
-	v.add_child(holder)
+	if low:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		card.add_child(h)
+		h.add_child(holder)
+		h.add_child(v)
+	else:
+		card.add_child(v)
+		v.add_child(holder)
 	var img := TextureRect.new()
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -90,13 +107,13 @@ func _card(w: WorldData) -> Control:
 	head.add_theme_constant_override("separation", 8)
 	if w.icon != null:
 		head.add_child(UiKit.icon_rect(w.icon, 34.0))
-	var name_label := UiKit.header(w.display_name, 28)
+	var name_label := UiKit.header(w.display_name, 24 if uses_sheet() else 28)
 	name_label.name = "WorldName"
+	name_label.clip_text = true
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_label)
 	v.add_child(head)
-	var desc := UiKit.label(w.description, 17)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(260, 0)
+	var desc := UiKit.wrapped(w.description, 17)
 	v.add_child(desc)
 	if open:
 		var pick := UiKit.button("Choose", "green", Vector2(0, 56), 24)
@@ -107,6 +124,8 @@ func _card(w: WorldData) -> Control:
 		var tag := UiKit.panel("TagPanel")
 		var req := UiKit.label(WorldRegistry.requirement_text(w), 18, "NumberLabel")
 		req.name = "Requirement"
+		req.clip_text = true
+		req.custom_minimum_size.x = 150.0
 		tag.add_child(req)
 		tag.name = "Locked"
 		v.add_child(tag)

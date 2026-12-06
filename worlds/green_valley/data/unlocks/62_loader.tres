@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"loader"
+display_name = "Loader"
+kind = &"worker"
+order = 62
+money_cost = 6000
+material_costs = {}
+prerequisites = Array[StringName]([&"delivery_van", &"helper_hut"])
+target_node = NodePath("World/Helpers/Loader")
+heart_cost = 3
+track = &"v2"
+description = "Carries stock to waiting vehicles."

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"helper_hut"
+display_name = "Helper Hut"
+kind = &"building"
+order = 4
+money_cost = 16
+material_costs = {}
+prerequisites = Array[StringName]([&"wheat_field_1"])
+target_node = NodePath("World/Buildings/HelperHut")
+heart_cost = 0
+track = &"main"
+description = ""

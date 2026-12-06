@@ -29,3 +29,12 @@ signal production_recorded(item_id: StringName, count: int)
 # ---- v3
 signal appearance_changed                       # the player's look was edited
 signal helper_hired(helper: Node)
+# ---- v4
+signal tile_bought(field: Node, owned: int)
+signal field_completed(field: Node)
+## A "level-up moment": last tile of a field, last level of an upgrade, a zone gate.
+signal level_up(world_pos: Vector3, text: String)
+signal combo_changed(count: int)
+signal boost_changed
+signal rush_changed(active: bool)
+signal star_earned(item_id: StringName, level: int)

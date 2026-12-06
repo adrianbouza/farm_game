@@ -59,9 +59,12 @@ func _on_web_visibility(_args: Array) -> void:
 
 
 ## Pause the simulation and mute audio while the app/tab is in the background.
+## AudioManager owns the master-bus mute: it also clears it on resume, on
+## focus-in, on any input and from its watchdog, so a missed "resumed"
+## notification cannot leave the game silent (v4, Section 3).
 func _set_background(hidden: bool) -> void:
 	SceneRouter.set_pause("background", hidden)
-	AudioServer.set_bus_mute(0, hidden)
+	AudioManager.set_background(hidden)
 
 
 # ---------------------------------------------------------------- paths
@@ -161,6 +164,9 @@ func build_save() -> Dictionary:
 		"counters": GameState.counters,
 		"bay_cash": GameState.bay_cash,
 		"flags": GameState.flags,
+		# ---- v4
+		"fields": GameState.fields,
+		"sold_total": GameState.sold_total,
 	}
 
 
@@ -413,9 +419,89 @@ func migrate(data: Dictionary) -> Dictionary:
 		data["created_at"] = int(data.get("saved_at_unix", int(Time.get_unix_time_from_system())))
 		data["last_played_at"] = int(data.get("saved_at_unix", 0))
 		version = 3
+	if version < 4:
+		_migrate_v4(data)
+		version = 4
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
+
+
+## v3 -> v4 (Section 9.2). Nothing the player owned is lost:
+## - a field owned in v3 is a fully bought field (no tiles left to buy);
+## - "Field 2" purchases no longer exist: their v3 price is paid back;
+## - money already paid into something that is now cheaper completes it and
+##   the difference is paid back;
+## - Bigger Sign levels become Stand Level, Coffee Machine becomes Team Spirit;
+## - the new counters (tiles, product stars) start at zero.
+func _migrate_v4(data: Dictionary) -> void:
+	var w := WorldRegistry.get_world(StringName(String(data.get("world_id", WorldRegistry.DEFAULT_WORLD))))
+	if w == null:
+		w = WorldRegistry.default_world()
+	var money := int(data.get("money", 0))
+	var refund := 0
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var partial: Dictionary = data.get("partial_payments", {}) if typeof(data.get("partial_payments")) == TYPE_DICTIONARY else {}
+	var mats: Dictionary = data.get("material_progress", {}) if typeof(data.get("material_progress")) == TYPE_DICTIONARY else {}
+	if w != null:
+		# Purchases that no longer exist.
+		for old_id in w.removed_unlocks:
+			var key := String(old_id)
+			if owned.has(key):
+				owned.erase(key)
+				refund += int(w.removed_unlocks[old_id])
+			refund += int(partial.get(key, 0))
+			partial.erase(key)
+			mats.erase(key)
+		# Fields: owned in v3 = fully bought in v4.
+		var fields := {}
+		var bought_fields := {}
+		for u in w.unlock_table:
+			var path := String(u.target_node)
+			if u.kind == &"field":
+				bought_fields[path.get_file()] = true
+				if owned.has(String(u.id)):
+					fields[path.get_file()] = {"full": true}
+		# The field a farm starts with has no purchase: it was always owned.
+		for crop in w.crops:
+			var start_field := String(crop.id).capitalize().replace(" ", "") + "Field1"
+			if not bought_fields.has(start_field):
+				fields[start_field] = {"full": true}
+		data["fields"] = fields
+		# Cheaper prices: what was paid over the new price comes back.
+		for u in w.unlock_table:
+			var key := String(u.id)
+			var paid := int(partial.get(key, 0))
+			if paid <= 0 or owned.has(key):
+				continue
+			if paid >= u.money_cost:
+				refund += paid - u.money_cost
+				partial[key] = u.money_cost
+				if u.material_costs.is_empty() and u.heart_cost <= 0:
+					owned[key] = true
+					partial.erase(key)
+		# Renamed upgrades keep their levels.
+		var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
+		for old_id in w.renamed_upgrades:
+			if ups.has(String(old_id)):
+				var new_id := String(w.renamed_upgrades[old_id])
+				ups[new_id] = maxi(int(ups.get(new_id, 0)), int(ups[String(old_id)]))
+				ups.erase(String(old_id))
+		for up in w.upgrades:
+			if ups.has(String(up.id)):
+				ups[String(up.id)] = mini(int(ups[String(up.id)]), up.max_level)
+		data["upgrades"] = ups
+	data["unlocked"] = owned.keys()
+	data["partial_payments"] = partial
+	data["material_progress"] = mats
+	data["money"] = money + refund
+	data["sold_total"] = {}
+	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
+	if refund > 0:
+		flags["v4_refund"] = refund
+	data["flags"] = flags
 
 
 func apply_save(data: Dictionary, with_offline: bool) -> void:
@@ -473,6 +559,19 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	GameState.produced_total = _int_dict(data.get("produced_total", {}))
 	GameState.counters = _int_dict(data.get("counters", {}))
 	GameState.bay_cash = _int_dict(data.get("bay_cash", {}))
+	var fs: Variant = data.get("fields", {})
+	if typeof(fs) == TYPE_DICTIONARY:
+		for fname in fs:
+			var src: Dictionary = fs[fname]
+			var tiles: Array = []
+			for t in src.get("tiles", []):
+				tiles.append(int(t))
+			var field_state := {"tiles": tiles, "paid": int(src.get("paid", 0)), "mats": _int_dict(src.get("mats", {}))}
+			for flag in ["full", "rewarded"]:
+				if bool(src.get(flag, false)):
+					field_state[flag] = true
+			GameState.fields[String(fname)] = field_state
+	GameState.sold_total = _int_dict(data.get("sold_total", {}))
 	var fl: Variant = data.get("flags", {})
 	if typeof(fl) == TYPE_DICTIONARY:
 		GameState.flags = (fl as Dictionary).duplicate()

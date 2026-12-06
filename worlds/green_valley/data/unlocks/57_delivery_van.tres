@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"delivery_van"
+display_name = "Delivery Van"
+kind = &"build_site"
+order = 57
+money_cost = 6000
+material_costs = {"plank": 20}
+prerequisites = Array[StringName]([&"loading_bay", &"restore_sawmill"])
+target_node = NodePath("World/Orders/VanBay")
+heart_cost = 0
+track = &"v2"
+description = "A second parking spot, for bigger mixed orders."

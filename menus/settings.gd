@@ -17,7 +17,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	content.add_theme_constant_override("separation", 10)
+	content.add_theme_constant_override("separation", 12)
 	_slider("music_volume", "Music volume")
 	_slider("sfx_volume", "Sound effects volume")
 	_toggle("vibration", "Vibration")
@@ -30,30 +30,40 @@ func _ready() -> void:
 	_refresh()
 
 
-func _row(text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var l := UiKit.label(text, 21, "NumberLabel")
+## A row with the setting's name on the left. Sliders and choices put their
+## control on a second line, so everything fits a 400-unit phone.
+func _row(text: String, stacked: bool = false) -> BoxContainer:
+	var row := BoxContainer.new()
+	row.vertical = stacked
+	row.add_theme_constant_override("separation", 4 if stacked else 12)
+	var l := UiKit.label(text, 20, "NumberLabel")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
 	row.add_child(l)
 	content.add_child(row)
 	return row
 
 
+## Volume slider: shows and stores 0 to 100.
 func _slider(key: String, text: String) -> void:
-	var row := _row(text)
+	var row := _row(text, true)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	row.add_child(line)
 	var s := HSlider.new()
+	s.name = "Slider_" + key
 	s.min_value = 0
 	s.max_value = 100
 	s.step = 5
-	s.custom_minimum_size = Vector2(190, 44)
+	s.custom_minimum_size = Vector2(160, UiScale.MIN_TAP)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.focus_mode = Control.FOCUS_NONE
 	s.value = int(ProfileManager.get_setting(key))
-	row.add_child(s)
-	var v := UiKit.label("", 21, "NumberLabel")
+	line.add_child(s)
+	var v := UiKit.label("", 22, "NumberLabel")
 	v.custom_minimum_size = Vector2(46, 0)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(v)
+	line.add_child(v)
 	_values[key] = v
 	s.value_changed.connect(func(value: float) -> void:
 		ProfileManager.set_setting(key, int(value))
@@ -65,7 +75,7 @@ func _slider(key: String, text: String) -> void:
 
 func _toggle(key: String, text: String) -> void:
 	var row := _row(text)
-	var b := UiKit.button("", "", Vector2(104, 50), 21)
+	var b := UiKit.button("", "", Vector2(104, 56), 20)
 	b.pressed.connect(func() -> void:
 		AudioManager.play("click")
 		if key == "god_mode":
@@ -79,16 +89,15 @@ func _toggle(key: String, text: String) -> void:
 
 
 func _choice(key: String, text: String, options: Array) -> void:
-	var row := _row(text)
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	var row := _row(text, true)
+	# The options wrap onto a second line on a narrow phone.
+	var box := HFlowContainer.new()
+	box.add_theme_constant_override("h_separation", int(UiScale.MIN_GAP))
+	box.add_theme_constant_override("v_separation", int(UiScale.MIN_GAP))
 	row.add_child(box)
 	_choices[key] = {}
 	for opt: Array in options:
-		var b := Button.new()
-		b.text = opt[1]
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 44)
+		var b := UiKit.tab_button(opt[1], null, 64.0)
 		var value: String = opt[0]
 		b.pressed.connect(func() -> void:
 			AudioManager.play("click")

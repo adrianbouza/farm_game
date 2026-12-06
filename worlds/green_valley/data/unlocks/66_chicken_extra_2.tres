@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chicken_extra_2"
+display_name = "Another Chicken"
+kind = &"animal"
+order = 66
+money_cost = 300
+material_costs = {}
+prerequisites = Array[StringName]([&"chicken_extra_1"])
+target_node = NodePath("")
+heart_cost = 0
+track = &"side"
+description = "Adds one more chicken to the pen."

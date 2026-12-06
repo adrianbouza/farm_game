@@ -1,0 +1,304 @@
+"""Pacing plan (v4, Section 4.3).
+
+Prices are not set by hand. Each purchase gets a planned moment and a price
+
+    cost = income per second at that moment x seconds the player saves for it
+
+rounded to a friendly number. INCOME is what the pacing bot measured on its
+last run (docs/pacing/pacing_summary.txt, "money per minute"); after a balance
+change, run the bot, paste the new curve here, regenerate and run it again.
+"""
+
+# (game second, dollars per second) measured by the pacing bot.
+INCOME = [
+    (0, 0.75), (60, 0.9), (120, 1.2), (180, 1.8), (240, 2.6), (300, 3.6), (420, 6.0), (600, 11.0),
+    (780, 18.0), (960, 28.0), (1200, 45.0), (1500, 70.0), (1800, 100.0), (2400, 160.0), (3600, 260.0),
+]
+
+# A fitted curve from the last bot run replaces the first guess above
+# (written by tools/pacing_fit.py).
+def _load_income():
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pacing_income.json")
+    if not os.path.exists(path):
+        return INCOME
+    with open(path) as f:
+        return [tuple(p) for p in json.load(f)["income"]]
+
+
+INCOME = _load_income()
+
+# Share of the income that goes into the guided pads; the rest buys tiles and
+# upgrade levels in between (that is what keeps the gaps short).
+PAD_SHARE = 0.5
+
+# Planned moment (game seconds) of every purchase on the guided path up to
+# Zone 5. Anything not listed keeps its v3 price (content after Zone 5).
+PLAN = [
+    ("gate_golden_acres", 120),          # Zone 2 at 2:00
+    ("wheat_field_1", 132),
+    ("wheat_shelf", 150),
+    ("helper_hut", 170),
+    ("cashier", 195),                    # first helper at about 3:15
+    ("harvester_carrot_1", 215),         # first Harvester at 3:30
+    ("stone_mill", 270),                 # 4:30
+    ("flour_shelf", 290),
+    ("carrier_carrot_shelf", 315),
+    ("harvester_wheat_1", 340),
+    ("carrier_wheat_mill", 365),
+    ("carrier_flour_shelf", 392),
+    ("gate_red_rows", 420),              # Zone 3 at 7:00
+    ("tomato_field_1", 437),
+    ("tomato_shelf", 458),
+    ("sauce_kitchen", 495),
+    ("sauce_shelf", 520),
+    ("gate_woodlot", 550),               # Woodlot at about 9:10, the Sawmill by 10:00-12:00
+    ("harvester_tomato_1", 585),
+    ("carrier_tomato_kitchen", 625),
+    ("loading_bay", 665),
+    ("carrier_sauce_shelf", 705),
+    ("storage_shed", 745),
+    ("harvester_carrot_2", 790),
+    ("carrier_wheat_shelf", 840),
+    ("gate_pumpkin_hollow", 960),        # Zone 4 at 16:00
+    ("pumpkin_field_1", 985),
+    ("pumpkin_shelf", 1015),
+    ("bakery", 1080),
+    ("bread_shelf", 1115),
+    ("bakery_pie", 1160),
+    ("pie_shelf", 1195),
+    ("harvester_pumpkin_1", 1240),
+    ("carrier_pumpkin_bakery", 1290),
+    ("carrier_flour_bakery", 1340),
+    ("carrier_carrot_bakery", 1390),
+    ("carrier_bread_shelf", 1440),
+    ("carrier_pie_shelf", 1490),
+    ("harvester_wheat_2", 1545),
+    ("harvester_tomato_2", 1600),
+    ("carrier_tomato_shelf", 1655),
+    ("gate_berry_hill", 1800),           # Zone 5 at 30:00
+    ("strawberry_field_1", 1840),
+    ("strawberry_shelf", 1890),
+    # After Zone 5 the rule is "something every 45 to 90 seconds" (4.2).
+    ("jam_cottage", 1970), ("jam_shelf", 2030), ("harvester_strawberry_1", 2100), ("carrier_strawberry_jam", 2170),
+    ("carrier_jam_shelf", 2240), ("carrier_strawberry_shelf", 2310), ("harvester_pumpkin_2", 2380),
+    ("carrier_pumpkin_shelf", 2450), ("lumberjack", 2520), ("gate_quarry", 2600), ("carrier_log_sawmill", 2670),
+    ("builder", 2740), ("harvester_strawberry_2", 2810),
+]
+
+# The Sawmill's money stage, planned like a pad (its 20 logs are the real cost).
+RESTORATION_MONEY = {"sawmill": (600, 8)}   # id: (moment, seconds of income)
+
+# Upgrades appear in the shop once this is unlocked ("" = from the start), so
+# there are always a few cheap levels to choose from, but never twenty.
+UPGRADE_REQUIRES = {
+    "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
+    "fertiliser": "gate_golden_acres", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
+    "helper_boots": "harvester_carrot_1", "helper_bags": "carrier_carrot_shelf", "team_spirit": "harvester_wheat_1",
+    "premium_labels": "stone_mill", "night_shift": "flour_shelf",
+    "golden_crops": "gate_red_rows", "wide_scythe": "gate_red_rows", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot",
+    "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay", "faster_belts": "belt_planks",
+}
+# Seconds of income the first three levels of an upgrade cost (4.3: gaps of 15 to 30 s).
+EARLY_LEVEL_SECONDS = (14, 20, 28)
+# The four upgrades on offer from the first second are priced by hand: there
+# is no income yet to measure them against.
+START_UPGRADES = {"bigger_basket": [8, 18, 40], "running_shoes": [10, 24, 55], "quick_hands": [12, 30, 70], "stand_level": [9, 22, 60]}
+
+_TIMES = dict(PLAN)
+
+
+def income(t):
+    """Dollars per second at game second t (linear between measured points)."""
+    if t <= INCOME[0][0]:
+        return INCOME[0][1]
+    for (t0, v0), (t1, v1) in zip(INCOME, INCOME[1:]):
+        if t <= t1:
+            return v0 + (v1 - v0) * (t - t0) / float(t1 - t0)
+    return INCOME[-1][1]
+
+
+def friendly(v):
+    """Rounds to a number that reads well on a price tag."""
+    if v < 20:
+        return max(1, int(round(v)))
+    if v < 100:
+        return int(round(v / 5.0)) * 5
+    step = 10 ** (len(str(int(v))) - 2)
+    if v < 1000:
+        step = 10 if v < 300 else 50
+    return int(round(v / float(step))) * step
+
+
+def pad_cost(uid, fallback):
+    """First guess for a guided pad (the solver below replaces it)."""
+    if uid not in _TIMES:
+        return fallback
+    i = [p[0] for p in PLAN].index(uid)
+    t = PLAN[i][1]
+    prev = PLAN[i - 1][1] if i > 0 else 60
+    return friendly(income(t) * (t - prev) * PAD_SHARE)
+
+
+# ---------------------------------------------------------------- solver
+# The pacing bot buys the cheapest thing on offer as soon as it can pay for it
+# (4.4). So when a pad is bought depends on its price AND on every cheaper tile
+# and upgrade level on offer at that moment. The solver replays that rule
+# against the measured income and picks, for each pad in turn, the price that
+# makes it the cheapest thing left at its planned moment:
+#
+#     price = income saved up by then - everything cheaper bought before it
+#
+# which is the "income x gap" rule of 4.3 with the gap worked out, not guessed.
+TRACK_CAP = 3
+STEP = 0.5
+
+
+def _upgrade_price(up, level, growth):
+    early = up["early"]
+    if not early:
+        return up["base"] * (growth ** level)
+    if level < len(early):
+        return early[level]
+    return early[-1] * (growth ** (level - len(early) + 1))
+
+
+def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
+    """Replays cheapest-first. Returns {id: second bought} (pads, and "tile:crop:n")."""
+    owned = {"start"}
+    bought_at = {}
+    tiles = {c["id"]: 0 for c in crops}
+    levels = {u["id"]: 0 for u in upgrades}
+    makeable = {"carrot"}
+    money = 0.0
+    t = 0.0
+    while t < until:
+        money += income(t) * STEP
+        t += STEP
+        while True:
+            offers = []
+            shown = {}
+            for p in pads:
+                if p["id"] in owned or p["kind"] == "preplaced":
+                    continue
+                if any(q not in owned for q in p["prereqs"]):
+                    continue
+                n = shown.get(p["track"], 0)
+                if n >= TRACK_CAP:
+                    continue
+                shown[p["track"]] = n + 1
+                if p["mats"] or p["hearts"]:
+                    continue
+                offers.append((p["cost"], "pad", p["id"]))
+            for c in crops:
+                have = c["id"] == "carrot" or (c["id"] + "_field_1") in owned
+                done = tiles[c["id"]]
+                if not have or done >= c["max"] - c["start"]:
+                    continue
+                need = c["milestones"].get(c["start"] + done + 1, {})
+                if any(m not in makeable for m in need):
+                    continue
+                offers.append((round(c["first"] * (tile_growth ** done)), "tile", c["id"]))
+            for u in upgrades:
+                if levels[u["id"]] >= u["max"] or u["mats"]:
+                    continue
+                if u["requires"] and u["requires"] not in owned:
+                    continue
+                offers.append((_upgrade_price(u, levels[u["id"]], u["growth"]), "upgrade", u["id"]))
+            if not offers:
+                break
+            offers.sort()
+            cost, kind, oid = offers[0]
+            if cost > money:
+                break
+            money -= cost
+            if kind == "pad":
+                owned.add(oid)
+                bought_at[oid] = t
+                for item, src in (("wheat", "wheat_field_1"), ("flour", "stone_mill"), ("tomato", "tomato_field_1"), ("sauce", "sauce_kitchen"),
+                                  ("pumpkin", "pumpkin_field_1"), ("bread", "bakery"), ("pie", "bakery_pie"), ("strawberry", "strawberry_field_1")):
+                    if src in owned:
+                        makeable.add(item)
+            elif kind == "tile":
+                tiles[oid] += 1
+                bought_at["tile:%s:%d" % (oid, tiles[oid])] = t
+            else:
+                levels[oid] += 1
+        if watch and watch in bought_at:
+            return bought_at
+    return bought_at
+
+
+def solve(pads, crops, upgrades, tile_growth):
+    """Sets the price of every planned pad so cheapest-first buys it at its moment.
+
+    Solving takes about a minute, so the answer is kept in pacing_prices.json
+    next to this file and reused until the plan, the income or the ladders change.
+    """
+    import hashlib
+    import json
+    import os
+    by_id = {p["id"]: p for p in pads}
+    key = hashlib.sha1(json.dumps([INCOME, PLAN, TRACK_CAP, tile_growth, crops, upgrades,
+                                   [(p["id"], p["prereqs"], p["track"], bool(p["mats"]), p["hearts"]) for p in pads]],
+                                  sort_keys=True, default=str).encode()).hexdigest()
+    cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pacing_prices.json")
+    if os.path.exists(cache_path):
+        with open(cache_path) as f:
+            cached = json.load(f)
+        if cached.get("key") == key:
+            for uid, cost in cached["prices"].items():
+                if uid in by_id:
+                    by_id[uid]["cost"] = cost
+            return cached["moments"]
+    moments = _solve(pads, crops, upgrades, tile_growth)
+    with open(cache_path, "w") as f:
+        json.dump({"key": key, "prices": {uid: by_id[uid]["cost"] for uid, _t in PLAN if uid in by_id}, "moments": moments}, f, indent=1, sort_keys=True)
+    return moments
+
+
+def _solve(pads, crops, upgrades, tile_growth):
+    by_id = {p["id"]: p for p in pads}
+    for uid, _t in PLAN:
+        if uid in by_id:
+            by_id[uid]["cost"] = 10 ** 9
+    floor = 1
+    for uid, t_want in PLAN:
+        p = by_id.get(uid)
+        if p is None:
+            continue
+        lo, hi = floor, max(50.0, income(t_want) * t_want * 2.0)
+        for _i in range(22):
+            mid = (lo + hi) / 2.0
+            p["cost"] = mid
+            got = simulate(pads, crops, upgrades, tile_growth, t_want + STEP, uid)
+            if uid in got and got[uid] <= t_want:
+                lo = mid
+            else:
+                hi = mid
+        p["cost"] = friendly(max(lo, income(t_want) * 6.0))
+    return simulate(pads, crops, upgrades, tile_growth, PLAN[-1][1] + 120)
+
+
+def moment(uid):
+    return _TIMES.get(uid)
+
+
+def early_costs(uid, fallback):
+    """The three cheap first levels of an upgrade."""
+    if uid in START_UPGRADES:
+        return START_UPGRADES[uid]
+    req = UPGRADE_REQUIRES.get(uid, "")
+    if not fallback or req not in _TIMES:
+        return fallback
+    rate = income(_TIMES[req] + 20)
+    return [friendly(rate * s) for s in EARLY_LEVEL_SECONDS]
+
+
+def restoration_money(rid, fallback):
+    """Money stage of a restoration: so many seconds of income at its moment."""
+    if rid not in RESTORATION_MONEY:
+        return fallback
+    t, seconds = RESTORATION_MONEY[rid]
+    return friendly(income(t) * seconds)

@@ -7,6 +7,10 @@ extends Node3D
 ## The zone's rectangle in world X/Z (used for the veil and camera bounds).
 @export var zone_rect: Rect2 = Rect2(0, 0, 10, 10)
 
+## v4: fences of the locked plot (a Node3D of Fence scenes). They are taken
+## away together with the gate when the zone opens, so the field is open ground.
+@export var plot_fences: NodePath
+
 var is_open: bool = false
 
 var _pivot: Node3D
@@ -45,6 +49,17 @@ func set_unlocked(on: bool, animate: bool) -> void:
 	is_open = on
 	_body.collision_layer = 0 if on else 1
 	_label.visible = not on
+	var plot := get_node_or_null(plot_fences) as Node3D
+	if plot != null:
+		_set_plot(plot, not on, animate)
+		# With the plot open the gate itself goes too.
+		if on and animate and is_inside_tree():
+			var gone := create_tween()
+			gone.tween_interval(0.9)
+			gone.tween_property(self, "scale", Vector3.ONE * 0.01, 0.25)
+			gone.tween_callback(func() -> void: _hide_gate())
+		elif on:
+			_hide_gate()
 	var angle := -1.9 if on else 0.0
 	if animate and is_inside_tree():
 		var tw := create_tween()
@@ -57,3 +72,22 @@ func set_unlocked(on: bool, animate: bool) -> void:
 	else:
 		_pivot.rotation.y = angle
 		_veil.visible = not on
+
+
+func _hide_gate() -> void:
+	for c in get_children():
+		if c != _veil and c is Node3D:
+			(c as Node3D).visible = false
+
+
+func _set_plot(plot: Node3D, on: bool, animate: bool) -> void:
+	for body in plot.find_children("*", "StaticBody3D", true, false):
+		(body as StaticBody3D).collision_layer = 1 if on else 0
+	if on or not (animate and is_inside_tree()):
+		plot.visible = on
+		return
+	var tw := plot.create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_callback(func() -> void:
+		plot.visible = false
+		Fx.dust(global_position + Vector3(0, 0.3, 0)))

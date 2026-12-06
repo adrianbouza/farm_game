@@ -161,7 +161,7 @@ func is_moving() -> bool:
 func _physics_process(delta: float) -> void:
 	var input := _input_vector()
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
-	var speed: float = GameState.get_stat("player_speed")
+	var speed: float = GameState.get_stat("player_speed") * GameState.boost("speed") * GameState.boost("combo_speed")
 	velocity = velocity.move_toward(dir * speed, speed / Config.PLAYER_ACCEL_TIME * delta)
 	velocity.y = 0.0
 	move_and_slide()
@@ -207,6 +207,9 @@ func _try_harvest() -> bool:
 			stack.push(id, f.last_harvest_position)
 			model.play(&"swipe")
 			on_item_picked()
+			var fun := Engagement.instance()
+			if fun != null:
+				fun.harvested(id, f.last_harvest_position)
 			# Wide Scythe: also takes every other ripe tile within its radius.
 			var level := int(GameState.get_stat("scythe_level"))
 			if level > 0:
@@ -215,6 +218,8 @@ func _try_harvest() -> bool:
 				while guard < 24 and stack.has_space_for(id) and f.harvest_near(global_position, radius):
 					guard += 1
 					stack.push(id, f.last_harvest_position)
+					if fun != null:
+						fun.harvested(id, f.last_harvest_position)
 			return true
 	return false
 

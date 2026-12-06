@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_stone_kiln"
+display_name = "Carrier: Stone to Kiln"
+kind = &"worker"
+order = 60
+money_cost = 4500
+material_costs = {}
+prerequisites = Array[StringName]([&"quarry_worker"])
+target_node = NodePath("World/Helpers/CarrierStoneKiln")
+heart_cost = 0
+track = &"v2"
+description = ""

@@ -53,10 +53,29 @@ jobs:
           set -o pipefail
           ~/godot/godot --headless --path . res://tests/test_runner.tscn -- --test 2>&1 | tee test.log
 
-      - name: Upload test log
+      # v4: layout rules of the map (distances, fronts, spawn points).
+      - name: World check
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless --path . res://devtools/world_check.tscn -- --test 2>&1 | tee world_check.log
+
+      # v4: the pacing bot plays 47 game minutes at x20 speed. Customers are
+      # random, so one run can land a purchase just outside a limit: the step
+      # reports, it does not block the build. Read pacing/pacing_summary.txt.
+      - name: Pacing bot
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless --path . res://devtools/pacing_bot.tscn -- --test --minutes=47 --quiet --out="$PWD/pacing" 2>&1 | tee pacing.log
+
+      - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-log
-          path: test.log
+          path: |
+            test.log
+            world_check.log
+            pacing.log
+            pacing/
           retention-days: 14

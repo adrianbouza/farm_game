@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_strawberry_jam"
+display_name = "Carrier: Berries to Cottage"
+kind = &"worker"
+order = 45
+money_cost = 1300
+material_costs = {}
+prerequisites = Array[StringName]([&"harvester_strawberry_1", &"jam_cottage", &"helper_hut"])
+target_node = NodePath("World/Helpers/CarrierStrawberryJam")
+heart_cost = 0
+track = &"main"
+description = ""

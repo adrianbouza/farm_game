@@ -1,18 +1,47 @@
 extends Node
-## Pooled SFX players + music, routed through "Music" and "SFX" buses.
-## Sounds are the procedurally generated .wav files in res://audio (see
-## tools/gen_audio.py); drop in replacements with the same file names.
+## Pooled SFX players + music, routed through the "Music" and "SFX" buses.
+## Sound effects are the procedurally generated .wav files in res://audio
+## (tools/gen_audio.py); the music loop is audio/music.ogg (OGG Vorbis, loop
+## set by the importer; see devtools/encode_music.py).
+##
+## Music (v4, Section 3.2). One persistent player lives here, on the Music
+## bus, and keeps running while the tree is paused:
+##   - nothing is assumed to be playing until the first touch or key press:
+##     that input starts (or restarts) the music;
+##   - a watchdog looks every 2 s and starts the music again if it should be
+##     playing and is not;
+##   - the music pauses when the app loses focus or goes to the background and
+##     comes back on focus-in / resume, each with a 1 s fade;
+##   - changing track fades the old one out and the new one in (1 s each).
+## The debug overlay shows debug_line(): playing yes/no, bus volume and the
+## last audio event.
 
 const SFX_NAMES := ["pop", "thud", "cash", "kaching", "fanfare", "step", "happy", "unhappy", "click", "grind",
 	"squelch", "chop", "mine", "cluck", "moo", "oink", "baa", "horn"]
 const POOL_SIZE := 10
+const MUSIC_PATH := "res://audio/music.ogg"
+const FADE_TIME := 1.0
+const WATCHDOG_INTERVAL := 2.0
+const SILENT_DB := -40.0
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _music: AudioStreamPlayer
+## The track that should be playing.
 var _music_source: AudioStream
 var _last_played: Dictionary = {}
+## True once the player has touched the screen or pressed a key.
+var _unlocked: bool = false
+var _focused: bool = true
+var _background: bool = false
+var _fade: Tween
+## True while the old track fades out before a new one starts.
+var _changing: bool = false
+var _watch: float = 0.0
+var _last_event: String = "boot"
+var _last_event_ms: int = 0
+var _restarts: int = 0
 
 
 func _ready() -> void:
@@ -33,27 +62,51 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
+	_music.name = "Music"
 	_music.bus = "Music"
+	_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	# The playback type is left at the engine default (on the single-threaded
+	# Web export that is "sample" playback through the browser).
 	add_child(_music)
 	ProfileManager.settings_changed.connect(apply_settings)
 	apply_settings()
-	# The farm theme plays from the home screen onward.
-	if ResourceLoader.exists("res://audio/music.wav"):
-		play_music(load("res://audio/music.wav"))
+	# The farm theme plays from the home screen onward. On phones and in
+	# browsers this first start may be dropped; the first input starts it again.
+	if ResourceLoader.exists(MUSIC_PATH):
+		play_music(load(MUSIC_PATH))
 
 
-## Starts (or keeps) a looping music track; each world brings its own.
+# ---------------------------------------------------------------- music
+## Makes `stream` the current track (each world brings its own). The same
+## track again is not restarted, but it is started if it is not playing.
 func play_music(stream: AudioStream) -> void:
-	if stream == null or stream == _music_source:
+	if stream == null:
 		return
+	if stream == _music_source:
+		ensure_music("same track")
+		return
+	var had_track := _music_source != null and _music.playing
 	_music_source = stream
-	_music.stream = looped(stream)
-	if DisplayServer.get_name() != "headless":
-		_music.play()
+	if not had_track:
+		_start_music("play")
+		return
+	# Cross-fade: the old track out, then the new one in.
+	_note("track change")
+	_kill_fade()
+	_changing = true
+	_fade = _new_fade()
+	_fade.tween_property(_music, "volume_db", SILENT_DB, FADE_TIME)
+	_fade.tween_callback(func() -> void: _start_music("track change"))
 
 
-## Returns a looping copy of a WAV stream.
+## Loops a stream: OGG and MP3 have a loop flag; a WAV gets loop points.
 func looped(stream: AudioStream) -> AudioStream:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+		return stream
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+		return stream
 	var wav := stream as AudioStreamWAV
 	if wav == null:
 		return stream
@@ -64,6 +117,201 @@ func looped(stream: AudioStream) -> AudioStream:
 	return wav
 
 
+## True if the settings ask for music (a track is chosen and the volume is above 0).
+func music_wanted() -> bool:
+	return _music_source != null and int(ProfileManager.get_setting("music_volume")) > 0
+
+
+func music_playing() -> bool:
+	return _music != null and _music.playing and not _music.stream_paused
+
+
+func music_player() -> AudioStreamPlayer:
+	return _music
+
+
+func is_unlocked() -> bool:
+	return _unlocked
+
+
+## Starts the current track from the beginning, fading in over 1 s.
+func _start_music(why: String) -> void:
+	if _music_source == null:
+		return
+	_kill_fade()
+	_music.stream = looped(_music_source)
+	_music.stream_paused = false
+	_music.volume_db = SILENT_DB
+	_music.play()
+	_restarts += 1
+	_note("start (%s)" % why)
+	_fade = _new_fade()
+	_fade.tween_property(_music, "volume_db", 0.0, FADE_TIME)
+
+
+## Starts or unpauses the music if it should be playing and is not.
+## Returns true if it had to do something.
+func ensure_music(why: String) -> bool:
+	if not music_wanted() or _background or not _focused:
+		return false
+	if _music.playing and not _music.stream_paused:
+		return false
+	if _music.playing and _music.stream_paused:
+		_kill_fade()
+		_music.stream_paused = false
+		_note("unpause (%s)" % why)
+		_fade = _new_fade()
+		_fade.tween_property(_music, "volume_db", 0.0, FADE_TIME)
+		return true
+	_start_music(why)
+	return true
+
+
+## Fades the music out over 1 s and pauses it (`now`: at once, because the
+## app is about to be suspended and no further frame will run).
+func _pause_music(why: String, now: bool = false) -> void:
+	if not _music.playing or _music.stream_paused:
+		return
+	_kill_fade()
+	_note("pause (%s)" % why)
+	if now:
+		_music.stream_paused = true
+		return
+	_fade = _new_fade()
+	_fade.tween_property(_music, "volume_db", SILENT_DB, FADE_TIME)
+	_fade.tween_callback(func() -> void: _music.stream_paused = true)
+
+
+func _new_fade() -> Tween:
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	return tw
+
+
+func _kill_fade() -> void:
+	_changing = false
+	if _fade != null:
+		_fade.kill()
+		_fade = null
+
+
+func _note(event: String) -> void:
+	_last_event = event
+	_last_event_ms = Time.get_ticks_msec()
+
+
+# ---------------------------------------------------------------- unlock, watchdog, focus
+## First touch or key press after launch: audio is allowed from here on, on
+## every platform. Starts the music, or restarts it where the start made at
+## boot may have been dropped (phones and browsers).
+func _input(event: InputEvent) -> void:
+	var press: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) \
+		or (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventJoypadButton and event.pressed)
+	if not press:
+		return
+	if _background:
+		# A touch proves the app is in front: a missed "resumed" notification
+		# must never leave the game muted or frozen.
+		set_background(false)
+		SceneRouter.set_pause("background", false)
+	if not _focused:
+		_focused = true
+	if not _unlocked:
+		unlock("first input")
+
+
+## See _input. Public so a test can stand in for the first touch.
+func unlock(why: String = "first input") -> void:
+	if _unlocked:
+		return
+	_unlocked = true
+	_clear_master_mute()
+	# In a browser the engine resumes its AudioContext on this same input
+	# event (it has no script API); the music is then started against a
+	# running context.
+	if needs_gesture() and music_wanted():
+		_start_music("unlock: " + why)
+	elif not ensure_music("unlock: " + why):
+		_note("unlock: " + why)
+
+
+## Platforms where audio started before the first gesture may be dropped.
+func needs_gesture() -> bool:
+	return OS.has_feature("web") or OS.has_feature("mobile")
+
+
+func _process(delta: float) -> void:
+	_watch += delta / maxf(Engine.time_scale, 0.001)
+	if _watch >= WATCHDOG_INTERVAL:
+		_watch = 0.0
+		watchdog()
+
+
+## Every 2 s: music enabled, volume above 0, player not playing -> start it.
+func watchdog() -> bool:
+	if _background or not _focused:
+		return false
+	_clear_master_mute()
+	if _changing:
+		return false       # between two tracks: the new one starts in a moment
+	return ensure_music("watchdog")
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			_pause_music("app paused", true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			set_background(false)
+			_focused = true
+			ensure_music("app resumed")
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			_focused = false
+			_pause_music("focus out")
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN:
+			_focused = true
+			if _background:
+				# Focus is back, so the app is in front, whatever was missed.
+				_background = false
+				SceneRouter.set_pause("background", false)
+			_clear_master_mute()
+			ensure_music("focus in")
+
+
+## Called by SaveManager when the app or browser tab goes to the background
+## (true) and comes back (false). The master bus is muted only while hidden;
+## coming back, any input and the watchdog all clear the mute, so it cannot
+## stay stuck.
+func set_background(hidden: bool) -> void:
+	_background = hidden
+	AudioServer.set_bus_mute(0, hidden)
+	if hidden:
+		_pause_music("background", true)
+	else:
+		ensure_music("foreground")
+
+
+func _clear_master_mute() -> void:
+	if not _background and AudioServer.is_bus_mute(0):
+		AudioServer.set_bus_mute(0, false)
+		_note("master unmuted")
+
+
+## One line for the debug overlay.
+func debug_line() -> String:
+	var idx := AudioServer.get_bus_index("Music")
+	var ago := (Time.get_ticks_msec() - _last_event_ms) / 1000.0
+	return "music playing: %s   bus: %d%% (%.1f dB%s)   unlocked: %s   last: %s, %.0f s ago" % [
+		"yes" if music_playing() else "no", int(ProfileManager.get_setting("music_volume")), AudioServer.get_bus_volume_db(idx),
+		", muted" if AudioServer.is_bus_mute(idx) or AudioServer.is_bus_mute(0) else "", "yes" if _unlocked else "no", _last_event, ago]
+
+
+func last_event() -> String:
+	return _last_event
+
+
+# ---------------------------------------------------------------- sfx, volumes
 func get_stream(sfx: String) -> AudioStream:
 	return _streams.get(sfx)
 
@@ -72,6 +320,12 @@ func get_stream(sfx: String) -> AudioStream:
 func apply_settings() -> void:
 	_set_bus("Music", int(ProfileManager.get_setting("music_volume")))
 	_set_bus("SFX", int(ProfileManager.get_setting("sfx_volume")))
+	if _music != null and not music_wanted() and _music.playing:
+		_kill_fade()
+		_music.stop()
+		_note("stop (music volume 0)")
+	elif _music != null and _unlocked:
+		ensure_music("settings")
 
 
 func _set_bus(bus_name: String, percent: int) -> void:

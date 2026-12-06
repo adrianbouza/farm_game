@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_stone_mill"
+order = 6
+text = "Build the Stone Mill"
+kind = &"unlock"
+target = &"stone_mill"
+count = 1
+reward_money = 60

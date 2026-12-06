@@ -30,6 +30,7 @@ general/ios/mix_with_others=true
 [autoload]
 
 Config="*res://autoload/config.gd"
+UiScale="*res://autoload/ui_scale.gd"
 EventBus="*res://autoload/event_bus.gd"
 ProfileManager="*res://autoload/profile_manager.gd"
 WorldRegistry="*res://autoload/world_registry.gd"

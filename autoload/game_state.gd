@@ -23,6 +23,9 @@ var produced_total: Dictionary = {}      # item id -> lifetime count
 var counters: Dictionary = {}            # misc lifetime counters ("orders_pickup", ...)
 var bay_cash: Dictionary = {}            # cash pad key -> dollars waiting
 var flags: Dictionary = {}               # one-time events ("welcome_gift", ...)
+# ---- v4
+var fields: Dictionary = {}              # Field node name -> {"tiles": [tile index], "paid": dollars, "mats": {item: n}}
+var sold_total: Dictionary = {}          # item id -> lifetime units sold (product stars)
 
 # ---------------------------------------------------------------- runtime
 var joystick_vector: Vector2 = Vector2.ZERO
@@ -30,6 +33,10 @@ var pending_offline_earnings: int = 0
 var pending_offline_seconds: float = 0.0
 ## Seconds since the save was written (uncapped); consumed by vehicle cooldowns.
 var offline_elapsed: float = 0.0
+## Temporary boosts (lucky parcel, harvest combo): multiplier and seconds left.
+var boosts: Dictionary = {}              # "price" | "speed" | "combo_speed" -> {"mult": float, "left": float}
+## Seconds of rush hour left (0 = none). Set by RushHour.
+var rush_left: float = 0.0
 
 # ---------------------------------------------------------------- data tables
 var items: Dictionary = {}
@@ -54,6 +61,9 @@ var _stat_cache: Dictionary = {}
 var _bucket_time: float = 0.0
 var _bucket_value: float = 0.0
 var _prod_time: float = 0.0
+var _recent_value: float = 0.0
+var _recent_time: float = 0.0
+var _recent_rate: float = 0.0
 
 
 func _ready() -> void:
@@ -166,6 +176,10 @@ func reset_state() -> void:
 	counters = {}
 	bay_cash = {}
 	flags = {}
+	fields = {}
+	sold_total = {}
+	boosts = {}
+	rush_left = 0.0
 	offline_elapsed = 0.0
 	_prod_time = 0.0
 	# Per-farm test options only; the real settings live in ProfileManager.
@@ -182,6 +196,13 @@ func reset_state() -> void:
 
 
 func _process(delta: float) -> void:
+	for key in boosts.keys():
+		var b: Dictionary = boosts[key]
+		b["left"] = float(b["left"]) - delta
+		if float(b["left"]) <= 0.0:
+			boosts.erase(key)
+			_stat_cache.clear()
+			EventBus.boost_changed.emit()
 	_bucket_time += delta
 	if _bucket_time >= Config.INCOME_BUCKET:
 		_bucket_time -= Config.INCOME_BUCKET
@@ -190,6 +211,7 @@ func _process(delta: float) -> void:
 		var max_buckets := int(Config.INCOME_WINDOW / Config.INCOME_BUCKET)
 		while income_history.size() > max_buckets:
 			income_history.pop_front()
+	_tick_recent(delta)
 	_prod_time += delta
 	if _prod_time >= Config.PRODUCTION_BUCKET:
 		_prod_time -= Config.PRODUCTION_BUCKET
@@ -294,7 +316,65 @@ func spend(amount: int) -> bool:
 func record_sale(item_id: StringName, price: int, automated: bool) -> void:
 	if automated:
 		_bucket_value += price
+	_recent_value += price
+	var key := String(item_id)
+	var before := star_level(item_id)
+	sold_total[key] = int(sold_total.get(key, 0)) + 1
 	EventBus.item_sold.emit(item_id, price)
+	if star_level(item_id) > before:
+		_stat_cache.clear()
+		EventBus.star_earned.emit(item_id, star_level(item_id))
+
+
+# ---------------------------------------------------------------- v4: boosts, stars, income
+func set_boost(key: String, mult: float, seconds: float) -> void:
+	boosts[key] = {"mult": mult, "left": seconds}
+	_stat_cache.clear()
+	EventBus.boost_changed.emit()
+
+
+func boost(key: String) -> float:
+	return float(boosts[key]["mult"]) if boosts.has(key) else 1.0
+
+
+func boost_left(key: String) -> float:
+	return float(boosts[key]["left"]) if boosts.has(key) else 0.0
+
+
+## 0 = none, 1 bronze, 2 silver, 3 gold.
+func star_level(item_id: StringName) -> int:
+	var cfg := Config.engagement
+	if not cfg.stars_enabled:
+		return 0
+	var sold := int(sold_total.get(String(item_id), 0))
+	var level := 0
+	for step in cfg.star_steps:
+		if sold >= step:
+			level += 1
+	return level
+
+
+## Dollars per second from every sale over the last minute or so (used for the
+## lucky parcel's cash prize and by the pacing bot).
+func recent_income_per_second() -> float:
+	return _recent_rate
+
+
+func _tick_recent(delta: float) -> void:
+	_recent_time += delta
+	if _recent_time >= 5.0:
+		var rate := _recent_value / _recent_time
+		_recent_rate = rate if _recent_rate <= 0.0 else lerpf(_recent_rate, rate, 0.25)
+		_recent_time = 0.0
+		_recent_value = 0.0
+
+
+# ---------------------------------------------------------------- v4: field tiles
+## Saved state of a Field (by node name).
+func field_state(field_name: String) -> Dictionary:
+	if not fields.has(field_name):
+		fields[field_name] = {"tiles": [], "paid": 0, "mats": {}}
+	return fields[field_name]
 
 
 func automated_income_per_second() -> float:
@@ -415,12 +495,22 @@ func get_upgrade_level(id: StringName) -> int:
 
 
 func upgrade_cost(u: UpgradeData, level: int) -> int:
-	return round_sig(u.base_cost * pow(u.growth, level), 2)
+	var early := u.early_costs.size()
+	if early == 0:
+		return round_sig(u.base_cost * pow(u.growth, level), 2)
+	if level < early:
+		return u.early_costs[level]
+	return round_sig(u.early_costs[early - 1] * pow(u.growth, level - early + 1), 2)
+
+
+## v4: upgrades join the shop as the farm grows.
+func upgrade_available(u: UpgradeData) -> bool:
+	return u.requires == &"" or is_unlocked(u.requires) or is_god_mode()
 
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
 	var lvl := get_upgrade_level(u.id)
-	if lvl >= u.max_level or money < upgrade_cost(u, lvl):
+	if lvl >= u.max_level or money < upgrade_cost(u, lvl) or not upgrade_available(u):
 		return false
 	if is_god_mode():
 		return true     # god mode: materials are waived
@@ -474,6 +564,8 @@ func buy_upgrade(id: StringName) -> bool:
 	upgrades[String(id)] = lvl + 1
 	_stat_cache.clear()
 	EventBus.upgrade_bought.emit(id, lvl + 1)
+	if lvl + 1 >= u.max_level and player() != null:
+		EventBus.level_up.emit(player().global_position, "%s: full grown!" % u.display_name)
 	SaveManager.save_game()
 	return true
 
@@ -515,7 +607,8 @@ func price_of(item_id: StringName) -> int:
 	var it: ItemData = items.get(item_id)
 	if it == null:
 		return 0
-	return int(round(it.base_price * get_stat("price_mult")))
+	var mult := get_stat("price_mult") * (1.0 + Config.engagement.star_price_bonus * star_level(item_id)) * boost("price")
+	return int(round(it.base_price * mult))
 
 
 # ---------------------------------------------------------------- restoration

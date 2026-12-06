@@ -41,22 +41,22 @@ func _ready() -> void:
 	_stack = VBoxContainer.new()
 	_stack.add_theme_constant_override("separation", 12)
 	add_child(_stack)
-	_continue = UiKit.button("Continue", "green", Vector2(320, 84), 34)
+	_continue = UiKit.button("Continue", "green", Vector2(300, 80), 32)
 	_continue.pressed.connect(_on_continue)
 	_stack.add_child(_continue)
 	_continue_info = UiKit.label("", 16, "WoodLabel")
 	_continue_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stack.add_child(_continue_info)
-	var play := UiKit.button("Play", "", Vector2(320, 64), 28)
+	var play := UiKit.button("Play", "", Vector2(300, 64), 28)
 	play.pressed.connect(func() -> void:
 		AudioManager.play("click")
 		SceneRouter.go("slots"))
 	_stack.add_child(play)
-	var settings := UiKit.button("Settings", "", Vector2(320, 64), 28)
+	var settings := UiKit.button("Settings", "", Vector2(300, 64), 28)
 	settings.pressed.connect(func() -> void: open_overlay("settings"))
 	_stack.add_child(settings)
 
-	var credits := UiKit.button("Credits", "text", Vector2(0, 40), 20)
+	var credits := UiKit.button("Credits", "text", Vector2(96, 56), 20)
 	credits.name = "CreditsButton"
 	credits.anchor_top = 1.0
 	credits.anchor_bottom = 1.0
@@ -65,7 +65,7 @@ func _ready() -> void:
 	add_child(credits)
 	# Quit: desktop only (hidden on mobile and in browsers).
 	if SceneRouter.can_quit():
-		var quit := UiKit.button("Quit", "text", Vector2(0, 40), 20)
+		var quit := UiKit.button("Quit", "text", Vector2(96, 56), 20)
 		quit.name = "QuitButton"
 		quit.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 		quit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -77,7 +77,6 @@ func _ready() -> void:
 	add_child(_settings)
 	_credits = CREDITS.instantiate()
 	add_child(_credits)
-	get_viewport().size_changed.connect(_arrange)
 	_arrange()
 	refresh()
 
@@ -114,11 +113,7 @@ func refresh() -> void:
 		ProfileManager.take_notice("v2_migrated")
 		_notice = PaperCard.create("Welcome back", Vector2(460, 0))
 		add_child(_notice)
-		var l := UiKit.label("Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer." % moved, 21)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size = Vector2(400, 0)
-		_notice.content.add_child(l)
+		_notice.content.add_child(UiKit.wrapped("Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer." % moved, 20, "", true))
 		var ok := UiKit.button("OK", "green", Vector2(0, 56))
 		ok.pressed.connect(_notice.close)
 		_notice.content.add_child(ok)
@@ -151,32 +146,55 @@ func apply_safe_area() -> void:
 
 
 func _arrange() -> void:
-	var view := get_viewport_rect().size
+	var view := size
 	var s := safe()
 	for b: Control in [_credits_btn, _quit_btn]:
 		if b == null:
 			continue
-		b.offset_top = -52.0 - s.w
-		b.offset_bottom = -12.0 - s.w
+		b.offset_top = -64.0 - s.w
+		b.offset_bottom = -8.0 - s.w
 	if _credits_btn != null:
 		_credits_btn.offset_left = EDGE + s.x
+		_credits_btn.offset_right = EDGE + s.x + _credits_btn.get_combined_minimum_size().x
 	if _quit_btn != null:
 		_quit_btn.offset_right = -EDGE - s.z
-	var logo_w := minf(view.x * 0.62, 560.0) if not is_portrait() else minf(view.x * 0.9, 560.0)
+		_quit_btn.offset_left = -EDGE - s.z - _quit_btn.get_combined_minimum_size().x
+	var portrait := view.x < view.y
+	_stack.reset_size()
+	var stack := _stack.get_combined_minimum_size()
+	_stack.size = stack
+	# The sign takes what the button stack leaves free above it.
+	var foot := 76.0 + s.w
+	var logo_w := minf(view.x * 0.9, 560.0) if portrait else minf(view.x * 0.62, 560.0)
+	var room := view.y - s.y - stack.y - foot - 44.0 - 16.0
+	logo_w = clampf(minf(logo_w, room * 720.0 / 300.0), 180.0, 560.0)
 	var logo_h := logo_w * 300.0 / 720.0
 	_sign.position = Vector2(view.x * 0.5, 0)
 	_logo.size = Vector2(logo_w, logo_h)
 	_logo.position = Vector2(-logo_w * 0.5, 44.0 + s.y)
+	# The ropes reach the top edge of the screen, above the safe area.
+	var above := global_position.y if is_inside_tree() else 0.0
 	for i in 2:
 		var rope := _sign.get_child(i) as Control
-		rope.position.x = (-0.5 if i == 0 else 0.5) * logo_w * 0.68 - 6.0
-		rope.size.y = 60.0 + s.y
-	_stack.reset_size()
-	var size := _stack.get_combined_minimum_size()
-	_stack.size = size
-	# Centred in the lower half.
-	var top := maxf(view.y * 0.5 + (view.y * 0.5 - size.y) * 0.5 - 10.0, 44.0 + s.y + logo_h + 16.0)
-	_stack.position = Vector2((view.x - size.x) * 0.5, minf(top, view.y - size.y - 12.0 - s.w))
+		rope.position = Vector2((-0.5 if i == 0 else 0.5) * logo_w * 0.68 - 6.0, -8.0 - above)
+		rope.size.y = 60.0 + s.y + above
+	if not portrait and room < 120.0:
+		# A phone on its side is too low for sign over buttons: sign on the
+		# left, buttons on the right.
+		logo_w = clampf(view.x * 0.42, 180.0, 420.0)
+		logo_h = logo_w * 300.0 / 720.0
+		_sign.position = Vector2(view.x * 0.27, 0)
+		_logo.size = Vector2(logo_w, logo_h)
+		_logo.position = Vector2(-logo_w * 0.5, maxf((view.y - logo_h) * 0.5 - 24.0, 44.0 + s.y))
+		for i in 2:
+			var rope := _sign.get_child(i) as Control
+			rope.position.x = (-0.5 if i == 0 else 0.5) * logo_w * 0.68 - 6.0
+			rope.size.y = _logo.position.y + 16.0 + above
+		_stack.position = Vector2(view.x * 0.73 - stack.x * 0.5, maxf((view.y - stack.y) * 0.5, 8.0 + s.y))
+		return
+	# Centred in the lower half, never over the sign or the bottom buttons.
+	var top := maxf(view.y * 0.5 + (view.y * 0.5 - stack.y) * 0.5 - 10.0, 44.0 + s.y + logo_h + 16.0)
+	_stack.position = Vector2((view.x - stack.x) * 0.5, minf(top, view.y - stack.y - foot))
 
 
 func _process(delta: float) -> void:

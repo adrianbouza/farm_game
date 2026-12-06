@@ -14,9 +14,11 @@ func _ready() -> void:
 	_stats = Label.new()
 	_stats.add_theme_color_override("font_color", Color.WHITE)
 	_stats.add_theme_font_size_override("font_size", 16)
+	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stats.custom_minimum_size = Vector2(300, 0)
 	v.add_child(_stats)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2 if UiScale.is_phone() else 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	v.add_child(grid)
@@ -84,8 +86,14 @@ static func fill_storage() -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
-	_stats.text = "FPS %d   draw calls %d   time x%d   customers %d" % [
+	# Second line (v4, Section 3.2): music playing yes/no, bus volume, last audio event.
+	_stats.text = "FPS %d   draw calls %d   time x%d   customers %d\n%s" % [
 		Engine.get_frames_per_second(),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		int(Engine.time_scale),
-		get_tree().get_nodes_in_group("customers").size()]
+		get_tree().get_nodes_in_group("customers").size(),
+		AudioManager.debug_line()]
+
+
+func stats_text() -> String:
+	return _stats.text

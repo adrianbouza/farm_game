@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CarrierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/carrier_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/customers/carrier_trolley.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"trolley"
+display_name = "Shopping trolley"
+tier = 2
+items_min = 6
+items_max = 10
+types_min = 2
+types_max = 3
+unlock_stand_level = 4
+mix_weight = 30
+prop_scene = ExtResource("2")
+prop_offset = Vector3(0, 0, 0.95)
+load_offset = Vector3(0, 0.36, 0.95)
+pile = true

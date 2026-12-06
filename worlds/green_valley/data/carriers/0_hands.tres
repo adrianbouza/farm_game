@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CarrierData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/carrier_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hands"
+display_name = "Hands"
+tier = 0
+items_min = 1
+items_max = 2
+types_min = 1
+types_max = 1
+unlock_stand_level = 0
+mix_weight = 10

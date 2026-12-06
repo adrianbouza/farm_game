@@ -8,6 +8,9 @@ const VERSION := 1
 const LANGUAGES := [["en", "English"]]      # list ready for more
 const JOYSTICK_MODES := ["floating", "left", "right"]
 const GRAPHICS_LEVELS := ["low", "medium", "high"]
+## Volume settings: shown and stored as whole numbers from 0 to 100.
+const VOLUME_KEYS := ["music_volume", "sfx_volume"]
+const VOLUME_STEP := 5
 const DEFAULT_SETTINGS := {
 	"music_volume": 60, "sfx_volume": 80, "vibration": true, "joystick": "floating",
 	"graphics": "auto", "show_fps": false, "language": "en",
@@ -49,7 +52,10 @@ func load_profile() -> void:
 	var st: Variant = data.get("settings", {})
 	if typeof(st) == TYPE_DICTIONARY:
 		for k in DEFAULT_SETTINGS:
-			if (st as Dictionary).has(k) and typeof(st[k]) == typeof(DEFAULT_SETTINGS[k]) or (typeof(DEFAULT_SETTINGS[k]) == TYPE_INT and typeof((st as Dictionary).get(k)) == TYPE_FLOAT):
+			if VOLUME_KEYS.has(k):
+				if (st as Dictionary).has(k):
+					settings[k] = valid_volume(st[k], int(DEFAULT_SETTINGS[k]))
+			elif (st as Dictionary).has(k) and typeof(st[k]) == typeof(DEFAULT_SETTINGS[k]) or (typeof(DEFAULT_SETTINGS[k]) == TYPE_INT and typeof((st as Dictionary).get(k)) == TYPE_FLOAT):
 				settings[k] = int(st[k]) if typeof(DEFAULT_SETTINGS[k]) == TYPE_INT else st[k]
 	last_slot = clampi(int(data.get("last_slot", 0)), 0, Config.SLOT_COUNT)
 	for id in data.get("unlocked_worlds", []):
@@ -72,11 +78,29 @@ func save_profile() -> void:
 	SaveManager.write_atomic(path(), JSON.stringify(data))
 
 
+## A stored volume is valid if it is a whole number from 0 to 100 that the
+## slider can produce (0, or 5 and up). Anything else, such as a 0-to-1 value
+## from an older profile (0.6, or 1 for "on"), a true/false flag, text or a
+## number out of range, is reset to the default (music 60, effects 80).
+static func valid_volume(value: Variant, fallback: int) -> int:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return fallback
+	var f := float(value)
+	if is_nan(f) or is_inf(f) or f < 0.0 or f > 100.0 or not is_equal_approx(f, roundf(f)):
+		return fallback
+	var n := int(roundf(f))
+	if n > 0 and n < VOLUME_STEP:
+		return fallback
+	return n
+
+
 func get_setting(key: String) -> Variant:
 	return settings.get(key, DEFAULT_SETTINGS.get(key))
 
 
 func set_setting(key: String, value: Variant) -> void:
+	if VOLUME_KEYS.has(key):
+		value = clampi(int(value), 0, 100)
 	if settings.get(key) == value:
 		return
 	settings[key] = value

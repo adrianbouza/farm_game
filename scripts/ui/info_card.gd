@@ -1,9 +1,13 @@
 class_name InfoCard
 extends Control
-## The card that opens when an object is tapped: a bottom sheet in portrait, a
-## right-side panel in landscape (about 35% of the screen). It is a docked
-## PaperCard. The game keeps running; the content is rebuilt from the
+## The card that opens when an object is tapped. It is a docked PaperCard (no
+## dimming; the game keeps running) and its content is rebuilt from the
 ## Tappable's dictionary while open.
+##   phone            a bottom sheet that opens at 45% of the height (60% in
+##                    landscape) and grows to 90% on a swipe up
+##   tablet, desktop  a panel on the right in landscape (about 35% of the
+##                    screen), across the bottom in portrait; it stays clear of
+##                    the Menu badge and the toolbar
 ##
 ## Dictionary keys: title, icon, description, rows, buttons.
 ## Row kinds: {label, value} | {label, bar: [now, max], icon, button} |
@@ -11,6 +15,8 @@ extends Control
 ## Button: {text, action: Callable, disabled}
 
 const SHARE := 0.35
+## Rows that hold a button are list rows: at least 72 tall (v4, Section 2.4).
+const ROW_WITH_BUTTON := 72.0
 
 ## The node whose card is open (helpers show their job badge meanwhile).
 static var open_owner: Node
@@ -26,42 +32,39 @@ var _slow: float = 0.0
 var _shown: bool = false
 ## Opened from the toolbar: the card only shows, it cannot act.
 var _read_only: bool = false
-## Space kept free at the bottom-right for the toolbar (set by the HUD).
-var bottom_inset: float = 0.0
-var top_inset: float = 84.0
+## Set by the HUD (screen units): the docked card starts below `dock_top`
+## (the Menu badge) and keeps clear of the toolbar rectangle.
+var dock_top: float = 84.0
+var toolbar: Rect2 = Rect2()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paper = PaperCard.create("", Vector2.ZERO, false)
+	_paper.scroll_content = false
 	add_child(_paper)
 	_paper.closed.connect(_on_paper_closed)
 	var v := _paper.content
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 12)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	_icon = UiKit.icon_rect(null, 44)
 	header.add_child(_icon)
-	_desc = UiKit.muted("", 16)
-	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# Without a width a wrapping label asks for one column of letters (very tall).
-	_desc.custom_minimum_size = Vector2(220, 0)
-	_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_desc = UiKit.wrapped("", 16, "MutedLabel")
 	header.add_child(_desc)
 	v.add_child(header)
-	var scroll := ScrollContainer.new()
+	var scroll := UiKit.scroll_list()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 6)
+	_rows.add_theme_constant_override("separation", 12)
 	scroll.add_child(_rows)
 	_buttons = HBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", 8)
+	_buttons.add_theme_constant_override("separation", 12)
 	v.add_child(_buttons)
-	get_viewport().size_changed.connect(_layout)
+	UiScale.layout_changed.connect(_layout)
 
 
 func is_open() -> bool:
@@ -86,17 +89,30 @@ func _portrait() -> bool:
 	return s.x < s.y
 
 
+## Where the docked card sits on tablets and desktop.
 func _rect() -> Rect2:
 	var s := get_viewport_rect().size
+	var safe := UiKit.safe_margins(get_viewport())
+	var has_bar := toolbar.size.x > 0.0
 	if _portrait():
 		var h := maxf(s.y * SHARE, 300.0)
-		return Rect2(8, s.y - h - 8 - bottom_inset, s.x - 16, h)
+		var right := toolbar.position.x - 12.0 if has_bar else s.x - safe.z - 12.0
+		return Rect2(safe.x + 12.0, s.y - safe.w - 12.0 - h, right - safe.x - 12.0, h)
 	var w := clampf(s.x * SHARE, 340.0, 520.0)
-	return Rect2(s.x - w - 12, top_inset + 34.0, w, s.y - top_inset - 46.0 - bottom_inset)
+	var bottom := toolbar.position.y - 8.0 if has_bar else s.y - safe.w - 12.0
+	return Rect2(s.x - safe.z - 12.0 - w, dock_top, w, bottom - dock_top)
 
 
 func _layout() -> void:
+	if _paper == null:
+		return
+	_paper.sheet_heights = [BottomSheet.PEEK_SHARE if _portrait() else BottomSheet.MIN_SHARE, BottomSheet.MAX_SHARE]
 	_paper.set_dock_rect(_rect())
+
+
+## The PaperCard that shows the card (layout tests).
+func paper() -> PaperCard:
+	return _paper
 
 
 func open(t: Tappable, read_only: bool = false) -> void:
@@ -179,7 +195,10 @@ func _refresh(force: bool) -> void:
 
 
 static func make_button(b: Dictionary, wide: bool, after: Callable = Callable()) -> Button:
-	var btn := UiKit.button(str(b.get("text", "")), "green" if not wide else "", Vector2(0, 50) if wide else Vector2(92, 42), 18)
+	# Row buttons sit on the right of their row: at least 96 x 56 (v4, 2.4).
+	var btn := UiKit.button(str(b.get("text", "")), "green" if not wide else "", Vector2(0, 56) if wide else Vector2(96, 56), 18)
+	if not wide:
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.disabled = bool(b.get("disabled", false))
 	if wide:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -193,7 +212,7 @@ static func make_button(b: Dictionary, wide: bool, after: Callable = Callable())
 	return btn
 
 
-static func _small_icon(tex: Texture2D, px: float = 30.0) -> TextureRect:
+static func _small_icon(tex: Texture2D, px: float = 32.0) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = tex
 	t.custom_minimum_size = Vector2(px, px)
@@ -230,7 +249,10 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 			h.add_child(_text("→" if UiKit.font().has_char(0x2192) else ">", 22, UiKit.MUTED))
 		h.add_child(_text(str(int(r.get("count", 1))), 20))
 		h.add_child(_small_icon(UiKit.item_icon(r.get("output", &""))))
-		h.add_child(_text(Tappable.item_name(r.get("output", &"")), 18))
+		var made := _text(Tappable.item_name(r.get("output", &"")), 18)
+		made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		made.clip_text = true
+		h.add_child(made)
 		return panel
 	if row.has("bar"):
 		var bar: Array = row["bar"]
@@ -248,13 +270,14 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 		col.add_child(top)
 		var track := ProgressBar.new()
 		track.show_percentage = false
-		track.custom_minimum_size = Vector2(0, 14)
+		track.custom_minimum_size = Vector2(60, 14)
 		track.max_value = maxf(float(bar[1]), 1.0)
 		track.value = float(bar[0])
 		col.add_child(track)
 		h.add_child(col)
 		if row.has("button") and not read_only:
 			h.add_child(make_button(row["button"], false, after))
+			panel.custom_minimum_size.y = ROW_WITH_BUTTON
 		return panel
 	var label := _text(str(row.get("label", "")), 17, UiKit.MUTED, false)
 	h.add_child(label)
@@ -262,5 +285,6 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value.custom_minimum_size.x = 110.0
 	h.add_child(value)
 	return panel

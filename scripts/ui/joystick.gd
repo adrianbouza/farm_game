@@ -1,8 +1,12 @@
 extends Control
 ## Virtual joystick drawn as a wooden wheel with a leaf knob. By default it
 ## floats (appears where the thumb lands); the "Joystick side" setting can fix
-## it to the bottom left or right instead. The toolbar and every other HUD
-## button swallow their own presses, so they never start the joystick.
+## it to the bottom left or right instead. Its zone is the whole screen
+## except the HUD rectangles (v4, Section 2.3): a touch that starts on a HUD
+## element never starts the joystick (HUD controls swallow their own presses,
+## and `blocked_at` covers the gaps between them), and a touch that started on
+## the joystick never presses a HUD button, because buttons only react to a
+## press that began on them.
 
 const RADIUS := 70.0
 const WOOD := Color("dba865")
@@ -12,6 +16,11 @@ const LEAF := Color("6baf3c")
 
 ## Kept free by the HUD: (left, top, right, bottom) margins in canvas units.
 var safe: Vector4 = Vector4.ZERO
+## Screen rectangle of the toolbar (set by the HUD); the fixed-right wheel
+## stands clear of it.
+var toolbar: Rect2 = Rect2()
+## Set by the HUD: returns true for a screen position on a HUD element.
+var blocked_at: Callable = Callable()
 
 var _active: bool = false
 var _origin: Vector2 = Vector2.ZERO
@@ -24,7 +33,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ProfileManager.settings_changed.connect(queue_redraw)
-	get_viewport().size_changed.connect(queue_redraw)
+	UiScale.layout_changed.connect(queue_redraw)
 
 
 func mode() -> String:
@@ -35,13 +44,18 @@ func mode() -> String:
 func fixed_center() -> Vector2:
 	var view := get_viewport_rect().size
 	if mode() == "right":
-		# Above the toolbar, which owns the bottom-right corner.
-		return Vector2(view.x - 120.0 - safe.z, view.y - 250.0 - safe.w)
-	return Vector2(120.0 + safe.x, view.y - 140.0 - safe.w)
+		# The toolbar owns the bottom-right corner: the wheel stands to the
+		# left of a toolbar column (portrait) or above a toolbar row.
+		if toolbar.size.y > toolbar.size.x:
+			return Vector2(toolbar.position.x - 106.0, view.y - 120.0 - safe.w)
+		return Vector2(view.x - 120.0 - safe.z, (toolbar.position.y if toolbar.size.y > 0.0 else view.y - safe.w - 76.0) - 106.0)
+	return Vector2(120.0 + safe.x, view.y - 120.0 - safe.w)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if blocked_at.is_valid() and blocked_at.call(event.position):
+			return     # the touch started on a HUD element
 		if mode() != "floating":
 			if event.position.distance_to(fixed_center()) > RADIUS * 1.8:
 				return     # outside the wheel: only a tap (info cards)
@@ -70,6 +84,10 @@ func _input(event: InputEvent) -> void:
 			_engaged = true
 		GameState.joystick_vector = _knob if _engaged and _knob.length() > 0.12 else Vector2.ZERO
 		queue_redraw()
+
+
+func is_active() -> bool:
+	return _active
 
 
 func release() -> void:

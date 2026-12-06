@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"belt_eggs"
+display_name = "Egg Conveyor"
+kind = &"conveyor"
+order = 74
+money_cost = 5000
+material_costs = {}
+prerequisites = Array[StringName]([&"egg_packer"])
+target_node = NodePath("World/Conveyors/BeltEggs")
+heart_cost = 0
+track = &"side"
+description = "Carries eggs from the nest to the Egg Packer."
