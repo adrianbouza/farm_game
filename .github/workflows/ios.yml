@@ -161,8 +161,24 @@ jobs:
           echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
           echo "PROFILE_NAME=$pname" >> "$GITHUB_ENV"
 
-          # App Store Connect API key (used to upload).
-          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          # App Store Connect API key (used to upload). The secret may hold the
+          # base64 of the .p8 file or the .p8 text itself; never print it.
+          key_id=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
+          key="$RUNNER_TEMP/private_keys/AuthKey_${key_id}.p8"
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
+            echo "ASC_KEY_P8_BASE64 holds the .p8 text (not base64); using it as is."
+            printf '%s\n' "$ASC_KEY_P8_BASE64" | tr -d '\r' > "$key"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | tr -d '[:space:]' | base64 --decode | tr -d '\r' > "$key"
+          fi
+          chmod 600 "$key"
+          if ! grep -q -- "-----BEGIN PRIVATE KEY-----" "$key" || ! openssl pkey -in "$key" -noout 2>/dev/null; then
+            echo "::error::ASC_KEY_P8_BASE64 does not decode to a valid .p8 private key. Re-create it with: base64 -i AuthKey_XXXX.p8 | pbcopy"
+            exit 1
+          fi
+          echo "API key file OK."
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
       - name: Export Xcode project from Godot
         env:
@@ -234,15 +250,18 @@ jobs:
           # 2) Upload to App Store Connect (TestFlight).
           if [ "$UPLOAD" = "true" ]; then
             write_options upload
+            key_id=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
+            issuer=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')
             xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HarvestHaul.xcarchive" \
               -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/upload" \
-              -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
-              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer"
             echo "Uploaded ${{ steps.version.outputs.short }} (${{ steps.version.outputs.build }}). It shows up in TestFlight after Apple's processing."
           fi
 
       - name: Upload .ipa and symbols
-        if: env.SIGNED == 'true'
+        # Also when the TestFlight upload failed, so the exported .ipa is kept.
+        if: ${{ !cancelled() && env.SIGNED == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: HarvestHaul-${{ steps.version.outputs.short }}-${{ steps.version.outputs.build }}
@@ -256,7 +275,8 @@ jobs:
         if: always()
         run: |
           if [ -n "${KEYCHAIN_PATH:-}" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi
-          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/appstore.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          rm -rf "$RUNNER_TEMP/private_keys"
+          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/appstore.mobileprovision" "$RUNNER_TEMP/profile.plist"
           if [ -n "${PROFILE_UUID:-}" ]; then
             rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision" \
                   "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
