@@ -167,17 +167,29 @@ jobs:
           key_id=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
           key="$RUNNER_TEMP/private_keys/AuthKey_${key_id}.p8"
           mkdir -p "$RUNNER_TEMP/private_keys"
-          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
-            echo "ASC_KEY_P8_BASE64 holds the .p8 text (not base64); using it as is."
-            printf '%s\n' "$ASC_KEY_P8_BASE64" | tr -d '\r' > "$key"
+          raw="$RUNNER_TEMP/private_keys/raw"
+          ( umask 077
+            if printf '%s' "$ASC_KEY_P8_BASE64" | LC_ALL=C grep -q -- "-----BEGIN"; then
+              echo "ASC_KEY_P8_BASE64 holds the .p8 text (not base64); using it as is."
+              printf '%s\n' "$ASC_KEY_P8_BASE64" > "$raw"
+            else
+              printf '%s' "$ASC_KEY_P8_BASE64" | LC_ALL=C tr -d '[:space:]' | base64 --decode > "$raw" 2>/dev/null || true
+            fi )
+          # Normalise to the PKCS#8 PEM file xcodebuild expects.
+          if openssl pkey -in "$raw" -out "$key" 2>/dev/null; then
+            echo "API key: PEM."
+          elif openssl pkey -inform DER -in "$raw" -out "$key" 2>/dev/null; then
+            echo "API key: binary DER key, converted to PEM."
+          elif LC_ALL=C tr -d '[:space:]' < "$raw" | base64 --decode 2>/dev/null > "$raw.2" \
+               && openssl pkey -in "$raw.2" -out "$key" 2>/dev/null; then
+            echo "API key: was base64-encoded twice; decoded."
           else
-            printf '%s' "$ASC_KEY_P8_BASE64" | tr -d '[:space:]' | base64 --decode | tr -d '\r' > "$key"
-          fi
-          chmod 600 "$key"
-          if ! grep -q -- "-----BEGIN PRIVATE KEY-----" "$key" || ! openssl pkey -in "$key" -noout 2>/dev/null; then
-            echo "::error::ASC_KEY_P8_BASE64 does not decode to a valid .p8 private key. Re-create it with: base64 -i AuthKey_XXXX.p8 | pbcopy"
+            echo "::error::ASC_KEY_P8_BASE64 is not a usable .p8 key (decoded $(wc -c < "$raw" | tr -d ' ') bytes, looks like: $(file -b "$raw" | cut -c1-60)). Re-create it with: base64 -i AuthKey_XXXX.p8 | pbcopy"
+            rm -f "$raw" "$raw.2"
             exit 1
           fi
+          rm -f "$raw" "$raw.2"
+          chmod 600 "$key"
           echo "API key file OK."
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
