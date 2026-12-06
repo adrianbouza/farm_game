@@ -556,7 +556,7 @@ BAYS = [
     # v4: parked on the near side of the road, so the slots are a short walk from the stand
     ("PickupBay", "pickup", 13.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
     ("VanBay", "van", 19.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "106.0"}),
-    ("LumberBay", "lumber", 25.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "100.0"}),
+    ("LumberBay", "lumber", 25.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
     ("TrainBay", "train", -40.5, 43, 90, 3.6, 2.6, "TrainCashPad", {"rail_track": "true", "drive_distance": "90.0"}),
     ("ShipBay", "ship", 29.5, 54.2, 180, 4.1, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "122.0"}),
 ]

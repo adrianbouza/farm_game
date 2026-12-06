@@ -831,7 +831,7 @@ data = ExtResource("vehicle_lumber")
 slot_offset = 2.9
 slot_spacing = 1.7
 cash_pad_path = NodePath("../BayCashPad")
-drive_distance = 100.0
+drive_distance = 112.0
 
 [node name="TrainBay" parent="World/Orders" instance=ExtResource("vehicle_bay")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -40.5, 0, 43)
