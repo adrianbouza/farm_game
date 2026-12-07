@@ -14,6 +14,9 @@ extends Control
 
 const EDGE := 16.0
 const BACK_SIZE := 64.0
+const TITLE_SIZE := 28
+## A screen title never gets smaller letters than these (then it is cut short).
+const TITLE_MIN_SIZE := 20
 
 var _title_tab: PanelContainer
 var _back: WoodBadge
@@ -63,6 +66,8 @@ func _ensure_panel() -> FitPanel:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_VISIBILITY_CHANGED:
 		apply_safe_area()
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _title_tab != null and is_inside_tree():
+		_fit_title()
 	if what == NOTIFICATION_VISIBILITY_CHANGED and _panel != null:
 		if is_visible_in_tree():
 			_panel.open()
@@ -91,6 +96,7 @@ func apply_safe_area() -> void:
 		_back.position = Vector2(EDGE + s.x, EDGE + s.y)
 	if _title_tab != null:
 		_title_tab.offset_top = EDGE + s.y
+		_fit_title()
 	for a: Array in _areas:
 		var m: MarginContainer = a[0]
 		var base: Vector4 = a[1]
@@ -98,6 +104,35 @@ func apply_safe_area() -> void:
 		m.add_theme_constant_override("margin_top", int(base.y + s.y))
 		m.add_theme_constant_override("margin_right", int(base.z + s.z))
 		m.add_theme_constant_override("margin_bottom", int(base.w + s.w))
+
+
+## The title tab stays between the back button and the right edge: centred
+## on the screen if it fits, else in the room right of the back button; a
+## long title (or translation) gets smaller letters first, then an ellipsis.
+func _fit_title() -> void:
+	var l := _title_tab.get_child(0) as Label
+	if l == null:
+		return
+	var s := safe()
+	var pad := _title_tab.get_theme_stylebox("panel").get_minimum_size().x
+	var width := size.x - s.x - s.z
+	var beside := EDGE + BACK_SIZE + 8.0          # back button and a gap
+	var shown := l.atr(l.text)
+	var wanted := UiKit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x + 4.0
+	var room := width - 2.0 * beside - pad
+	var shift := 0.0
+	if wanted > room:
+		room = width - beside - EDGE - pad
+		shift = (beside - EDGE) * 0.5 + (s.x - s.z) * 0.5
+	var font_size := TITLE_SIZE
+	if wanted > room and room > 40.0:
+		font_size = maxi(int(floor(TITLE_SIZE * room / wanted)), TITLE_MIN_SIZE)
+		wanted = UiKit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 4.0
+	l.add_theme_font_size_override("font_size", font_size)
+	l.custom_minimum_size.x = maxf(minf(wanted, room), 40.0)
+	var w := _title_tab.get_combined_minimum_size().x
+	_title_tab.offset_left = shift - w * 0.5
+	_title_tab.offset_right = shift + w * 0.5
 
 
 func is_portrait() -> bool:
@@ -133,8 +168,10 @@ func add_title(text: String) -> void:
 	_title_tab.anchor_right = 0.5
 	_title_tab.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_title_tab.offset_top = EDGE
-	var l := UiKit.label(text, 28, "WoodLabel")
+	var l := UiKit.label(text, TITLE_SIZE, "WoodLabel")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_tab.add_child(l)
 	add_child(_title_tab)
 	apply_safe_area()

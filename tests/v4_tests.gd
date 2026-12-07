@@ -226,10 +226,10 @@ func _customers() -> void:
 	await t._sim(0.6)
 	t.check(stand.cash_pad.plain_bundles() == 5 + 4 and stand.cash_pad.gold_bundles() == 2 and GameState.cash_pad_value == 550, "a 5-item sale drops 5 bundles; a 24-item sale 2 gold and 4 plain")
 	var pad_pos := stand.cash_pad.global_position
-	t._teleport(pad_pos + Vector3(CashPad.HALF.x + 3.2, 0, 0))
+	t._teleport(pad_pos - Vector3(0, 0, CashPad.HALF.y + 3.2))      # north, out through the hall door
 	await t._sim(0.5)
 	t.check(GameState.cash_pad_value == 550, "3.2 m away: the cash stays")
-	t._teleport(pad_pos + Vector3(CashPad.HALF.x + 2.2, 0, 0))
+	t._teleport(pad_pos - Vector3(0, 0, CashPad.HALF.y + 2.2))
 	await t._sim(1.5)
 	t.check(GameState.cash_pad_value == 0 and GameState.money == value + tip + 550, "inside 2.5 m it flies to the farmer")
 	# Piggy bank.

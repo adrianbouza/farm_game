@@ -20,6 +20,7 @@ func run(runner: Node) -> void:
 	await _finale()
 	await _travel()
 	await _languages()
+	await preload("res://tests/playtest2_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -42,14 +43,14 @@ func _unit() -> void:
 			print("    crop table mismatch: ", id)
 	t.check(ok, "field table (2.2): start tiles, max tiles, grow time and first tile price per crop")
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0), "shelves start at 6 items")
-	t.check(GameState.starting_money() == 20 and Config.SAVE_VERSION == 5, "a new farm starts with $20; saves are version 5")
+	t.check(GameState.starting_money() == 20 and Config.SAVE_VERSION >= 5, "a new farm starts with $20; saves are version 5 or later")
 	var gone := 0
 	for id in ["carrier_carrot_shelf", "carrier_wheat_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
 		if GameState.unlocks.has(StringName(id)):
 			gone += 1
 	t.check(gone == 0, "field carriers, second harvesters, crate carriers and conveyors are no longer for sale")
 	t.check(not GameState.upgrade_defs.has(&"faster_belts") and (t._main == null or t._main.get_node_or_null("World/Conveyors") == null), "there are no conveyor belts or output chutes: helpers do that work")
-	t.check(GameState.world_data.vehicles.size() == 2 and not GameState.restoration_order.any(func(r: RestorationData) -> bool: return r.id == &"harbour_dock"), "only the pickup and the van take orders; the Harbour Dock is not a project")
+	t.check(GameState.world_data.vehicles.size() == 3 and not GameState.restoration_order.any(func(r: RestorationData) -> bool: return r.id == &"harbour_dock"), "pickup, van and cargo ship take orders; the old Harbour Dock project is gone")
 
 
 ## Section 2.1: what a new game looks like, item by item.
@@ -79,11 +80,20 @@ func _start_state() -> void:
 	var closest := 999.0
 	for i in all_bins.size():
 		var a := all_bins[i] as Node3D
-		if a.get_node_or_null("TrashIcon") != null:
+		# The trash mark is painted on the bin itself: flat glyphs fixed on its
+		# sides, no floating billboard bubble.
+		var mark := a.get_node_or_null("TrashIcon") as Node3D
+		var on_model := mark != null and mark.get_child_count() > 0
+		if mark != null:
+			for g in mark.get_children():
+				var spr := g as Sprite3D
+				if spr == null or spr.billboard != BaseMaterial3D.BILLBOARD_DISABLED or g.position.y > 1.0:
+					on_model = false
+		if on_model:
 			marked += 1
 		for j in range(i + 1, all_bins.size()):
 			closest = minf(closest, a.global_position.distance_to((all_bins[j] as Node3D).global_position))
-	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash icon, and no two stand together (closest %.1f m)" % closest)
+	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash mark on its sides, and no two stand together (closest %.1f m)" % closest)
 	var far_side := []
 	for site: RestorationSite in t.get_tree().get_nodes_in_group("restoration_sites"):
 		var pad := site.get("_pad") as Node3D
@@ -175,7 +185,7 @@ func _migration() -> void:
 		"settings": {}, "saved_at_unix": int(Time.get_unix_time_from_system())}
 	var price := func(id: String) -> int: return int(GameState.items[StringName(id)].base_price)
 	var data := SaveManager.migrate(v4.duplicate(true))
-	t.check(int(data["version"]) == 5, "save version is 5")
+	t.check(int(data["version"]) == Config.SAVE_VERSION, "a v4 save migrates to the current version")
 	# Carrot: 14 owned, 4 came with the field, the new maximum is 9: bought tiles number 5 to 9 come back.
 	var tiles_back := 0
 	for k in range(5, 10):
@@ -728,7 +738,7 @@ func _achievements() -> void:
 	await t._sim(0.6)
 	t.check(journal.is_open() and journal.header_text() == "Green Valley %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
 	var rows := JournalPanel.progress_rows()
-	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/8"),
+	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/9"),
 		"the Progress page has one bar per part with its own count (%s)" % str(rows[1]["label"]))
 	var missing := A.missing(200)
 	var with_go := 0
@@ -796,13 +806,13 @@ func _finale() -> void:
 	var G := GameState
 	var trains := TouristTrains.instance()
 	t.check(trains != null and not trains.active() and not trains.has_train(), "no trains before the Train Station is restored")
-	t.check(not G.vehicles.has(&"train") and not G.vehicles.has(&"ship") and not G.vehicles.has(&"lumber"), "there are no train, ship or lumber orders")
+	t.check(not G.vehicles.has(&"train") and not G.vehicles.has(&"ship") and not G.vehicles.has(&"lumber"), "the old train, ship and lumber orders are gone")
 	var last: RestorationData = G.restoration_order[G.restoration_order.size() - 1]
 	t.check(last.id == &"train_station", "the Train Station is the last restoration")
 	var marks := t._node("World/Landmarks") as Landmarks
-	t.check(marks != null and marks.get_node_or_null("Railway") != null and marks.get_node_or_null("Harbour") != null and marks.get_node_or_null("FishingBoat") != null,
-		"the railway and the harbour with its moored fishing boat are scenery")
-	t.check(marks.rail_z < -24.0 and marks.harbour.z > 22.0 and marks.harbour.x > 30.0, "railway along the north edge, harbour at the river mouth in the south-east")
+	t.check(marks != null and marks.get_node_or_null("Railway") != null, "the railway is scenery")
+	# Play-test 2: the rail bed (2 m wide, piers 2.6 m) stays clear of the north fence at z -28.
+	t.check(marks.rail_z + 1.3 < -28.0 - 0.5, "the railway runs north of the farm fence, not under it (rail z %.1f)" % marks.rail_z)
 	var colliders := marks.find_children("*", "CollisionObject3D", true, false)
 	t.check(colliders.is_empty(), "scenery has no colliders")
 	for u in G.unlock_order:

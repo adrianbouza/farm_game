@@ -35,14 +35,22 @@ func _ready() -> void:
 	lid_mesh.position = Vector3(0, 0, 0.55)
 	_lid.add_child(lid_mesh)
 	add_child(_lid)
-	# A dustbin icon on a paper disc floats above the lid, so the bin reads as "trash" at a glance.
-	var mark := UiKit.sprite3d(UiKit.tex("disc_paper"), 0.95, 2)
+	# The trash mark is part of the bin: a dustbin glyph on the cream plate of
+	# every side (two always face the camera) and on the lid.
+	var mark := Node3D.new()
 	mark.name = "TrashIcon"
-	mark.position = Vector3(0, 2.0, 0)
-	var glyph := UiKit.sprite3d(load("res://art/icons/trash.png") as Texture2D, 0.72, 3)
-	glyph.position.z = 0.01
-	mark.add_child(glyph)
+	for side: Array in [[Vector3(0, 0.44, 0.535), 0.0], [Vector3(0, 0.44, -0.535), 180.0], [Vector3(0.585, 0.44, 0), 90.0], [Vector3(-0.585, 0.44, 0), -90.0]]:
+		var decal := _decal(0.54)
+		decal.position = side[0]
+		decal.rotation_degrees.y = side[1]
+		mark.add_child(decal)
 	add_child(mark)
+	# Flat on the lid, turned so it stands upright for the fixed camera.
+	var lid_mark := _decal(0.72)
+	lid_mark.name = "LidIcon"
+	lid_mark.position = Vector3(0, 0.125, 0)
+	lid_mark.rotation_degrees = Vector3(-90.0, Config.CAMERA_YAW_DEG - global_rotation_degrees.y, 0.0)
+	lid_mesh.add_child(lid_mark)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -88,6 +96,20 @@ func _ready() -> void:
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_scraps())
 	_refresh_scraps()
 	super._ready()
+
+
+## A flat trash glyph fixed on a face of the model (a sticker, not a billboard).
+func _decal(height: float) -> Sprite3D:
+	var tex := load("res://art/icons/trash.png") as Texture2D
+	var s := Sprite3D.new()
+	s.texture = tex
+	s.pixel_size = height / tex.get_height()
+	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	s.double_sided = false
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return s
 
 
 func makes_scraps() -> bool:

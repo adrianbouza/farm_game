@@ -29,8 +29,10 @@ func _ready() -> void:
 	_wipe_saves()
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5"):
+	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not only:
 		await _test_v3_front_end()
+		await _test_slot_card_taps()
 		await _test_mobile_layout()
 		await UiChecks.run(self)          # v4 layout and music checks (tests/ui_checks.gd)
 		await _test_v3_characters()
@@ -354,6 +356,72 @@ func _test_v3_front_end() -> void:
 	await get_tree().process_frame
 
 
+## Play-test bug: on a phone the red Delete button of a farm card played the
+## farm. A tap on Delete or Rename asks; a tap elsewhere on the card plays.
+## The taps go through the engine's input path, by mouse and by finger (a
+## touch screen turns the touch into mouse events, emulate_mouse_from_touch).
+func _test_slot_card_taps() -> void:
+	print("\n[mobile] save slot cards: Delete and Rename by tap and by touch")
+	FitPanel.animate = false
+	for n in [1, 2]:
+		SaveManager.create_slot(n, "Tap Test Farm %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.close_slot()
+	var slots := _screen("res://menus/save_slots.tscn")
+	for i in 4:
+		await get_tree().process_frame
+	var played: Array = []
+	slots.set("play_action", func(n: int) -> void: played.append(n))
+	var card: Control = slots.call("card_for", 1)
+	for by_touch: bool in [false, true]:
+		var how := "touch" if by_touch else "mouse"
+		for which in ["Delete", "Rename"]:
+			var b := card.find_child(which, true, false) as Control
+			await _tap(b.get_global_rect().get_center(), by_touch)
+			var dialog: FitPanel = slots.get("_confirm" if which == "Delete" else "_rename")
+			check(dialog != null and dialog.is_open() and played.is_empty() and SaveManager.slot_exists(1),
+				"%s on a farm card (%s) opens its dialog and does not play the farm" % [which, how])
+			if dialog != null:
+				dialog.close()
+			await get_tree().process_frame
+			card = slots.call("card_for", 1)
+		# Elsewhere on the card (the farm name) the tap still plays.
+		await _tap((card.find_child("FarmName", true, false) as Control).get_global_rect().get_center(), by_touch)
+		check(played == [1], "a tap (%s) elsewhere on a farm card plays it, once (%s)" % [how, played])
+		played.clear()
+		await _tap((card.find_child("Play", true, false) as Control).get_global_rect().get_center(), by_touch)
+		check(played == [1], "Play (%s) plays the farm once (%s)" % [how, played])
+		played.clear()
+	slots.get_parent().queue_free()
+	FitPanel.animate = true
+	_wipe_saves()
+	await get_tree().process_frame
+
+
+## A tap through the engine's input path: a mouse click, or a finger (the
+## touch plus the mouse events the engine makes from it).
+func _tap(canvas_pos: Vector2, by_touch: bool) -> void:
+	# Input events come in window pixels; the UI is laid out in scaled units.
+	var pos := get_tree().root.get_final_transform() * canvas_pos
+	for pressed: bool in [true, false]:
+		if by_touch:
+			var touch := InputEventScreenTouch.new()
+			touch.index = 0
+			touch.pressed = pressed
+			touch.position = pos
+			Input.parse_input_event(touch)
+		else:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+			ev.position = pos
+			ev.global_position = pos
+			Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _test_v3_characters() -> void:
 	print("\n[v3] characters and outfits")
 	var rng := RandomNumberGenerator.new()
@@ -528,9 +596,9 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 19, "19 upgrades loaded (Faster Belts is gone) (%d)" % GameState.upgrade_order.size())
-	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 2 and GameState.animals.size() == 4,
-		"8 restoration projects, 2 vehicles and 4 animals loaded (v5)")
+	check(GameState.upgrade_order.size() == 17, "17 upgrades loaded (Faster Belts, Helper Boots and Helper Bags are gone) (%d)" % GameState.upgrade_order.size())
+	check(GameState.restoration_order.size() == 9 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
+		"9 restoration projects (the Harbour is back), 3 vehicles and 4 animals loaded")
 
 	# Every upgrade: cost follows base x growth^level (2 s.f.) and the stat moves at once.
 	var all_ok := true
@@ -777,9 +845,12 @@ func _test_full_sequence_and_helpers() -> void:
 		GameState.buy_upgrade(&"bigger_sign")
 	# A farm this far along has spent on its helpers too.
 	GameState.add_money(2000000)
-	for i in 10:
-		GameState.buy_upgrade(&"helper_boots")
-		GameState.buy_upgrade(&"helper_bags")
+	for h: Helper in helpers:
+		for i in Config.HELPER_LEVEL_MAX:
+			GameState.upgrade_helper(String(h.name))
+	# The cargo ship's big random orders can take a whole product line's scarce
+	# input (milk for the Dairy); this check is about helpers, so it stays docked.
+	(_node("World/Orders/ShipBay") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	var worst_move := 0.0
 	var elapsed := 0.0
 	# Orders are random: one can ask for something the farm barely makes

@@ -125,6 +125,7 @@ func _ready() -> void:
 		_last_money = m)
 	EventBus.tile_bought.connect(func(f: Node, owned: int) -> void: _bought("tile", String(f.name), owned))
 	EventBus.upgrade_bought.connect(func(id: StringName, level: int) -> void: _bought("upgrade", String(id), level))
+	EventBus.helper_upgraded.connect(func(hname: String, level: int) -> void: _bought("train", hname, level))
 	EventBus.nav_rebaked.connect(func() -> void: _reach.clear())
 	EventBus.restoration_finished.connect(func(id: StringName) -> void: _bought("restore", String(id), 0))
 	# Godot scales the physics step with time_scale; more ticks per second keep
@@ -205,13 +206,17 @@ func _candidates(affordable_only: bool) -> Array:
 		var level := GameState.get_upgrade_level(u.id)
 		if level < u.max_level and _upgrade_open(u):
 			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_cost(u, level), "mats": {}, "pos": null, "id": String(u.id)})
+	# Play-test 2: training a helper is a tap on it (no walking), like the shop.
+	for h: Helper in get_tree().get_nodes_in_group("helpers"):
+		if h.is_visible_in_tree() and h.level() < Config.HELPER_LEVEL_MAX:
+			out.append({"kind": "upgrade", "node": h, "left": GameState.helper_level_cost(String(h.name)), "mats": {}, "pos": null, "id": "train_" + String(h.name)})
 	if not affordable_only:
 		return out
 	return out.filter(func(c: Dictionary) -> bool:
 		if int(c["left"]) > GameState.money:
 			return false
 		if c["kind"] == "upgrade":
-			return GameState.can_buy_upgrade(c["node"])
+			return GameState.can_upgrade_helper(String((c["node"] as Helper).name)) if c["node"] is Helper else GameState.can_buy_upgrade(c["node"])
 		for item in c["mats"]:
 			if not _can_get(item):
 				return false
@@ -367,7 +372,7 @@ func _plan() -> void:
 		for c: Dictionary in can:
 			if c["kind"] == "upgrade":
 				# Shop upgrades need no walking: they never wait.
-				GameState.buy_upgrade((c["node"] as UpgradeData).id)
+				_buy_now(c)
 				return
 			if c["id"] == _commit_id and _go_buy(c):
 				return
@@ -378,7 +383,7 @@ func _plan() -> void:
 		return
 	for c: Dictionary in can:
 		if c["kind"] == "upgrade":
-			GameState.buy_upgrade((c["node"] as UpgradeData).id)
+			_buy_now(c)
 			return
 		if _go_buy(c):
 			if c["id"] != _commit_id or time_s >= _commit_until + 5.0:
@@ -386,6 +391,14 @@ func _plan() -> void:
 				_commit_until = time_s + 25.0
 			return
 	_work()
+
+
+## Shop upgrades and helper training: bought on the spot.
+func _buy_now(c: Dictionary) -> void:
+	if c["node"] is Helper:
+		(c["node"] as Helper).train()
+	else:
+		GameState.buy_upgrade((c["node"] as UpgradeData).id)
 
 
 ## Casual: what the Farm Journal points at, or anything the wallet covers twice.

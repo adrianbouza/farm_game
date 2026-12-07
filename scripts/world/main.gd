@@ -48,6 +48,11 @@ func _ready() -> void:
 		if back5 > 0:
 			note += ": %s paid back" % GameState.format_money(back5)
 		(func() -> void: EventBus.banner.emit(note)).call_deferred()
+	if GameState.flags.has("v6_refund"):
+		var back6 := int(GameState.flags["v6_refund"])
+		GameState.flags.erase("v6_refund")
+		var note6 := "Tap a helper to train it" if back6 <= 0 else "Tap a helper to train it. Helper Boots and Bags paid back: %s" % GameState.format_money(back6)
+		(func() -> void: EventBus.banner.emit(note6)).call_deferred()
 	EventBus.pads_changed.emit()
 	rebake_navigation()
 

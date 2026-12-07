@@ -41,7 +41,7 @@ Its tests are `tests/v5_tests.gd` (`-- --test --v5` runs only them).
 | Busy level (4) | Five levels that move customers, orders, rush hours and pay; never purchase prices | `autoload/adaptive.gd`, `scripts/market/market_mood.gd` |
 | Farm Director (6) | At most 2 to 4 things ask for attention; the rest is held and kept moving by farmhands | `scripts/world/farm_director.gd`, `scripts/ai/farmhand.gd`, `scripts/ui/need_arrows.gd` |
 | Mature chains, overview (7) | A chain with every step automated gets a gold flag and goes quiet; clipboard badge | `scripts/world/chain_tracker.gd`, `scripts/data/chain_data.gd`, `scripts/ui/overview_panel.gd` |
-| Station finale (8.1) | No train, ship or lumber orders. The Train Station is the last restoration: Grand Opening, then tourist trains | `scripts/world/tourist_trains.gd`, `scripts/world/landmarks.gd` (railway, harbour scenery) |
+| Station finale (8.1) | No train or lumber orders. The Train Station is the last restoration: Grand Opening, then tourist trains (the Harbour and its cargo ship came back after play-testing) | `scripts/world/tourist_trains.gd`, `scripts/world/landmarks.gd` (railway scenery) |
 | Stand and Farmhouse stages (8.3, 8.4) | Ordinary pads of kind `stage`; their limits and bonuses are stats | `scripts/world/stage_building.gd`, `UnlockData.stat_effects / requires_upgrade / stage_group` |
 | Achievements, completion (8.5) | 36 achievements, a percentage of 7 weighted parts, the Farm Journal | `autoload/achievements.gd`, `scripts/data/achievement_data.gd`, `scripts/ui/journal_panel.gd` |
 | On the move (9) | Pass-through hand-overs, coin trails, berry bushes, lost animals, momentum, the flow meter | `scripts/world/travel.gd` |
@@ -111,6 +111,34 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
 - **A roomier Barnyard:** the farm's west edge moved from x = -35 to x = -42; the pens are
   further apart and no building touches a fence.
 - **Old Footbridge:** its pad is on the farm side of the river.
+
+### Changes after the second play-test
+
+- **Railway:** the line runs at z = -31, clear of the farm's north fence (z = -28). The
+  scenery keeps the rail strip free of trees (`Scenery.clear_rects`).
+- **The Harbour is a project again** (restoration `harbour`, after the Warehouse: 80 planks,
+  then 60 stone and 50 bricks, then 12 hearts). Its yard is south of the road at the river
+  mouth: leave the farm by the yard gate, walk east along the road and go through the gate
+  in the south fence. Once built, a **Cargo Ship** (`cargo_ship`) sails up the river for
+  orders of 4 containers of processed or animal goods (x3 reward, 8 hearts). The ship's
+  slots are on the quay; its money lands on `ShipCashPad`. The old `harbour_dock` and
+  `ship` ids stay retired for the v4 migration.
+- **The market is a hall** (`StageBuilding.stand_parts`). There are three rows of six shelves,
+  2.7 m apart, facing the south door. Customers browse a row's south side and the farmer
+  restocks from its north side. An aisle runs from the north door to the south door, with
+  the checkout and cash pad in it. From the Farm Stall on, walls with four doors enclose the hall:
+  - Farm Stall: a rail fence.
+  - Farm Shop: plaster.
+  - Country Store: brick with a glass roof.
+
+  The far walls (north and west) are high with windows. The near walls stay low and
+  there is no ceiling, so the farmer is always in view.
+- **Helpers level up one by one.** A new hire is slow (x0.55 speed and work rate). Tap a
+  helper and press **Train** for the next level, up to level 6 (x1.65). Each level also
+  carries two more items, and a level-1 cashier serves more slowly. A level costs 25% of
+  that helper's hiring price, x1.6 for each level after. The farm-wide Helper Boots and
+  Helper Bags upgrades are gone. A v5 save (save version 6) gets back what it paid for
+  them, and the helpers it already has start at level 4 (the old pace).
 
 ## v5: platform fixes (M24.5)
 

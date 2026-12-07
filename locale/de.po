@@ -3277,3 +3277,36 @@ msgstr "Sanfte Felder, eine rote Scheune und ein Fluss: die Farm, wo alles begin
 
 msgid "Needs"
 msgstr "Benötigt"
+
+msgid "Level"
+msgstr "Stufe"
+
+msgid "Train %s"
+msgstr "Trainieren %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Ein angestellter Helfer. Trainiere ihn, damit er schneller läuft und arbeitet und mehr trägt. Geh zu einem schlafenden Helfer, um ihn zu wecken."
+
+msgid "Level %d"
+msgstr "Stufe %d"
+
+msgid "Tap a helper to train it"
+msgstr "Tippe auf einen Helfer, um ihn zu trainieren"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Tippe auf einen Helfer, um ihn zu trainieren. Helferstiefel und Helfertaschen erstattet: %s"
+
+msgid "Harbour"
+msgstr "Hafen"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Ein alter Kai, wo der Fluss ins Meer mündet."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Frachtschiffe legen für große Aufträge am Kai an."
+
+msgid "Cargo Ship"
+msgstr "Frachtschiff"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Vier Container mit Hofwaren, am Hafenkai verladen."

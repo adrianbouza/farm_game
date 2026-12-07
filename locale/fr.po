@@ -3277,3 +3277,36 @@ msgstr "Champs vallonnés, grange rouge et rivière : la ferme où tout commence
 
 msgid "Needs"
 msgstr "Requiert"
+
+msgid "Level"
+msgstr "Niveau"
+
+msgid "Train %s"
+msgstr "Entraîner %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Un aide embauché. Entraîne-le pour qu'il marche et travaille plus vite et porte plus. Approche-toi d'un aide endormi pour le réveiller."
+
+msgid "Level %d"
+msgstr "Niveau %d"
+
+msgid "Tap a helper to train it"
+msgstr "Touche un aide pour l'entraîner"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Touche un aide pour l'entraîner. Bottes et Sacs d'aide remboursés : %s"
+
+msgid "Harbour"
+msgstr "Port"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Un vieux quai là où la rivière rejoint la mer."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Les cargos accostent au quai pour de grosses commandes."
+
+msgid "Cargo Ship"
+msgstr "Cargo"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Quatre conteneurs de produits de la ferme, chargés au quai du port."

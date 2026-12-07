@@ -151,6 +151,11 @@ func _init() -> void:
 	for slot: Container in [top, footer]:
 		slot.child_entered_tree.connect(func(_n: Node) -> void: _queue_place())
 		slot.child_exiting_tree.connect(func(_n: Node) -> void: _queue_place())
+	# The footer never scrolls, so its buttons wrap a long text between words
+	# rather than make the panel wider than a phone.
+	footer.child_entered_tree.connect(func(n: Node) -> void:
+		if n is Button and (n as Button).text != "" and (n as Button).autowrap_mode == TextServer.AUTOWRAP_OFF:
+			UiKit.wrap_words(n as Button))
 
 
 func _ready() -> void:
@@ -222,6 +227,18 @@ func body() -> FadeScroll:
 ## area (at most 720 wide), above the on-screen keyboard. For tests.
 func limits() -> Rect2:
 	return _limits
+
+
+## Width the body content can have without making the panel scroll sideways,
+## on the screen as it is now (before the panel has been opened, too).
+func body_room() -> float:
+	if not is_inside_tree():
+		return MAX_WIDTH
+	var view := get_viewport_rect().size
+	var m := UiKit.safe_margins(get_viewport())
+	var max_w := floorf(minf(maxf(view.x - m.x - m.z, 1.0) * WIDTH_SHARE, MAX_WIDTH))
+	var bar := _body.scroll.get_v_scroll_bar().get_combined_minimum_size().x if _body != null else 0.0
+	return max_w - card.get_theme_stylebox("panel").get_minimum_size().x - bar
 
 
 func open() -> void:
@@ -337,6 +354,9 @@ func _place() -> void:
 		size = get_viewport_rect().size
 	top.visible = _has_visible_child(top)
 	footer.visible = _has_visible_child(footer)
+	for b in footer.get_children():
+		if b is Button and b.has_meta("_wrap_min_w"):
+			UiKit.wrap_words(b as Button)      # the language may have changed
 	# A phone has no room for a spacer that mirrors the close button.
 	_lead.visible = show_close and not UiScale.is_phone()
 	var view := get_viewport_rect().size
@@ -349,10 +369,19 @@ func _place() -> void:
 			and keep_clear.position.x < free.get_center().x + max_w * 0.5 and keep_clear.end.x > free.get_center().x - max_w * 0.5:
 		max_h = maxf(minf(max_h, floorf(2.0 * (keep_clear.position.y - 8.0 - free.get_center().y))), 120.0)
 	_limits = Rect2(free.position + (free.size - Vector2(max_w, max_h)) * 0.5, Vector2(max_w, max_h))
+	var sb := card.get_theme_stylebox("panel")
+	# Body content wider than the panel may be (a long word in a narrow
+	# language on a phone): the panel keeps its width and the body scrolls
+	# sideways too, rather than push the card and its close button off screen.
+	if _body != null:
+		var bar := _body.scroll.get_v_scroll_bar().get_combined_minimum_size().x
+		var too_wide := content.get_combined_minimum_size().x + bar > max_w - sb.get_minimum_size().x + 0.5
+		var mode := ScrollContainer.SCROLL_MODE_SHOW_NEVER if too_wide else ScrollContainer.SCROLL_MODE_DISABLED
+		if _body.scroll.horizontal_scroll_mode != mode:
+			_body.scroll.horizontal_scroll_mode = mode
 	# Width first: wrapped text needs it to know its height.
 	var w := minf(maxf(card_min_size.x, card.get_combined_minimum_size().x), max_w)
 	# Title: one line, cut with an ellipsis when the card is narrow.
-	var sb := card.get_theme_stylebox("panel")
 	var room := w - sb.get_minimum_size().x - 60.0
 	if show_close:
 		room -= (CLOSE_SIZE + 8.0) * (2.0 if _lead.visible else 1.0)
@@ -371,7 +400,15 @@ func _place() -> void:
 		_place_queued = true
 	var h := minf(maxf(card_min_size.y, _natural_size().y), max_h)
 	card.size = Vector2(w, h)
-	card.position = (free.position + (free.size - Vector2(w, h)) * 0.5).floor()
+	# (A container never gets smaller than its content: card.size is what it really is.)
+	var pos := free.position + (free.size - card.size) * 0.5
+	# Last resort, should the fixed parts still not fit: the close button
+	# (top-right) stays on screen and inside the safe area.
+	if card.size.x > free.size.x:
+		pos.x = free.end.x - card.size.x
+	if card.size.y > free.size.y:
+		pos.y = free.position.y
+	card.position = pos.floor()
 	card.pivot_offset = card.size * 0.5
 
 

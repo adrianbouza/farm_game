@@ -213,7 +213,22 @@ func _carry_capacity() -> int:
 		base = Config.HARVESTER_CARRY
 	elif job == Job.BUILDER or job == Job.LOADER:
 		base = Config.BUILDER_CARRY
-	return base + int(GameState.get_stat("helper_carry_bonus"))
+	return base + int(GameState.get_stat("helper_carry_bonus")) + (level() - 1) * Config.HELPER_LEVEL_CARRY
+
+
+## Play-test 2: this helper's own level (tap it to train it).
+func level() -> int:
+	return GameState.helper_level(String(name))
+
+
+## Walk speed and work rate at this helper's level (a new hire is slow).
+func level_mult() -> float:
+	return GameState.helper_mult(String(name))
+
+
+## Seconds between two hand actions at this helper's level.
+func action_interval() -> float:
+	return Config.HELPER_ACTION_INTERVAL / maxf(level_mult(), 0.1)
 
 
 func role_name() -> String:
@@ -307,7 +322,7 @@ func _physics_process(delta: float) -> void:
 	if not _resolve():
 		model.animate(delta, 0.0)
 		return
-	speed = GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult")
+	speed = GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult") * level_mult()
 	state_time += delta
 	if job == Job.CASHIER:
 		_tick_cashier(delta)
@@ -357,7 +372,7 @@ func _tick_harvester(delta: float) -> void:
 			_timer -= delta
 			if _timer > 0.0:
 				return
-			_timer = 0.3
+			_timer = 0.3 / level_mult()
 			# v5: harvest until full, then carry the load to where it is used.
 			# With nowhere to put it the harvester does not pick at all.
 			if not stack.is_full() and _field.has_ripe() and (stack.total() > 0 or pick_delivery(item_id) != null):
@@ -367,7 +382,7 @@ func _tick_harvester(delta: float) -> void:
 				_deliver()
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
-				_timer = Config.HELPER_ACTION_INTERVAL
+				_timer = action_interval()
 				_set_state(State.LOAD)
 		State.LOAD:
 			_timer -= delta
@@ -458,7 +473,7 @@ func _load(delta: float) -> void:
 			_src.pop_id(item_id)
 			stack.push(item_id, _src.last_pop_position)
 			_wait = 0.0
-			_timer += Config.HELPER_ACTION_INTERVAL
+			_timer += action_interval()
 		else:
 			# Source is empty: wait here; leave with a part load after a moment.
 			if stack.total() > 0:
@@ -577,7 +592,7 @@ func _unload(delta: float) -> void:
 		stack.pop_id(id)
 		_blocked = 0.0
 		_dst.push(id, stack.last_pop_position, true)   # true = stocked by a helper
-		_timer += Config.HELPER_ACTION_INTERVAL
+		_timer += action_interval()
 
 
 # ---------------------------------------------------------------- dynamic jobs (feeder, builder, loader)
@@ -760,11 +775,13 @@ func _tick_cashier(delta: float) -> void:
 			if walk(delta):
 				face(_checkout.global_position)
 				_checkout.cashier_present = true
+				_checkout.cashier_mult = level_mult()
 				loops_done += 1
 				_set_state(State.UNLOAD)
 		_:
 			velocity = Vector3.ZERO
 			_checkout.cashier_present = true
+			_checkout.cashier_mult = level_mult()
 
 
 # ---------------------------------------------------------------- dozing
@@ -822,10 +839,31 @@ func _route_text() -> String:
 
 func _info() -> Dictionary:
 	_resolve()
-	return {"title": role_name(), "description": "A hired helper. Walk up to a sleeping helper to wake them.",
-		"rows": [
-			Tappable.row("Route", _route_text()),
-			Tappable.row("Carries", "%d items" % _carry_capacity() if job != Job.CASHIER else "-"),
-			Tappable.row("Speed", "%s m/s" % str(snappedf(GameState.get_stat("helper_speed"), 0.01))),
-			Tappable.row("State", "Asleep" if is_asleep() else "Awake"),
-		]}
+	var rows: Array = [
+		Tappable.row("Route", _route_text()),
+		Tappable.row("Carries", "%d items" % _carry_capacity() if job != Job.CASHIER else "-"),
+		Tappable.row("Speed", "%s m/s" % str(snappedf(speed if speed > 0.0 else GameState.get_stat("helper_speed") * level_mult(), 0.01))),
+		Tappable.row("State", "Asleep" if is_asleep() else "Awake"),
+	]
+	# Play-test 2: train this helper (faster walking and working, carries one more).
+	var lvl := level()
+	var level_row := Tappable.row("Level", "%d / %d" % [lvl, Config.HELPER_LEVEL_MAX])
+	if lvl < Config.HELPER_LEVEL_MAX:
+		var cost := GameState.helper_level_cost(String(name))
+		var text := "Train %s" % GameState.format_money(cost)
+		level_row["button"] = {"text": text, "action": func() -> void: train(), "disabled": not GameState.can_upgrade_helper(String(name))}
+	rows.insert(0, level_row)
+	return {"title": role_name(), "description": "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them.",
+		"rows": rows}
+
+
+## Buys this helper's next level.
+func train() -> bool:
+	if not GameState.upgrade_helper(String(name)):
+		return false
+	AudioManager.play("kaching", 1.15, -6.0)
+	AudioManager.haptic()
+	Fx.sparkle(global_position + Vector3(0, 1.0, 0))
+	var text := "Level %d" % level()
+	Fx.float_text(text, global_position + Vector3(0, 2.4, 0), Color("ffe58a"))
+	return true

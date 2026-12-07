@@ -85,7 +85,7 @@ RESTORATION_MONEY = {"sawmill": (930, 8)}   # id: (moment, seconds of income)
 UPGRADE_REQUIRES = {
     "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
     "fertiliser": "gate_golden_acres", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
-    "helper_boots": "harvester_carrot_1", "helper_bags": "carrier_flour_shelf", "team_spirit": "harvester_wheat_1",
+    "team_spirit": "harvester_wheat_1",
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
     "golden_crops": "gate_red_rows", "wide_scythe": "gate_red_rows", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot",
     "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",

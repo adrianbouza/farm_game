@@ -148,6 +148,7 @@ func build_save() -> Dictionary:
 		"partial_payments": GameState.partial_payments,
 		"material_progress": GameState.material_progress,
 		"upgrades": GameState.upgrades,
+		"helper_levels": GameState.helper_levels,
 		"containers": GameState.collect_containers(),
 		"cash_pad_value": GameState.cash_pad_value,
 		"income_history": GameState.income_history,
@@ -428,6 +429,9 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 5:
 		_migrate_v5(data)
 		version = 5
+	if version < 6:
+		_migrate_v6(data)
+		version = 6
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
@@ -485,14 +489,7 @@ func _migrate_v5(data: Dictionary) -> void:
 		hearts += int(p_hearts.get(key, 0))
 		p_hearts.erase(key)
 	# Upgrades that no longer exist (Faster Belts): what was paid comes back.
-	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
-	for old_id in w.removed_upgrades:
-		var level := int(ups.get(String(old_id), 0))
-		var paid: Array = w.removed_upgrades[old_id]
-		if level > 0 and not paid.is_empty():
-			refund += int(paid[mini(level, paid.size()) - 1])
-		ups.erase(String(old_id))
-	data["upgrades"] = ups
+	refund += _refund_removed_upgrades(data)
 	# Fields: the layout changed, so a field remembers how many tiles it owns.
 	var fields: Dictionary = data.get("fields", {}) if typeof(data.get("fields")) == TYPE_DICTIONARY else {}
 	for crop in w.crops:
@@ -616,6 +613,44 @@ func _migrate_v5(data: Dictionary) -> void:
 	data["flags"] = flags
 
 
+## Pays back upgrades that no longer exist and removes them from the save.
+static func _refund_removed_upgrades(data: Dictionary) -> int:
+	var w := GameState.world_data
+	var refund := 0
+	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
+	for old_id in w.removed_upgrades:
+		var level := int(ups.get(String(old_id), 0))
+		var paid: Array = w.removed_upgrades[old_id]
+		if level > 0 and not paid.is_empty():
+			refund += int(paid[mini(level, paid.size()) - 1])
+		ups.erase(String(old_id))
+	data["upgrades"] = ups
+	return refund
+
+
+## v5 -> v6 (play-test 2): helpers level up one by one. The farm-wide Helper
+## Boots and Helper Bags are paid back, and every helper already hired starts
+## at the level that matches the old pace, so nobody slows down.
+func _migrate_v6(data: Dictionary) -> void:
+	var w := GameState.world_data
+	if w == null:
+		return
+	var refund := _refund_removed_upgrades(data)
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var levels: Dictionary = data.get("helper_levels", {}) if typeof(data.get("helper_levels")) == TYPE_DICTIONARY else {}
+	for u in w.unlock_table:
+		if u.kind == &"worker" and owned.has(String(u.id)):
+			var hname := String(u.target_node).get_file()
+			levels[hname] = maxi(int(levels.get(hname, 1)), Config.HELPER_LEVEL_MIGRATED)
+	data["helper_levels"] = levels
+	data["money"] = int(data.get("money", 0)) + refund
+	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
+	flags["v6_refund"] = refund
+	data["flags"] = flags
+
+
 ## v3 -> v4 (Section 9.2). Nothing the player owned is lost:
 ## - a field owned in v3 is a fully bought field (no tiles left to buy);
 ## - "Field 2" purchases no longer exist: their v3 price is paid back;
@@ -706,6 +741,7 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	for id in mats:
 		GameState.material_progress[String(id)] = _int_dict(mats[id])
 	GameState.upgrades = _int_dict(data.get("upgrades", {}))
+	GameState.helper_levels = _int_dict(data.get("helper_levels", {}))
 	var conts: Dictionary = data.get("containers", {})
 	for id in conts:
 		GameState.saved_containers[String(id)] = _int_dict(conts[id])

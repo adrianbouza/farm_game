@@ -86,6 +86,8 @@ func _refresh() -> void:
 		c.queue_free()
 	var mood := UiKit.label("Market mood: %s" % Adaptive.mood(), 22)
 	mood.name = "Mood"
+	mood.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # a long translation wraps on a phone
+	mood.custom_minimum_size.x = 120.0
 	_list.add_child(mood)
 	if needs.is_empty():
 		var calm := UiKit.wrapped("Nothing needs you right now.", 18, "MutedLabel")
@@ -109,6 +111,7 @@ func _need_row(n: FarmDirector.Need) -> Control:
 	panel.add_child(h)
 	h.add_child(_light("red"))
 	var text := UiKit.wrapped(n.text(), 20)
+	text.custom_minimum_size.x = 80.0
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(text)
@@ -124,6 +127,17 @@ func _chain_row(r: Dictionary) -> Control:
 	h.add_theme_constant_override("separation", 8)
 	panel.add_child(h)
 	h.add_child(_light(String(r["light"])))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 0)
+	# The products: beside the name, or above it on a phone (where a long
+	# chain would make the row wider than the screen), wrapping if need be.
+	var icons: Container = h
+	if UiScale.is_phone():
+		icons = HFlowContainer.new()
+		icons.add_theme_constant_override("h_separation", 8)
+		col.add_child(icons)
 	for id: StringName in r["items"]:
 		var icon := TextureRect.new()
 		icon.texture = UiKit.item_icon(id)
@@ -131,16 +145,15 @@ func _chain_row(r: Dictionary) -> Control:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(34, 34)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(icon)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	col.add_theme_constant_override("separation", 0)
+		icons.add_child(icon)
 	var title_label := UiKit.label(String(r["name"]), 20)
 	title_label.clip_text = true
+	title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(title_label)
 	var state := "Runs by itself" if bool(r["mature"]) else "%d of %d steps covered" % [int(r["covered"]), int(r["steps"])]
-	col.add_child(UiKit.label("%s  ·  %.1f per minute" % [state, float(r["per_minute"])], 16, "MutedLabel"))
+	var state_label := UiKit.wrapped("%s  ·  %.1f per minute" % [state, float(r["per_minute"])], 16, "MutedLabel")
+	state_label.custom_minimum_size.x = 80.0
+	col.add_child(state_label)
 	h.add_child(col)
 	h.add_child(_go_button(r["place"]))
 	return panel
@@ -164,6 +177,7 @@ func _go_button(at: Vector3) -> Button:
 	var b := UiKit.button("Go", "", Vector2(72, 56), 20)
 	b.name = "Go"
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiKit.wrap_words(b)      # "Y aller" may take two lines on a phone
 	b.pressed.connect(func() -> void:
 		go_pressed.emit(at)
 		close())

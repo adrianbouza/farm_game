@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -178,6 +178,15 @@ const ROUTE_LINE_TIME := 5.0
 const HARVESTER_CARRY := 4
 const CARRIER_CARRY := 5
 const HELPER_ACTION_INTERVAL := 0.15
+## Play-test 2: every helper has its own level. A new hire is slow; each level
+## makes that one helper walk and work faster and carry two more items.
+const HELPER_LEVEL_MAX := 6
+const HELPER_LEVEL_MULT := [0.55, 0.75, 0.95, 1.15, 1.4, 1.65]   # x helper speed and work rate
+const HELPER_LEVEL_CARRY := 2        # extra items carried per level above 1
+const HELPER_LEVEL_COST := 0.25      # level 2 costs this share of the hiring price...
+const HELPER_LEVEL_GROWTH := 1.6     # ...and every level after costs this much more
+const HELPER_LEVEL_MIN_COST := 10
+const HELPER_LEVEL_MIGRATED := 4     # helpers of an older save keep their old pace
 const CARRIER_WAIT_FOR_MORE := 1.0
 const DOZE_MIN := 60.0
 const DOZE_MAX := 120.0

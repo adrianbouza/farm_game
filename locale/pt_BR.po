@@ -3277,3 +3277,36 @@ msgstr "Campos ondulados, um celeiro vermelho e um rio: a fazenda onde tudo come
 
 msgid "Needs"
 msgstr "Requer"
+
+msgid "Level"
+msgstr "Nível"
+
+msgid "Train %s"
+msgstr "Treinar %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Um ajudante contratado. Treine-o para andar e trabalhar mais rápido e carregar mais. Chegue perto de um ajudante dormindo para acordá-lo."
+
+msgid "Level %d"
+msgstr "Nível %d"
+
+msgid "Tap a helper to train it"
+msgstr "Toque em um ajudante para treiná-lo"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Toque em um ajudante para treiná-lo. Botas e Bolsas de ajudante reembolsadas: %s"
+
+msgid "Harbour"
+msgstr "Porto"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Um velho cais onde o rio encontra o mar."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Navios cargueiros atracam no cais para grandes pedidos."
+
+msgid "Cargo Ship"
+msgstr "Navio cargueiro"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Quatro contêineres de produtos da fazenda, carregados no cais do porto."

@@ -8,6 +8,7 @@ extends Node3D
 const ZONE := Vector2(4.2, 1.5)
 
 var cashier_present: bool = false
+var cashier_mult: float = 1.0      # play-test 2: the cashier serves at its own level
 var served_total: int = 0
 var tips_total: int = 0
 var cash_pad: CashPad
@@ -142,7 +143,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_serve_timer += delta
 	# v5 (8.3): the Farm Shop and Country Store add tills, so the queue moves faster.
-	if _serve_timer >= serve_time(queue[0].basket_size()) / maxf(GameState.get_stat("tills"), 1.0):
+	var rate := maxf(GameState.get_stat("tills"), 1.0) * (1.0 if player_present() else cashier_mult)
+	if _serve_timer >= serve_time(queue[0].basket_size()) / rate:
 		_serve_timer = 0.0
 		var customer: Customer = queue.pop_front()
 		var items := customer.basket_size()

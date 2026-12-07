@@ -3277,3 +3277,36 @@ msgstr "Campos ondulados, un granero rojo y un río: la granja donde todo empiez
 
 msgid "Needs"
 msgstr "Requiere"
+
+msgid "Level"
+msgstr "Nivel"
+
+msgid "Train %s"
+msgstr "Entrenar %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Un ayudante contratado. Entrénalo para que camine y trabaje más rápido y lleve más. Acércate a un ayudante dormido para despertarlo."
+
+msgid "Level %d"
+msgstr "Nivel %d"
+
+msgid "Tap a helper to train it"
+msgstr "Toca a un ayudante para entrenarlo"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Toca a un ayudante para entrenarlo. Botas y Bolsas de ayudante devueltas: %s"
+
+msgid "Harbour"
+msgstr "Puerto"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Un viejo muelle donde el río se encuentra con el mar."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Los buques de carga atracan en el muelle para grandes pedidos."
+
+msgid "Cargo Ship"
+msgstr "Buque de carga"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Cuatro contenedores de productos de la granja, cargados en el muelle del puerto."

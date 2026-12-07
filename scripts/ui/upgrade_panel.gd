@@ -112,10 +112,12 @@ func _rebuild() -> void:
 	_refresh_buttons()
 
 
-## Level shown as filled leaves (e.g. 3 of 10).
-func _leaves(level: int, max_level: int, px: float = 22.0) -> HBoxContainer:
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
+## Level shown as filled leaves (e.g. 3 of 10). The count ("3/17") goes to a
+## second line when the row is narrow.
+func _leaves(level: int, max_level: int, px: float = 22.0) -> HFlowContainer:
+	var box := HFlowContainer.new()
+	box.add_theme_constant_override("h_separation", 1)
+	box.add_theme_constant_override("v_separation", 0)
 	var shown := mini(max_level, MAX_LEAVES)
 	var filled := level if max_level <= MAX_LEAVES else int(round(float(level) / max_level * MAX_LEAVES))
 	if level > 0:
@@ -138,7 +140,7 @@ func _make_packet(u: UpgradeData) -> Control:
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var effect := UiKit.wrapped(effect_text(u, lvl), 16 if narrow else 17, "MutedLabel")
-	effect.custom_minimum_size.x = 120.0
+	effect.custom_minimum_size.x = 100.0 if narrow else 120.0
 	if lvl < u.max_level and not u.material_costs.is_empty():
 		var needs: Array = []
 		for key in u.material_costs:

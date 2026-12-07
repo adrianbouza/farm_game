@@ -148,8 +148,6 @@ UPGRADES = [
     ("bigger_basket", "Player", "Bigger Basket", "up_basket", 17, 50, 1.55, "player_capacity", 2.0, {}, "Capacity {from} to {to}", [8, 20, 45]),
     ("running_shoes", "Player", "Running Shoes", "up_shoes", 10, 80, 1.6, "player_speed", 0.25, {}, "Speed {from} to {to} m/s", [12, 30, 70]),
     ("quick_hands", "Player", "Quick Hands", "up_hands", 10, 120, 1.6, "pickup_interval", -0.006, {}, "Pick-up every {from} to {to} s", [15, 40, 90]),
-    ("helper_boots", "Helpers", "Helper Boots", "up_boots", 10, 400, 1.6, "helper_speed", 0.2, {}, "Helper speed {from} to {to} m/s", [90, 180, 320]),
-    ("helper_bags", "Helpers", "Helper Bags", "up_bags", 10, 600, 1.7, "helper_carry_bonus", 1.0, {}, "Helper carry +{from} to +{to}", [110, 220, 400]),
     ("team_spirit", "Helpers", "Team Spirit", "up_coffee", 5, 1000, 1.8, "helper_speed_mult", 0.05, {}, "Helper speed {from%} to {to%}", [150, 300, 600]),
     ("fertiliser", "Fields", "Fertiliser", "up_fertiliser", 10, 150, 1.65, "grow_time_mult", -0.05, {}, "Grow time {from%} to {to%}", [25, 60, 120]),
     ("wide_shelves", "Farm Stand", "Wide Shelves", "shelf", 6, 300, 1.8, "shelf_capacity", 6.0, {}, "Shelf capacity {from} to {to}", [30, 70, 150]),
@@ -180,7 +178,6 @@ RENAMED_UPGRADES = {"bigger_sign": "stand_level", "coffee_machine": "team_spirit
 UPGRADE_MATS = {"wheelbarrow": {"plank": 30}, "water_pump": {"brick": 20}}
 UPGRADE_TEXT = {
     "bigger_basket": "Carry a taller stack.", "running_shoes": "Walk faster.", "quick_hands": "Pick up and drop items faster.",
-    "helper_boots": "Every helper walks faster.", "helper_bags": "Every helper carries more.",
     "team_spirit": "A happy team works faster.", "fertiliser": "Crops regrow sooner.",
     "wide_shelves": "Shelves hold more stock.",
     "stand_level": "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes.",
@@ -216,8 +213,10 @@ ZONES = {  # name: (x, z, w, d)
     "barnyard": (WEST, -9.3, -6.5 - WEST, 15.1),
     "quarry": (-3.0, NORTH, 43.5, 18.7),
     "sheep_meadow": (47.5, -12.0, 19.0, 18.5),
+    # Play-test 2: the harbour yard south of the road, at the river mouth.
+    "harbour": (30.5, 24.0, 10.5, 14.0),
 }
-RIVERS = [(41, -110, 6, 240)]
+RIVERS = [(41, -110, 6, 260)]
 STONE_BRIDGE = (44, 21.5)
 # Camera/veil rectangles of zones that differ from the painted ground (the meadow includes the river).
 GATE_RECTS = {"sheep_meadow": (40.5, -12.0, 26.0, 18.5)}
@@ -225,7 +224,10 @@ GATE_RECTS = {"sheep_meadow": (40.5, -12.0, 26.0, 18.5)}
 CAMERA_RECTS = {"pumpkin_hollow": (7.5, -9.3, 33.0, 10.5)}
 # The road runs far past anything the camera can show (see SpawnPlanner).
 ROAD = (-130, 19, 280, 5)
-WALK = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), 53.0)
+WALK = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), 66.0)   # down to the harbour yard (fences keep the rest out)
+FARM_RECT = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), 53.0)   # the farm without the harbour yard (scenery stays out)
+HARBOUR_YARD = (30.5, 24.0, 10.5, 14.0)
+HARBOUR_GAP_X = 34.0                                  # the opening in the south fence
 # The farmer cannot follow the road over the stone bridge (customers can).
 PLAYER_WALLS = [(EAST, 18.5, 1.0, 6.5)]
 PATHS = [
@@ -238,6 +240,8 @@ PATHS = [
     (WEST, L3[0], EAST - WEST, 3.5),
     (-22.6, 8.2, 2.6, 5.4),                          # Farmhouse door
     (47.0, L2[0], 8.0, 2.2),                         # across the footbridge
+    (HARBOUR_GAP_X - 1.4, 24.0, 2.8, 4.6),           # into the harbour yard
+    (31.5, 28.6, 9.0, 9.0),                          # the harbour quay
 ]
 # name, zone display name, x, z, yaw, zone key
 GATES = [
@@ -255,7 +259,9 @@ GAP = 1.75  # half width of a gate opening
 FENCES = [
     # the edge of the farm
     ("z", WEST, NORTH, 19, []), ("x", NORTH, WEST, EAST, []), ("z", EAST, NORTH, 19, [0.1]),
-    ("x", 19, WEST, -13.0, []), ("x", 19, 28.5, EAST, []), ("x", 24, WEST, 47.0, []),
+    ("x", 19, WEST, -13.0, []), ("x", 19, 28.5, EAST, []), ("x", 24, WEST, 41.0, [HARBOUR_GAP_X]), ("x", 24, 41.0, 47.0, []),
+    # the harbour yard (the river side is the quay: the ship's slots are on it)
+    ("z", 30.5, 24.0, 38.0, []), ("x", 38.0, 30.5, 41.0, []), ("z", 41.0, 24.0, 38.0, []),
     # north row | middle row
     ("x", -9.3, WEST, -6.5, []), ("x", -9.3, -6.5, 7.5, [-4.75]), ("x", -9.3, 7.5, 27.5, []), ("x", -9.3, 31.0, EAST, []),
     ("z", -3.0, NORTH, -9.3, [-11.05]),
@@ -295,26 +301,28 @@ BUILDINGS = [
     ("Loom", "loom", 57.0, 2.6, 180),
 ]
 BUILDING_POS = {b[0]: b for b in BUILDINGS}
-# The stand's origin is the middle of the corridor between its two rows.
-STAND = (0, 11.2)
-ROW_Z = 1.7
-# item -> (local x, local z, yaw). The north row faces the fields, the south
-# row the road, and one shelf closes each end. v5: every shelf is in the stand
-# (the barn stall of v2 is gone), so the Country Store has room for all 18.
-SHELVES = {
-    "cheese": (-8.475, -ROW_Z, 180), "carton": (-6.425, -ROW_Z, 180), "flour": (-4.375, -ROW_Z, 180), "wheat": (-2.325, -ROW_Z, 180),
-    "carrot": (2.325, -ROW_Z, 180), "tomato": (4.375, -ROW_Z, 180), "pumpkin": (6.425, -ROW_Z, 180), "sauce": (8.475, -ROW_Z, 180),
-    "milk": (-8.75, ROW_Z, 0), "egg": (-6.7, ROW_Z, 0), "truffle": (-4.65, ROW_Z, 0), "bread": (-2.6, ROW_Z, 0),
-    "pie": (2.6, ROW_Z, 0), "cake": (4.65, ROW_Z, 0), "jam": (6.7, ROW_Z, 0), "strawberry": (8.75, ROW_Z, 0),
-    "wool": (-10.6, 0, 90), "cloth": (10.6, 0, -90),
-}
+# Play-test 2: the stand is a market hall. Three rows of six shelves face the
+# south door (customers browse on a row's south side, the farmer restocks from
+# its north side). An aisle runs through the middle from the north door to the
+# south door, with the checkout in it, so every shelf is a short walk from the
+# till. Shelves are 2.7 m apart so their signs never overlap.
+STAND = (0, 13.2)
+ROWS_Z = (-2.8, -0.1, 2.6)
+COLS_X = (-8.1, -5.4, -2.7, 2.7, 5.4, 8.1)
+SHELVES = {}
+for _items, _z in ((["pumpkin", "tomato", "carrot", "wheat", "flour", "sauce"], ROWS_Z[0]),
+                   (["egg", "carton", "bread", "pie", "strawberry", "jam"], ROWS_Z[1]),
+                   (["milk", "cheese", "truffle", "cake", "wool", "cloth"], ROWS_Z[2])):
+    for _x, _item in zip(COLS_X, _items):
+        SHELVES[_item] = (_x, _z, 0)
+ROW_Z = ROWS_Z[1]
 SHELF_ORDER = list(SHELVES)
 STALL_ITEMS = ["egg", "milk", "truffle", "wool", "carton", "cheese", "cake", "cloth"]
-CHECKOUT = (0, ROW_Z)
-CASH_PAD = (0, 0)
+CHECKOUT = (0, ROWS_Z[1])
+CASH_PAD = (0, -2.3)
 # Far ends of the road; SpawnPlanner picks the points customers really use.
 ROAD_ENDS = [(-125, 20.2), (145, 20.2)]
-PLAYER_START = (0, 7.0)
+PLAYER_START = (0, 7.3)   # at the hall's north door, clear of the cash pad's reach
 
 F = "World/Fields/"
 B = "World/Buildings/"
@@ -504,6 +512,12 @@ REMOVED_UNLOCKS.update({
 })
 # Upgrades that no longer exist -> what a save paid in total for each level (index = level - 1).
 REMOVED_UPGRADES = {"faster_belts": [1000, 3400, 8400, 17400]}
+# Play-test 2: every helper levels up on its own (tap the helper), so the
+# farm-wide Helper Boots and Helper Bags are gone (v5 prices, levels 1-10).
+REMOVED_UPGRADES.update({
+    "helper_boots": [20, 50, 90, 154, 254, 414, 674, 1094, 1764, 2864],
+    "helper_bags": [70, 170, 310, 550, 950, 1640, 2840, 4840, 8240, 13940],
+})
 # Restorations that no longer exist (v5: the harbour is scenery).
 REMOVED_RESTORATIONS = ["harbour_dock"]
 # Vehicles that no longer call (their open orders are paid in full once).
@@ -567,6 +581,12 @@ RESTORATIONS = [
      ["storage_shed", "restore_old_barn"], "The Storage Shed becomes a Warehouse: 12 item types, 100 of each.",
      {"storage_tier": 1.0}, "warehouse", True,
      (37.0, 3.8, 0), (0, 0, 2.6), (3.0, 1.6), True, "Room for everything the farm makes."),
+    # Play-test 2: the harbour can be built again; cargo ships then call at its quay.
+    ("harbour", "Harbour", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"stone": 60, "brick": 50}, piece_count=12),
+                            dict(hearts=12, piece_count=8)],
+     ["restore_warehouse"], "Cargo ships call at the quay for big orders.", {}, "dock", False,
+     # On the river bank (yaw 90: local -Z is west, towards the gate).
+     (37.8, 26.6, 90), (0, 0, -4.0), (2.0, 3.0), True, "An old quay where the river meets the sea."),
     # v5: the last project of Green Valley (the finale, Section 8.1).
     ("train_station", "Train Station", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"brick": 60, "stone": 50}, piece_count=14),
                                         dict(hearts=15, piece_count=8)],
@@ -580,15 +600,19 @@ VEHICLES = [
      "A neighbour with a small order."),
     ("van", "Delivery Van", (2, 3), (30, 70), False, ["crop", "processed", "animal", "material"], [], 360, 60, 2.0, 2, "veh_van",
      "The grocer's van takes a mixed load."),
+    ("cargo_ship", "Cargo Ship", (4, 4), (40, 100), True, ["processed", "animal"], [], 600, 900, 3.0, 8, "veh_ship",
+     "Four containers of farm goods, loaded at the harbour quay."),
 ]
 # node, vehicle, x, z, yaw, slot offset, slot spacing, cash pad, extra props
 BAYS = [
     # parked on the near side of the road, so the slots are a short walk from the stand
     ("PickupBay", "pickup", 16.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "130.0"}),
     ("VanBay", "van", 22.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "124.0"}),
+    # On the river, sailing in from the sea (south) and back; the slots are on the west quay.
+    ("ShipBay", "cargo_ship", 44.0, 33.3, 90, -4.3, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "106.0"}),
 ]
 BAY_POS = {b[0]: b for b in BAYS}
-CASH_PADS = [("BayCashPad", 19.5, 16.9, "loading_bay")]
+CASH_PADS = [("BayCashPad", 19.5, 16.9, "loading_bay"), ("ShipCashPad", 34.0, 35.4, "cargo_ship")]
 ORDERS_BOARD = (26.2, 16.2)
 STORAGE = (33.2, 3.9)
 GIFT_CRATE = (-15.0, 15.6)
@@ -608,6 +632,7 @@ GATED = {
     G + "GateBarnyard": "restore_old_barn", G + "GateSheepMeadow": "restore_river_bridge",
     B + "Sawmill": "restore_sawmill", B + "Kiln": "restore_kiln", B + "Well": "restore_old_barn",
     O + "BayCashPad": "loading_bay", O + "OrdersBoard": "loading_bay",
+    O + "ShipBay": "restore_harbour", O + "ShipCashPad": "restore_harbour",
 }
 for (_n, _x, _z, _yaw, _gate) in BINS:
     if _gate:
@@ -783,9 +808,10 @@ CHAINS = [
      [P + "SheepPen", S + "Wool", B + "Loom", S + "Cloth"], P + "SheepPen"),
 ]
 
-# v5 (8.1, 8.2): the railway along the north edge and the harbour at the river mouth (scenery).
-RAIL_Z = -28.2
-HARBOUR = (39.4, 30.0)
+# v5 (8.1): the railway along the north edge (scenery). Play-test 2: it runs
+# clear of the north fence (z -28); the harbour is a project now (RESTORATIONS).
+RAIL_Z = -31.0
+RAIL_RECT = (-130.0, RAIL_Z - 1.6, 280.0, 3.2)
 
 # v5 (8.5): achievements. group, id, name, condition, kind, param, target, reward, icon.
 # Reward: "cash" | ("hearts", n) | ("cosmetic", id, name).
@@ -1270,7 +1296,8 @@ def gen_main():
         node(gname, "World/PlotFences", ntype="Node3D")
         fences("World/PlotFences/" + gname, rows)
     node("Scenery", "World", inst=res("scenery", "PackedScene", "scenes/world/scenery.tscn"), props={
-        "inner_rect": rect(WALK), "road_rect": rect(ROAD), "water_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in RIVERS)})
+        "inner_rect": rect(FARM_RECT), "road_rect": rect(ROAD), "water_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in RIVERS),
+        "clear_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in [HARBOUR_YARD, RAIL_RECT])})
 
     node("Decor", "World", ntype="Node3D")
     decor = res("decor", "PackedScene", "scenes/world/decor.tscn")
@@ -1371,8 +1398,7 @@ def gen_main():
     node("FarmhouseStages", "World", ntype="Node3D", props={"script": res("stage_building", "Script", "scripts/world/stage_building.gd"),
          "transform": xform(SITE_POS["farmhouse"][8][0], SITE_POS["farmhouse"][8][1]), "group": '&"farmhouse"'})
     node("Landmarks", "World", ntype="Node3D", props={"script": res("landmarks", "Script", "scripts/world/landmarks.gd"),
-         "rail_z": num(float(RAIL_Z)), "river_x": num(float(RIVERS[0][0] + RIVERS[0][2] / 2.0)), "river_width": num(float(RIVERS[0][2])),
-         "harbour": "Vector3(%s, 0, %s)" % (num(float(HARBOUR[0])), num(float(HARBOUR[1])))})
+         "rail_z": num(float(RAIL_Z)), "river_x": num(float(RIVERS[0][0] + RIVERS[0][2] / 2.0)), "river_width": num(float(RIVERS[0][2]))})
     node("Travel", ".", ntype="Node3D", props={"script": res("travel", "Script", "scripts/world/travel.gd")})
     node("TouristTrains", ".", ntype="Node", props={"script": res("tourist_trains", "Script", "scripts/world/tourist_trains.gd")})
     node("ChainTracker", ".", ntype="Node", props={"script": res("chain_tracker", "Script", "scripts/world/chain_tracker.gd")})
@@ -1404,7 +1430,7 @@ def gen_main():
     node("Player", ".", inst=res("player", "PackedScene", "scenes/player/player.tscn"),
          props={"transform": xform(PLAYER_START[0], PLAYER_START[1])})
     node("CameraRig", ".", inst=res("camera_rig", "PackedScene", "scenes/player/camera_rig.tscn"),
-         props={"home_rect": rect(ZONES["home"])})
+         props={"home_rect": rect(ZONES["home"]), "extra_rects": "Array[Rect2]([%s])" % rect(HARBOUR_YARD)})
     node("HUD", ".", inst=res("hud", "PackedScene", "scenes/ui/hud.tscn"))
 
     text = "[gd_scene load_steps=%d format=3]\n\n" % (len(order) + 1)

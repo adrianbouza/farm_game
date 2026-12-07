@@ -55,6 +55,7 @@ func _ready() -> void:
 	row.add_child(dice)
 	v.add_child(UiKit.wrapped("Up to %d characters. You can rename the farm later." % Config.FARM_NAME_MAX, 16, "MutedLabel"))
 	_start = UiKit.button("Start farming", "green", Vector2(0, 72), 30)
+	UiKit.wrap_words(_start)     # a long translation wraps, the card stays on screen
 	_start.pressed.connect(start)
 	v.add_child(_start)
 	refresh()
@@ -72,7 +73,8 @@ func _process(_delta: float) -> void:
 	var below := view.y - (global_position.y + size.y)
 	var kb := UiKit.keyboard_height(get_viewport())
 	_lift = maxf(kb, below + s.w)
-	var top := s.y + (BACK_SIZE + 8.0 if kb > 0.0 else 0.0)
+	# Below the back button and the title, so the card never covers them.
+	var top := s.y + EDGE + BACK_SIZE + 4.0
 	var bottom := maxf(kb - below, s.w)
 	if not is_equal_approx(_center.offset_top, top) or not is_equal_approx(_center.offset_bottom, -bottom):
 		_center.offset_top = top

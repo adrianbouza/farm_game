@@ -80,6 +80,14 @@ func run_all() -> void:
 	var root := get_tree().root
 	var old_size := root.size
 	FitPanel.animate = false
+	if "--phones" in OS.get_cmdline_user_args():
+		# Only the phone check below (ui_checks.tscn -- --test --phones).
+		await _phones_every_language()
+		FitPanel.animate = true
+		Config.fake_safe_margins = null
+		root.size = old_size
+		_wipe()
+		return
 	await _audio()
 	_wipe()
 	for size in SIZES:
@@ -88,6 +96,7 @@ func run_all() -> void:
 		await _in_game(size)
 		await _menus(size)
 		await _loading_layout(size)
+	await _phones_every_language()
 	await _behaviour()
 	await _fit_panel_rules()
 	await _loading()
@@ -177,7 +186,7 @@ func _touch_drag(pos: Vector2, rel: Vector2) -> void:
 
 
 func _report(problems: Array, what: String) -> void:
-	for i in mini(problems.size(), 8):
+	for i in mini(problems.size(), 14):
 		print("      ", problems[i])
 	check(problems.is_empty(), what)
 
@@ -995,6 +1004,140 @@ func _audio() -> void:
 		check(not is_instance_valid(tone) or tone.is_queued_for_deletion(), "the tone's player is gone when it has played")
 	overlay.queue_free()
 	await _frames(1)
+
+
+# ---------------------------------------------------------------- phones, every language
+## Play-test bug: on a phone some menus were wider or taller than the screen,
+## so their close / back button could not be reached. On the smallest phone,
+## upright and on its side, with a notch on every side, in every language:
+## each panel stays inside the safe area with its close button, and each
+## front-end screen keeps its back button and title inside it, clear of
+## the content.
+const PHONE_NOTCH := Vector4(44, 30, 36, 21)
+
+
+func _phone_fit(card: FitPanel) -> Array:
+	var problems: Array = []
+	if card == null or not card.is_open():
+		return ["not open"]
+	var safe := _safe_rect().grow(0.5)
+	var r := card.card.get_global_rect()
+	if not safe.encloses(r):
+		problems.append("panel %s outside the safe area %s" % [r, _safe_rect()])
+	var close := card.close_button()
+	if card.show_close and (close == null or not close.is_visible_in_tree() or not safe.encloses(close.get_global_rect())
+			or not r.grow(0.5).encloses(close.get_global_rect())):
+		problems.append("close button %s not inside the panel and the safe area" % (close.get_global_rect() if close != null else Rect2()))
+	if card.footer.is_visible_in_tree() and not r.grow(0.5).encloses(card.footer.get_global_rect()):
+		problems.append("footer %s sticks out of the panel" % card.footer.get_global_rect())
+	# The panel's last resort (the body scrolls sideways) must not be needed.
+	if card.body() != null and card.body().scroll.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		problems.append("the content is wider than the panel (%.0f)" % card.content.get_combined_minimum_size().x)
+		_widest(card.content, card.body_room() - 40.0, problems)
+	return problems
+
+
+func _phone_panel(card: FitPanel, what: String, failures: Array) -> void:
+	await _frames(4)
+	for p in _phone_fit(card):
+		failures.append("%s: %s" % [what, p])
+
+
+func _phones_every_language() -> void:
+	print("\n[mobile] every panel and menu fits a phone in every language")
+	for size: Vector2i in [Vector2i(360, 640), Vector2i(640, 360)]:
+		await _resize(size)
+		Config.fake_safe_margins = PHONE_NOTCH
+		await _frames(3)
+		await _load_main()
+		GameState.add_money(123456)
+		await _wait(0.3)
+		for l: Array in Loc.LANGUAGES:
+			var code: String = l[0]
+			Loc.set_language(code, false)
+			await _frames(2)
+			var tag := "%s %s" % [_name(size), code]
+			var failures: Array = []
+			# In game.
+			var upgrades: FitPanel = _hud.get("_upgrade_panel")
+			upgrades.open()
+			for tab: String in (upgrades.get_script() as GDScript).get_script_constant_map()["TABS"]:
+				upgrades.call("_select_tab", tab)
+				await _phone_panel(upgrades, "upgrades " + tab, failures)
+			upgrades.close()
+			for key in ["_orders", "_journal", "_overview"]:
+				var p: FitPanel = _hud.get(key)
+				p.open()
+				await _phone_panel(p, key.trim_prefix("_"), failures)
+				if p is JournalPanel:
+					p.call("show_page", 1)
+					await _phone_panel(p, "journal achievements", failures)
+				p.close()
+			_hud.call("open_pause")
+			var pause: FitPanel = _hud.get("_pause")
+			await _phone_panel(pause, "pause", failures)
+			_hud.call("_open_sub", "settings")
+			await _phone_panel(_hud.get("_settings"), "settings", failures)
+			(_hud.get("_settings") as FitPanel).close()
+			await _frames(2)
+			_hud.call("_open_sub", "outfit")
+			await _frames(4)
+			var editor: FarmerEditor = _hud.get("_editor")
+			await _phone_panel(editor.panel(), "change outfit", failures)
+			editor.emit_signal("cancelled")
+			await _frames(2)
+			pause.close()
+			var welcome: FitPanel = _hud.get("_welcome")
+			welcome.call("show_earnings", 12345, 5400.0)
+			await _phone_panel(welcome, "welcome back", failures)
+			welcome.close()
+			var info: InfoCard = _hud.call("info_card")
+			for t in _main.find_children("*", "Area3D", true, false):
+				if t is Tappable and (t as Tappable).is_visible_in_tree() and (t as Tappable).collision_layer != 0:
+					info.open(t)
+					await _phone_panel(info.paper(), "info card " + String(t.name), failures)
+					info.close()
+					await _frames(1)
+			# Front end.
+			var home := await _open_screen(MENUS["home"])
+			for overlay in ["settings", "credits"]:
+				home.call("open_overlay", overlay)
+				await _frames(2)
+				for c in home.find_children("*", "Control", true, false):
+					if c is FitPanel and (c as FitPanel).is_open():
+						await _phone_panel(c, "home " + overlay, failures)
+						(c as FitPanel).close()
+				await _frames(2)
+			for n in range(1, Config.SLOT_COUNT + 1):
+				SaveManager.create_slot(n, "Sunny Hollow Farm %d" % n, AppearanceData.preset(n).to_dict())
+				SaveManager.close_slot()
+			var slots := await _open_screen(MENUS["save slots"])
+			await _phone_panel((slots as MenuScreen).panel(), "save slots", failures)
+			await _phone_panel(slots.call("ask_delete", 2), "delete farm", failures)
+			(slots.get("_confirm") as FitPanel).close()
+			slots.call("_ask_rename", 1, "Sunny Hollow Farm 1")
+			await _phone_panel(slots.get("_rename"), "rename farm", failures)
+			(slots.get("_rename") as FitPanel).close()
+			_wipe()
+			SceneRouter.draft = {"slot": 2, "appearance": AppearanceData.preset(1).to_dict(), "farm_name": ""}
+			var maker: FarmerEditor = await _open_screen(MENUS["farmer editor"])
+			await _phone_panel(maker.panel(), "create your farmer", failures)
+			var name_screen := await _open_screen(MENUS["name farm"])
+			await _frames(3)
+			var back: Control = name_screen.get("_back")
+			var title: Control = name_screen.get("_title_tab")
+			var name_card: Control = name_screen.get("_card")
+			var safe := _safe_rect().grow(0.5)
+			if not safe.encloses(back.get_global_rect()) or not safe.encloses(title.get_global_rect()) or not safe.encloses(name_card.get_global_rect()):
+				failures.append("name farm: back %s, title %s or card %s outside the safe area" % [back.get_global_rect(), title.get_global_rect(), name_card.get_global_rect()])
+			if title.get_global_rect().intersects(back.get_global_rect()) or name_card.get_global_rect().intersects(back.get_global_rect().merge(title.get_global_rect())):
+				failures.append("name farm: back %s, title %s and card %s overlap" % [back.get_global_rect(), title.get_global_rect(), name_card.get_global_rect()])
+			await _close_screen()
+			SceneRouter.draft = {}
+			_report(failures, "%s: every panel and its close button, and every menu's back button, are inside the safe area" % tag)
+	Loc.set_language("en", false)
+	await _free_main()
+	await _frames(2)
 
 
 # ---------------------------------------------------------------- panels (v5, Section 10.5)

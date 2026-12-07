@@ -22,15 +22,27 @@ func _ready() -> void:
 	SaveManager.current_slot = 1
 	SaveManager.delete_slot(1)
 	GameState.reset_state()
+	# "--house=N" (with --open) stops the Farmhouse at a look: -1 the ruin,
+	# 0 just restored, 1 porch, 2 kitchen, 3 grand.
+	var house := 3
+	for a in args:
+		if a.begins_with("--house="):
+			house = int(a.trim_prefix("--house="))
 	if "--open" in args:
 		for u in GameState.unlock_order:
+			if u.stage_group == &"farmhouse" and GameState.stages_of(&"farmhouse").find(u) >= house:
+				continue
 			GameState.unlock(u.id)
 		for r in GameState.restoration_order:
+			if r.id == &"farmhouse" and house < 0:
+				continue
 			GameState.complete_restoration(r.id)
 	var main: Node3D = (load("res://worlds/green_valley/map.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await get_tree().create_timer(1.5).timeout
 	var tag := "open" if "--open" in args else "new"
+	if house != 3:
+		tag += "_house%d" % house
 	await _save(out + "/map_%s_play.png" % tag)
 	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	rig.set_process(false)

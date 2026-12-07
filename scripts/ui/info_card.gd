@@ -44,6 +44,7 @@ func _ready() -> void:
 	_icon = UiKit.icon_rect(null, 44)
 	header.add_child(_icon)
 	_desc = UiKit.wrapped("", 16, "MutedLabel")
+	_desc.custom_minimum_size.x = 120.0     # fits beside the icon on the narrowest phone
 	header.add_child(_desc)
 	v.add_child(header)
 	_rows = VBoxContainer.new()
@@ -238,6 +239,11 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 			panel.custom_minimum_size.y = ROW_WITH_BUTTON
 		return panel
 	var label := _text(str(row.get("label", "")), 17, UiKit.MUTED, false)
+	# A long name wraps rather than make the card wider than a phone.
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_stretch_ratio = 1.5
+	label.custom_minimum_size.x = 80.0
 	h.add_child(label)
 	var value := _text(str(row.get("value", "")), 17)
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL

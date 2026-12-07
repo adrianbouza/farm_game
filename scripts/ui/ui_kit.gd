@@ -152,6 +152,24 @@ static func button(text: String, kind: String = "", min_size: Vector2 = Vector2(
 	return b
 
 
+## Lets a button's text wrap between words on a narrow phone, so a long
+## translation cannot make its panel wider than the screen; a word is never
+## cut in two (the button stays as wide as its longest word). Call again
+## when the text or the language changes.
+static func wrap_words(b: Button) -> void:
+	if not b.has_meta("_wrap_min_w"):
+		b.set_meta("_wrap_min_w", b.custom_minimum_size.x)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD
+	var size := b.get_theme_font_size("font_size")
+	var longest := 0.0
+	for word in b.tr(b.text).split(" ", false):
+		longest = maxf(longest, font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	var variation: StringName = b.theme_type_variation if b.theme_type_variation != &"" else &"Button"
+	var sb := theme().get_stylebox("normal", variation)
+	var pad := maxf(sb.get_minimum_size().x if sb != null else 0.0, 24.0)
+	b.custom_minimum_size.x = maxf(float(b.get_meta("_wrap_min_w")), ceilf(longest + pad + 4.0))
+
+
 ## A tab of a tab strip: 56 tall, with a 32 x 32 icon and/or a short text.
 static func tab_button(text: String, icon: Control = null, min_width: float = 56.0) -> Button:
 	var b := Button.new()

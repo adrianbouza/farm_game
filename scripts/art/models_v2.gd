@@ -21,6 +21,18 @@ const TRUCK_RED := Color("e0483e")
 const TRUCK_GREEN := Color("4d9a52")
 const STEEL := Color("5d6470")
 const NAVY := Color("34507a")
+# The Farmhouse: cream boards, a red tiled roof, sage shutters and door.
+const ROOF_RED_D := Color("a8403a")
+const WALL_2 := Color("ebdcb6")
+const SHUTTER := Color("5f9a5b")
+const SHUTTER_D := Color("4a7d48")
+const GLASS := Color("bfe3f5")
+const LAMP := Color("ffe58a")
+const FLOWERS := [Color("e23b32"), Color("f2c94c"), Color("e58ad0"), Color("fbfbf5")]
+# Bins: a green wheelie bin with a white mark.
+const BIN_GREEN := Color("4f9a4f")
+const BIN_GREEN_D := Color("3d7d40")
+const BIN_LID := Color("5cae55")
 
 ## Where loaded crates appear on each vehicle (local positions).
 const CARGO := {
@@ -60,6 +72,75 @@ static func roof(w: float, d: float, y: float, col: Color, col2: Color, n: int =
 		var k := float(i) / n
 		out.append(MeshKit.box(v((w + 0.5) * (1.0 - k * 0.85), 0.24, (d + 0.5) * (1.0 - k * 0.55)), c + v(0, y + 0.12 + i * 0.24, 0), col if i % 2 == 0 else col2))
 	return out
+
+
+## A triangular prism with its apex up (a gable end): `w` wide and `h` high
+## from `base`, `length` long along x (or along z).
+static func prism(length: float, w: float, h: float, base: Vector3, col: Color, along_z: bool = false) -> Dictionary:
+	return MeshKit.prism(v(w, h, length), base + v(0, h * 0.5, 0), col, v(0, 0.0 if along_z else 90.0, 0))
+
+
+## A pitched roof: two sloped slabs meeting at a ridge, rows of tiles, a ridge
+## cap and white barge boards on the gable ends. The ridge runs along x (or z)
+## through `c`; the eaves hang `half` out from it at height `eave`, `rise` lower
+## than the underside of the ridge.
+static func gable_roof(length: float, half: float, eave: float, rise: float, c: Vector3, col: Color, col2: Color, along_z: bool = false, rows: int = 3) -> Array:
+	var K := MeshKit
+	var out: Array = []
+	var t := 0.14
+	var ang := atan2(rise, half)
+	var slope := sqrt(half * half + rise * rise) + 0.1
+	var top := eave + rise
+	# (across, y) in the roof's cross-section -> model space.
+	var at := func(a: float, y: float, along: float) -> Vector3:
+		return c + (v(a, y, along) if along_z else v(along, y, a))
+	var size := func(across: float, y: float, along: float) -> Vector3:
+		return v(across, y, along) if along_z else v(along, y, across)
+	for side: float in [-1.0, 1.0]:
+		var down := Vector2(cos(ang) * side, -sin(ang))
+		var nrm := Vector2(sin(ang) * side, cos(ang))
+		var rot := v(0, 0, -side * rad_to_deg(ang)) if along_z else v(side * rad_to_deg(ang), 0, 0)
+		var mid := Vector2(0.0, top) + down * (slope * 0.5 - 0.05) + nrm * (t * 0.5)
+		out.append(K.box(size.call(slope, t, length), at.call(mid.x, mid.y, 0.0), col, rot))
+		for i in rows:
+			var q := Vector2(0.0, top) + down * (slope * (i + 1.0) / (rows + 1.0)) + nrm * (t + 0.02)
+			out.append(K.box(size.call(0.1, 0.05, length + 0.02), at.call(q.x, q.y, 0.0), col2, rot))
+		for e: float in [-1.0, 1.0]:
+			var b := mid - nrm * 0.04
+			out.append(K.box(size.call(slope, t + 0.08, 0.07), at.call(b.x, b.y, e * (length * 0.5 + 0.02)), Models.WHITE, rot))
+	out.append(K.box(size.call(0.2, 0.2, length + 0.12), at.call(0.0, top + t / cos(ang) - 0.02, 0.0), col2, v(0, 0, 45) if along_z else v(45, 0, 0)))
+	return out
+
+
+## A window set in a wall: glass, a white frame with a cross, a sill and two
+## shutters. It looks along +z (or +x with `on_x`), `out` = -1 flips it.
+static func window(c: Vector3, w: float, h: float, on_x: bool = false, out: float = 1.0, shutter: Color = SHUTTER, flowers: bool = false) -> Array:
+	var K := MeshKit
+	var p: Array = []
+	var at := func(u: float, y: float, n: float) -> Vector3:
+		return c + (v(n * out, y, u) if on_x else v(u, y, n * out))
+	var sz := func(su: float, sy: float, sn: float) -> Vector3:
+		return v(sn, sy, su) if on_x else v(su, sy, sn)
+	p.append(K.box(sz.call(w, h, 0.05), at.call(0, 0, 0.02), GLASS))
+	p.append(K.box(sz.call(w * 0.3, h * 0.3, 0.04), at.call(-w * 0.22, h * 0.2, 0.045), Color("e4f4fb")))
+	for s: float in [-1.0, 1.0]:
+		p.append(K.box(sz.call(w + 0.16, 0.08, 0.1), at.call(0, s * (h * 0.5 + 0.04), 0.05), Models.WHITE))
+		p.append(K.box(sz.call(0.08, h, 0.1), at.call(s * (w * 0.5 + 0.04), 0, 0.05), Models.WHITE))
+		if shutter.a > 0.0:
+			p.append(K.box(sz.call(w * 0.42, h + 0.08, 0.05), at.call(s * (w * 0.71 + 0.1), 0, 0.04), shutter))
+			for k: float in [-0.22, 0.0, 0.22]:
+				p.append(K.box(sz.call(w * 0.3, 0.03, 0.06), at.call(s * (w * 0.71 + 0.1), k * h, 0.045), SHUTTER_D))
+	p.append(K.box(sz.call(0.05, h, 0.07), at.call(0, 0, 0.05), Models.WHITE))
+	p.append(K.box(sz.call(w, 0.05, 0.07), at.call(0, 0, 0.05), Models.WHITE))
+	p.append(K.box(sz.call(w + 0.26, 0.07, 0.2), at.call(0, -h * 0.5 - 0.1, 0.1), Models.WHITE))
+	if flowers:
+		p.append(K.box(sz.call(w + 0.1, 0.2, 0.24), at.call(0, -h * 0.5 - 0.25, 0.17), Models.WOOD_D))
+		var n := maxi(3, int(w / 0.2))
+		for i in n:
+			var u := -w * 0.5 + 0.05 + i * (w - 0.1) / (n - 1)
+			p.append(K.sph(0.1, at.call(u, -h * 0.5 - 0.12, 0.2), LEAF, v(1, 0.8, 1)))
+			p.append(K.sph(0.075, at.call(u, -h * 0.5 - 0.03, 0.24), FLOWERS[i % FLOWERS.size()]))
+	return p
 
 
 static func wheels(xs: Array, z: float, r: float = 0.32) -> Array:
@@ -253,13 +334,26 @@ static func parts(id: String) -> Array:
 			]
 		# ------------------------------------------------------------ quality of life
 		"compost_bin":
-			var p: Array = walls(1.2, 1.1, 0.9, Models.WOOD, Models.WOOD_D, 3)
-			p.append(K.box(v(1.0, 0.1, 0.9), v(0, 0.55, 0), Color("5d4a2c")))
+			# A green wheelie bin: ribbed body, wheels and a handle at the back,
+			# a cream plate on every side for the trash mark (see DisposalBin).
+			var p: Array = [K.box(v(1.04, 0.1, 0.94), v(0, 0.05, 0), BIN_GREEN_D)]
+			p.append(K.box(v(1.1, 0.84, 1.0), v(0, 0.52, 0), BIN_GREEN))
+			p.append(K.box(v(1.2, 0.09, 1.1), v(0, 0.94, 0), BIN_GREEN_D))
 			for c: Array in [[-0.55, -0.5], [0.55, -0.5], [-0.55, 0.5], [0.55, 0.5]]:
-				p.append(K.box(v(0.14, 1.0, 0.14), v(c[0], 0.5, c[1]), Models.WOOD_D))
+				p.append(K.box(v(0.09, 0.84, 0.09), v(c[0], 0.52, c[1]), BIN_GREEN_D))
+			for s: float in [-1.0, 1.0]:
+				p.append(K.box(v(0.7, 0.62, 0.03), v(0, 0.44, s * 0.51), Models.CREAM))
+				p.append(K.box(v(0.03, 0.62, 0.64), v(s * 0.56, 0.44, 0), Models.CREAM))
+				p.append(K.cyl(0.15, 0.15, 0.1, v(s * 0.42, 0.15, -0.56), Models.DARK, v(0, 0, 90), 10))
+				p.append(K.cyl(0.06, 0.06, 0.12, v(s * 0.42, 0.15, -0.56), Models.GREY_L, v(0, 0, 90), 8))
+				p.append(K.box(v(0.06, 0.18, 0.12), v(s * 0.3, 0.86, -0.58), Models.GREY_D))
+			p.append(K.box(v(0.7, 0.07, 0.07), v(0, 0.93, -0.64), Models.GREY_D))
 			return p
 		"compost_lid":
-			return [K.box(v(1.3, 0.1, 1.2), v(0, 0, 0), Models.GREEN), K.box(v(0.3, 0.08, 0.1), v(0, 0.08, 0.45), Models.GREEN_D)]
+			# Hinged at the back (z = -0.55 in the bin), a grip at the front.
+			return [K.box(v(1.3, 0.1, 1.2), v(0, 0, 0), BIN_LID), K.box(v(1.1, 0.05, 1.0), v(0, 0.07, 0), BIN_GREEN),
+				K.cyl(0.42, 0.42, 0.03, v(0, 0.1, 0), Models.CREAM, Vector3.ZERO, 16),
+				K.box(v(0.44, 0.08, 0.12), v(0, -0.02, 0.62), BIN_GREEN_D), K.box(v(1.0, 0.07, 0.08), v(0, -0.03, -0.6), BIN_GREEN_D)]
 		"icon_trash":
 			# A metal dustbin: the sign that marks every Compost Bin.
 			var tc: Array = [K.cyl(0.3, 0.24, 0.62, v(0, 0.31, 0), Models.GREY_L, v(0, 0, 0), 16)]
@@ -396,17 +490,59 @@ static func parts(id: String) -> Array:
 			p.append(K.box(v(0.1, 0.1, 6.2), v(-1.6, 0.8, 0), Models.WOOD)); p.append(K.box(v(0.1, 0.1, 6.2), v(1.6, 0.8, 0), Models.WOOD))
 			return p
 		"farmhouse":
-			var p: Array = [K.box(v(4.2, 0.2, 3.4), v(0, 0.1, 0), STONE_D)]
-			p.append_array(walls(4.0, 3.2, 2.4, CREAM, Color("efe2bf"), 6, 0.2))
-			p.append(K.box(v(0.9, 1.5, 0.12), v(-0.9, 0.95, 1.62), Color("8a5a36")))
-			for x: float in [0.6, 1.5]:
-				p.append(K.box(v(0.6, 0.6, 0.1), v(x, 1.5, 1.62), Color("bfe3f5"))); p.append(K.box(v(0.7, 0.08, 0.14), v(x, 1.15, 1.64), Models.WHITE))
-			for i in 5:
-				var k := i / 5.0
-				p.append(K.box(v(4.6, 0.26, 3.9 * (1.0 - k * 0.8)), v(0, 2.73 + i * 0.26, 0), ROOF_RED if i % 2 == 0 else Color("b04439")))
-			p.append(K.box(v(0.5, 1.3, 0.5), v(1.3, 3.5, -0.6), Models.BRICK)); p.append(K.box(v(0.6, 0.14, 0.6), v(1.3, 4.2, -0.6), BRICK_D))
-			p.append(K.box(v(1.6, 0.1, 0.9), v(-0.9, 0.25, 2.1), Models.WOOD_L)); p.append(K.box(v(1.7, 0.1, 1.0), v(-0.9, 2.3, 2.1), ROOF_RED))
-			p.append(K.box(v(0.1, 2.0, 0.1), v(-1.6, 1.3, 2.5), Models.WHITE)); p.append(K.box(v(0.1, 2.0, 0.1), v(-0.2, 1.3, 2.5), Models.WHITE))
+			# A one-storey farmhouse, door on +z: cream boards on a stone plinth,
+			# a steep red roof with its gable to the east (+x), a brick chimney,
+			# shuttered windows with flower boxes and a lantern by the door.
+			var p: Array = [K.box(v(4.3, 0.24, 3.5), v(0, 0.12, 0), STONE_D)]
+			p.append(K.box(v(4.36, 0.06, 3.56), v(0, 0.25, 0), STONE))
+			p.append_array(walls(4.0, 3.2, 2.2, CREAM, WALL_2, 5, 0.24))
+			for cx: float in [-2.0, 2.0]:
+				for cz: float in [-1.6, 1.6]:
+					p.append(K.box(v(0.2, 2.2, 0.2), v(cx, 1.34, cz), Models.WHITE))
+			p.append(K.box(v(4.1, 0.1, 0.1), v(0, 2.42, 1.64), Models.WHITE))
+			p.append(K.box(v(0.1, 0.1, 3.3), v(2.04, 2.42, 0), Models.WHITE))
+			# Gable ends and the roof (ridge along x, 40 degrees).
+			p.append(prism(3.96, 3.2, 1.36, v(0, 2.44, 0), WALL_2))
+			p.append_array(gable_roof(4.52, 1.95, 2.14, 1.66, Vector3.ZERO, ROOF_RED, ROOF_RED_D, false, 3))
+			# Round attic window in the east gable.
+			p.append(K.cyl(0.3, 0.3, 0.08, v(2.02, 2.95, 0), Models.WHITE, v(0, 0, 90), 12))
+			p.append(K.cyl(0.22, 0.22, 0.1, v(2.03, 2.95, 0), GLASS, v(0, 0, 90), 12))
+			p.append(K.box(v(0.12, 0.44, 0.05), v(2.06, 2.95, 0), Models.WHITE))
+			p.append(K.box(v(0.12, 0.05, 0.44), v(2.06, 2.95, 0), Models.WHITE))
+			# Chimney on the back slope.
+			p.append(K.box(v(0.55, 1.7, 0.55), v(1.25, 3.55, -0.75), Models.BRICK))
+			p.append(K.box(v(0.57, 0.08, 0.57), v(1.25, 3.95, -0.75), BRICK_D))
+			p.append(K.box(v(0.68, 0.14, 0.68), v(1.25, 4.45, -0.75), BRICK_D))
+			p.append(K.cyl(0.1, 0.1, 0.2, v(1.25, 4.6, -0.75), Models.GREY_D, Vector3.ZERO, 8))
+			# Front door: sage green in a white frame, with a knob, a little
+			# window, a tiled hood and a stone step.
+			p.append(K.box(v(0.8, 1.5, 0.1), v(-0.9, 0.99, 1.63), SHUTTER))
+			for dy: float in [0.62, 1.2]:
+				p.append(K.box(v(0.56, 0.4, 0.04), v(-0.9, dy, 1.69), SHUTTER_D))
+			p.append(K.box(v(0.36, 0.24, 0.05), v(-0.9, 1.45, 1.7), GLASS))
+			p.append(K.sph(0.05, v(-0.6, 0.98, 1.72), Models.GOLD))
+			p.append(K.box(v(1.04, 0.12, 0.12), v(-0.9, 1.8, 1.66), Models.WHITE))
+			for s: float in [-1.0, 1.0]:
+				p.append(K.box(v(0.1, 1.56, 0.12), v(-0.9 + s * 0.46, 1.02, 1.66), Models.WHITE))
+				p.append(K.box(v(0.07, 0.3, 0.32), v(-0.9 + s * 0.52, 1.88, 1.78), Models.WOOD_D, v(-30, 0, 0)))
+			p.append(K.box(v(1.3, 0.08, 0.55), v(-0.9, 2.02, 1.86), ROOF_RED, v(18, 0, 0)))
+			p.append(K.box(v(1.32, 0.06, 0.08), v(-0.9, 1.94, 2.12), Models.WHITE, v(18, 0, 0)))
+			p.append(K.box(v(1.1, 0.16, 0.5), v(-0.9, 0.08, 1.98), STONE))
+			# Lantern beside the door.
+			p.append(K.box(v(0.06, 0.06, 0.18), v(-1.55, 1.62, 1.7), Models.DARK))
+			p.append(K.box(v(0.16, 0.24, 0.16), v(-1.55, 1.48, 1.8), LAMP))
+			p.append(K.box(v(0.2, 0.05, 0.2), v(-1.55, 1.62, 1.8), Models.DARK))
+			# Windows: a double one at the front, two on the east side.
+			p.append_array(window(v(0.85, 1.38, 1.6), 0.9, 0.78, false, 1.0, SHUTTER, true))
+			for wz: float in [-0.75, 0.75]:
+				p.append_array(window(v(2.0, 1.38, wz), 0.6, 0.72, true, 1.0, SHUTTER, wz > 0.0))
+			# Flagstones and two pots by the step.
+			for i in 2:
+				p.append(K.box(v(0.5, 0.04, 0.24), v(-0.9 + (0.08 if i == 0 else -0.06), 0.02, 2.33 + i * 0.13), STONE, v(0, 8 - i * 14, 0)))
+			for px: float in [-1.62, -0.18]:
+				p.append(K.cyl(0.16, 0.12, 0.26, v(px, 0.13, 2.3), BRICK_D, Vector3.ZERO, 8))
+				p.append(K.sph(0.18, v(px, 0.36, 2.3), LEAF))
+				p.append(K.sph(0.07, v(px + 0.05, 0.5, 2.36), FLOWERS[0 if px < -1.0 else 2]))
 			return p
 		"station":
 			var p: Array = [K.box(v(3.2, 0.3, 4.2), v(0, 0.15, 0), STONE)]

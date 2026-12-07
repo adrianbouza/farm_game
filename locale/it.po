@@ -3277,3 +3277,36 @@ msgstr "Campi ondulati, un fienile rosso e un fiume: la fattoria dove tutto comi
 
 msgid "Needs"
 msgstr "Richiede"
+
+msgid "Level"
+msgstr "Livello"
+
+msgid "Train %s"
+msgstr "Allena %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Un aiutante assunto. Allenalo perché cammini e lavori più veloce e porti di più. Avvicinati a un aiutante addormentato per svegliarlo."
+
+msgid "Level %d"
+msgstr "Livello %d"
+
+msgid "Tap a helper to train it"
+msgstr "Tocca un aiutante per allenarlo"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Tocca un aiutante per allenarlo. Stivali e Borse dell'aiutante rimborsati: %s"
+
+msgid "Harbour"
+msgstr "Porto"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Un vecchio molo dove il fiume incontra il mare."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Le navi cargo attraccano al molo per grandi ordini."
+
+msgid "Cargo Ship"
+msgstr "Nave cargo"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Quattro container di prodotti della fattoria, caricati al molo del porto."

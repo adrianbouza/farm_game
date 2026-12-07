@@ -19,8 +19,8 @@ const FRONT := 1.5              # clear walkable ground in front of everything
 ## so the two at each end of a row and the end caps are further from the till.
 const OUTER_SHELF_TO_TILL := 11.0
 const INNER_SHELF_X := 5.0
-## The hub is the stand island: distances "to the hub" start at its edge.
-const HUB_HALF := Vector2(11.2, 1.7)
+## The hub is the stand (play-test 2: a market hall): distances "to the hub" start at its walls.
+const HUB_HALF := Vector2(10.8, 4.85)
 ## v5 (8.2): the areas of the master map. name: [node path under Main, column
 ## (west to east within its row), row (north to south)].
 const MAP_AREAS := {

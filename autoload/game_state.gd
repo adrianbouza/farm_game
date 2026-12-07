@@ -10,6 +10,7 @@ var unlocked: Dictionary = {}            # id (String) -> true
 var partial_payments: Dictionary = {}    # id -> dollars already paid
 var material_progress: Dictionary = {}   # id -> {item_id: count delivered}
 var upgrades: Dictionary = {}            # id -> level
+var helper_levels: Dictionary = {}       # helper node name -> level (1 when missing)
 var cash_pad_value: int = 0
 var income_history: Array = []           # automated income per INCOME_BUCKET
 var settings: Dictionary = {}
@@ -170,6 +171,7 @@ func reset_state() -> void:
 	partial_payments = {}
 	material_progress = {}
 	upgrades = {}
+	helper_levels = {}
 	cash_pad_value = 0
 	income_history = []
 	saved_containers = {}
@@ -626,6 +628,47 @@ func buy_upgrade(id: StringName) -> bool:
 	EventBus.pads_changed.emit()
 	if lvl + 1 >= u.max_level and player() != null:
 		EventBus.level_up.emit(player().global_position, "%s: full grown!" % u.display_name)
+	SaveManager.save_game()
+	return true
+
+
+# ---------------------------------------------------------------- helper levels (play-test 2)
+## Every helper levels up on its own, from its info card.
+func helper_level(helper_name: String) -> int:
+	return clampi(int(helper_levels.get(helper_name, 1)), 1, Config.HELPER_LEVEL_MAX)
+
+
+## Speed and work-rate multiplier of a helper at its current level.
+func helper_mult(helper_name: String) -> float:
+	return float(Config.HELPER_LEVEL_MULT[helper_level(helper_name) - 1])
+
+
+## The price of the next level (0 at the top): a share of what hiring that
+## helper cost, growing with every level.
+func helper_level_cost(helper_name: String) -> int:
+	var lvl := helper_level(helper_name)
+	if lvl >= Config.HELPER_LEVEL_MAX:
+		return 0
+	var hire := 0
+	for u in unlock_order:
+		if u.kind == &"worker" and String(u.target_node).get_file() == helper_name:
+			hire = u.money_cost
+			break
+	var cost := float(maxi(hire, 1)) * Config.HELPER_LEVEL_COST * pow(Config.HELPER_LEVEL_GROWTH, lvl - 1)
+	return maxi(Config.HELPER_LEVEL_MIN_COST, round_sig(cost, 2))
+
+
+func can_upgrade_helper(helper_name: String) -> bool:
+	return helper_level(helper_name) < Config.HELPER_LEVEL_MAX and money >= helper_level_cost(helper_name)
+
+
+func upgrade_helper(helper_name: String) -> bool:
+	if not can_upgrade_helper(helper_name):
+		return false
+	add_money(-helper_level_cost(helper_name))
+	var lvl := helper_level(helper_name) + 1
+	helper_levels[helper_name] = lvl
+	EventBus.helper_upgraded.emit(helper_name, lvl)
 	SaveManager.save_game()
 	return true
 

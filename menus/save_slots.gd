@@ -15,6 +15,8 @@ var _message: Label
 var _confirm: FitPanel
 var _rename: FitPanel
 var _cards: Dictionary = {}       # slot -> Control
+## What Play (or a tap on a farm card) does; tests count the taps instead.
+var play_action: Callable = func(n: int) -> void: SceneRouter.play_slot(n)
 
 
 func _is_panel() -> bool:
@@ -58,6 +60,14 @@ func refresh() -> void:
 	# With every slot in use there is no "+ New farm": explain why.
 	_message.text = "" if free > 0 else "All %d slots are in use. Delete a farm to start a new one." % Config.SLOT_COUNT
 	_message.visible = free == 0
+	# Two per row only if two cards really fit side by side (a long
+	# translation or a notch on each side can leave room for one).
+	if _box.columns == 2:
+		var widest := 0.0
+		for c: Control in _box.get_children():
+			widest = maxf(widest, c.get_combined_minimum_size().x)
+		if 2.0 * widest + UiScale.MIN_GAP > panel().body_room():
+			_box.columns = 1
 
 
 func message_text() -> String:
@@ -146,16 +156,24 @@ func _filled_card(n: int, s: Dictionary) -> Control:
 	name_label.clip_text = true
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	facts.add_child(name_label)
-	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 6)
-	stats.add_child(IconView.new("sack", 24.0))
+	# Money and hearts side by side, or one under the other on a narrow card.
+	var stats := HFlowContainer.new()
+	stats.add_theme_constant_override("h_separation", 10)
+	stats.add_theme_constant_override("v_separation", 0)
+	var money_box := HBoxContainer.new()
+	money_box.add_theme_constant_override("separation", 6)
+	money_box.add_child(IconView.new("sack", 24.0))
 	var money := UiKit.label(GameState.format_money(int(s["money"])), 18, "NumberLabel")
 	money.name = "Money"
-	stats.add_child(money)
-	stats.add_child(UiKit.icon_rect(UiKit.item_icon(&"heart"), 22.0))
+	money_box.add_child(money)
+	stats.add_child(money_box)
+	var hearts_box := HBoxContainer.new()
+	hearts_box.add_theme_constant_override("separation", 6)
+	hearts_box.add_child(UiKit.icon_rect(UiKit.item_icon(&"heart"), 22.0))
 	var hearts := UiKit.label(str(int(s["hearts"])), 18, "NumberLabel")
 	hearts.name = "Hearts"
-	stats.add_child(hearts)
+	hearts_box.add_child(hearts)
+	stats.add_child(hearts_box)
 	facts.add_child(stats)
 	var time_label := UiKit.muted("Played %s" % SaveManager.format_play_time(int(s["play_time_s"])), 16)
 	time_label.name = "PlayTime"
@@ -175,8 +193,10 @@ func _filled_card(n: int, s: Dictionary) -> Control:
 	progress.name = "Progress"
 	progress.clip_text = true
 	facts.add_child(progress)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
+	# One row; on a card too narrow for all three, Delete goes to a second row.
+	var actions := HFlowContainer.new()
+	actions.add_theme_constant_override("h_separation", int(UiScale.MIN_GAP))
+	actions.add_theme_constant_override("v_separation", int(UiScale.MIN_GAP))
 	actions.add_child(_play_button(n))
 	_add_edit_badges(actions, n, String(s["farm_name"]))
 	v.add_child(actions)
@@ -185,12 +205,13 @@ func _filled_card(n: int, s: Dictionary) -> Control:
 
 
 func _play_button(n: int) -> Button:
-	var play := UiKit.button("Play", "green", Vector2(0, 56), 24)
+	# (Smaller letters on a phone: Play, Rename and Delete share a narrow card.)
+	var play := UiKit.button("Play", "green", Vector2(0, 56), 20 if UiScale.is_phone() else 24)
 	play.name = "Play"
 	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play.pressed.connect(func() -> void:
 		AudioManager.play("click")
-		SceneRouter.play_slot(n))
+		play_action.call(n))
 	return play
 
 
@@ -198,16 +219,21 @@ func _add_edit_badges(actions: Control, n: int, farm_name: String) -> void:
 	var rename := WoodBadge.new("pencil", 56.0)
 	rename.name = "Rename"
 	rename.tooltip_text = "Rename"
+	rename.size_flags_vertical = Control.SIZE_SHRINK_CENTER     # stays round
 	rename.pressed.connect(func() -> void: _ask_rename(n, farm_name))
 	actions.add_child(rename)
 	var delete := WoodBadge.new("trash", 56.0, "red")
 	delete.name = "Delete"
 	delete.tooltip_text = "Delete"
+	delete.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	delete.pressed.connect(func() -> void: ask_delete(n))
 	actions.add_child(delete)
 
 
 ## Tapping anywhere else on the card also plays it (a drag scrolls instead).
+## The card's buttons pass their clicks on to the card (UiKit.touch_scroll
+## lets the list scroll from a button), so a tap that starts on Play, Rename
+## or Delete belongs to that button and is not a tap on the card.
 func _tap_plays(card: Control, n: int) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	var press: Array = [Vector2.INF]
@@ -215,10 +241,21 @@ func _tap_plays(card: Control, n: int) -> void:
 		if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
 			return
 		if e.pressed:
-			press[0] = e.global_position
-		elif (press[0] as Vector2).distance_to(e.global_position) < Config.TAP_MAX_MOVE and card.get_global_rect().has_point(e.global_position):
+			press[0] = Vector2.INF if button_at(card, e.global_position) != null else e.global_position
+			return
+		var start: Vector2 = press[0]
+		press[0] = Vector2.INF
+		if start.is_finite() and start.distance_to(e.global_position) < Config.TAP_MAX_MOVE and card.get_global_rect().has_point(e.global_position):
 			AudioManager.play("click")
-			SceneRouter.play_slot(n))
+			play_action.call(n))
+
+
+## The card's own button under a screen point (null: none).
+static func button_at(card: Control, point: Vector2) -> BaseButton:
+	for b in card.find_children("*", "BaseButton", true, false):
+		if (b as BaseButton).is_visible_in_tree() and (b as Control).get_global_rect().has_point(point):
+			return b
+	return null
 
 
 # ---------------------------------------------------------------- delete / rename
@@ -235,6 +272,7 @@ func ask_delete(n: int) -> FitPanel:
 	name_label.name = "FarmName"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_confirm.content.add_child(name_label)
 	_confirm.content.add_child(UiKit.wrapped("This farm and all its progress will be gone for good. Hold the button for 1 second to delete it.", 18, "", true))
 	var keep := UiKit.button("Keep it", "", Vector2(0, 56), 20)
