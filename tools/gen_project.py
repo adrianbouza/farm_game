@@ -584,8 +584,8 @@ VEHICLES = [
 # node, vehicle, x, z, yaw, slot offset, slot spacing, cash pad, extra props
 BAYS = [
     # parked on the near side of the road, so the slots are a short walk from the stand
-    ("PickupBay", "pickup", 16.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "118.0"}),
-    ("VanBay", "van", 22.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
+    ("PickupBay", "pickup", 16.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "130.0"}),
+    ("VanBay", "van", 22.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "124.0"}),
 ]
 BAY_POS = {b[0]: b for b in BAYS}
 CASH_PADS = [("BayCashPad", 19.5, 16.9, "loading_bay")]
