@@ -14,6 +14,10 @@ var spin_speed: float = 0.0
 var drag_to_rotate: bool = false
 ## Gentle left-right turn (radians) so the face stays in view.
 var sway: float = 0.0
+## Running on the spot (loading screen): speed ratio passed to the rig
+## (0 = standing) and what the character carries.
+var run_ratio: float = 0.0
+var carry: CharacterRig.Carry = CharacterRig.Carry.NONE
 var _sway_t: float = 0.0
 var _sway_base: float = 0.0
 
@@ -85,6 +89,12 @@ func react() -> void:
 	rig.express(&"happy", 1.2)
 
 
+## Starts or stops the drawing of a live portrait (a hidden one costs nothing).
+func set_live(on: bool) -> void:
+	_live = on
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+
+
 func _redraw() -> void:
 	if not _live:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -106,7 +116,7 @@ func _process(delta: float) -> void:
 			if sway > 0.0:
 				_sway_t += delta
 				_pivot.rotation.y = lerp_angle(_pivot.rotation.y, _sway_base + sin(_sway_t * 0.7) * sway, minf(1.0, delta * 2.0))
-	rig.animate(delta, 0.0)
+	rig.animate(delta, run_ratio, carry)
 
 
 func _gui_input(event: InputEvent) -> void:

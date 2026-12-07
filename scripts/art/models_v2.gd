@@ -260,6 +260,15 @@ static func parts(id: String) -> Array:
 			return p
 		"compost_lid":
 			return [K.box(v(1.3, 0.1, 1.2), v(0, 0, 0), Models.GREEN), K.box(v(0.3, 0.08, 0.1), v(0, 0.08, 0.45), Models.GREEN_D)]
+		"icon_trash":
+			# A metal dustbin: the sign that marks every Compost Bin.
+			var tc: Array = [K.cyl(0.3, 0.24, 0.62, v(0, 0.31, 0), Models.GREY_L, v(0, 0, 0), 16)]
+			for ang: float in [-0.5, 0.0, 0.5]:
+				tc.append(K.box(v(0.05, 0.5, 0.05), v(sin(ang) * 0.275, 0.32, cos(ang) * 0.275), Models.GREY, v(0, rad_to_deg(ang), 0)))
+			tc.append(K.cyl(0.34, 0.34, 0.07, v(0, 0.66, 0), Models.GREY_D, v(0, 0, 0), 16))
+			tc.append(K.cyl(0.2, 0.3, 0.06, v(0, 0.72, 0), Models.GREY_D, v(0, 0, 0), 16))
+			tc.append(K.box(v(0.2, 0.06, 0.07), v(0, 0.8, 0), Models.DARK))
+			return tc
 		"storage_shed":
 			var p: Array = walls(2.8, 2.2, 1.7, Models.WOOD_L, Models.WOOD, 4)
 			p.append_array(roof(2.8, 2.2, 1.7, ROOF_BLUE, Color("3f6aab"), 3))

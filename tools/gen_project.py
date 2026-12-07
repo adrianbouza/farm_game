@@ -106,12 +106,13 @@ CROP_TEXT = {
 }
 # id, grow time, start tiles, max tiles, first extra tile cost, milestone tiles {tile number: {item: count}}
 TILE_GROWTH = 1.22
+# v5 (2.2): small, slower fields. More output comes from upgrades and new crops.
 CROPS = [
-    ("carrot", 5.0, 4, 16, 5, {8: {"carrot": 4}, 12: {"carrot": 8}, 16: {"carrot": 12}}),
-    ("wheat", 7.0, 4, 16, 15, {8: {"carrot": 6}, 12: {"carrot": 10}, 16: {"flour": 6}}),
-    ("tomato", 9.0, 4, 12, 60, {8: {"flour": 6}, 12: {"flour": 10}}),
-    ("pumpkin", 12.0, 3, 9, 250, {4: {"sauce": 4}, 8: {"sauce": 8}}),
-    ("strawberry", 10.0, 4, 12, 800, {8: {"bread": 6}, 12: {"bread": 10}}),
+    ("carrot", 12.0, 3, 9, 15, {6: {"carrot": 4}, 9: {"carrot": 8}}),
+    ("wheat", 15.0, 3, 9, 40, {6: {"carrot": 6}, 9: {"flour": 6}}),
+    ("tomato", 18.0, 2, 6, 150, {4: {"flour": 6}, 6: {"flour": 10}}),
+    ("pumpkin", 25.0, 2, 4, 500, {4: {"sauce": 6}}),
+    ("strawberry", 20.0, 2, 6, 1500, {4: {"bread": 6}, 6: {"bread": 10}}),
 ]
 # id, inputs, output, cycle time, input cap, output cap
 RECIPES = [
@@ -165,7 +166,6 @@ UPGRADES = [
     ("big_troughs", "Animals", "Big Troughs", "trough_feed", 4, 3000, 1.8, "trough_capacity", 10.0, {}, "Trough capacity {from} to {to}", [600, 1300, 2800]),
     ("water_pump", "Animals", "Water Pump", "up_pump", 1, 15000, 1.0, "water_pump", 1.0, {}, "Water troughs fill themselves", []),
     ("better_deals", "Orders", "Better Deals", "up_deals", 8, 4000, 1.8, "order_reward_mult", 0.1, {}, "Order bonus {from%} to {to%}", [700, 1600, 3500]),
-    ("faster_belts", "Orders", "Faster Belts", "up_belt", 4, 6000, 1.8, "conveyor_interval", -0.25, {}, "Conveyors move an item every {from} to {to} s", [1000, 2400, 5000]),
 ]
 # What customers carry (v4, Section 6): id, name, items (min, max), product types (min, max), stand level, share at level 8, prop model, pile
 CARRIERS = [
@@ -189,116 +189,132 @@ UPGRADE_TEXT = {
     "wide_scythe": "Harvest every ripe plant around you at once.", "sharp_tools": "Trees and rocks give up their items faster.",
     "wheelbarrow": "Push a wheelbarrow: a much bigger load.", "golden_crops": "Now and then a crop grows golden, worth ten times as much.",
     "big_troughs": "Feed and water troughs hold more.", "water_pump": "Pipes water straight to every pen.",
-    "better_deals": "Vehicle orders pay a bigger bonus.", "faster_belts": "Conveyor belts run faster.",
+    "better_deals": "Vehicle orders pay a bigger bonus.",
 }
 
-# ============================================================ map layout (v4: compact)
-# The Farm Stand is an island in the middle: two rows of shelves back to back
-# with a corridor between them where the player stocks both rows, serves the
-# checkout and stands on the cash pad. Fields and buildings sit around it.
+# ============================================================ map layout (v5: the master map)
+# North is -Z. From the road (south edge) northwards:
+#   south row   Farmhouse, Compost Bin, Farm Stand (the hub), Loading Bay
+#   inner row   Barnyard (south half), Home Field, Red Rows, Sauce Kitchen, Bakery | Storage Shed
+#   middle row  Barnyard (north half), Golden Acres + Stone Mill, Pumpkin Hollow | Berry Hill + Jam Cottage, footbridge
+#   north row   Woodlot + Sawmill, Quarry + Brick Kiln, Windmill, Train Station, then the railway
+# The river runs north to south along the east side; the Sheep Meadow and the
+# Loom are on its east bank, the harbour (scenery) at its mouth.
+LANE_A = (-6.5, -3.0)      # north-south lane between the Barnyard and the fields (x from, to)
+LANE_B = (27.5, 31.0)      # north-south lane between the Bakery and the Storage Shed
+L1 = (5.8, 8.2)            # east-west lanes (z from, to)
+L2 = (-1.0, 1.2)
+L3 = (-12.8, -9.3)
+WEST, EAST, NORTH = -42.0, 40.5, -28.0   # v5 follow-up: west edge moved 7 m out, a roomier Barnyard
 ZONES = {  # name: (x, z, w, d)
-    "home": (-17.5, 0.5, 35, 18.5),
-    "golden_acres": (-8.9, 1.4, 5.8, 5.8),
-    "red_rows": (3.1, 1.9, 5.8, 5.3),
-    "pumpkin_hollow": (-17.0, 10.6, 4.7, 4.4),
-    "berry_hill": (11.6, 10.6, 5.6, 4.4),
-    "bay_strip": (17.5, 15.2, 11.5, 3.8),
-    # ---- v2: south of the road
-    "commons": (-38, 24, 76, 7),
-    "woodlot": (-38, 31, 20, 20),
-    "barnyard": (-18, 31, 36, 20),
-    "quarry": (18, 31, 20, 20),
-    "sheep_meadow": (-18, 57, 36, 14),
+    "home": (WEST, 1.2, EAST - WEST, 17.8),
+    "golden_acres": (-6.5, -9.3, 14.0, 10.5),
+    "red_rows": (2.25, 1.5, 12.4, 4.1),
+    "pumpkin_hollow": (7.5, -9.3, 23.5, 10.5),
+    "berry_hill": (31.2, -9.3, 9.1, 8.2),
+    "woodlot": (WEST, NORTH, -3.0 - WEST, 18.7),
+    "barnyard": (WEST, -9.3, -6.5 - WEST, 15.1),
+    "quarry": (-3.0, NORTH, 43.5, 18.7),
+    "sheep_meadow": (47.5, -12.0, 19.0, 18.5),
 }
-# The river runs east-west south of the barnyard and turns north along the
-# east edge, where the stone bridge carries the road over it.
-RIVER = (-135, 51, 300, 6)
-RIVERS = [RIVER, (41, -80, 6, 137)]
+RIVERS = [(41, -110, 6, 240)]
 STONE_BRIDGE = (44, 21.5)
-# Always in camera bounds besides the home zone (bay strip, middle of the commons).
-COMMONS_VIEW = (-17.5, 16, 46.5, 15)
-# Camera/veil rectangles of the gated v2 zones (the meadow includes the river).
-GATE_RECTS = {"sheep_meadow": (-18, 51, 36, 20)}
+# Camera/veil rectangles of zones that differ from the painted ground (the meadow includes the river).
+GATE_RECTS = {"sheep_meadow": (40.5, -12.0, 26.0, 18.5)}
+# Camera rectangle of a zone when it is larger than its veil (lanes that open with it).
+CAMERA_RECTS = {"pumpkin_hollow": (7.5, -9.3, 33.0, 10.5)}
 # The road runs far past anything the camera can show (see SpawnPlanner).
-ROAD = (-130, 19, 260, 5)
-WALK = (-38, 0, 76, 71)
+ROAD = (-130, 19, 280, 5)
+WALK = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), 53.0)
+# The farmer cannot follow the road over the stone bridge (customers can).
+PLAYER_WALLS = [(EAST, 18.5, 1.0, 6.5)]
 PATHS = [
-    (-9.6, 7.0, 19.2, 8.4),
-    (-9.6, 15.4, 2.6, 3.6), (7.0, 15.4, 2.6, 3.6), (-1.4, 15.4, 2.8, 3.6),
-    (-1.25, 24, 2.5, 27), (-29.25, 24, 2.5, 8), (26.75, 24, 2.5, 8), (-1.25, 57, 2.5, 5),
+    (WEST, L1[0], EAST - WEST, L1[1] - L1[0]),
+    (-13.0, 8.2, 26.0, 10.8),                        # the yard around the Farm Stand
+    (13.0, 15.0, 15.5, 4.0),                         # Loading Bay apron
+    (LANE_A[0], -9.3, 3.5, 15.1),
+    (LANE_B[0], NORTH + 1.0, 3.5, L1[0] - NORTH - 1.0),
+    (-6.5, L2[0], 47.0, 2.2),
+    (WEST, L3[0], EAST - WEST, 3.5),
+    (-22.6, 8.2, 2.6, 5.4),                          # Farmhouse door
+    (47.0, L2[0], 8.0, 2.2),                         # across the footbridge
 ]
 # name, zone display name, x, z, yaw, zone key
 GATES = [
-    ("GateGoldenAcres", "Golden Acres", -6, 7.2, 0, "golden_acres"),
-    ("GateRedRows", "Red Rows", 6, 7.2, 0, "red_rows"),
-    ("GatePumpkinHollow", "Pumpkin Hollow", -12.3, 12.8, 90, "pumpkin_hollow"),
-    ("GateBerryHill", "Berry Hill", 11.6, 12.8, 90, "berry_hill"),
-    ("GateWoodlot", "Woodlot", -28, 31, 0, "woodlot"),
-    ("GateQuarry", "Quarry", 28, 31, 0, "quarry"),
-    ("GateBarnyard", "Barnyard", 0, 31, 0, "barnyard"),
-    ("GateSheepMeadow", "Sheep Meadow", 0, 51, 0, "sheep_meadow"),
+    ("GateGoldenAcres", "Golden Acres", -4.75, 1.2, 0, "golden_acres"),
+    ("GateRedRows", "Red Rows", 6.5, 5.6, 0, "red_rows"),
+    ("GatePumpkinHollow", "Pumpkin Hollow", 29.25, 1.2, 0, "pumpkin_hollow"),
+    ("GateBerryHill", "Berry Hill", 36.3, -1.1, 0, "berry_hill"),
+    ("GateWoodlot", "Woodlot", -4.75, -9.3, 0, "woodlot"),
+    ("GateQuarry", "Quarry", -3.0, -11.05, 90, "quarry"),
+    ("GateBarnyard", "Barnyard", -6.5, -3.6, 90, "barnyard"),
+    ("GateSheepMeadow", "Sheep Meadow", EAST, 0.1, 90, "sheep_meadow"),
 ]
 GAP = 1.75  # half width of a gate opening
 # fences: (axis, fixed coordinate, from, to, [gate centres])
 FENCES = [
-    # the home farm: open towards the road
-    ("x", 0.5, -17.5, 17.5, []), ("z", -17.5, 0.5, 19, []), ("z", 17.5, 0.5, 15.2, []),
-    ("x", 15.2, 17.5, 29, []), ("z", 29, 15.2, 19, []),
-    # nobody walks off into the scenery along the road
-    ("x", 19, -38, -17.5, []), ("x", 19, 29, 38, []), ("z", -38, 24, 31, []), ("z", 38, 24, 31, []),
-    # ---- v2
-    ("x", 31, -38, 38, [-28, 0, 28]), ("z", -38, 31, 51, []), ("z", -18, 31, 51, []), ("z", 18, 31, 51, []),
-    ("z", 38, 31, 51, []), ("x", 51, -38, 38, [0]), ("z", -1.75, 51, 57, []), ("z", 1.75, 51, 57, []),
-    ("x", 57, -18, 18, [0]), ("z", -18, 57, 71, []), ("z", 18, 57, 71, []), ("x", 71, -18, 18, []),
+    # the edge of the farm
+    ("z", WEST, NORTH, 19, []), ("x", NORTH, WEST, EAST, []), ("z", EAST, NORTH, 19, [0.1]),
+    ("x", 19, WEST, -13.0, []), ("x", 19, 28.5, EAST, []), ("x", 24, WEST, 47.0, []),
+    # north row | middle row
+    ("x", -9.3, WEST, -6.5, []), ("x", -9.3, -6.5, 7.5, [-4.75]), ("x", -9.3, 7.5, 27.5, []), ("x", -9.3, 31.0, EAST, []),
+    ("z", -3.0, NORTH, -9.3, [-11.05]),
+    # the Barnyard
+    ("z", -6.5, -9.3, 5.8, [-3.6]), ("x", 5.8, WEST, -6.5, []),
+    # the footbridge and the Sheep Meadow
+    ("x", -1.65, EAST, 47.5, []), ("x", 1.85, EAST, 47.5, []),
+    ("z", 47.5, -12.0, 6.5, [0.1]), ("x", -12.0, 47.5, 66.5, []), ("x", 6.5, 47.5, 66.5, []), ("z", 66.5, -12.0, 6.5, []),
 ]
-# Fences around a locked field plot; they are taken away when its gate opens.
-# gate name -> fences (same format)
+# Fences that are taken away when a gate opens (same format): the locked plot
+# becomes open ground and the lanes join up.
 PLOT_FENCES = {
-    "GateGoldenAcres": [("x", 7.2, -8.9, -3.1, [-6]), ("z", -8.9, 1.4, 7.2, []), ("z", -3.1, 1.4, 7.2, []), ("x", 1.4, -8.9, -3.1, [])],
-    "GateRedRows": [("x", 7.2, 3.1, 8.9, [6]), ("z", 3.1, 1.9, 7.2, []), ("z", 8.9, 1.9, 7.2, []), ("x", 1.9, 3.1, 8.9, [])],
-    "GatePumpkinHollow": [("z", -12.3, 10.6, 15.0, [12.8]), ("x", 10.6, -17.0, -12.3, []), ("x", 15.0, -17.0, -12.3, [])],
-    "GateBerryHill": [("z", 11.6, 10.6, 15.0, [12.8]), ("x", 10.6, 11.6, 17.2, []), ("x", 15.0, 11.6, 17.2, [])],
+    "GateGoldenAcres": [("x", 1.2, -6.5, 7.5, [-4.75])],
+    "GateRedRows": [("x", 5.6, 2.25, 14.65, [6.5]), ("z", 2.25, 1.5, 5.6, []), ("z", 14.65, 1.5, 5.6, []), ("x", 1.5, 2.25, 14.65, [])],
+    "GatePumpkinHollow": [("x", 1.2, 7.5, EAST, [29.25]), ("z", 7.5, -9.3, 1.2, []), ("x", -9.3, 27.5, 31.0, [])],
+    "GateBerryHill": [("x", -1.1, 31.2, 40.3, [36.3]), ("z", 31.2, -9.3, -1.1, []), ("z", 40.3, -9.3, -1.1, [])],
 }
 # name, crop, cols, rows, x, z, corner nearest the path (sign of x, sign of z)
 FIELDS = [
-    ("CarrotField1", "carrot", 4, 4, 0, 4.3, (1, 1)),
-    ("WheatField1", "wheat", 4, 4, -6, 4.3, (1, 1)),
-    ("TomatoField1", "tomato", 4, 3, 6, 4.8, (-1, 1)),
-    ("PumpkinField1", "pumpkin", 3, 3, -14.6, 12.9, (1, 1)),
-    ("StrawberryField1", "strawberry", 4, 3, 14.4, 12.9, (-1, 1)),
+    ("CarrotField1", "carrot", 3, 3, 0.0, 3.9, (1, 1)),
+    ("WheatField1", "wheat", 3, 3, 0.5, -5.0, (-1, 1)),
+    ("TomatoField1", "tomato", 3, 2, 4.5, 4.4, (-1, 1)),
+    ("PumpkinField1", "pumpkin", 2, 2, 25.0, -4.5, (1, 1)),
+    ("StrawberryField1", "strawberry", 3, 2, 34.0, -5.2, (1, 1)),
 ]
 FIELD_POS = {f[0]: f for f in FIELDS}
 # name, scene, x, z, yaw. Trays are on a building's local -X side and output
-# pads on +X: yaw -90 puts the trays north and the outputs south.
+# pads on +X: yaw -90 puts the trays north and the outputs south, 180 swaps the sides.
 BUILDINGS = [
-    ("HelperHut", "helper_hut", -16.0, 2.2, 0),
-    ("StoneMill", "stone_mill", -11, 9.0, -90),
-    ("SauceKitchen", "sauce_kitchen", 11, 9.0, -90),
-    ("Bakery", "bakery", -7.2, 16.3, 0),
-    ("JamCottage", "jam_cottage", 7.2, 16.3, 180),
-    # ---- v2
-    ("Sawmill", "sawmill", -24, 35.5, 0), ("Kiln", "kiln", 24, 35.3, 0), ("Well", "well", 4.5, 34, 0),
-    ("HayBaler", "hay_baler", 13, 34, 0), ("EggPacker", "egg_packer", -4.2, 41, 0), ("Dairy", "dairy", 10.5, 47.5, 0),
-    ("Loom", "loom", 2.6, 64.2, 0),
+    ("HelperHut", "helper_hut", 34.0, 12.0, 0),
+    ("StoneMill", "stone_mill", 5.2, -5.0, -90),
+    ("SauceKitchen", "sauce_kitchen", 10.0, 3.5, 0),
+    ("Bakery", "bakery", 21.5, 3.8, 180),
+    ("JamCottage", "jam_cottage", 37.6, -4.7, -90),
+    ("Sawmill", "sawmill", -8.6, -18.5, 0), ("Kiln", "kiln", 15.5, -17.5, 0), ("Well", "well", -39.5, -7.5, 0),
+    ("HayBaler", "hay_baler", -13.0, -7.5, 0), ("EggPacker", "egg_packer", -35.0, 4.0, 0), ("Dairy", "dairy", -21.5, 4.0, 0),
+    ("Loom", "loom", 57.0, 2.6, 180),
 ]
 BUILDING_POS = {b[0]: b for b in BUILDINGS}
-# The stand's origin is the middle of the corridor.
+# The stand's origin is the middle of the corridor between its two rows.
 STAND = (0, 11.2)
 ROW_Z = 1.7
-# item -> (local x, local z, yaw). North row faces north, south row faces the road.
+# item -> (local x, local z, yaw). The north row faces the fields, the south
+# row the road, and one shelf closes each end. v5: every shelf is in the stand
+# (the barn stall of v2 is gone), so the Country Store has room for all 18.
 SHELVES = {
-    "pie": (-6.425, -ROW_Z, 180), "flour": (-4.375, -ROW_Z, 180), "wheat": (-2.325, -ROW_Z, 180),
-    "carrot": (2.325, -ROW_Z, 180), "sauce": (4.375, -ROW_Z, 180), "tomato": (6.425, -ROW_Z, 180),
-    "pumpkin": (-6.4, ROW_Z, 0), "bread": (-2.05, ROW_Z, 0), "jam": (2.05, ROW_Z, 0), "strawberry": (6.4, ROW_Z, 0),
+    "cheese": (-8.475, -ROW_Z, 180), "carton": (-6.425, -ROW_Z, 180), "flour": (-4.375, -ROW_Z, 180), "wheat": (-2.325, -ROW_Z, 180),
+    "carrot": (2.325, -ROW_Z, 180), "tomato": (4.375, -ROW_Z, 180), "pumpkin": (6.425, -ROW_Z, 180), "sauce": (8.475, -ROW_Z, 180),
+    "milk": (-8.75, ROW_Z, 0), "egg": (-6.7, ROW_Z, 0), "truffle": (-4.65, ROW_Z, 0), "bread": (-2.6, ROW_Z, 0),
+    "pie": (2.6, ROW_Z, 0), "cake": (4.65, ROW_Z, 0), "jam": (6.7, ROW_Z, 0), "strawberry": (8.75, ROW_Z, 0),
+    "wool": (-10.6, 0, 90), "cloth": (10.6, 0, -90),
 }
 SHELF_ORDER = list(SHELVES)
+STALL_ITEMS = ["egg", "milk", "truffle", "wool", "carton", "cheese", "cake", "cloth"]
 CHECKOUT = (0, ROW_Z)
 CASH_PAD = (0, 0)
 # Far ends of the road; SpawnPlanner picks the points customers really use.
-ROAD_ENDS = [(-120, 20.2), (120, 20.2)]
-PLAYER_START = (0, 7.6)
-# Worker pads appear in the hiring yard beside the Helper Hut.
-YARD = [(-13.8, 2.0), (-12.0, 2.0), (-10.2, 2.0), (-15.6, 4.1), (-13.8, 4.1), (-15.6, 6.2), (-13.8, 6.2), (-15.6, 8.3)]
+ROAD_ENDS = [(-125, 20.2), (145, 20.2)]
+PLAYER_START = (0, 7.0)
 
 F = "World/Fields/"
 B = "World/Buildings/"
@@ -315,8 +331,9 @@ def harvester(name, field, x, z, variant=0):
     return H + name
 
 
-def carrier(name, src, dst, item, x, z, variant=0):
-    HELPERS[name] = (1, src, dst, item, variant, x, z)
+def runner(name, src, x, z, variant=0):
+    """v5: carries everything a workshop makes to its shelf, a workshop that uses it, or storage."""
+    HELPERS[name] = (1, src, "", "", variant, x, z)
     return H + name
 
 
@@ -352,12 +369,12 @@ def field(name):
 
 def shelf(item):
     x, z, _yaw = SHELVES[item]
-    return dict(target=S + camel(item), pad=(x + STAND[0], z + STAND[1]), fp=(2.0, 1.2))
+    return dict(target=S + camel(item), pad=(x + STAND[0], z + STAND[1]), fp=(2.0, 1.2) if _yaw in (0, 180) else (1.2, 2.0))
 
 
 def building(name):
     b = BUILDING_POS[name]
-    return dict(target=B + name, pad=(b[2], b[3]), fp=(3.0, 3.0) if b[4] == 0 else (2.6, 3.0))
+    return dict(target=B + name, pad=(b[2], b[3]), fp=(3.0, 3.0) if b[4] in (0, 180) else (2.6, 3.0))
 
 
 def worker(path):
@@ -369,96 +386,100 @@ def gate(name, px, pz):
     return dict(target=G + name, pad=(px, pz), fp=(2.6, 2.6))
 
 
-_yard = [0]
-
-
-def yard():
-    """Next spot of the hiring yard (worker pads of the main track)."""
-    p = YARD[_yard[0] % len(YARD)]
-    _yard[0] += 1
-    return p
-
-
 # The guided unlock sequence: id, name, kind, money, materials, prerequisites, placement
 U = []
 
 
-def unlock(uid, name, kind, cost, mats, prereqs, place, hearts=0, track="main", text=""):
+def unlock(uid, name, kind, cost, mats, prereqs, place, hearts=0, track="main", text="", effects=None, requires=None, group=""):
     U.append(dict(id=uid, name=name, kind=kind, cost=cost, mats=mats, prereqs=prereqs, hearts=hearts, track=track,
-                  text=text, **place))
+                  text=text, effects=effects or {}, requires_upgrade=requires or {}, group=group, **place))
 
 
-def hire_harvester(uid, name, cost, prereqs, node, fieldname, variant=0):
-    x, z = yard()
+def stage(uid, name, group, cost, mats, prereqs, pad, hearts=0, text="", effects=None, requires=None):
+    unlock(uid, name, "stage", cost, mats, prereqs, dict(target="", pad=pad, fp=(2.2, 2.2)), hearts=hearts, track="side",
+           text=text, effects=effects, requires=requires, group=group)
+
+
+def hire_harvester(uid, name, cost, prereqs, node, fieldname, x, z, variant=0):
     unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(harvester(node, fieldname, x, z, variant)),
-           text="Harvests the field and fills a harvest basket beside it.")
+           text="Harvests the field and carries each load to its shelf, a workshop that uses it, or the Storage Shed.")
 
 
-def hire_carrier(uid, name, cost, prereqs, node, src, dst, item, variant=0):
-    x, z = yard()
-    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(carrier(node, src, dst, item, x, z, variant)))
+def hire_runner(uid, name, cost, prereqs, node, src, x, z, variant=0, track="main"):
+    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(runner(node, src, x, z, variant)), track=track,
+           text="Carries what the workshop makes to its shelf, to a workshop that uses it, or to the Storage Shed.")
 
 
-# Costs are tuned with the pacing bot (tests/pacing): see docs/pacing_log.csv.
+# Costs are solved by tools/pacing_plan.py and checked by the pacing bot (docs/pacing).
 unlock("start", "Home Field", "preplaced", 0, {}, [], dict(target="", pad=None, fp=None))
 # ---- Zone 2: Golden Acres (the carrot field grows tile by tile before it)
-unlock("gate_golden_acres", "Golden Acres", "expansion", 60, {}, [], gate("GateGoldenAcres", -6.0, 8.6))
+unlock("gate_golden_acres", "Golden Acres", "expansion", 60, {}, [], gate("GateGoldenAcres", -4.75, 2.9))
 unlock("wheat_field_1", "Wheat Field", "field", 25, {}, ["gate_golden_acres"], field("WheatField1"))
 unlock("wheat_shelf", "Wheat Shelf", "shelf", 25, {}, ["wheat_field_1"], shelf("wheat"))
 unlock("helper_hut", "Helper Hut", "building", 40, {}, ["wheat_field_1"], building("HelperHut"))
-_x, _z = yard()
-unlock("cashier", "Cashier", "worker", 80, {}, ["wheat_shelf", "helper_hut"], worker(cashier("Cashier", _x, _z)),
+hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["gate_golden_acres"], "HarvesterCarrot1", "CarrotField1", -2.7, 2.2)
+unlock("cashier", "Cashier", "worker", 80, {}, ["wheat_shelf", "helper_hut"], worker(cashier("Cashier", 12.4, 16.6)),
        text="Serves the checkout so you never have to stand there.")
-hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["gate_golden_acres"], "HarvesterCarrot1", "CarrotField1")
 unlock("stone_mill", "Stone Mill", "building", 250, {}, ["wheat_field_1"], building("StoneMill"))
 unlock("flour_shelf", "Flour Shelf", "shelf", 80, {}, ["stone_mill"], shelf("flour"))
-hire_carrier("carrier_carrot_shelf", "Carrier: Carrot to Shelf", 200, ["harvester_carrot_1"], "CarrierCarrotShelf", F + "CarrotField1", S + "Carrot", "carrot")
-hire_harvester("harvester_wheat_1", "Wheat Harvester", 250, ["stone_mill"], "HarvesterWheat1", "WheatField1", 1)
-hire_carrier("carrier_wheat_mill", "Carrier: Wheat to Mill", 300, ["harvester_wheat_1", "stone_mill"], "CarrierWheatMill", F + "WheatField1", B + "StoneMill", "wheat")
-hire_carrier("carrier_flour_shelf", "Carrier: Flour to Shelf", 350, ["carrier_wheat_mill", "flour_shelf"], "CarrierFlourShelf", B + "StoneMill", S + "Flour", "flour", 1)
+hire_harvester("harvester_wheat_1", "Wheat Harvester", 250, ["stone_mill"], "HarvesterWheat1", "WheatField1", -1.9, -7.9, 1)
+hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["harvester_wheat_1", "flour_shelf"], "RunnerStoneMill", B + "StoneMill", 2.6, -2.2, 1)
 # ---- Zone 3: Red Rows
-unlock("gate_red_rows", "Red Rows", "expansion", 700, {}, ["flour_shelf"], gate("GateRedRows", 6.0, 8.6))
+unlock("gate_red_rows", "Red Rows", "expansion", 700, {}, ["flour_shelf"], gate("GateRedRows", 6.5, 7.0))
 unlock("tomato_field_1", "Tomato Field", "field", 200, {}, ["gate_red_rows"], field("TomatoField1"))
 unlock("tomato_shelf", "Tomato Shelf", "shelf", 200, {}, ["tomato_field_1"], shelf("tomato"))
 unlock("sauce_kitchen", "Sauce Kitchen", "building", 1200, {}, ["tomato_field_1"], building("SauceKitchen"))
 unlock("sauce_shelf", "Sauce Shelf", "shelf", 400, {}, ["sauce_kitchen"], shelf("sauce"))
-hire_harvester("harvester_tomato_1", "Tomato Harvester", 900, ["sauce_kitchen"], "HarvesterTomato1", "TomatoField1")
-hire_carrier("carrier_tomato_kitchen", "Carrier: Tomato to Kitchen", 1000, ["harvester_tomato_1", "sauce_kitchen"], "CarrierTomatoKitchen", F + "TomatoField1", B + "SauceKitchen", "tomato")
-hire_carrier("carrier_sauce_shelf", "Carrier: Sauce to Shelf", 1100, ["carrier_tomato_kitchen", "sauce_shelf"], "CarrierSauceShelf", B + "SauceKitchen", S + "Sauce", "sauce", 1)
-hire_harvester("harvester_carrot_2", "Carrot Harvester", 1300, ["gate_red_rows", "harvester_carrot_1"], "HarvesterCarrot2", "CarrotField1", 1)
-hire_carrier("carrier_wheat_shelf", "Carrier: Wheat to Shelf", 1500, ["gate_red_rows", "harvester_wheat_1", "wheat_shelf"], "CarrierWheatShelf", F + "WheatField1", S + "Wheat", "wheat", 1)
+hire_harvester("harvester_tomato_1", "Tomato Harvester", 900, ["sauce_kitchen"], "HarvesterTomato1", "TomatoField1", 3.3, 2.5)
+hire_runner("carrier_sauce_shelf", "Runner: Sauce Kitchen", 1100, ["harvester_tomato_1", "sauce_shelf"], "RunnerSauceKitchen", B + "SauceKitchen", 12.8, 6.9, 1)
 # ---- Zone 4: Pumpkin Hollow
-unlock("gate_pumpkin_hollow", "Pumpkin Hollow", "expansion", 5000, {}, ["sauce_kitchen"], gate("GatePumpkinHollow", -10.6, 15.4))
+unlock("gate_pumpkin_hollow", "Pumpkin Hollow", "expansion", 5000, {}, ["sauce_kitchen", "gate_quarry"], gate("GatePumpkinHollow", 29.25, 2.9))
 unlock("pumpkin_field_1", "Pumpkin Patch", "field", 1200, {}, ["gate_pumpkin_hollow"], field("PumpkinField1"))
 unlock("pumpkin_shelf", "Pumpkin Shelf", "shelf", 1200, {}, ["pumpkin_field_1"], shelf("pumpkin"))
 unlock("bakery", "Bakery", "building", 6000, {}, ["pumpkin_field_1"], building("Bakery"))
 unlock("bread_shelf", "Bread Shelf", "shelf", 2500, {}, ["bakery"], shelf("bread"))
-unlock("bakery_pie", "Bakery: Pie Recipe", "recipe_slot", 3500, {}, ["bakery"], dict(target="", pad=(-9.4, 14.3), fp=(1.8, 1.8)))
+unlock("bakery_pie", "Bakery: Pie Recipe", "recipe_slot", 3500, {}, ["bakery"], dict(target="", pad=(23.4, 6.9), fp=(1.8, 1.8)))
 unlock("pie_shelf", "Pie Shelf", "shelf", 2500, {}, ["bakery_pie"], shelf("pie"))
-hire_harvester("harvester_pumpkin_1", "Pumpkin Harvester", 4000, ["bakery"], "HarvesterPumpkin1", "PumpkinField1", 1)
-hire_carrier("carrier_pumpkin_bakery", "Carrier: Pumpkin to Bakery", 4500, ["harvester_pumpkin_1", "bakery_pie"], "CarrierPumpkinBakery", F + "PumpkinField1", B + "Bakery", "pumpkin")
-hire_carrier("carrier_flour_bakery", "Carrier: Flour to Bakery", 4500, ["bakery", "carrier_flour_shelf"], "CarrierFlourBakery", B + "StoneMill", B + "Bakery", "flour")
-hire_carrier("carrier_carrot_bakery", "Carrier: Carrot to Bakery", 4500, ["bakery", "harvester_carrot_1"], "CarrierCarrotBakery", F + "CarrotField1", B + "Bakery", "carrot", 1)
-hire_carrier("carrier_bread_shelf", "Carrier: Bread to Shelf", 5000, ["bread_shelf"], "CarrierBreadShelf", B + "Bakery", S + "Bread", "bread")
-hire_carrier("carrier_pie_shelf", "Carrier: Pie to Shelf", 5000, ["pie_shelf"], "CarrierPieShelf", B + "Bakery", S + "Pie", "pie", 1)
-hire_harvester("harvester_wheat_2", "Wheat Harvester", 6000, ["gate_pumpkin_hollow", "harvester_wheat_1"], "HarvesterWheat2", "WheatField1")
-hire_harvester("harvester_tomato_2", "Tomato Harvester", 7000, ["gate_pumpkin_hollow", "harvester_tomato_1"], "HarvesterTomato2", "TomatoField1", 1)
-hire_carrier("carrier_tomato_shelf", "Carrier: Tomato to Shelf", 7000, ["gate_pumpkin_hollow", "harvester_tomato_1", "tomato_shelf"], "CarrierTomatoShelf", F + "TomatoField1", S + "Tomato", "tomato")
+hire_harvester("harvester_pumpkin_1", "Pumpkin Harvester", 4000, ["bakery"], "HarvesterPumpkin1", "PumpkinField1", 22.6, -6.6, 1)
+hire_runner("carrier_bread_shelf", "Runner: Bakery", 5000, ["bread_shelf"], "RunnerBakery", B + "Bakery", 18.6, 6.9)
 # ---- Zone 5: Berry Hill
-unlock("gate_berry_hill", "Berry Hill", "expansion", 40000, {}, ["bakery"], gate("GateBerryHill", 10.0, 15.2))
+unlock("gate_berry_hill", "Berry Hill", "expansion", 40000, {}, ["bakery"], gate("GateBerryHill", 36.3, 0.1))
 unlock("strawberry_field_1", "Strawberry Rows", "field", 9600, {}, ["gate_berry_hill"], field("StrawberryField1"))
 unlock("strawberry_shelf", "Strawberry Shelf", "shelf", 11000, {}, ["strawberry_field_1"], shelf("strawberry"))
 unlock("jam_cottage", "Jam Cottage", "building", 50000, {}, ["strawberry_field_1"], building("JamCottage"))
 unlock("jam_shelf", "Jam Shelf", "shelf", 24000, {}, ["jam_cottage"], shelf("jam"))
-hire_harvester("harvester_strawberry_1", "Strawberry Harvester", 12000, ["jam_cottage"], "HarvesterStrawberry1", "StrawberryField1")
-hire_carrier("carrier_strawberry_jam", "Carrier: Berries to Cottage", 8000, ["harvester_strawberry_1", "jam_cottage"], "CarrierStrawberryJam", F + "StrawberryField1", B + "JamCottage", "strawberry")
-hire_carrier("carrier_jam_shelf", "Carrier: Jam to Shelf", 10000, ["carrier_strawberry_jam", "jam_shelf"], "CarrierJamShelf", B + "JamCottage", S + "Jam", "jam", 1)
-hire_harvester("harvester_pumpkin_2", "Pumpkin Harvester", 14000, ["jam_cottage", "harvester_pumpkin_1"], "HarvesterPumpkin2", "PumpkinField1")
-hire_carrier("carrier_pumpkin_shelf", "Carrier: Pumpkin to Shelf", 14000, ["harvester_pumpkin_1", "pumpkin_shelf", "jam_cottage"], "CarrierPumpkinShelf", F + "PumpkinField1", S + "Pumpkin", "pumpkin", 1)
-hire_harvester("harvester_strawberry_2", "Strawberry Harvester", 16000, ["harvester_strawberry_1"], "HarvesterStrawberry2", "StrawberryField1", 1)
-hire_carrier("carrier_strawberry_shelf", "Carrier: Berries to Shelf", 16000, ["harvester_strawberry_1", "strawberry_shelf"], "CarrierStrawberryShelf", F + "StrawberryField1", S + "Strawberry", "strawberry")
-# Removed in v4 (fields grow tile by tile): a v3 save that owns one gets its price back.
-# v4: guided pads are priced by the pacing plan (see tools/pacing_plan.py).
+hire_harvester("harvester_strawberry_1", "Strawberry Harvester", 12000, ["jam_cottage"], "HarvesterStrawberry1", "StrawberryField1", 33.2, -7.9)
+hire_runner("carrier_jam_shelf", "Runner: Jam Cottage", 10000, ["harvester_strawberry_1", "jam_shelf"], "RunnerJamCottage", B + "JamCottage", 32.5, -2.6, 1)
+
+
+# ---- v5 (8.3): the Farm Stand grows into a store. Cash for the Stall and the
+# Shop comes from the pacing plan; the Stall has no planks in it because the
+# Woodlot only opens at minute 15 and the Stall is due around minute 6.
+STAND_PAD = (-12.7, 15.0)
+stage("stand_stall", "Farm Stall", "stand", 400, {}, [], STAND_PAD, requires={"stand_level": 3},
+      text="A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale.",
+      effects={"shelf_slots": 4.0, "queue_max": 2.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
+stage("stand_shop", "Farm Shop", "stand", pacing_plan.stage_money("stand_shop", 6000), {"plank": 40, "brick": 30}, ["stand_stall"], STAND_PAD,
+      requires={"stand_level": 5},
+      text="An open-fronted shop with a second till. Room for 10 shelves, customers with trolleys, +10% on every sale.",
+      effects={"shelf_slots": 4.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
+stage("stand_store", "Country Store", "stand", 40000, {"brick": 80, "plank": 60, "cloth": 10}, ["stand_shop"], STAND_PAD, hearts=8,
+      requires={"stand_level": 7},
+      text="A brick-and-timber store with a third till. Room for every shelf, hand carts and cargo bikes, 4 more customers, +15% on every sale.",
+      effects={"shelf_slots": 8.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 2.0, "max_customers": 4.0, "price_mult": 0.05})
+# ---- v5 (8.4): the Farmhouse grows after its restoration.
+HOUSE_PAD = (-23.1, 16.4)
+stage("farmhouse_porch", "Porch and Garden", "farmhouse", 5000, {"plank": 30}, ["restore_farmhouse"], HOUSE_PAD, hearts=5,
+      text="A porch with a rocking chair and a kitchen garden. Change the farmer's outfit at the porch; Welcome Back earnings x1.25.",
+      effects={"offline_mult": 0.25})
+stage("farmhouse_kitchen", "Kitchen Extension", "farmhouse", 20000, {"plank": 50, "brick": 40}, ["farmhouse_porch"], HOUSE_PAD, hearts=8,
+      text="A big farmhouse kitchen and a herb patch. Family recipes: +5% on everything the workshops make.",
+      effects={"processed_price_mult": 0.05})
+stage("farmhouse_grand", "Grand Farmhouse", "farmhouse", 60000, {"brick": 80, "plank": 60, "cloth": 15}, ["farmhouse_kitchen"], HOUSE_PAD, hearts=15,
+      text="A second floor, a balcony and a flag. A trophy wall shows the product stars; +5% on every sale.",
+      effects={"price_mult": 0.05})
+
+
 def _solve_prices():
     crops = [dict(id=c[0], start=c[2], max=c[3], first=c[4], milestones=c[5]) for c in CROPS]
     ups = [dict(id=u[0], max=u[4], base=u[5], growth=u[6], mats=UPGRADE_MATS.get(u[0], {}), early=pacing_plan.early_costs(u[0], u[11]),
@@ -466,21 +487,38 @@ def _solve_prices():
     return pacing_plan.solve(U, crops, ups, TILE_GROWTH)
 
 
+# Purchases that no longer exist, with the price a save paid for them (it is paid back once).
+# v4 removed the "Field 2" pads (fields grow tile by tile).
 REMOVED_UNLOCKS = {"carrot_field_2": 40, "wheat_field_2": 400, "tomato_field_2": 2000, "pumpkin_field_2": 8000, "strawberry_field_2": 12000}
+# v5 (11.2): helpers carry whole jobs, so the carriers that only moved field
+# baskets, the second harvesters and two long conveyors are gone (v4 prices).
+REMOVED_UNLOCKS.update({
+    "carrier_carrot_shelf": 25, "carrier_wheat_mill": 25, "carrier_tomato_kitchen": 65, "harvester_carrot_2": 90,
+    "carrier_wheat_shelf": 100, "carrier_pumpkin_bakery": 350, "carrier_flour_bakery": 350, "carrier_carrot_bakery": 400,
+    "carrier_pie_shelf": 500, "harvester_wheat_2": 550, "harvester_tomato_2": 650, "carrier_tomato_shelf": 750,
+    "carrier_strawberry_jam": 1300, "harvester_pumpkin_2": 2200, "carrier_pumpkin_shelf": 2600, "harvester_strawberry_2": 5700,
+    "carrier_strawberry_shelf": 450, "carrier_log_sawmill": 500, "carrier_stone_kiln": 4500, "belt_planks": 8000,
+    "carrier_egg_shelf": 4000, "carrier_wheat_baler": 4000, "carrier_milk_shelf": 6000,
+    # v5 follow-up: conveyors and output chutes are gone, the helpers do that work.
+    "belt_eggs": 5000, "belt_hay": 6000, "chute_sauce": 3000,
+})
+# Upgrades that no longer exist -> what a save paid in total for each level (index = level - 1).
+REMOVED_UPGRADES = {"faster_belts": [1000, 3400, 8400, 17400]}
+# Restorations that no longer exist (v5: the harbour is scenery).
+REMOVED_RESTORATIONS = ["harbour_dock"]
+# Vehicles that no longer call (their open orders are paid in full once).
+REMOVED_VEHICLES = ["lumber", "train", "ship"]
 
 
 # ============================================================ v2: restore the old family farm
 P = "World/Pens/"
 O = "World/Orders/"
-STALL_ITEMS = ["egg", "milk", "truffle", "wool", "carton", "cheese", "cake", "cloth"]
-STALL_Z = 26.6
-STALL_X = {item: 3.5 + i * 2.0 for i, item in enumerate(STALL_ITEMS)}
 # name, animal, x, z, w, d
 PENS = [
-    ("ChickenPen", "chicken", -11, 34.8, 9, 4),
-    ("CowPen", "cow", 10.5, 41, 9, 4),
-    ("PigPen", "pig", -11, 45, 9, 4),
-    ("SheepPen", "sheep", -9, 62, 9, 4),
+    ("ChickenPen", "chicken", -36.5, -3.3, 8, 4),
+    ("CowPen", "cow", -24.5, -3.3, 8, 4),
+    ("PigPen", "pig", -13.0, -3.3, 8, 4),
+    ("SheepPen", "sheep", 56.5, -5.5, 8, 4),
 ]
 PEN_POS = {p[0]: p for p in PENS}
 # id, name, feed, product, cycle, start, max, pen cost, extra cost, sound, text
@@ -495,98 +533,81 @@ RESOURCE_NODES = [
     ("tree", "Tree", "log", 4, 0.35, 30.0, "wood_tree", "wood_stump", "chop", "Stand next to a tree to chop it. It grows back."),
     ("rock", "Rock", "stone", 4, 0.45, 40.0, "rock", "rock_rubble", "mine", "Stand next to a rock to mine it. It comes back."),
 ]
-# node, area name, node id, points, crate
+# node, area name, node id, points, signpost
 GATHER = [
-    ("Woodlot", "Woodlot", "tree", [(x, z) for z in (41.5, 44.5, 47.5) for x in (-30.5, -27.5, -24.5, -21.5)], (-29.8, 38.4)),
-    ("Quarry", "Quarry", "rock", [(x, z) for z in (41, 45) for x in (24, 27.5, 31, 34.5)], (21.6, 38.8)),
+    ("Woodlot", "Woodlot", "tree", [(x, z) for z in (-25.0, -22.0, -19.0) for x in (-25.0, -22.0, -19.0, -16.0)], (-13.4, -14.4)),
+    ("Quarry", "Quarry", "rock", [(x, z) for z in (-23.0, -18.5) for x in (1.0, 4.3, 7.6, 10.9)], (-0.8, -14.4)),
 ]
 # id, name, stages, prerequisites, effect text, stat effects, model, replaced, (x, z, yaw), pad offset, pad size, solid, text
 RESTORATIONS = [
     ("sawmill", "Sawmill Shack", [dict(materials={"log": 12}, piece_count=10), dict(money=pacing_plan.restoration_money("sawmill", 1500), piece_count=8)],
-     ["gate_woodlot"], "Opens the Sawmill (1 log makes 2 planks). Lumber trucks start to visit.", {}, "sawmill", True,
-     (-24, 35.5, 0), (0, 0, 3.3), (3.0, 2.2), True, "Grandpa's old sawmill. The blade still turns."),
+     ["gate_woodlot"], "Opens the Sawmill (1 log makes 2 planks).", {}, "sawmill", True,
+     (-8.6, -18.5, 0), (0, 0, 3.3), (3.0, 2.2), True, "Grandpa's old sawmill. The blade still turns."),
     ("kiln", "Brick Kiln", [dict(materials={"stone": 30}, piece_count=10), dict(materials={"plank": 20}, piece_count=8)],
      ["gate_quarry"], "Opens the Brick Kiln (2 stone and 1 log make 3 bricks).", {}, "kiln", True,
-     (24, 35.3, 0), (0, 0, 3.2), (3.0, 2.2), True, "A crumbling kiln at the edge of the quarry."),
+     (15.5, -17.5, 0), (0, 0, 3.2), (3.0, 2.2), True, "A crumbling kiln at the edge of the quarry."),
     ("old_barn", "Old Barn", [dict(materials={"stone": 30}, piece_count=8), dict(materials={"plank": 40}, piece_count=12),
                               dict(materials={"plank": 60, "brick": 30}, hearts=4, piece_count=14)],
      ["restore_sawmill"], "Opens the Barnyard: chickens, cows and pigs.", {}, "old_barn", False,
-     (-6.8, 27.8, 0), (4.0, 0, 0), (2.2, 3.0), True, "The heart of the old family farm."),
-    ("river_bridge", "River Bridge", [dict(materials={"log": 20}, piece_count=8), dict(materials={"plank": 40, "stone": 30}, piece_count=14)],
-     ["restore_old_barn"], "Opens the Sheep Meadow across the river.", {}, "bridge", False,
-     (0, 54, 0), (0, 0, -4.7), (3.0, 2.0), False, "Washed away years ago. The meadow lies beyond."),
-    ("windmill", "Broken Windmill", [dict(materials={"brick": 30}, piece_count=8), dict(materials={"plank": 40, "wheat": 30}, piece_count=10),
-                                     dict(materials={"cloth": 10}, hearts=8, piece_count=8)],
-     ["restore_old_barn", "stone_mill"], "The Stone Mill works twice as fast and a conveyor carries flour to the Bakery.",
+     (-24.5, -7.6, 0), (0, 0, -3.1), (3.0, 2.2), True, "The heart of the old family farm."),
+    ("river_bridge", "Old Footbridge", [dict(materials={"log": 20}, piece_count=8), dict(materials={"plank": 40, "stone": 30}, piece_count=14)],
+     ["restore_old_barn", "gate_pumpkin_hollow"], "Opens the Sheep Meadow across the river.", {}, "bridge", False,
+     # The pad is on the farm side of the river (local +Z is world -X at yaw -90).
+     (44, 0.1, -90), (0, 0, 4.7), (2.2, 2.0), False, "Washed away years ago. The meadow lies beyond."),
+    ("windmill", "Old Windmill", [dict(materials={"brick": 30}, piece_count=8), dict(materials={"plank": 40, "wheat": 30}, piece_count=10),
+                                  dict(materials={"cloth": 10}, hearts=8, piece_count=8)],
+     ["restore_old_barn", "stone_mill"], "The Stone Mill works twice as fast.",
      {"mill_speed_mult": 1.0}, "windmill", False,
-     (-21.5, 27.5, 0), (3.1, 0, 0), (2.2, 3.0), True, "Its sails need new cloth."),
+     (35.0, -18.0, 0), (-3.4, 0, 0), (2.2, 3.0), True, "Its sails need new cloth."),
     ("farmhouse", "Farmhouse", [dict(materials={"stone": 40}, piece_count=8), dict(materials={"plank": 80}, piece_count=14),
                                 dict(materials={"brick": 60}, hearts=10, piece_count=12)],
      ["restore_river_bridge"], "Offline cap +2 h and every price +10%.", {"offline_cap_hours": 2.0, "price_mult": 0.1}, "farmhouse", False,
-     (-34.5, 27.2, 0), (3.7, 0, 0), (2.2, 3.0), True, "Home. It deserves a new roof."),
+     (-27.0, 13.5, 0), (3.9, 0, 0), (2.2, 3.0), True, "Home. It deserves a new roof."),
+    ("warehouse", "Warehouse", [dict(materials={"plank": 60}, piece_count=10), dict(materials={"brick": 40}, money=10000, piece_count=12)],
+     ["storage_shed", "restore_old_barn"], "The Storage Shed becomes a Warehouse: 12 item types, 100 of each.",
+     {"storage_tier": 1.0}, "warehouse", True,
+     (37.0, 3.8, 0), (0, 0, 2.6), (3.0, 1.6), True, "Room for everything the farm makes."),
+    # v5: the last project of Green Valley (the finale, Section 8.1).
     ("train_station", "Train Station", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"brick": 60, "stone": 50}, piece_count=14),
                                         dict(hearts=15, piece_count=8)],
-     ["restore_farmhouse"], "Freight trains stop for big wagon orders.", {}, "station", False,
-     (-35.3, 34.3, 90), (0, 0, 3.0), (3.0, 2.2), True, "The branch line still runs past the Woodlot."),
-    ("warehouse", "Warehouse", [dict(materials={"plank": 60}, piece_count=10), dict(materials={"brick": 40}, money=10000, piece_count=12)],
-     ["storage_shed", "restore_train_station"], "The Storage Shed becomes a Warehouse: 12 item types, 100 of each.",
-     {"storage_tier": 1.0}, "warehouse", True,
-     (-12.2, 27.3, 0), (0, 0, 2.6), (3.0, 1.6), True, "Room for everything the farm makes."),
-    ("harbour_dock", "Harbour Dock", [dict(materials={"plank": 150}, piece_count=10), dict(materials={"stone": 100, "brick": 80}, piece_count=12),
-                                      dict(hearts=20, piece_count=8)],
-     ["restore_warehouse"], "Cargo ships call for the biggest orders of all.", {}, "dock", False,
-     (20.3, 53.4, 0), (0, 0, -3.8), (3.0, 2.0), False, "Where the river meets the sea."),
+     ["restore_farmhouse", "restore_windmill"], "The Grand Opening: tourist trains bring visitors to the store.", {}, "station", False,
+     (35.5, -24.6, 0), (-4.4, 0, 0), (2.2, 3.0), True, "The branch line still runs past the farm."),
 ]
 SITE_POS = {r[0]: r for r in RESTORATIONS}
 # id, name, slots (min, max), items (min, max), per slot, categories, items, time, cooldown, multiplier, hearts, model, text
 VEHICLES = [
-    ("pickup", "Pickup Truck", (1, 2), (10, 30), False, ["crop", "processed", "animal"], [], 240, 30, 1.5, 1, "veh_pickup",
+    ("pickup", "Pickup Truck", (1, 2), (10, 30), False, ["crop", "processed", "animal", "material"], [], 240, 30, 1.5, 1, "veh_pickup",
      "A neighbour with a small order."),
-    ("van", "Delivery Van", (2, 3), (30, 70), False, ["crop", "processed", "animal"], [], 360, 60, 2.0, 2, "veh_van",
+    ("van", "Delivery Van", (2, 3), (30, 70), False, ["crop", "processed", "animal", "material"], [], 360, 60, 2.0, 2, "veh_van",
      "The grocer's van takes a mixed load."),
-    ("lumber", "Lumber Truck", (1, 3), (20, 60), False, [], ["log", "plank", "brick"], 300, 90, 1.5, 1, "veh_lumber",
-     "Buys building materials."),
-    ("train", "Freight Train", (4, 4), (25, 60), True, ["crop", "processed", "animal"], [], 480, 720, 2.5, 6, "veh_train",
-     "Four wagons, one product each."),
-    ("ship", "Cargo Ship", (6, 6), (60, 150), True, ["processed"], [], 900, 1500, 3.0, 12, "veh_ship",
-     "Six containers of processed goods."),
 ]
 # node, vehicle, x, z, yaw, slot offset, slot spacing, cash pad, extra props
 BAYS = [
-    # v4: parked on the near side of the road, so the slots are a short walk from the stand
-    ("PickupBay", "pickup", 13.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
-    ("VanBay", "van", 19.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "106.0"}),
-    ("LumberBay", "lumber", 25.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
-    ("TrainBay", "train", -40.5, 43, 90, 3.6, 2.6, "TrainCashPad", {"rail_track": "true", "drive_distance": "90.0"}),
-    ("ShipBay", "ship", 29.5, 54.2, 180, 4.1, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "122.0"}),
+    # parked on the near side of the road, so the slots are a short walk from the stand
+    ("PickupBay", "pickup", 16.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "118.0"}),
+    ("VanBay", "van", 22.5, 20.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "112.0"}),
 ]
 BAY_POS = {b[0]: b for b in BAYS}
-CASH_PADS = [("BayCashPad", 16.5, 17.3, "loading_bay"), ("TrainCashPad", -34.6, 48.6, "train"), ("ShipCashPad", 20.6, 46.6, "ship")]
-ORDERS_BOARD = (22.4, 16.1)
-STORAGE = (-15.5, 27.4)
-GIFT_CRATE = (0.0, 25.6)
-# node, x, z, yaw, gate unlock id ("" = always there)
+CASH_PADS = [("BayCashPad", 19.5, 16.9, "loading_bay")]
+ORDERS_BOARD = (26.2, 16.2)
+STORAGE = (33.2, 3.9)
+GIFT_CRATE = (-15.0, 15.6)
+# node, x, z, yaw, gate unlock id ("" = always there). The drop pad is on the
+# bin's local +Z side. v5 (2.4): one at the start, one more in every area.
 BINS = [
-    # v4: the home farm is one compact area, so it has one bin (its drop pad faces the yard)
-    ("BinHome", 15.6, 2.6, 0, ""),
-    ("BinWoodlot", -20.2, 49.0, 0, "gate_woodlot"), ("BinQuarry", 20.4, 43.5, 0, "gate_quarry"),
-    ("BinBarnyard", 2.6, 47.6, 0, "restore_old_barn"), ("BinSheepMeadow", 3.0, 68.0, 0, "restore_river_bridge"),
-]
-# id, name, from, to, item, unlock ("" = comes with `gate`), gate, text
-CONVEYORS = [
-    ("belt_flour", "Flour Conveyor", B + "StoneMill", B + "Bakery", "flour", "", "restore_windmill", "Carries flour from the Stone Mill to the Bakery."),
-    ("belt_eggs", "Egg Conveyor", P + "ChickenPen", B + "EggPacker", "egg", "belt_eggs", "", "Carries eggs from the nest to the Egg Packer."),
-    ("belt_hay", "Hay Conveyor", B + "HayBaler", P + "CowPen", "hay", "belt_hay", "", "Carries hay from the Baler to the cows' feed trough."),
-    ("belt_planks", "Plank Conveyor", B + "Sawmill", "World/Storage/StorageShed", "plank", "belt_planks", "", "Carries planks from the Sawmill to the Storage Shed."),
+    ("BinHome", -14.8, 10.2, 180, ""),
+    ("BinGoldenAcres", -2.0, -2.0, 0, "gate_golden_acres"), ("BinRedRows", 13.8, 9.3, 180, "gate_red_rows"),
+    ("BinPumpkinHollow", 22.2, -2.6, 0, "gate_pumpkin_hollow"), ("BinBerryHill", 32.4, -2.2, 0, "gate_berry_hill"),
+    ("BinWoodlot", -20.5, -20.5, 0, "gate_woodlot"), ("BinSawmill", -6.0, -14.6, 0, "restore_sawmill"),
+    ("BinQuarry", 6.0, -15.0, 0, "gate_quarry"), ("BinKiln", 20.5, -14.6, 0, "restore_kiln"),
+    ("BinBarnyard", -9.0, 4.6, 180, "restore_old_barn"), ("BinBarnyardWest", -28.2, 4.6, 180, "restore_old_barn"),
+    ("BinSheepMeadow", 51.0, -3.2, 0, "restore_river_bridge"), ("BinWell", -35.6, -7.7, 0, "restore_old_barn"),
 ]
 # Nodes that appear with an unlock id without being the single target of an UnlockData.
 GATED = {
     G + "GateBarnyard": "restore_old_barn", G + "GateSheepMeadow": "restore_river_bridge",
     B + "Sawmill": "restore_sawmill", B + "Kiln": "restore_kiln", B + "Well": "restore_old_barn",
-    O + "LumberBay": "restore_sawmill", O + "TrainBay": "restore_train_station", O + "TrainCashPad": "restore_train_station",
-    O + "ShipBay": "restore_harbour_dock", O + "ShipCashPad": "restore_harbour_dock",
     O + "BayCashPad": "loading_bay", O + "OrdersBoard": "loading_bay",
-    "World/Conveyors/BeltFlour": "restore_windmill",
 }
 for (_n, _x, _z, _yaw, _gate) in BINS:
     if _gate:
@@ -595,10 +616,6 @@ for (_n, _x, _z, _yaw, _gate) in BINS:
 
 def place(target, x, z, w, d):
     return dict(target=target, pad=(x, z), fp=(w, d))
-
-
-def stall(item):
-    return dict(target="World/BarnStall/Shelf" + camel(item), pad=(STALL_X[item], STALL_Z), fp=(1.9, 1.2))
 
 
 def pen(name):
@@ -618,112 +635,101 @@ def extras(animal, pen_name, noun, start, maximum, cost, prereq):
 
 
 V2 = dict(track="v2")
-unlock("gate_woodlot", "Woodlot", "expansion", 1500, {}, ["helper_hut"], gate("GateWoodlot", -28.0, 28.4),
+unlock("gate_woodlot", "Woodlot", "expansion", 1500, {}, ["helper_hut"], gate("GateWoodlot", -4.75, -7.5),
        text="Twelve trees to chop for logs, and grandpa's old sawmill.", **V2)
-unlock("loading_bay", "Loading Bay", "building", 1000, {}, ["helper_hut"], place(O + "PickupBay", 13.5, 17.4, 3.4, 2.2),
+unlock("loading_bay", "Loading Bay", "building", 1000, {}, ["helper_hut"], place(O + "PickupBay", 16.5, 17.4, 3.4, 2.2),
        text="Vehicles park here with orders. Fill one in time for bonus cash and hearts.", **V2)
 unlock("storage_shed", "Storage Shed", "building", 800, {}, ["gate_woodlot"], place("World/Storage/StorageShed", STORAGE[0], STORAGE[1], 3.0, 2.4),
        text="Stores 30 each of 6 item types. Tap it to take items back out.", **V2)
-unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["gate_golden_acres", "gate_woodlot"], gate("GateQuarry", 28.0, 28.4),
+unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["gate_golden_acres", "gate_woodlot"], gate("GateQuarry", -4.75, -11.05),
        text="Eight rocks to mine for stone, and a kiln to repair.", **V2)
-unlock("lumberjack", "Lumberjack", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(gatherer("Lumberjack", "Woodlot", -33.0, 39.6)),
-       text="Chops the Woodlot and fills its crate.", **V2)
-unlock("carrier_log_sawmill", "Carrier: Logs to Sawmill", "worker", 3500, {}, ["lumberjack"],
-       worker(carrier("CarrierLogSawmill", "World/Gather/Woodlot", B + "Sawmill", "log", -27.4, 39.3)), **V2)
-unlock("delivery_van", "Delivery Van", "build_site", 6000, {"plank": 20}, ["loading_bay", "restore_sawmill"], place(O + "VanBay", 19.5, 17.4, 3.4, 2.2),
+unlock("lumberjack", "Lumberjack", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(gatherer("Lumberjack", "Woodlot", -13.2, -22.6)),
+       text="Chops the Woodlot and carries the logs to the Sawmill, the Kiln or a building site.", **V2)
+unlock("delivery_van", "Delivery Van", "build_site", 6000, {"plank": 20}, ["loading_bay", "restore_sawmill"], place(O + "VanBay", 22.5, 17.4, 3.4, 2.2),
        text="A second parking spot, for bigger mixed orders.", **V2)
-unlock("builder", "Builder", "worker", 5000, {}, ["restore_sawmill", "helper_hut"], worker(builder("Builder", 1.9, 29.4)), hearts=2,
+unlock("builder", "Builder", "worker", 5000, {}, ["restore_sawmill", "helper_hut"], worker(builder("Builder", -16.6, -11.0)), hearts=2,
        text="Carries materials to the restoration site you are working on.", **V2)
-unlock("quarry_worker", "Quarry Worker", "worker", 4000, {}, ["restore_kiln", "helper_hut"], worker(gatherer("QuarryWorker", "Quarry", 34.6, 38.4, 1)),
-       text="Mines the Quarry and fills its crate.", **V2)
-unlock("carrier_stone_kiln", "Carrier: Stone to Kiln", "worker", 4500, {}, ["quarry_worker"],
-       worker(carrier("CarrierStoneKiln", "World/Gather/Quarry", B + "Kiln", "stone", 26.6, 38.6, 1)), **V2)
-unlock("belt_planks", "Plank Conveyor", "conveyor", 8000, {}, ["storage_shed", "restore_sawmill"], place("World/Conveyors/BeltPlanks", -21.0, 32.6, 1.8, 1.8),
-       track="side", text="Carries planks from the Sawmill to the Storage Shed.")
-unlock("loader", "Loader", "worker", 6000, {}, ["delivery_van", "helper_hut"], worker(loader("Loader", 22.4, 18.0)), hearts=3,
+unlock("quarry_worker", "Quarry Worker", "worker", 4000, {}, ["restore_kiln", "helper_hut"], worker(gatherer("QuarryWorker", "Quarry", 12.6, -22.4, 1)),
+       text="Mines the Quarry and carries the stone to the Kiln or a building site.", **V2)
+unlock("loader", "Loader", "worker", 6000, {}, ["delivery_van", "helper_hut"], worker(loader("Loader", 26.0, 18.0)), hearts=3,
        text="Carries stock to waiting vehicles.", **V2)
 # ---- Barnyard (opened by the Old Barn)
 unlock("chicken_pen", "Chicken Coop", "build_site", 2000, {"plank": 15}, ["restore_old_barn"], pen("ChickenPen"),
        text="Three chickens. Give them wheat and water, collect eggs.", **V2)
-unlock("egg_shelf", "Egg Shelf", "shelf", 1500, {}, ["chicken_pen"], stall("egg"), **V2)
+unlock("egg_shelf", "Egg Shelf", "shelf", 1500, {}, ["chicken_pen"], shelf("egg"), **V2)
 extras("chicken", "ChickenPen", "Chicken", 3, 8, 300, "chicken_pen")
 unlock("hay_baler", "Hay Baler", "build_site", 3000, {"plank": 15}, ["restore_old_barn"], building("HayBaler"),
        text="Presses 3 wheat into a hay bale.", **V2)
-unlock("feeder_chicken", "Feeder: Chickens", "worker", 2500, {}, ["chicken_pen", "helper_hut"], worker(feeder("FeederChicken", "ChickenPen", -16.4, 38.6)),
-       text="Keeps the chickens' troughs full.", **V2)
+unlock("feeder_chicken", "Feeder: Chickens", "worker", 2500, {}, ["chicken_pen", "helper_hut"], worker(feeder("FeederChicken", "ChickenPen", -39.4, 1.8)),
+       text="Keeps the chickens' troughs full and takes the eggs to their shelf or the Egg Packer.", **V2)
 unlock("egg_packer", "Egg Packer", "build_site", 4000, {"plank": 15}, ["chicken_pen"], building("EggPacker"),
        text="Packs 6 eggs into a carton.", **V2)
-unlock("carton_shelf", "Egg Carton Shelf", "shelf", 3000, {}, ["egg_packer"], stall("carton"), **V2)
-unlock("belt_eggs", "Egg Conveyor", "conveyor", 5000, {}, ["egg_packer"], place("World/Conveyors/BeltEggs", -8.6, 38.9, 1.8, 1.8),
-       track="side", text="Carries eggs from the nest to the Egg Packer.")
-unlock("carrier_egg_shelf", "Carrier: Eggs to Shelf", "worker", 4000, {}, ["egg_shelf", "feeder_chicken"],
-       worker(carrier("CarrierEggShelf", P + "ChickenPen", "World/BarnStall/ShelfEgg", "egg", -4.6, 37.6)), **V2)
+unlock("carton_shelf", "Egg Carton Shelf", "shelf", 3000, {}, ["egg_packer"], shelf("carton"), **V2)
+hire_runner("runner_egg_packer", "Runner: Egg Packer", 4000, ["carton_shelf", "feeder_chicken"], "RunnerEggPacker", B + "EggPacker", -33.9, 1.8, 0, "v2")
 unlock("cow_pen", "Cow Barn", "build_site", 8000, {"plank": 30}, ["hay_baler"], pen("CowPen"),
        text="One cow. Give her hay and water, collect milk.", **V2)
-unlock("milk_shelf", "Milk Shelf", "shelf", 4000, {}, ["cow_pen"], stall("milk"), **V2)
+unlock("milk_shelf", "Milk Shelf", "shelf", 4000, {}, ["cow_pen"], shelf("milk"), **V2)
 extras("cow", "CowPen", "Cow", 1, 4, 1500, "cow_pen")
-unlock("carrier_wheat_baler", "Carrier: Wheat to Baler", "worker", 4000, {}, ["hay_baler", "harvester_wheat_1", "helper_hut"],
-       worker(carrier("CarrierWheatBaler", F + "WheatField1", B + "HayBaler", "wheat", 9.2, 36.6)), **V2)
-unlock("feeder_cow", "Feeder: Cows", "worker", 2500, {}, ["cow_pen", "helper_hut"], worker(feeder("FeederCow", "CowPen", 4.6, 44.4, 1)),
-       text="Keeps the cows' troughs full.", **V2)
-unlock("belt_hay", "Hay Conveyor", "conveyor", 6000, {}, ["cow_pen"], place("World/Conveyors/BeltHay", 16.4, 37.6, 1.8, 1.8),
-       track="side", text="Carries hay from the Baler to the cows' feed trough.")
+unlock("feeder_cow", "Feeder: Cows", "worker", 2500, {}, ["cow_pen", "helper_hut"], worker(feeder("FeederCow", "CowPen", -24.0, 1.8, 1)),
+       text="Keeps the cows' troughs full and takes the milk to its shelf or the Dairy.", **V2)
 unlock("dairy", "Dairy", "build_site", 12000, {"brick": 30}, ["cow_pen"], building("Dairy"),
        text="Turns 2 milk into cheese.", **V2)
-unlock("cheese_shelf", "Cheese Shelf", "shelf", 8000, {}, ["dairy"], stall("cheese"), **V2)
-unlock("carrier_milk_shelf", "Carrier: Milk to Shelf", "worker", 6000, {}, ["milk_shelf", "feeder_cow"],
-       worker(carrier("CarrierMilkShelf", P + "CowPen", "World/BarnStall/ShelfMilk", "milk", 16.6, 44.6, 1)), **V2)
+unlock("cheese_shelf", "Cheese Shelf", "shelf", 8000, {}, ["dairy"], shelf("cheese"), **V2)
+hire_runner("runner_dairy", "Runner: Dairy", 6000, ["cheese_shelf", "feeder_cow"], "RunnerDairy", B + "Dairy", -13.9, 2.2, 1, "v2")
 unlock("bakery_cake", "Bakery: Cake Recipe", "recipe_slot", 10000, {}, ["bakery", "cow_pen", "chicken_pen"],
-       dict(target="", pad=(-14.6, 17.2), fp=(1.8, 1.8)), hearts=3, text="Flour, an egg and milk make a cake.", **V2)
-unlock("cake_shelf", "Cake Shelf", "shelf", 12000, {}, ["bakery_cake"], stall("cake"), **V2)
+       dict(target="", pad=(25.6, 6.9), fp=(1.8, 1.8)), hearts=3, text="Flour, an egg and milk make a cake.", **V2)
+unlock("cake_shelf", "Cake Shelf", "shelf", 12000, {}, ["bakery_cake"], shelf("cake"), **V2)
 unlock("pig_pen", "Pig Sty", "build_site", 15000, {"brick": 30}, ["cow_pen"], pen("PigPen"),
        text="One pig. Feed it scraps or carrots, collect truffles. Compost Bins start making scraps.", **V2)
-unlock("truffle_shelf", "Truffle Shelf", "shelf", 10000, {}, ["pig_pen"], stall("truffle"), **V2)
+unlock("truffle_shelf", "Truffle Shelf", "shelf", 10000, {}, ["pig_pen"], shelf("truffle"), **V2)
 extras("pig", "PigPen", "Pig", 1, 4, 3000, "pig_pen")
-unlock("feeder_pig", "Feeder: Pigs", "worker", 2500, {}, ["pig_pen", "helper_hut"], worker(feeder("FeederPig", "PigPen", -16.4, 48.8)),
-       text="Keeps the pigs' troughs full.", **V2)
-# ---- Sheep Meadow (opened by the River Bridge)
+unlock("feeder_pig", "Feeder: Pigs", "worker", 2500, {}, ["pig_pen", "helper_hut"], worker(feeder("FeederPig", "PigPen", -8.3, 1.8)),
+       text="Keeps the pigs' troughs full and takes the truffles to their shelf.", **V2)
+# ---- Sheep Meadow (opened by the Old Footbridge)
 unlock("sheep_pen", "Sheep Fold", "build_site", 25000, {"plank": 30}, ["restore_river_bridge"], pen("SheepPen"), hearts=5,
        text="Two sheep. Give them hay and water, collect wool.", **V2)
-unlock("wool_shelf", "Wool Shelf", "shelf", 12000, {}, ["sheep_pen"], stall("wool"), **V2)
+unlock("wool_shelf", "Wool Shelf", "shelf", 12000, {}, ["sheep_pen"], shelf("wool"), **V2)
 extras("sheep", "SheepPen", "Sheep", 2, 6, 2500, "sheep_pen")
-unlock("feeder_sheep", "Feeder: Sheep", "worker", 2500, {}, ["sheep_pen", "helper_hut"], worker(feeder("FeederSheep", "SheepPen", -14.6, 66.0, 1)),
-       text="Keeps the sheep's troughs full.", **V2)
+unlock("feeder_sheep", "Feeder: Sheep", "worker", 2500, {}, ["sheep_pen", "helper_hut"], worker(feeder("FeederSheep", "SheepPen", 50.6, -7.6, 1)),
+       text="Keeps the sheep's troughs full and takes the wool to the Loom or its shelf.", **V2)
 unlock("loom", "Loom", "build_site", 30000, {"plank": 40}, ["sheep_pen"], building("Loom"),
        text="Weaves 3 wool into cloth.", **V2)
-unlock("cloth_shelf", "Cloth Shelf", "shelf", 15000, {}, ["loom"], stall("cloth"), **V2)
+unlock("cloth_shelf", "Cloth Shelf", "shelf", 15000, {}, ["loom"], shelf("cloth"), **V2)
+hire_runner("runner_loom", "Runner: Loom", 12000, ["cloth_shelf", "feeder_sheep"], "RunnerLoom", B + "Loom", 51.6, 4.9, 0, "v2")
 
 # The Farm Journal: kind, target, count, reward, text
 GOALS = [
-    ("tiles", "CarrotField1", 5, 3, "Buy a carrot tile"),
-    ("tiles", "CarrotField1", 8, 10, "Grow the carrot field to 8 tiles"),
-    ("unlock", "gate_golden_acres", 1, 15, "Open Golden Acres"),
-    ("unlock", "wheat_shelf", 1, 20, "Set up the wheat shelf"),
-    ("unlock", "cashier", 1, 30, "Hire a cashier"),
+    ("tiles", "CarrotField1", 4, 5, "Buy a carrot tile"),
+    ("tiles", "CarrotField1", 6, 15, "Grow the carrot field to 6 tiles"),
+    ("unlock", "gate_golden_acres", 1, 25, "Open Golden Acres"),
+    ("unlock", "wheat_shelf", 1, 30, "Set up the wheat shelf"),
     ("unlock", "harvester_carrot_1", 1, 40, "Hire a carrot harvester"),
+    ("unlock", "cashier", 1, 40, "Hire a cashier"),
+    ("upgrade", "stand_level", 3, 30, "Raise the Farm Stand to level 3"),
+    ("unlock", "stand_stall", 1, 60, "Build the Farm Stall"),
     ("unlock", "stone_mill", 1, 60, "Build the Stone Mill"),
-    ("unlock", "gate_woodlot", 1, 150, "Open the Woodlot"),
-    ("produce", "log", 20, 100, "Chop logs"),
+    ("unlock", "gate_red_rows", 1, 150, "Open Red Rows"),
+    ("unlock", "sauce_kitchen", 1, 250, "Build the Sauce Kitchen"),
+    ("unlock", "gate_woodlot", 1, 300, "Open the Woodlot"),
+    ("produce", "log", 12, 150, "Chop logs"),
     ("restore", "sawmill", 1, 300, "Restore the Sawmill shack"),
     ("produce", "plank", 20, 200, "Saw planks"),
     ("unlock", "loading_bay", 1, 200, "Build the Loading Bay"),
     ("order", "pickup", 1, 300, "Fill a pickup order"),
     ("unlock", "storage_shed", 1, 150, "Build the Storage Shed"),
-    ("unlock", "gate_red_rows", 1, 300, "Open Red Rows"),
     ("unlock", "gate_quarry", 1, 300, "Open the Quarry"),
     ("restore", "kiln", 1, 500, "Restore the Brick Kiln"),
     ("produce", "brick", 15, 400, "Fire bricks"),
+    ("unlock", "gate_pumpkin_hollow", 1, 1500, "Open Pumpkin Hollow"),
+    ("unlock", "bakery", 1, 2000, "Build the Bakery"),
     ("restore", "old_barn", 1, 1000, "Restore the Old Barn"),
     ("unlock", "chicken_pen", 1, 500, "Build the Chicken Coop"),
     ("produce", "egg", 20, 500, "Collect eggs"),
-    ("unlock", "sauce_kitchen", 1, 500, "Build the Sauce Kitchen"),
     ("unlock", "hay_baler", 1, 500, "Build the Hay Baler"),
     ("unlock", "cow_pen", 1, 1000, "Build the Cow Barn"),
     ("produce", "milk", 15, 800, "Collect milk"),
     ("order", "van", 2, 1500, "Fill delivery van orders"),
-    ("unlock", "gate_pumpkin_hollow", 1, 1500, "Open Pumpkin Hollow"),
-    ("restore", "river_bridge", 1, 2000, "Rebuild the River Bridge"),
-    ("unlock", "bakery", 1, 2000, "Build the Bakery"),
+    ("restore", "river_bridge", 1, 2000, "Rebuild the Old Footbridge"),
     ("unlock", "pig_pen", 1, 2000, "Build the Pig Sty"),
     ("produce", "truffle", 5, 2000, "Find truffles"),
     ("unlock", "sheep_pen", 1, 3000, "Build the Sheep Fold"),
@@ -732,12 +738,9 @@ GOALS = [
     ("restore", "windmill", 1, 4000, "Restore the Windmill"),
     ("unlock", "bakery_cake", 1, 3000, "Learn the cake recipe"),
     ("unlock", "gate_berry_hill", 1, 4000, "Open Berry Hill"),
+    ("unlock", "jam_cottage", 1, 5000, "Build the Jam Cottage"),
     ("restore", "farmhouse", 1, 6000, "Restore the Farmhouse"),
-    ("restore", "train_station", 1, 8000, "Restore the Train Station"),
-    ("order", "train", 1, 10000, "Load a freight train"),
-    ("restore", "warehouse", 1, 8000, "Build the Warehouse"),
-    ("restore", "harbour_dock", 1, 15000, "Restore the Harbour Dock"),
-    ("order", "ship", 1, 30000, "Load a cargo ship"),
+    ("restore", "train_station", 1, 10000, "Restore the Train Station"),
 ]
 BUILDING_INFO = {
     "stone_mill": ("Stone Mill", "mill_speed_mult"), "sauce_kitchen": ("Sauce Kitchen", ""), "bakery": ("Bakery", ""),
@@ -745,31 +748,130 @@ BUILDING_INFO = {
     "hay_baler": ("Hay Baler", ""), "egg_packer": ("Egg Packer", ""), "dairy": ("Dairy", ""), "loom": ("Loom", ""),
 }
 
+# v5 (7.1): production chains. id, name, products, requires, steps [(name, cover ids)], nodes, place.
+# A step is covered by any one of its ids (an unlock, or "upgrade:<id>").
+WATER = ("Water", ["upgrade:water_pump"])
+CHAINS = [
+    ("carrot", "Carrots", ["carrot"], "", [("Harvest and deliver", ["harvester_carrot_1"])],
+     [F + "CarrotField1", S + "Carrot"], F + "CarrotField1"),
+    ("wheat", "Wheat and flour", ["wheat", "flour"], "wheat_field_1",
+     [("Harvest and deliver", ["harvester_wheat_1"]), ("Flour to the shelf", ["carrier_flour_shelf"])],
+     [F + "WheatField1", S + "Wheat", B + "StoneMill", S + "Flour"], F + "WheatField1"),
+    ("tomato", "Tomatoes and sauce", ["tomato", "sauce"], "tomato_field_1",
+     [("Harvest and deliver", ["harvester_tomato_1"]), ("Sauce to the shelf", ["carrier_sauce_shelf"])],
+     [F + "TomatoField1", S + "Tomato", B + "SauceKitchen", S + "Sauce"], F + "TomatoField1"),
+    ("pumpkin", "Pumpkins and the Bakery", ["pumpkin", "bread", "pie"], "pumpkin_field_1",
+     [("Harvest and deliver", ["harvester_pumpkin_1"]), ("Baking to the shelves", ["carrier_bread_shelf"])],
+     [F + "PumpkinField1", S + "Pumpkin", B + "Bakery", S + "Bread", S + "Pie", S + "Cake"], F + "PumpkinField1"),
+    ("strawberry", "Strawberries and jam", ["strawberry", "jam"], "strawberry_field_1",
+     [("Harvest and deliver", ["harvester_strawberry_1"]), ("Jam to the shelf", ["carrier_jam_shelf"])],
+     [F + "StrawberryField1", S + "Strawberry", B + "JamCottage", S + "Jam"], F + "StrawberryField1"),
+    ("wood", "Logs and planks", ["log", "plank"], "gate_woodlot", [("Chop and deliver", ["lumberjack"])],
+     ["World/Gather/Woodlot", B + "Sawmill"], B + "Sawmill"),
+    ("stone", "Stone and bricks", ["stone", "brick"], "gate_quarry", [("Mine and deliver", ["quarry_worker"])],
+     ["World/Gather/Quarry", B + "Kiln"], B + "Kiln"),
+    ("egg", "Eggs and cartons", ["egg", "carton"], "chicken_pen",
+     [("Feed and collect", ["feeder_chicken"]), WATER, ("Cartons to the shelf", ["runner_egg_packer"])],
+     [P + "ChickenPen", S + "Egg", B + "EggPacker", S + "Carton"], P + "ChickenPen"),
+    ("milk", "Milk and cheese", ["hay", "milk", "cheese"], "cow_pen",
+     [("Feed and collect", ["feeder_cow"]), WATER, ("Cheese to the shelf", ["runner_dairy"])],
+     [P + "CowPen", S + "Milk", B + "HayBaler", B + "Dairy", S + "Cheese"], P + "CowPen"),
+    ("truffle", "Truffles", ["truffle"], "pig_pen", [("Feed and collect", ["feeder_pig"]), WATER],
+     [P + "PigPen", S + "Truffle"], P + "PigPen"),
+    ("wool", "Wool and cloth", ["wool", "cloth"], "sheep_pen",
+     [("Feed and collect", ["feeder_sheep"]), WATER, ("Cloth to the shelf", ["runner_loom"])],
+     [P + "SheepPen", S + "Wool", B + "Loom", S + "Cloth"], P + "SheepPen"),
+]
+
+# v5 (8.1, 8.2): the railway along the north edge and the harbour at the river mouth (scenery).
+RAIL_Z = -28.2
+HARBOUR = (39.4, 30.0)
+
+# v5 (8.5): achievements. group, id, name, condition, kind, param, target, reward, icon.
+# Reward: "cash" | ("hearts", n) | ("cosmetic", id, name).
+ACHIEVEMENTS = [
+    ("First steps", "first_harvest", "First Harvest", "Harvest your first carrot", "produced", "carrot", 1, "cash", "carrot"),
+    ("First steps", "open_for_business", "Open for Business", "Make your first sale", "sold_any", "", 1, "cash", "coin"),
+    ("First steps", "green_thumb", "Green Thumb", "Buy your first field tile", "counter", "tiles_bought", 1, "cash", "leaf"),
+    ("First steps", "helping_hands", "Helping Hands", "Hire your first helper", "helpers", "", 1, ("hearts", 1), "heart"),
+    ("First steps", "tidy_farmer", "Tidy Farmer", "Use a Compost Bin", "counter", "binned", 1, "cash", "leaf"),
+    ("Growing", "golden_acres", "Golden Acres", "Open Zone 2", "unlock", "gate_golden_acres", 1, "cash", "wheat"),
+    ("Growing", "five_crops", "Five Crops", "Unlock all 5 crops", "crops", "", 5, ("hearts", 2), "heart"),
+    ("Growing", "full_field", "Full Field", "Buy every tile of one field", "fields_full", "", 1, "cash", "leaf"),
+    ("Growing", "every_tile", "Every Tile", "Buy every tile of every field", "fields_full", "", 0, ("cosmetic", "flower_straw", "Straw hat with a flower"), "star"),
+    ("Growing", "lucky_find", "Lucky Find", "Harvest a golden crop", "counter", "golden", 1, "cash", "star"),
+    ("Growing", "in_the_flow", "In the Flow", "Reach a 50 harvest combo", "counter", "combo_best", 50, "cash", "star"),
+    ("Market", "stand_to_stall", "Stand to Stall", "Build the Farm Stall", "unlock", "stand_stall", 1, "cash", "coin"),
+    ("Market", "country_store", "Country Store", "Build the Country Store", "unlock", "stand_store", 1, ("cosmetic", "awning_colour", "Shop awning colour choice"), "star"),
+    ("Market", "big_basket", "Big Basket", "Serve one customer buying 25 items or more", "counter", "big_basket", 1, "cash", "coin"),
+    ("Market", "tip_jar", "Tip Jar", "Earn 100 tips", "counter", "tips", 100, ("hearts", 2), "heart"),
+    ("Market", "busy_day", "Busy Day", "Reach the busiest market mood of your pace", "busy_top", "", 1, "cash", "coin"),
+    ("Market", "first_star", "First Star", "Earn any bronze product star", "star_any", "1", 1, "cash", "star"),
+    ("Market", "gold_standard", "Gold Standard", "Earn a gold star on any product", "star_any", "3", 1, ("hearts", 3), "heart"),
+    ("Market", "prize_produce", "Prize Produce", "Earn a gold star on every product", "star_all", "", 0, ("cosmetic", "rosette", "Blue-ribbon rosette for the farmer"), "star"),
+    ("Animals", "cluck_cluck", "Cluck Cluck", "Collect your first egg", "produced", "egg", 1, "cash", "egg"),
+    ("Animals", "full_barnyard", "Full Barnyard", "Fill every pen to its maximum animals", "pens_full", "", 0, ("hearts", 3), "heart"),
+    ("Animals", "truffle_hunter", "Truffle Hunter", "Collect 100 truffles", "produced", "truffle", 100, "cash", "truffle"),
+    ("Animals", "spun_gold", "Spun Gold", "Make your first cloth", "produced", "cloth", 1, "cash", "cloth"),
+    ("Builders", "fixer_upper", "Fixer-Upper", "Finish your first restoration", "restorations", "", 1, ("hearts", 2), "heart"),
+    ("Builders", "barn_raiser", "Barn Raiser", "Restore the Old Barn", "unlock", "restore_old_barn", 1, "cash", "coin"),
+    ("Builders", "wind_in_the_sails", "Wind in the Sails", "Restore the Windmill", "unlock", "restore_windmill", 1, "cash", "coin"),
+    ("Builders", "home_sweet_home", "Home Sweet Home", "Restore the Farmhouse", "unlock", "restore_farmhouse", 1, ("cosmetic", "welcome_mat", "Welcome mat decoration"), "star"),
+    ("Builders", "grand_home", "Grand Home", "Build the Grand Farmhouse", "unlock", "farmhouse_grand", 1, ("cosmetic", "weather_vane", "Weather vane decoration"), "star"),
+    ("Builders", "all_aboard", "All Aboard", "Restore the Train Station", "unlock", "restore_train_station", 1, ("cosmetic", "conductor", "Conductor's cap"), "star"),
+    ("Automation", "hands_off", "Hands Off", "Make your first chain mature", "chains", "", 1, "cash", "coin"),
+    ("Automation", "clockwork_farm", "Clockwork Farm", "Make every chain mature", "chains", "", 0, ("cosmetic", "golden_can", "Golden watering can decoration"), "star"),
+    ("Orders", "first_delivery", "First Delivery", "Fill your first vehicle order", "orders", "", 1, "cash", "coin"),
+    ("Orders", "fleet_favourite", "Fleet Favourite", "Fill 50 vehicle orders", "orders", "", 50, ("hearts", 3), "heart"),
+    ("On the move", "coin_collector", "Coin Collector", "Pick up 500 trail coins", "counter", "trail_coins", 500, "cash", "coin"),
+    ("On the move", "pass_it_on", "Pass It On", "Hand over 500 items without stopping", "counter", "pass_items", 500, "cash", "coin"),
+    ("On the move", "good_shepherd", "Good Shepherd", "Send 20 lost animals home", "counter", "lost_animals", 20, "cash", "heart"),
+]
+assert len(ACHIEVEMENTS) == 36
+
 # Objects owned from the start (no unlock id).
 PREPLACED_TARGETS = {F + "CarrotField1", S + "Carrot"}
+# The areas of the master map (Section 8.2) with a point in each, used by the
+# layout test: areas must keep their west-east and north-south order.
+# name: (x, z, column west-to-east, row north-to-south); 0 = not compared on that axis.
+MAP_AREAS = {
+    "woodlot": (-20.5, -22.0, 1, 1), "sawmill": (-8.6, -18.5, 2, 1), "quarry": (6.0, -20.7, 3, 1), "kiln": (15.5, -17.5, 4, 1),
+    "windmill": (35.0, -18.0, 5, 1), "train_station": (35.5, -24.6, 5, 1),
+    "barnyard": (-20.7, -1.7, 1, 2), "golden_acres": (0.5, -5.0, 2, 2), "stone_mill": (5.2, -5.0, 3, 2),
+    "pumpkin_hollow": (25.0, -4.5, 4, 2), "berry_hill": (34.0, -5.2, 5, 2), "jam_cottage": (37.6, -4.7, 6, 2),
+    "sheep_meadow": (57.0, -3.0, 7, 2),
+    "home_field": (0.0, 3.9, 2, 3), "red_rows": (4.5, 4.4, 3, 3), "sauce_kitchen": (10.0, 3.5, 4, 3), "bakery": (21.5, 3.8, 5, 3),
+    "storage_shed": (33.2, 3.9, 6, 3),
+    "farmhouse": (-27.0, 13.5, 1, 4), "farm_stand": (0.0, 11.2, 2, 4), "loading_bay": (19.5, 18.0, 3, 4),
+}
 DECOR_V2 = [
-    ("tree", -36.6, 49.4, 0, 1.1), ("pine", -19.4, 33.0, 0, 1.0), ("bush", -36.4, 37.6, 0, 1.0), ("bush", -19.6, 44.6, 0, 0.9),
-    ("pine", 36.6, 33.2, 0, 1.1), ("bush", 36.4, 47.6, 0, 1.0), ("flowers", 19.6, 33.0, 0, 1.2), ("barrel", 36.2, 40.0, 15, 1.0),
-    ("tree", 16.2, 49.2, 0, 1.0), ("flowers", -16.6, 41.6, 0, 1.2), ("bush", -1.6, 49.6, 0, 0.8), ("flowers", 2.4, 32.6, 0, 1.2),
-    ("hay_bale", 16.6, 38.2, -10, 1.0), ("bush", 0.6, 44.2, 30, 0.8),
-    ("tree", -16.2, 69.2, 0, 1.2), ("tree", 16.2, 69.0, 0, 1.1), ("flowers", -3.4, 60.4, 0, 1.3), ("flowers", 4.6, 66.0, 0, 1.3),
-    ("bush", 15.8, 58.6, 0, 1.0), ("flowers", -15.6, 58.6, 0, 1.2), ("bush", -2.6, 69.4, 0, 1.0),
-    ("flowers", -26.0, 25.4, 0, 1.1), ("bush", -37.0, 30.0, 0, 0.9), ("flowers", 37.0, 29.6, 0, 1.1), ("bush", 19.6, 25.0, 0, 0.8),
+    # between Golden Acres and Pumpkin Hollow: an orchard corner
+    ("tree", 11.5, -6.0, 0, 1.0), ("tree", 15.5, -4.2, 0, 1.1), ("bush", 13.4, -2.6, 0, 0.9), ("flowers", 18.6, -6.4, 0, 1.2),
+    ("tree", 19.6, -3.0, 0, 0.9), ("hay_bale", 9.6, -2.6, 15, 1.0),
+    # north row
+    ("pine", -38.6, -24.2, 0, 1.0), ("pine", -36.4, -15.8, 0, 1.1), ("bush", -39.6, -19.4, 0, 0.9), ("tree", -38.8, 11.6, 0, 1.1),
+    ("pine", -32.5, -26.0, 0, 1.1), ("pine", -29.5, -16.0, 0, 1.0), ("bush", -31.5, -20.0, 0, 1.0), ("bush", -12.8, -26.2, 0, 0.9),
+    ("pine", 24.0, -25.5, 0, 1.1), ("bush", 23.0, -15.0, 0, 1.0), ("flowers", 38.6, -14.6, 0, 1.2), ("barrel", 19.6, -20.6, 15, 1.0),
+    ("flowers", 31.8, -14.4, 0, 1.2), ("bush", 38.8, -21.0, 0, 0.9),
+    # barnyard and home
+    ("flowers", -30.5, -6.6, 0, 1.2), ("hay_bale", -18.6, -8.0, -10, 1.0), ("bush", -7.6, 0.6, 30, 0.8),
+    ("flowers", -17.6, 9.6, 0, 1.1), ("flowers", -33.0, 17.6, 0, 1.2), ("bush", -31.6, 9.4, 0, 0.9), ("tree", -16.2, 17.2, 0, 1.0),
+    ("flower_pot", -22.9, 16.6, 0, 1.0), ("flower_pot", -21.9, 16.6, 0, 1.0),
+    ("tree", 38.6, 16.8, 0, 1.0), ("bush", 30.6, 16.6, 0, 0.9), ("barrel", 30.6, 9.4, 0, 1.0), ("hay_bale", 38.4, 9.4, 20, 1.0),
+    ("flowers", 39.4, 2.6, 0, 1.1), ("bush", -4.6, 3.4, 0, 0.8),
     # the far bank of the river: sheep can be seen long before the bridge is rebuilt
-    ("sheep_far", -9.0, 60.5, 20, 1.0), ("sheep_far", -5.5, 62.5, -40, 1.0), ("sheep_far", 6.0, 60.0, 70, 1.0),
-    ("sheep_far", 10.5, 63.0, 10, 1.0), ("sheep_far", -12.5, 64.0, 120, 1.0),
+    ("sheep_far", 52.0, -8.5, 20, 1.0), ("sheep_far", 60.5, -9.5, -40, 1.0), ("sheep_far", 63.0, -1.0, 70, 1.0),
+    ("sheep_far", 50.5, 4.6, 10, 1.0), ("sheep_far", 64.0, 4.0, 120, 1.0),
+    ("tree", 64.6, -10.4, 0, 1.2), ("tree", 49.2, -10.6, 0, 1.1), ("flowers", 62.4, 5.2, 0, 1.3), ("bush", 65.2, -4.6, 0, 1.0),
     # where the road leaves the farm
-    ("bollard", -38.3, 19.3, 0, 1.0), ("bollard", -38.3, 23.7, 0, 1.0), ("bollard", 38.3, 19.3, 0, 1.0), ("bollard", 38.3, 23.7, 0, 1.0),
+    ("bollard", WEST - 0.3, 19.3, 0, 1.0), ("bollard", WEST - 0.3, 23.7, 0, 1.0),
     ("stone_bridge", STONE_BRIDGE[0], STONE_BRIDGE[1], 0, 1.0),
 ]
 
 # decor: model, x, z, yaw, scale
 DECOR = [
-    ("tree", 16.2, 1.6, 0, 1.0), ("flower_pot", 13.6, 1.5, 0, 1.0), ("flower_pot", 12.6, 1.5, 0, 1.0),
-    ("barrel", -16.6, 9.9, 10, 1.0), ("hay_bale", -16.4, 16.0, 20, 1.0), ("hay_bale", -15.3, 16.4, -15, 1.0),
-    ("flowers", -16.6, 18.2, 0, 1.1), ("bush", 16.6, 9.4, 0, 0.9), ("barrel", 16.6, 8.0, 0, 1.0),
-    ("flower_pot", -9.0, 18.3, 0, 1.0), ("flower_pot", 9.0, 18.3, 0, 1.0), ("sign", -2.4, 18.2, 0, 1.0),
-    ("bush", -1.0, 1.3, 0, 0.8), ("flowers", 1.2, 1.3, 0, 1.1), ("bush", 10.2, 1.4, 30, 0.9),
+    ("flower_pot", -12.4, 8.8, 0, 1.0), ("flower_pot", 12.4, 8.8, 0, 1.0), ("sign", -3.0, 18.2, 0, 1.0),
+    ("barrel", -12.4, 17.6, 10, 1.0),
 ]
 
 # ============================================================ writers
@@ -782,6 +884,8 @@ def gval(v):
         return gdict(v)
     if isinstance(v, str):
         return '"%s"' % v
+    if isinstance(v, list):
+        return "[%s]" % ", ".join(gval(x) for x in v)
     return num(v)
 
 
@@ -891,7 +995,11 @@ target_node = NodePath("%s")
 heart_cost = %d
 track = &"%s"
 description = "%s"
-""" % (u["id"], u["name"], u["kind"], i, u["cost"], gdict(u["mats"]), prereqs, u["target"], u["hearts"], u["track"], u["text"]))
+stat_effects = %s
+requires_upgrade = %s
+stage_group = &"%s"
+""" % (u["id"], u["name"], u["kind"], i, u["cost"], gdict(u["mats"]), prereqs, u["target"], u["hearts"], u["track"], u["text"],
+       gdict(u["effects"]), gdict(u["requires_upgrade"]), u["group"]))
     for i, (uid, tab, name, icon_model, max_level, base, growth, stat, effect, extra, text, early) in enumerate(UPGRADES):
         icon = "art/icons/%s.png" % icon_model
         ext = ['[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]']
@@ -908,6 +1016,31 @@ description = "%s"
         write("worlds/green_valley/data/upgrades/%s.tres" % uid,
               '[gd_resource type="Resource" script_class="UpgradeData" load_steps=%d format=3]\n\n%s\n\n[resource]\n%s\n'
               % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
+
+
+def gen_chains():
+    clean("worlds/green_valley/data/chains")
+    for i, (cid, name, items, requires, steps, nodes, place_path) in enumerate(CHAINS):
+        resource("worlds/green_valley/data/chains/%02d_%s.tres" % (i, cid), "ChainData", "chain_data.gd", [], [
+            'id = &"%s"' % cid, 'display_name = "%s"' % name, "items = " + names(items), 'requires = &"%s"' % requires,
+            "step_names = PackedStringArray(%s)" % ", ".join('"%s"' % s[0] for s in steps),
+            "step_covers = PackedStringArray(%s)" % ", ".join('"%s"' % "|".join(s[1]) for s in steps),
+            "nodes = Array[NodePath]([%s])" % ", ".join('NodePath("%s")' % n for n in nodes),
+            'place = NodePath("%s")' % place_path])
+
+
+def gen_achievements():
+    clean("worlds/green_valley/data/achievements")
+    for i, (group, aid, name, cond, kind, param, target, reward, icon) in enumerate(ACHIEVEMENTS):
+        body = ['id = &"%s"' % aid, 'group = "%s"' % group, 'display_name = "%s"' % name, 'condition = "%s"' % cond,
+                'kind = &"%s"' % kind, 'param = &"%s"' % param, "target = %d" % target, 'icon = "%s"' % icon]
+        if reward == "cash":
+            body.append('reward_kind = &"cash"')
+        elif reward[0] == "hearts":
+            body += ['reward_kind = &"hearts"', "reward_amount = %d" % reward[1]]
+        else:
+            body += ['reward_kind = &"cosmetic"', 'reward_id = &"%s"' % reward[1], 'reward_text = "%s"' % reward[2]]
+        resource("worlds/green_valley/data/achievements/%02d_%s.tres" % (i, aid), "AchievementData", "achievement_data.gd", [], body)
 
 
 def gen_carriers():
@@ -944,6 +1077,8 @@ def gen_data_v2():
             'id = &"%s"' % nid, 'display_name = "%s"' % name, 'description = "%s"' % text, 'item = ExtResource("2")',
             "yield_count = %d" % count, "interval_s = %s" % num(interval), "regrow_s = %s" % num(regrow),
             'model = "%s"' % model, 'depleted_model = "%s"' % depleted, 'sound = "%s"' % sound])
+    clean("worlds/green_valley/data/restorations")
+    clean("worlds/green_valley/data/vehicles")
     for i, (rid, name, stages, prereqs, effect, stats, model, replaced, _pos, _off, _size, _solid, text) in enumerate(RESTORATIONS):
         resource("worlds/green_valley/data/restorations/%02d_%s.tres" % (i, rid), "RestorationData", "restoration_data.gd", [], [
             'id = &"%s"' % rid, 'display_name = "%s"' % name, 'description = "%s"' % text, "order = %d" % i,
@@ -961,10 +1096,6 @@ def gen_data_v2():
         resource("worlds/green_valley/data/goals/%02d_%s_%s.tres" % (i, kind, target), "GoalData", "goal_data.gd", [], [
             'id = &"%s_%s%s"' % (kind, target, "_%d" % count if kind == "tiles" else ""), "order = %d" % i, 'text = "%s"' % text, 'kind = &"%s"' % kind,
             'target = &"%s"' % target, "count = %d" % count, "reward_money = %d" % reward])
-    for (cid, name, src, dst, item, _unlock, _gate, text) in CONVEYORS:
-        resource("worlds/green_valley/data/conveyors/%s.tres" % cid, "ConveyorData", "conveyor_data.gd", [], [
-            'id = &"%s"' % cid, 'display_name = "%s"' % name, 'description = "%s"' % text,
-            'from_node = NodePath("%s")' % src, 'to_node = NodePath("%s")' % dst, 'item_id = &"%s"' % item, "base_interval_s = 1.5"])
 
 
 def script_scene(rel, name, node_type, script, props=None, groups=None):
@@ -1047,7 +1178,6 @@ def gen_scenes():
     script_scene("scenes/unlock/restoration_site.tscn", "RestorationSite", "Node3D", "scripts/unlock/restoration_site.gd")
     script_scene("scenes/orders/vehicle_bay.tscn", "VehicleBay", "Node3D", "scripts/orders/vehicle_bay.gd")
     script_scene("scenes/orders/orders_board.tscn", "OrdersBoard", "Node3D", "scripts/orders/orders_board.gd")
-    script_scene("scenes/buildings/conveyor.tscn", "Conveyor", "Node3D", "scripts/buildings/conveyor.gd")
     script_scene("scenes/buildings/storage_shed.tscn", "StorageShed", "Node3D", "scripts/components/storage_container.gd")
     script_scene("scenes/world/compost_bin.tscn", "CompostBin", "Node3D", "scripts/components/disposal_bin.gd")
     script_scene("scenes/world/gift_crate.tscn", "GiftCrate", "Node3D", "scripts/world/gift_crate.gd")
@@ -1113,7 +1243,8 @@ def gen_main():
     node("Ground", "World", inst=res("ground", "PackedScene", "scenes/world/ground.tscn"), props={
         "zone_rects": "Array[Rect2]([%s])" % ", ".join(rect(z) for z in ZONES.values()),
         "path_rects": "Array[Rect2]([%s])" % ", ".join(rect(p) for p in PATHS),
-        "road_rect": rect(ROAD), "walk_rect": rect(WALK), "water_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in RIVERS)})
+        "road_rect": rect(ROAD), "walk_rect": rect(WALK), "water_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in RIVERS),
+        "player_walls": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in PLAYER_WALLS)})
 
     node("Fences", "World", ntype="Node3D")
     fence = res("fence", "PackedScene", "scenes/world/fence.tscn")
@@ -1151,6 +1282,8 @@ def gen_main():
     gate_scene = res("zone_gate", "PackedScene", "scenes/unlock/zone_gate.tscn")
     for (name, title, x, z, yaw, zone) in GATES:
         props = {"transform": xform(x, z, yaw), "zone_name": '"%s"' % title, "zone_rect": rect(GATE_RECTS.get(zone, ZONES[zone]))}
+        if zone in CAMERA_RECTS:
+            props["camera_rect"] = rect(CAMERA_RECTS[zone])
         if name in PLOT_FENCES:
             props["plot_fences"] = 'NodePath("../../PlotFences/%s")' % name
         node(name, "World/Zones", inst=gate_scene, props=props)
@@ -1182,18 +1315,14 @@ def gen_main():
     def vec3(x, y, z):
         return "Vector3(%s, %s, %s)" % (num(float(x)), num(float(y)), num(float(z)))
 
-    node("BarnStall", "World", ntype="Node3D")
-    for item in STALL_ITEMS:
-        node("Shelf" + camel(item), "World/BarnStall", inst=shelf_scene, props={
-            "transform": xform(STALL_X[item], STALL_Z, 180), "item": item_res(item)})
-
     node("Gather", "World", ntype="Node3D")
     gather_scene = res("gather_area", "PackedScene", "scenes/farm/gather_area.tscn")
-    for (name, title, nid, points, crate) in GATHER:
+    for (name, title, nid, points, signpost) in GATHER:
         node(name, "World/Gather", inst=gather_scene, props={
             "node_data": res("rn_" + nid, "Resource", "worlds/green_valley/data/resource_nodes/%s.tres" % nid), "area_name": '"%s"' % title,
             "points": "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(x)), num(float(z))) for x, z in points),
-            "crate_position": vec3(crate[0], 0, crate[1])})
+            "sign_position": vec3(signpost[0], 0, signpost[1]),
+            "gate_id": '&"gate_%s"' % name.lower()})
 
     node("Pens", "World", ntype="Node3D")
     pen_scene = res("animal_pen", "PackedScene", "scenes/farm/animal_pen.tscn")
@@ -1237,12 +1366,18 @@ def gen_main():
         node(name, "World/Bins", inst=bin_scene, props={"transform": xform(x, z, yaw)})
 
     node("Engagement", ".", ntype="Node", props={"script": res("engagement", "Script", "scripts/world/engagement.gd")})
+    node("StandBuilding", "World", ntype="Node3D", props={"script": res("stage_building", "Script", "scripts/world/stage_building.gd"),
+         "transform": xform(STAND[0], STAND[1]), "group": '&"stand"'})
+    node("FarmhouseStages", "World", ntype="Node3D", props={"script": res("stage_building", "Script", "scripts/world/stage_building.gd"),
+         "transform": xform(SITE_POS["farmhouse"][8][0], SITE_POS["farmhouse"][8][1]), "group": '&"farmhouse"'})
+    node("Landmarks", "World", ntype="Node3D", props={"script": res("landmarks", "Script", "scripts/world/landmarks.gd"),
+         "rail_z": num(float(RAIL_Z)), "river_x": num(float(RIVERS[0][0] + RIVERS[0][2] / 2.0)), "river_width": num(float(RIVERS[0][2])),
+         "harbour": "Vector3(%s, 0, %s)" % (num(float(HARBOUR[0])), num(float(HARBOUR[1])))})
+    node("Travel", ".", ntype="Node3D", props={"script": res("travel", "Script", "scripts/world/travel.gd")})
+    node("TouristTrains", ".", ntype="Node", props={"script": res("tourist_trains", "Script", "scripts/world/tourist_trains.gd")})
+    node("ChainTracker", ".", ntype="Node", props={"script": res("chain_tracker", "Script", "scripts/world/chain_tracker.gd")})
+    node("FarmDirector", ".", ntype="Node", props={"script": res("farm_director", "Script", "scripts/world/farm_director.gd")})
 
-    node("Conveyors", "World", ntype="Node3D")
-    belt_scene = res("conveyor", "PackedScene", "scenes/buildings/conveyor.tscn")
-    for (cid, _name, _src, _dst, _item, _unlock, _gate, _text) in CONVEYORS:
-        node(camel(cid), "World/Conveyors", inst=belt_scene,
-             props={"data": res("conv_" + cid, "Resource", "worlds/green_valley/data/conveyors/%s.tres" % cid)})
 
     node("Helpers", "World", ntype="Node3D")
     helper_scene = res("helper", "PackedScene", "scenes/helpers/helper.tscn")
@@ -1269,7 +1404,7 @@ def gen_main():
     node("Player", ".", inst=res("player", "PackedScene", "scenes/player/player.tscn"),
          props={"transform": xform(PLAYER_START[0], PLAYER_START[1])})
     node("CameraRig", ".", inst=res("camera_rig", "PackedScene", "scenes/player/camera_rig.tscn"),
-         props={"home_rect": rect(ZONES["home"]), "extra_rects": "Array[Rect2]([%s])" % rect(COMMONS_VIEW)})
+         props={"home_rect": rect(ZONES["home"])})
     node("HUD", ".", inst=res("hud", "PackedScene", "scenes/ui/hud.tscn"))
 
     text = "[gd_scene load_steps=%d format=3]\n\n" % (len(order) + 1)
@@ -1280,13 +1415,6 @@ def gen_main():
 # ============================================================ worlds (v3)
 WORLD_PALETTE = {"ground": "a8dc6a", "ground_2": "8ccb55", "border": "6fb043", "path": "f6c77e", "road": "e9b566",
                  "water": "59b7e8", "sky": "6fb043"}
-PLACEHOLDER_WORLDS = [
-    # folder/id, name, order, description, requirement, palette
-    ("desert_oasis", "Desert Oasis", 1, "Date palms, camels and a market under the sun.", "finish:green_valley",
-     {"ground": "f0d58a", "ground_2": "e6c574", "border": "d9a95a", "path": "fbe9b8", "road": "e2b877", "water": "4fc3d9", "sky": "d9a95a"}),
-    ("snowy_peaks", "Snowy Peaks", 2, "A mountain farm with reindeer, pine and warm cocoa.", "finish:desert_oasis",
-     {"ground": "eef5fb", "ground_2": "dde9f3", "border": "b9cfe0", "path": "cfdbe6", "road": "b7c5d2", "water": "8fd0f0", "sky": "b9cfe0"}),
-]
 
 
 def palette_text(pal):
@@ -1309,7 +1437,7 @@ def gen_worlds():
 
     d = "worlds/green_valley/data/"
     body = ['id = &"green_valley"', 'display_name = "Green Valley"',
-            'description = "Rolling fields, a red barn and a river: the farm where it all starts."', "order = 0"]
+            'description = "Rolling fields, a red barn and a river: the farm where it all starts."']
     for key in ("icon", "preview"):
         rel = "worlds/green_valley/%s.png" % key
         if exists(rel) and exists(rel + ".import"):
@@ -1323,22 +1451,26 @@ def gen_worlds():
         "resource_nodes = " + listing("RESOURCENODEDATA", [d + "resource_nodes/%s.tres" % r[0] for r in RESOURCE_NODES]),
         "restorations = " + listing("RESTORATIONDATA", [d + "restorations/%02d_%s.tres" % (i, r[0]) for i, r in enumerate(RESTORATIONS)]),
         "vehicles = " + listing("VEHICLEDATA", [d + "vehicles/%s.tres" % v[0] for v in VEHICLES]),
-        "conveyors = " + listing("CONVEYORDATA", [d + "conveyors/%s.tres" % c[0] for c in CONVEYORS]),
         "upgrades = " + listing("UPGRADEDATA", [d + "upgrades/%s.tres" % u[0] for u in UPGRADES]),
         "goals = " + listing("GOALDATA", [d + "goals/%02d_%s_%s.tres" % (i, g[0], g[1]) for i, g in enumerate(GOALS)]),
         "unlock_table = " + listing("UNLOCKDATA", [d + "unlocks/%02d_%s.tres" % (i, u["id"]) for i, u in enumerate(U)]),
         "carriers = " + listing("CARRIERDATA", [d + "carriers/%d_%s.tres" % (i, c[0]) for i, c in enumerate(CARRIERS)]),
+        "chains = " + listing("CHAINDATA", [d + "chains/%02d_%s.tres" % (i, c[0]) for i, c in enumerate(CHAINS)]),
+        "achievements = " + listing("ACHIEVEMENTDATA", [d + "achievements/%02d_%s.tres" % (i, a[1]) for i, a in enumerate(ACHIEVEMENTS)]),
         "removed_unlocks = " + gdict(REMOVED_UNLOCKS),
+        "removed_restorations = " + names(REMOVED_RESTORATIONS),
+        "removed_vehicles = " + names(REMOVED_VEHICLES),
         "renamed_upgrades = " + gdict(RENAMED_UPGRADES),
-        "starting_money = 0",
+        "removed_upgrades = " + gdict(REMOVED_UPGRADES),
+        "starting_money = 20",
         "music = " + ref("AudioStream", "audio/music.ogg"),
-        "palette = " + palette_text(WORLD_PALETTE),
-        'unlock_requirement = "always"', "coming_soon = false"]
+        "palette = " + palette_text(WORLD_PALETTE)]
     # Typed arrays need their element script: one extra reference per class.
     for tag, script in (("CROPDATA", "crop_data.gd"), ("ANIMALDATA", "animal_data.gd"), ("RECIPEDATA", "recipe_data.gd"),
                         ("RESOURCENODEDATA", "resource_node_data.gd"), ("RESTORATIONDATA", "restoration_data.gd"),
-                        ("VEHICLEDATA", "vehicle_data.gd"), ("CONVEYORDATA", "conveyor_data.gd"), ("UPGRADEDATA", "upgrade_data.gd"),
-                        ("GOALDATA", "goal_data.gd"), ("UNLOCKDATA", "unlock_data.gd"), ("CARRIERDATA", "carrier_data.gd")):
+                        ("VEHICLEDATA", "vehicle_data.gd"), ("UPGRADEDATA", "upgrade_data.gd"),
+                        ("GOALDATA", "goal_data.gd"), ("UNLOCKDATA", "unlock_data.gd"), ("CARRIERDATA", "carrier_data.gd"),
+                        ("CHAINDATA", "chain_data.gd"), ("ACHIEVEMENTDATA", "achievement_data.gd")):
         r = ref("Script", "scripts/data/" + script)
         body = [b.replace("Array[%s]" % tag, "Array[%s]" % r) for b in body]
     write("worlds/green_valley/world.tres",
@@ -1356,21 +1488,6 @@ animal_models = PackedStringArray("animal_chicken", "animal_cow", "animal_sheep"
 animal_styles = PackedStringArray("chicken", "cow", "sheep")
 helper_jobs = PackedStringArray("harvester", "carrier", "builder", "feeder", "lumberjack")
 """)
-    for (wid, name, order, text, req, pal) in PLACEHOLDER_WORLDS:
-        write("worlds/%s/world.tres" % wid, """[gd_resource type="Resource" script_class="WorldData" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-id = &"%s"
-display_name = "%s"
-description = "%s"
-order = %d
-palette = %s
-unlock_requirement = "%s"
-coming_soon = true
-""" % (wid, name, text, order, palette_text(pal), req))
 
 
 # ============================================================ characters (v3)
@@ -1380,7 +1497,7 @@ PROPS = ["sickle", "bag", "pencil", "bucket", "axe", "pickaxe", "hammer", "dolly
 OUTFITS = {
     "harvester": ("Harvester", "straw_wide", "e9c46a", "overalls", "4f7fbf", "fbfbf5", "jeans", "45709f", "work", "6b4a2e",
                   [], "d2a679", "sickle", "belt", (0.03, 0.02, 0), (0, 90, 180), "swipe", "", "4f7fbf"),
-    "carrier": ("Carrier", "flat_cap", "a67c52", "vest", "8a5a2b", "f4ecd8", "work_trousers", "6f5a45", "work", "4a3a30",
+    "carrier": ("Runner", "flat_cap", "a67c52", "vest", "8a5a2b", "f4ecd8", "work_trousers", "6f5a45", "work", "4a3a30",
                 ["gloves"], "d9b27c", "bag", "belt", (0.07, -0.06, -0.06), (0, 90, 0), "", "crate", "b08a5a"),
     "cashier": ("Cashier", "paper_cap", "fbf3df", "striped_apron", "5cb85a", "fbfbf5", "jeans", "4a4f5a", "sneakers", "f1ede4",
                 ["name_badge"], "d2a679", "pencil", "ear", (0.01, 0.02, 0), (12, 0, 0), "", "", "5cb85a"),
@@ -1440,8 +1557,7 @@ def check():
             targets.add(u["target"])
     all_objects = {F + f[0] for f in FIELDS} | {B + b[0] for b in BUILDINGS} | {S + camel(i) for i in SHELF_ORDER} \
         | {H + h for h in HELPERS} | {G + g[0] for g in GATES} | {P + p[0] for p in PENS} \
-        | {"World/BarnStall/Shelf" + camel(i) for i in STALL_ITEMS} | {O + b[0] for b in BAYS} \
-        | {"World/Conveyors/" + camel(c[0]) for c in CONVEYORS} | {"World/Storage/StorageShed"}
+        | {O + b[0] for b in BAYS} | {"World/Storage/StorageShed"}
     ids |= {"restore_" + r[0] for r in RESTORATIONS}
     for r in RESTORATIONS:
         for p in r[3]:
@@ -1465,6 +1581,8 @@ if __name__ == "__main__":
     gen_data()
     gen_data_v2()
     gen_carriers()
+    gen_chains()
+    gen_achievements()
     gen_scenes()
     gen_main()
     gen_worlds()

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jam_shelf"
+display_name = "Jam Shelf"
+kind = &"shelf"
+order = 31
+money_cost = 1500
+material_costs = {}
+prerequisites = Array[StringName]([&"jam_cottage"])
+target_node = NodePath("World/FarmStand/ShelfJam")
+heart_cost = 0
+track = &"main"
+description = ""
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

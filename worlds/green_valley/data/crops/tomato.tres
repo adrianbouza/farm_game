@@ -9,12 +9,12 @@
 script = ExtResource("1")
 id = &"tomato"
 item = ExtResource("2")
-grow_time_s = 9
+grow_time_s = 18
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Tomatoes take a little longer and sell for more."
-start_tiles = 4
-max_tiles = 12
-first_tile_cost = 60
+start_tiles = 2
+max_tiles = 6
+first_tile_cost = 150
 tile_growth = 1.22
-milestone_costs = {8: {"flour": 6}, 12: {"flour": 10}}
+milestone_costs = {4: {"flour": 6}, 6: {"flour": 10}}

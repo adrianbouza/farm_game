@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Shelf capacity {from} to {to}"
 material_costs = {}
 description = "Shelves hold more stock."
-early_costs = PackedInt32Array(20, 30, 45)
+early_costs = PackedInt32Array(19, 30, 40)
 requires = &"wheat_shelf"

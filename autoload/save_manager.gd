@@ -135,13 +135,13 @@ func build_save() -> Dictionary:
 		"version": Config.SAVE_VERSION,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
 		# ---- v3: the slot
-		"world_id": String(GameState.world_data.id) if GameState.world_data != null else "",
 		"farm_name": farm_name,
 		"player_appearance": appearance,
 		"play_time_s": int(play_time_s),
 		"created_at": created_at,
 		"last_played_at": int(Time.get_unix_time_from_system()),
-		"progress": {"restorations": done, "restorations_total": GameState.restoration_order.size()},
+		"progress": {"restorations": done, "restorations_total": GameState.restoration_order.size(),
+			"percent": Achievements.percent(), "complete": Achievements.is_complete()},
 		# ---- v1
 		"money": GameState.money,
 		"unlocked": GameState.unlocked.keys(),
@@ -154,6 +154,7 @@ func build_save() -> Dictionary:
 		"settings": GameState.settings,
 		# ---- v2
 		"hearts": GameState.hearts,
+		"busy_level": GameState.busy_level,
 		"partial_hearts": GameState.partial_hearts,
 		"restoration": GameState.restoration,
 		"pens": GameState.pens,
@@ -227,13 +228,15 @@ func summary(n: int) -> Dictionary:
 	return {
 		"slot": n,
 		"farm_name": String(d.get("farm_name", "My Farm")),
-		"world_id": String(d.get("world_id", WorldRegistry.DEFAULT_WORLD)),
 		"money": int(d.get("money", 0)),
 		"hearts": int(d.get("hearts", 0)),
 		"play_time_s": int(d.get("play_time_s", 0)),
 		"last_played_at": int(d.get("last_played_at", d.get("saved_at_unix", 0))),
 		"restorations": int((prog as Dictionary).get("restorations", _count_restorations(d))),
 		"restorations_total": int((prog as Dictionary).get("restorations_total", 9)),
+		# v5 (8.5): the completion percentage (-1 on a save made before it existed).
+		"percent": int((prog as Dictionary).get("percent", -1)),
+		"complete": bool((prog as Dictionary).get("complete", false)),
 		"appearance": d.get("player_appearance", {}),
 		"god_mode": bool((d.get("settings", {}) as Dictionary).get("god_mode", false)) if typeof(d.get("settings", {})) == TYPE_DICTIONARY else false,
 	}
@@ -255,7 +258,7 @@ func thumbnail(n: int) -> Texture2D:
 
 
 ## Starts a brand new farm in an empty slot and writes it to disk.
-func create_slot(n: int, world_id: StringName, p_name: String, p_appearance: Dictionary) -> bool:
+func create_slot(n: int, p_name: String, p_appearance: Dictionary) -> bool:
 	if n < 1 or n > Config.SLOT_COUNT:
 		return false
 	if slot_exists(n):
@@ -263,7 +266,7 @@ func create_slot(n: int, world_id: StringName, p_name: String, p_appearance: Dic
 		if not summary(n).is_empty():
 			return false
 		_backup_corrupt(n)
-	if not GameState.load_world(world_id):
+	if not GameState.load_world():
 		return false
 	current_slot = n
 	farm_name = clean_name(p_name)
@@ -286,7 +289,8 @@ func load_slot(n: int) -> bool:
 			_backup_corrupt(n)
 		return false
 	var data := migrate(parsed as Dictionary)
-	GameState.load_world(StringName(String(data.get("world_id", WorldRegistry.DEFAULT_WORLD))))
+	# v5: a slot's "world_id" is ignored; every farm is Green Valley.
+	GameState.load_world()
 	current_slot = n
 	apply_save(data, true)
 	_timer = 0.0
@@ -411,8 +415,7 @@ func migrate(data: Dictionary) -> Dictionary:
 		data["flags"] = {"welcome_gift": true, "show_v2_welcome": true}
 		version = 2
 	if version < 3:
-		# v2 -> v3: the farm becomes a slot of World 1 with a default farmer.
-		data["world_id"] = String(WorldRegistry.DEFAULT_WORLD)
+		# v2 -> v3: the farm becomes a save slot with a default farmer.
 		data["farm_name"] = "My Farm"
 		data["player_appearance"] = AppearanceData.preset(0).to_dict()
 		data["play_time_s"] = 0
@@ -422,9 +425,195 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 4:
 		_migrate_v4(data)
 		version = 4
+	if version < 5:
+		_migrate_v5(data)
+		version = 5
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
+
+
+## What a v4 farm paid for things that v5 no longer has (v5 spec, 11.2).
+## crop -> [first tile price, tiles a field started with]
+const V4_TILES := {"carrot": [5, 4], "wheat": [15, 4], "tomato": [60, 4], "pumpkin": [250, 3], "strawberry": [800, 4]}
+const V4_TILE_GROWTH := 1.22
+const V4_VEHICLE_REWARD := {"lumber": [1.5, 1], "train": [2.5, 6], "ship": [3.0, 12]}     # multiplier, hearts
+const V4_RESTORATION_STAGES := {
+	"harbour_dock": [{"mats": {"plank": 150}}, {"mats": {"stone": 100, "brick": 80}}, {"hearts": 20}],
+}
+const V4_STORAGE := [[6, 30], [12, 100]]        # item types, of each (shed, warehouse)
+
+
+## v4 -> v5 (Section 11.2). Nothing the player owned is lost:
+## - tiles above a field's new maximum are paid back at their v4 price;
+## - harvest baskets and gather crates are gone: what was in them moves to the
+##   Storage Shed, or is paid at shelf price when it does not fit;
+## - helpers that no longer exist (field carriers, second harvesters) are paid
+##   back; workshop carriers keep their id and become Runners;
+## - the train, cargo ship and lumber truck no longer take orders: an order in
+##   progress pays its full reward, and Harbour Dock progress is paid back;
+## - the barn stall's shelves moved into the Farm Stand;
+## - every farm starts at Busy level 2.
+func _migrate_v5(data: Dictionary) -> void:
+	var w := GameState.world_data
+	data["busy_level"] = 2
+	if w == null:
+		return
+	var price := {}
+	for item_id in GameState.items:
+		price[String(item_id)] = int(GameState.items[item_id].base_price)
+	var refund := 0
+	var hearts := 0
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var partial: Dictionary = data.get("partial_payments", {}) if typeof(data.get("partial_payments")) == TYPE_DICTIONARY else {}
+	var mats: Dictionary = data.get("material_progress", {}) if typeof(data.get("material_progress")) == TYPE_DICTIONARY else {}
+	var p_hearts: Dictionary = data.get("partial_hearts", {}) if typeof(data.get("partial_hearts")) == TYPE_DICTIONARY else {}
+	# Helpers and belts that no longer exist.
+	for old_id in w.removed_unlocks:
+		var key := String(old_id)
+		if owned.has(key):
+			owned.erase(key)
+			refund += int(w.removed_unlocks[old_id])
+		refund += int(partial.get(key, 0))
+		partial.erase(key)
+		if typeof(mats.get(key)) == TYPE_DICTIONARY:
+			for m in mats[key]:
+				refund += int(mats[key][m]) * int(price.get(String(m), 0))
+		mats.erase(key)
+		hearts += int(p_hearts.get(key, 0))
+		p_hearts.erase(key)
+	# Upgrades that no longer exist (Faster Belts): what was paid comes back.
+	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
+	for old_id in w.removed_upgrades:
+		var level := int(ups.get(String(old_id), 0))
+		var paid: Array = w.removed_upgrades[old_id]
+		if level > 0 and not paid.is_empty():
+			refund += int(paid[mini(level, paid.size()) - 1])
+		ups.erase(String(old_id))
+	data["upgrades"] = ups
+	# Fields: the layout changed, so a field remembers how many tiles it owns.
+	var fields: Dictionary = data.get("fields", {}) if typeof(data.get("fields")) == TYPE_DICTIONARY else {}
+	for crop in w.crops:
+		var cid := String(crop.id)
+		var fname := cid.capitalize().replace(" ", "") + "Field1"
+		if not fields.has(fname) or typeof(fields[fname]) != TYPE_DICTIONARY or not V4_TILES.has(cid):
+			continue
+		var st: Dictionary = fields[fname]
+		var v4_start := int(V4_TILES[cid][1])
+		var count := 9999 if bool(st.get("full", false)) else maxi(v4_start, (st.get("tiles", []) as Array).size())
+		var paid_from := maxi(0, crop.max_tiles - v4_start)      # bought tiles that still fit
+		if not bool(st.get("full", false)):
+			# A v3 field ("full") was never paid for tile by tile.
+			for k in range(paid_from, count - v4_start):
+				refund += Field.tile_price(int(V4_TILES[cid][0]), V4_TILE_GROWTH, k)
+		var out := {"count": clampi(count, crop.start_tiles, crop.max_tiles)}
+		if count >= crop.max_tiles:
+			out["rewarded"] = true
+			refund += int(st.get("paid", 0))
+			if typeof(st.get("mats")) == TYPE_DICTIONARY:
+				for m in st["mats"]:
+					refund += int(st["mats"][m]) * int(price.get(String(m), 0))
+		else:
+			out["paid"] = int(st.get("paid", 0))
+			out["mats"] = st.get("mats", {})
+			if bool(st.get("rewarded", false)):
+				out["rewarded"] = true
+		fields[fname] = out
+	data["fields"] = fields
+	# Containers: baskets and crates empty into storage; stall shelves move.
+	var conts: Dictionary = data.get("containers", {}) if typeof(data.get("containers")) == TYPE_DICTIONARY else {}
+	var loose := {}
+	for key in conts.keys():
+		var k := String(key)
+		if k.ends_with("/Crate") and (k.begins_with("World/Fields/") or k.begins_with("World/Gather/")):
+			if typeof(conts[key]) == TYPE_DICTIONARY:
+				for item in conts[key]:
+					loose[String(item)] = int(loose.get(String(item), 0)) + int(conts[key][item])
+			conts.erase(key)
+		elif k.begins_with("World/BarnStall/"):
+			conts["World/FarmStand/" + k.trim_prefix("World/BarnStall/")] = conts[key]
+			conts.erase(key)
+	if owned.has("storage_shed") and not loose.is_empty():
+		var tier: Array = V4_STORAGE[1 if owned.has("restore_warehouse") else 0]
+		var store: Dictionary = conts.get("storage_shed", {}) if typeof(conts.get("storage_shed")) == TYPE_DICTIONARY else {}
+		for item in loose.keys():
+			if not store.has(item) and store.size() >= int(tier[0]):
+				continue
+			var fits := clampi(int(tier[1]) - int(store.get(item, 0)), 0, int(loose[item]))
+			if fits > 0:
+				store[item] = int(store.get(item, 0)) + fits
+				loose[item] = int(loose[item]) - fits
+		conts["storage_shed"] = store
+	for item in loose:
+		refund += int(loose[item]) * int(price.get(String(item), 0))
+	data["containers"] = conts
+	# Vehicles that no longer call.
+	var orders: Dictionary = data.get("orders", {}) if typeof(data.get("orders")) == TYPE_DICTIONARY else {}
+	for vid in w.removed_vehicles:
+		var key := String(vid)
+		if typeof(orders.get(key)) == TYPE_DICTIONARY and String(orders[key].get("state", "")) in ["loading", "arriving"]:
+			var value := 0
+			var want: Dictionary = orders[key].get("items", {}) if typeof(orders[key].get("items")) == TYPE_DICTIONARY else {}
+			for item in want:
+				value += int(want[item]) * int(price.get(String(item), 0))
+			var pay: Array = V4_VEHICLE_REWARD.get(key, [1.0, 0])
+			if String(orders[key].get("state", "")) == "loading":
+				refund += int(round(value * float(pay[0])))
+				hearts += int(pay[1])
+		orders.erase(key)
+	data["orders"] = orders
+	var bay_cash: Dictionary = data.get("bay_cash", {}) if typeof(data.get("bay_cash")) == TYPE_DICTIONARY else {}
+	for key in bay_cash.keys():
+		if String(key) != "loading_bay":
+			refund += int(bay_cash[key])
+			bay_cash.erase(key)
+	data["bay_cash"] = bay_cash
+	# Restorations that no longer exist.
+	var rest: Dictionary = data.get("restoration", {}) if typeof(data.get("restoration")) == TYPE_DICTIONARY else {}
+	for rid in w.removed_restorations:
+		var key := String(rid)
+		var stages: Array = V4_RESTORATION_STAGES.get(key, [])
+		var done := stages.size() if owned.has("restore_" + key) else 0
+		if typeof(rest.get(key)) == TYPE_DICTIONARY:
+			var cur: Dictionary = rest[key]
+			done = maxi(done, mini(int(cur.get("stage", 0)), stages.size()))
+			if not owned.has("restore_" + key):
+				refund += int(cur.get("money", 0))
+				hearts += int(cur.get("hearts", 0))
+				if typeof(cur.get("mats")) == TYPE_DICTIONARY:
+					for m in cur["mats"]:
+						refund += int(cur["mats"][m]) * int(price.get(String(m), 0))
+		for i in done:
+			var stage: Dictionary = stages[i]
+			refund += int(stage.get("money", 0))
+			hearts += int(stage.get("hearts", 0))
+			for m in stage.get("mats", {}):
+				refund += int(stage["mats"][m]) * int(price.get(String(m), 0))
+		rest.erase(key)
+		owned.erase("restore_" + key)
+	data["restoration"] = rest
+	# v5 (8.3): a v4 farm already has its shelves, so it gets the stand stages
+	# that have room for them (nothing a player owns is hidden or lost).
+	var shelves := 1
+	for u in w.unlock_table:
+		if u.kind == &"shelf" and owned.has(String(u.id)):
+			shelves += 1
+	var slots := 2
+	for u in w.unlock_table:
+		if u.stage_group == &"stand" and shelves > slots:
+			owned[String(u.id)] = true
+			slots += int(u.stat_effects.get("shelf_slots", 0))
+	data["unlocked"] = owned.keys()
+	data["partial_payments"] = partial
+	data["material_progress"] = mats
+	data["partial_hearts"] = p_hearts
+	data["money"] = int(data.get("money", 0)) + refund
+	data["hearts"] = int(data.get("hearts", 0)) + hearts
+	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
+	flags["v5_refund"] = refund
+	data["flags"] = flags
 
 
 ## v3 -> v4 (Section 9.2). Nothing the player owned is lost:
@@ -435,9 +624,7 @@ func migrate(data: Dictionary) -> Dictionary:
 ## - Bigger Sign levels become Stand Level, Coffee Machine becomes Team Spirit;
 ## - the new counters (tiles, product stars) start at zero.
 func _migrate_v4(data: Dictionary) -> void:
-	var w := WorldRegistry.get_world(StringName(String(data.get("world_id", WorldRegistry.DEFAULT_WORLD))))
-	if w == null:
-		w = WorldRegistry.default_world()
+	var w := GameState.world_data
 	var money := int(data.get("money", 0))
 	var refund := 0
 	var owned := {}
@@ -542,6 +729,8 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 		GameState.settings.erase("unlimited_money")
 	# ---- v2 (all optional so older and newer saves both load)
 	GameState.hearts = int(data.get("hearts", 0))
+	GameState.busy_level = clampi(int(data.get("busy_level", 2)), 1, 5)
+	Adaptive.reset()
 	GameState.partial_hearts = _int_dict(data.get("partial_hearts", {}))
 	var rest: Variant = data.get("restoration", {})
 	if typeof(rest) == TYPE_DICTIONARY:
@@ -570,6 +759,8 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 			for flag in ["full", "rewarded"]:
 				if bool(src.get(flag, false)):
 					field_state[flag] = true
+			if int(src.get("count", 0)) > 0:
+				field_state["count"] = int(src.get("count", 0))
 			GameState.fields[String(fname)] = field_state
 	GameState.sold_total = _int_dict(data.get("sold_total", {}))
 	var fl: Variant = data.get("flags", {})
@@ -601,7 +792,7 @@ func offline_seconds(saved_at: int, now: int) -> float:
 
 func _compute_offline(saved_at: int) -> void:
 	var secs := offline_seconds(saved_at, int(Time.get_unix_time_from_system()))
-	var earned := int(Config.OFFLINE_RATE * GameState.automated_income_per_second() * secs)
+	var earned := int(Config.OFFLINE_RATE * GameState.automated_income_per_second() * secs * GameState.get_stat("offline_mult"))
 	GameState.pending_offline_seconds = secs
 	GameState.pending_offline_earnings = earned if secs >= 60.0 else 0
 

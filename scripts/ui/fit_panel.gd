@@ -1,0 +1,413 @@
+class_name FitPanel
+extends Control
+## The one panel every menu and popup is built from (v5, Section 10.5): a
+## cream paper card with a fabric title tab and a round wooden close button
+## (56 x 56, top-right, inside the card).
+##
+## One rule for every device and orientation:
+##   - the panel is as wide and as tall as its content needs, up to 92% of the
+##     safe-area width (never more than 720 units) and 88% of the safe-area
+##     height, and it sits in the centre of the safe area, never partly off
+##     screen;
+##   - if the content is taller than that, only the body scrolls: the title
+##     bar and the close button stay at the top, `top` (tab strips) under
+##     them, and `footer` (Buy, Confirm, Collect) at the bottom;
+##   - a soft fade at the top or bottom edge of the body and a thin scroll
+##     bar show that there is more (see FadeScroll);
+##   - the fit is worked out again when the screen turns or changes size, when
+##     the on-screen keyboard opens (the panel shrinks to stand above it) and
+##     when the content changes;
+##   - it closes with its close button. Only panels that set
+##     `tap_outside_closes` (info cards) also close on a tap outside. There is
+##     no swipe-to-close.
+##
+## How to use it:
+##   var p := FitPanel.create("Title")       # or a scene whose script extends FitPanel
+##   parent.add_child(p)
+##   p.content.add_child(...)                # the body: scrolls when it has to
+##   p.add_action(UiKit.button("OK", "green"))   # fixed footer (optional)
+##   p.open()
+
+signal closed
+## Closed by the player: close button or tap outside.
+signal dismissed
+
+const WIDTH_SHARE := 0.92
+const HEIGHT_SHARE := 0.88
+const MAX_WIDTH := 720.0
+const CLOSE_SIZE := 56.0
+const TITLE_SIZE := 24
+
+## Tests turn this off: panels then open and close without animation.
+static var animate: bool = true
+
+@export var title: String = ""
+## Dims the screen and blocks what is behind. Info cards are not modal: the
+## farm keeps running around them.
+@export var modal: bool = true
+## The size the panel would like (logical units); the content can ask for
+## more, the limits above always win.
+@export var card_min_size: Vector2 = Vector2(440, 0)
+## A tap outside the panel closes it (info cards only).
+@export var tap_outside_closes: bool = false
+@export var show_close: bool = true
+## False for the rare panel whose body lays itself out in whatever height it
+## is given and brings its own scrolling list (the farmer editor).
+var body_scrolls: bool = true
+## A screen rectangle below the centre that the card must not cover (the HUD
+## toolbar under the info card). The card stays centred and gets shorter.
+var keep_clear: Rect2 = Rect2()
+
+## The body: add the panel's content here.
+var content: VBoxContainer
+## Fixed under the title bar (tab strips). Hidden while empty.
+var top: VBoxContainer
+## Fixed at the bottom (action buttons). Hidden while empty.
+var footer: HBoxContainer
+var card: PanelContainer
+
+var _dim: ColorRect
+var _stage: Control
+var _frame: VBoxContainer
+var _header: HBoxContainer
+var _lead: Control
+var _body: FadeScroll
+var _tab: PanelContainer
+var _tab_label: Label
+var _close: WoodBadge
+var _tween: Tween
+var _open: bool = false
+var _place_queued: bool = false
+## What the last fit was worked out for: screen size, safe margins, keyboard.
+var _fitted: Array = []
+var _limits: Rect2 = Rect2()
+
+
+static func create(p_title: String, min_size: Vector2 = Vector2(440, 0), p_modal: bool = true) -> FitPanel:
+	var c: FitPanel = (load("res://scenes/ui/fit_panel.tscn") as PackedScene).instantiate()
+	c.title = p_title
+	c.card_min_size = min_size
+	c.modal = p_modal
+	return c
+
+
+func _init() -> void:
+	# Built here so `content`, `top` and `footer` are ready as soon as the panel exists.
+	card = PanelContainer.new()
+	card.name = "Card"
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_frame = VBoxContainer.new()
+	_frame.add_theme_constant_override("separation", 12)
+	card.add_child(_frame)
+	_header = HBoxContainer.new()
+	_header.name = "TitleBar"
+	_header.add_theme_constant_override("separation", 8)
+	_header.custom_minimum_size = Vector2(0, CLOSE_SIZE)
+	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(_header)
+	_lead = Control.new()
+	_lead.custom_minimum_size = Vector2(CLOSE_SIZE, CLOSE_SIZE)
+	_lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header.add_child(_lead)
+	var holder := CenterContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header.add_child(holder)
+	_tab = UiKit.panel("FabricTab")
+	_tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tab_label = UiKit.label("", TITLE_SIZE, "WoodLabel")
+	_tab_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tab_label.clip_text = true
+	_tab_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_tab.add_child(_tab_label)
+	holder.add_child(_tab)
+	_close = WoodBadge.new("close", CLOSE_SIZE, "red")
+	_close.name = "Close"
+	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_close.pressed.connect(dismiss)
+	_header.add_child(_close)
+	top = VBoxContainer.new()
+	top.name = "Top"
+	top.add_theme_constant_override("separation", 12)
+	top.visible = false
+	_frame.add_child(top)
+	_body = FadeScroll.new()
+	_body.name = "Body"
+	_body.scroll.follow_focus = true      # a focused text field scrolls into view
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_frame.add_child(_body)
+	content = VBoxContainer.new()
+	content.name = "Content"
+	content.add_theme_constant_override("separation", 12)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.scroll.add_child(content)
+	footer = HBoxContainer.new()
+	footer.name = "Footer"
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
+	footer.visible = false
+	_frame.add_child(footer)
+	for slot: Container in [top, footer]:
+		slot.child_entered_tree.connect(func(_n: Node) -> void: _queue_place())
+		slot.child_exiting_tree.connect(func(_n: Node) -> void: _queue_place())
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process_input(false)
+	set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	theme = UiKit.theme()
+	visible = false
+	_close.visible = show_close
+	if not body_scrolls:
+		_body.scroll.remove_child(content)
+		_frame.remove_child(_body)
+		_body.queue_free()
+		_body = null
+		_frame.add_child(content)
+		_frame.move_child(content, footer.get_index())
+	set_title(title)
+	if modal:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_dim = ColorRect.new()
+		_dim.name = "Dim"
+		_dim.color = Color(0.18, 0.11, 0.06, 0.55)
+		_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_dim.gui_input.connect(func(e: InputEvent) -> void:
+			if tap_outside_closes and e is InputEventMouseButton and e.pressed:
+				dismiss())
+		add_child(_dim)
+	else:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage = Control.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+	_stage.add_child(card)
+	content.minimum_size_changed.connect(_queue_place)
+	top.minimum_size_changed.connect(_queue_place)
+	footer.minimum_size_changed.connect(_queue_place)
+	UiScale.layout_changed.connect(_queue_place)
+
+
+func set_title(text: String) -> void:
+	title = text
+	_tab_label.text = text
+	_tab.visible = text != ""
+	_queue_place()
+
+
+## Adds a button to the fixed footer. Buttons share the width.
+func add_action(button: Control) -> Control:
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(button)
+	return button
+
+
+func is_open() -> bool:
+	return _open
+
+
+func close_button() -> WoodBadge:
+	return _close
+
+
+## The scrolling body with its scroll hints (null when `body_scrolls` is off).
+func body() -> FadeScroll:
+	return _body
+
+
+## The largest rectangle the panel may take right now: 92% x 88% of the safe
+## area (at most 720 wide), above the on-screen keyboard. For tests.
+func limits() -> Rect2:
+	return _limits
+
+
+func open() -> void:
+	if _open:
+		return
+	_open = true
+	visible = true
+	AudioManager.play("click", 1.05, -3.0)
+	_kill_tween()
+	if _body != null:
+		_body.scroll.scroll_vertical = 0
+	_place()
+	set_process_internal(true)
+	set_process_input(true)
+	card.scale = Vector2.ONE
+	card.modulate.a = 1.0
+	if _dim != null:
+		_dim.modulate.a = 1.0
+	if not animate:
+		return
+	_tween = _new_tween()
+	if _dim != null:
+		_dim.modulate.a = 0.0
+		_tween.tween_property(_dim, "modulate:a", 1.0, 0.16)
+	# The card fades in with a small pop; its place never moves.
+	card.modulate.a = 0.0
+	card.pivot_offset = card.size * 0.5
+	card.scale = Vector2(0.94, 0.94)
+	_tween.tween_property(card, "modulate:a", 1.0, 0.12)
+	_tween.tween_property(card, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _new_tween() -> Tween:
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true)
+	return tw
+
+
+func _kill_tween() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _open:
+		_place_queued = true          # texts changed length
+	# Internal process, so subclasses with their own _process keep this.
+	if what == NOTIFICATION_INTERNAL_PROCESS and _open:
+		if _place_queued or _fit_key() != _fitted or not _covers_screen():
+			_place()
+
+
+## A tap outside a panel that is not modal (the info card). It is not
+## swallowed: the same tap may open another card or start the joystick.
+func _input(event: InputEvent) -> void:
+	if not _open or modal or not tap_outside_closes:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and not card.get_global_rect().has_point(event.position):
+		dismiss()
+
+
+## Everything the fit depends on besides the content.
+func _fit_key() -> Array:
+	var vp := get_viewport()
+	return [get_viewport_rect().size, UiKit.safe_margins(vp), UiKit.keyboard_height(vp)]
+
+
+func _covers_screen() -> bool:
+	return global_position.is_equal_approx(Vector2.ZERO) and size.is_equal_approx(get_viewport_rect().size)
+
+
+## Asks for a new fit on the next frame (never more than one per frame, so a
+## content that keeps changing its size cannot stall the game).
+func _queue_place() -> void:
+	_place_queued = true
+
+
+static func _has_visible_child(box: Container) -> bool:
+	for c in box.get_children():
+		if c is Control and (c as Control).visible and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+## Size the card needs to show everything without scrolling.
+func _natural_size() -> Vector2:
+	var s := card.get_combined_minimum_size()
+	if _body != null:
+		s.y += content.get_combined_minimum_size().y - _body.get_combined_minimum_size().y
+	return s
+
+
+## The room a panel may use: the safe area, cut short by the keyboard.
+func _free_rect() -> Rect2:
+	var view := get_viewport_rect().size
+	var m := UiKit.safe_margins(get_viewport())
+	var bottom := maxf(m.w, UiKit.keyboard_height(get_viewport()))
+	return Rect2(m.x, m.y, maxf(view.x - m.x - m.z, 1.0), maxf(view.y - m.y - bottom, 1.0))
+
+
+## Fits the card: size from the content, inside the limits, centred.
+func _place() -> void:
+	if not is_inside_tree() or _stage == null:
+		return
+	_place_queued = false
+	_fitted = _fit_key()
+	if not _covers_screen():
+		global_position = Vector2.ZERO
+		size = get_viewport_rect().size
+	top.visible = _has_visible_child(top)
+	footer.visible = _has_visible_child(footer)
+	# A phone has no room for a spacer that mirrors the close button.
+	_lead.visible = show_close and not UiScale.is_phone()
+	var view := get_viewport_rect().size
+	var m := UiKit.safe_margins(get_viewport())
+	var safe := Rect2(m.x, m.y, maxf(view.x - m.x - m.z, 1.0), maxf(view.y - m.y - m.w, 1.0))
+	var free := _free_rect()
+	var max_w := floorf(minf(safe.size.x * WIDTH_SHARE, MAX_WIDTH))
+	var max_h := floorf(minf(safe.size.y * HEIGHT_SHARE, free.size.y))
+	if keep_clear.has_area() and keep_clear.position.y > free.get_center().y \
+			and keep_clear.position.x < free.get_center().x + max_w * 0.5 and keep_clear.end.x > free.get_center().x - max_w * 0.5:
+		max_h = maxf(minf(max_h, floorf(2.0 * (keep_clear.position.y - 8.0 - free.get_center().y))), 120.0)
+	_limits = Rect2(free.position + (free.size - Vector2(max_w, max_h)) * 0.5, Vector2(max_w, max_h))
+	# Width first: wrapped text needs it to know its height.
+	var w := minf(maxf(card_min_size.x, card.get_combined_minimum_size().x), max_w)
+	# Title: one line, cut with an ellipsis when the card is narrow.
+	var sb := card.get_theme_stylebox("panel")
+	var room := w - sb.get_minimum_size().x - 60.0
+	if show_close:
+		room -= (CLOSE_SIZE + 8.0) * (2.0 if _lead.visible else 1.0)
+	# v5 (10.2): measured in the language on screen; a long title gets smaller letters first.
+	var shown := _tab_label.atr(title)
+	var wanted := UiKit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x + 14.0
+	var title_size := TITLE_SIZE
+	if wanted > room and room > 40.0:
+		title_size = maxi(int(floor(TITLE_SIZE * room / wanted)), int(TITLE_SIZE * 0.6))
+		wanted = UiKit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x + 14.0
+	_tab_label.add_theme_font_size_override("font_size", title_size)
+	_tab_label.custom_minimum_size.x = maxf(minf(wanted, room), 40.0)
+	if not is_equal_approx(card.size.x, w):
+		card.size.x = w
+		# The content wraps to the new width on the next layout pass; fit again then.
+		_place_queued = true
+	var h := minf(maxf(card_min_size.y, _natural_size().y), max_h)
+	card.size = Vector2(w, h)
+	card.position = (free.position + (free.size - Vector2(w, h)) * 0.5).floor()
+	card.pivot_offset = card.size * 0.5
+
+
+# ---------------------------------------------------------------- closing
+## Closed by the player.
+func dismiss() -> void:
+	if not _open:
+		return
+	dismissed.emit()
+	close()
+
+
+func close() -> void:
+	if not _open:
+		return
+	_open = false
+	set_process_internal(false)
+	set_process_input(false)
+	AudioManager.play("click", 0.9, -5.0)
+	_kill_tween()
+	if not animate:
+		visible = false
+		closed.emit()
+		return
+	_tween = _new_tween()
+	if _dim != null:
+		_tween.tween_property(_dim, "modulate:a", 0.0, 0.14)
+	_tween.tween_property(card, "modulate:a", 0.0, 0.12)
+	_tween.chain().tween_callback(func() -> void: visible = false)
+	closed.emit()
+
+
+## Hides the panel at once, without sound or signals (its screen went away).
+func hide_now() -> void:
+	_open = false
+	set_process_internal(false)
+	set_process_input(false)
+	_kill_tween()
+	visible = false

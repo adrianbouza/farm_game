@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hands_off"
+group = "Automation"
+display_name = "Hands Off"
+condition = "Make your first chain mature"
+kind = &"chains"
+param = &""
+target = 1
+icon = "coin"
+reward_kind = &"cash"

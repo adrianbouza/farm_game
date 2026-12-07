@@ -32,6 +32,9 @@ var _tween: Tween
 var _tap: Tappable
 var ring: ProgressRing
 var _mat_streak: int = 0
+## Shown, but waiting for an upgrade level (GameState.waiting_for): it takes nothing yet.
+var _locked: bool = false
+var _caption: Label3D
 
 
 func _ready() -> void:
@@ -99,6 +102,7 @@ func _build() -> void:
 		caption.modulate = UiKit.MUTED
 		caption.offset = Vector2(0, 28)
 		_tag.add_child(caption)
+		_caption = caption
 		var icon := UiKit.sprite3d(UiKit.item_icon(&"cash"), 0.38, 3)
 		if icon.texture != null:
 			icon.offset = Vector2(-0.5 / icon.pixel_size, -0.2 / icon.pixel_size)
@@ -183,8 +187,20 @@ func _refresh_labels() -> void:
 		ring.set_progress(affordability() if Config.engagement.progress_rings and data.money_cost > 0 else -1.0)
 	if _price != null:
 		var remaining := GameState.remaining_cost(data)
-		_price.text = GameState.format_money(remaining)
-		_price.modulate = UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else Color("b0554f")
+		var wait := GameState.waiting_for(data)
+		if wait != "":
+			# Locked: say what it waits for instead of the price.
+			if _caption != null:
+				_caption.text = "Needs"
+			_price.text = wait
+			_price.font_size = 36
+			_price.modulate = Color("b0554f")
+		else:
+			if _caption != null:
+				_caption.text = "Price"
+			_price.text = GameState.format_money(remaining)
+			_price.font_size = 56
+			_price.modulate = UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else Color("b0554f")
 	if _heart_badge != null:
 		_heart_badge.set_text("%d/%d" % [data.heart_cost - GameState.remaining_hearts(data), data.heart_cost])
 	for id in _badges:
@@ -197,6 +213,11 @@ func is_shown() -> bool:
 	return _shown and not _done
 
 
+## Shown but waiting for an upgrade level: it takes no money yet.
+func is_locked() -> bool:
+	return _locked
+
+
 func _refresh_visibility() -> void:
 	if _done:
 		return
@@ -204,11 +225,15 @@ func _refresh_visibility() -> void:
 		_done = true
 		queue_free()
 		return
-	var should := GameState.visible_pad_ids().has(unlock_id)
+	var buyable := GameState.visible_pad_ids().has(unlock_id)
+	var waiting := not buyable and GameState.waiting_for(data) != ""
+	_locked = waiting
+	_area.monitoring = buyable
+	_refresh_labels()
+	var should := buyable or waiting
 	if should == _shown:
 		return
 	_shown = should
-	_area.monitoring = should
 	_tap.collision_layer = Tappable.LAYER if should else 0
 	if _tween != null:
 		_tween.kill()
@@ -222,7 +247,7 @@ func _refresh_visibility() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _shown or _done:
+	if not _shown or _done or _locked:
 		return
 	var player: Player = null
 	for b in _area.get_overlapping_bodies():
@@ -285,6 +310,9 @@ func _info() -> Dictionary:
 	for key in data.material_costs:
 		var id := StringName(key)
 		rows.append(Tappable.bar(Tappable.item_name(id), GameState.material_delivered(data, id), int(data.material_costs[key]), UiKit.item_icon(id)))
+	var wait := GameState.waiting_for(data)
+	if wait != "":
+		rows.append(Tappable.row("Needs", wait))
 	rows.append(Tappable.row("How", "Stand on the pad to pay" + (" (God mode supplies everything)" if GameState.is_god_mode() else "")))
 	return {"title": data.display_name, "description": data.description if data.description != "" else "Unlocks: %s." % data.display_name, "rows": rows}
 

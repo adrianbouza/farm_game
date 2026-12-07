@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Chop and mine speed {from%} to {to%}"
 material_costs = {}
 description = "Trees and rocks give up their items faster."
-early_costs = PackedInt32Array(80, 120, 160)
+early_costs = PackedInt32Array(130, 190, 270)
 requires = &"gate_woodlot"

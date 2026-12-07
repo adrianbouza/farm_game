@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stand_store"
+display_name = "Country Store"
+kind = &"stage"
+order = 36
+money_cost = 40000
+material_costs = {"brick": 80, "plank": 60, "cloth": 10}
+prerequisites = Array[StringName]([&"stand_shop"])
+target_node = NodePath("")
+heart_cost = 8
+track = &"side"
+description = "A brick-and-timber store with a third till. Room for every shelf, hand carts and cargo bikes, 4 more customers, +15% on every sale."
+stat_effects = {"shelf_slots": 8, "queue_max": 2, "tills": 1, "carrier_tier_max": 2, "max_customers": 4, "price_mult": 0.05}
+requires_upgrade = {"stand_level": 7}
+stage_group = &"stand"

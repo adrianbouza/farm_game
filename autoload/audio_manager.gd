@@ -13,8 +13,16 @@ extends Node
 ##   - the music pauses when the app loses focus or goes to the background and
 ##     comes back on focus-in / resume, each with a 1 s fade;
 ##   - changing track fades the old one out and the new one in (1 s each).
-## The debug overlay shows debug_line(): playing yes/no, bus volume and the
-## last audio event.
+##   - v5 (Section 10.4): on phones, coming back from the background or from
+##     an interruption (a call, Siri, an alarm) starts the stream again
+##     instead of trusting a player that only thinks it is playing.
+## The debug overlay shows debug_line(): playing yes/no, playback position,
+## stream length, Music bus volume in dB and the last audio event; its
+## "Test sound" button calls play_test_tone().
+##
+## iOS audio session (project.godot, audio/general/ios): category Playback
+## (3) with "mix with others" on. The game is then heard with the ringer
+## switch on silent, and the player's own music or podcast keeps playing.
 
 const SFX_NAMES := ["pop", "thud", "cash", "kaching", "fanfare", "step", "happy", "unhappy", "click", "grind",
 	"squelch", "chop", "mine", "cluck", "moo", "oink", "baa", "horn"]
@@ -23,6 +31,10 @@ const MUSIC_PATH := "res://audio/music.ogg"
 const FADE_TIME := 1.0
 const WATCHDOG_INTERVAL := 2.0
 const SILENT_DB := -40.0
+const TEST_TONE_SECONDS := 0.6
+
+## Tests turn this on to take the phone path of resume_music() on a desktop.
+var restart_on_resume_override: bool = false
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -42,6 +54,8 @@ var _watch: float = 0.0
 var _last_event: String = "boot"
 var _last_event_ms: int = 0
 var _restarts: int = 0
+var _last_restart_ms: int = -100000
+var _paused_at: float = 0.0
 
 
 func _ready() -> void:
@@ -134,15 +148,17 @@ func is_unlocked() -> bool:
 	return _unlocked
 
 
-## Starts the current track from the beginning, fading in over 1 s.
-func _start_music(why: String) -> void:
+## Starts the current track (from the beginning, or from `at` seconds),
+## fading in over 1 s.
+func _start_music(why: String, at: float = 0.0) -> void:
 	if _music_source == null:
 		return
 	_kill_fade()
 	_music.stream = looped(_music_source)
 	_music.stream_paused = false
 	_music.volume_db = SILENT_DB
-	_music.play()
+	var length := _music.stream.get_length()
+	_music.play(fposmod(at, length) if length > 0.0 and at > 0.0 else 0.0)
 	_restarts += 1
 	_note("start (%s)" % why)
 	_fade = _new_fade()
@@ -156,7 +172,7 @@ func ensure_music(why: String) -> bool:
 		return false
 	if _music.playing and not _music.stream_paused:
 		return false
-	if _music.playing and _music.stream_paused:
+	if _music.stream_paused and _music.stream != null and _music.has_stream_playback():
 		_kill_fade()
 		_music.stream_paused = false
 		_note("unpause (%s)" % why)
@@ -167,6 +183,29 @@ func ensure_music(why: String) -> bool:
 	return true
 
 
+## Back in front after the background or an interruption (a phone call, Siri,
+## an alarm, the lock screen). On phones and in browsers the system may have
+## stopped the audio underneath a player that still reports "playing", so the
+## stream is started again from where it was; elsewhere it is unpaused.
+func resume_music(why: String) -> bool:
+	if not music_wanted() or _background or not _focused:
+		return false
+	if _changing:
+		return false
+	# (A paused player reports "not playing", so both are looked at.)
+	if (needs_gesture() or restart_on_resume_override) and _music.stream != null and (_music.playing or _music.stream_paused):
+		# "Resumed" and "focus in" arrive together: one restart is enough.
+		if Time.get_ticks_msec() - _last_restart_ms < 500 and not _music.stream_paused:
+			return false
+		_last_restart_ms = Time.get_ticks_msec()
+		# A paused player reports no position: use the one noted when it paused.
+		var at := _paused_at if _music.stream_paused else _music.get_playback_position()
+		_music.stop()
+		_start_music("restart: " + why, at)
+		return true
+	return ensure_music(why)
+
+
 ## Fades the music out over 1 s and pauses it (`now`: at once, because the
 ## app is about to be suspended and no further frame will run).
 func _pause_music(why: String, now: bool = false) -> void:
@@ -174,6 +213,7 @@ func _pause_music(why: String, now: bool = false) -> void:
 		return
 	_kill_fade()
 	_note("pause (%s)" % why)
+	_paused_at = _music.get_playback_position()
 	if now:
 		_music.stream_paused = true
 		return
@@ -263,9 +303,10 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED:
 			_pause_music("app paused", true)
 		NOTIFICATION_APPLICATION_RESUMED:
-			set_background(false)
+			_background = false
+			AudioServer.set_bus_mute(0, false)
 			_focused = true
-			ensure_music("app resumed")
+			resume_music("app resumed")
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			_focused = false
 			_pause_music("focus out")
@@ -276,7 +317,7 @@ func _notification(what: int) -> void:
 				_background = false
 				SceneRouter.set_pause("background", false)
 			_clear_master_mute()
-			ensure_music("focus in")
+			resume_music("focus in")
 
 
 ## Called by SaveManager when the app or browser tab goes to the background
@@ -289,7 +330,7 @@ func set_background(hidden: bool) -> void:
 	if hidden:
 		_pause_music("background", true)
 	else:
-		ensure_music("foreground")
+		resume_music("foreground")
 
 
 func _clear_master_mute() -> void:
@@ -298,17 +339,66 @@ func _clear_master_mute() -> void:
 		_note("master unmuted")
 
 
-## One line for the debug overlay.
+## The audio lines of the debug overlay (v5, Section 10.4, step 4): is the
+## music player playing, its playback position (it must keep growing), the
+## length of the stream, and the Music bus volume in dB next to the 0-100
+## setting it comes from.
 func debug_line() -> String:
 	var idx := AudioServer.get_bus_index("Music")
 	var ago := (Time.get_ticks_msec() - _last_event_ms) / 1000.0
-	return "music playing: %s   bus: %d%% (%.1f dB%s)   unlocked: %s   last: %s, %.0f s ago" % [
-		"yes" if music_playing() else "no", int(ProfileManager.get_setting("music_volume")), AudioServer.get_bus_volume_db(idx),
-		", muted" if AudioServer.is_bus_mute(idx) or AudioServer.is_bus_mute(0) else "", "yes" if _unlocked else "no", _last_event, ago]
+	var length := _music.stream.get_length() if _music.stream != null else 0.0
+	return "music playing: %s   pos: %.1f s of %.1f s   bus: %d%% (%.1f dB%s)\nunlocked: %s   starts: %d   last: %s, %.0f s ago" % [
+		"yes" if music_playing() else "no", music_position(), length,
+		int(ProfileManager.get_setting("music_volume")), AudioServer.get_bus_volume_db(idx),
+		", muted" if AudioServer.is_bus_mute(idx) or AudioServer.is_bus_mute(0) else "", "yes" if _unlocked else "no", _restarts, _last_event, ago]
+
+
+## Where the music is in its loop, in seconds.
+func music_position() -> float:
+	if _music == null or not _music.playing:
+		return 0.0
+	return _music.get_playback_position() + AudioServer.get_time_since_last_mix()
+
+
+## Debug overlay "Test sound": a short two-note tone on the Music bus, made in
+## code, so it needs no file from the export. Hearing it and not the music
+## means the bus and the device are fine and the music file or player is not;
+## hearing neither points at the device (volume, audio session, output).
+func play_test_tone() -> AudioStreamPlayer:
+	_clear_master_mute()
+	var rate := 22050
+	var frames := int(rate * TEST_TONE_SECONDS)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	for i in frames:
+		var t := float(i) / rate
+		var hz := 660.0 if t < TEST_TONE_SECONDS * 0.5 else 880.0
+		var envelope := minf(1.0, minf(t * 40.0, (TEST_TONE_SECONDS - t) * 12.0))
+		data.encode_s16(i * 2, int(sin(t * TAU * hz) * envelope * 0.5 * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = data
+	var p := AudioStreamPlayer.new()
+	p.name = "TestTone"
+	p.bus = "Music"
+	p.stream = wav
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	_note("test tone")
+	return p
 
 
 func last_event() -> String:
 	return _last_event
+
+
+## How many times the stream has been started since launch.
+func music_starts() -> int:
+	return _restarts
 
 
 # ---------------------------------------------------------------- sfx, volumes

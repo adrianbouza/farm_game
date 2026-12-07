@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pass_it_on"
+group = "On the move"
+display_name = "Pass It On"
+condition = "Hand over 500 items without stopping"
+kind = &"counter"
+param = &"pass_items"
+target = 500
+icon = "coin"
+reward_kind = &"cash"

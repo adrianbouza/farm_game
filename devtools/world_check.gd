@@ -7,7 +7,7 @@ extends Node
 ## Exit code 1 when a check fails. The same checks run in the test suite.
 
 func _ready() -> void:
-	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	GameState.load_world()
 	SaveManager.current_slot = 1
 	SaveManager.delete_slot(1)
 	GameState.reset_state()

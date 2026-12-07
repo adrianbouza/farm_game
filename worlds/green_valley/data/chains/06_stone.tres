@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stone"
+display_name = "Stone and bricks"
+items = Array[StringName]([&"stone", &"brick"])
+requires = &"gate_quarry"
+step_names = PackedStringArray("Mine and deliver")
+step_covers = PackedStringArray("quarry_worker")
+nodes = Array[NodePath]([NodePath("World/Gather/Quarry"), NodePath("World/Buildings/Kiln")])
+place = NodePath("World/Buildings/Kiln")

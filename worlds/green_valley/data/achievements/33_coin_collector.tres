@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"coin_collector"
+group = "On the move"
+display_name = "Coin Collector"
+condition = "Pick up 500 trail coins"
+kind = &"counter"
+param = &"trail_coins"
+target = 500
+icon = "coin"
+reward_kind = &"cash"

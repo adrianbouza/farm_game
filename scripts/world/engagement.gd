@@ -23,7 +23,7 @@ var _strip_label: Label
 func _ready() -> void:
 	add_to_group("engagement")
 	var cfg := Config.engagement
-	rush_in = randf_range(cfg.rush_every_min_s, cfg.rush_every_max_s)
+	rush_in = _next_rush()
 	parcel_in = randf_range(cfg.parcel_every_min_s, cfg.parcel_every_max_s)
 
 
@@ -65,6 +65,13 @@ func combo_left() -> float:
 
 
 # ---------------------------------------------------------------- rush hour
+## v5 (4.3): the Busy level sets how often rush hours come (every 8, 5 or 3 minutes).
+func _next_rush() -> float:
+	var cfg := Config.engagement
+	var base := (cfg.rush_every_min_s + cfg.rush_every_max_s) * 0.5
+	return randf_range(cfg.rush_every_min_s, cfg.rush_every_max_s) * Adaptive.lever("rush_every") / maxf(base, 1.0)
+
+
 func rush_active() -> bool:
 	return GameState.rush_left > 0.0
 
@@ -83,7 +90,7 @@ func _tick_rush(delta: float) -> void:
 	if GameState.rush_left > 0.0:
 		GameState.rush_left = maxf(0.0, GameState.rush_left - delta)
 		if GameState.rush_left <= 0.0:
-			rush_in = randf_range(cfg.rush_every_min_s, cfg.rush_every_max_s)
+			rush_in = _next_rush()
 			EventBus.rush_changed.emit(false)
 		return
 	if not cfg.rush_enabled:
@@ -133,6 +140,10 @@ func drop_parcel(at: Variant = null) -> Node3D:
 			var a := randf() * TAU
 			var guess := centre + Vector3(cos(a), 0, sin(a)) * randf_range(4.0, 9.0)
 			var snapped := NavigationServer3D.map_get_closest_point(map, guess)
+			# v5 (9.2): the parcel prefers to land on a path.
+			var travel := Travel.instance()
+			if attempt < 9 and travel != null and not travel.on_path(guess):
+				continue
 			if snapped.distance_to(guess) < 0.6:
 				pos = snapped
 				break

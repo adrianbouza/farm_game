@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wheat"
+display_name = "Wheat and flour"
+items = Array[StringName]([&"wheat", &"flour"])
+requires = &"wheat_field_1"
+step_names = PackedStringArray("Harvest and deliver", "Flour to the shelf")
+step_covers = PackedStringArray("harvester_wheat_1", "carrier_flour_shelf")
+nodes = Array[NodePath]([NodePath("World/Fields/WheatField1"), NodePath("World/FarmStand/ShelfWheat"), NodePath("World/Buildings/StoneMill"), NodePath("World/FarmStand/ShelfFlour")])
+place = NodePath("World/Fields/WheatField1")

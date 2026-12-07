@@ -9,12 +9,12 @@
 script = ExtResource("1")
 id = &"strawberry"
 item = ExtResource("2")
-grow_time_s = 10
+grow_time_s = 20
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Strawberries are the most valuable crop."
-start_tiles = 4
-max_tiles = 12
-first_tile_cost = 800
+start_tiles = 2
+max_tiles = 6
+first_tile_cost = 1500
 tile_growth = 1.22
-milestone_costs = {8: {"bread": 6}, 12: {"bread": 10}}
+milestone_costs = {4: {"bread": 6}, 6: {"bread": 10}}

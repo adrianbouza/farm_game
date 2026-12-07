@@ -17,7 +17,7 @@ var _lift: float = 0.0
 func _ready() -> void:
 	add_back(func() -> void:
 		SceneRouter.draft["farm_name"] = _edit.text
-		SceneRouter.go("farmer_editor"))
+		SceneRouter.go(SceneRouter.NEW_GAME_STEPS[1]))
 	add_title("Name your farm")
 	var center := CenterContainer.new()
 	_center = center

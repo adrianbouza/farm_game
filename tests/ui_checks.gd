@@ -1,12 +1,16 @@
 class_name UiChecks
 extends Node
-## Automated layout and music checks of v4 (Sections 2.5 and 3).
+## Automated layout and music checks (v4, Sections 2.5 and 3; v5, Sections
+## 10.3 to 10.5).
 ##
 ## Loads the HUD in game, every panel and every menu screen at 360x640,
 ## 390x844, 844x390, 768x1024 and 1920x1080 and fails if a Control is outside
 ## the safe area, overlaps another HUD Control, or is under the minimum sizes
-## of Section 2.2. Then checks how sheets, lists and the joystick behave, and
-## the music rules of Section 3.2.
+## of v4 Section 2.2. Every panel is a FitPanel: its top and bottom edges and
+## its close button must be inside the safe area without scrolling, within
+## 92% x 88% of it (720 wide at most), and nothing may be a bottom sheet.
+## Then checks how panels, lists and the joystick behave, the loading screen
+## and the music rules.
 ##
 ## Part of the full suite (tests/test_runner.gd calls UiChecks.run), or alone:
 ##   godot --headless --path . res://tests/ui_checks.tscn -- --test
@@ -17,7 +21,7 @@ const SIZES: Array[Vector2i] = [Vector2i(360, 640), Vector2i(390, 844), Vector2i
 const SAFE_PORTRAIT := Vector4(0, 44, 0, 30)
 const SAFE_LANDSCAPE := Vector4(44, 0, 44, 21)
 const MENUS := {
-	"home": "res://menus/home.tscn", "save slots": "res://menus/save_slots.tscn", "world select": "res://menus/world_select.tscn",
+	"home": "res://menus/home.tscn", "save slots": "res://menus/save_slots.tscn",
 	"farmer editor": "res://menus/farmer_editor.tscn", "name farm": "res://menus/name_farm.tscn",
 }
 
@@ -75,7 +79,7 @@ func _wipe() -> void:
 func run_all() -> void:
 	var root := get_tree().root
 	var old_size := root.size
-	PaperCard.animate = false
+	FitPanel.animate = false
 	await _audio()
 	_wipe()
 	for size in SIZES:
@@ -83,12 +87,15 @@ func run_all() -> void:
 		_scale(size)
 		await _in_game(size)
 		await _menus(size)
+		await _loading_layout(size)
 	await _behaviour()
+	await _fit_panel_rules()
+	await _loading()
 	await _free_main()
 	Config.fake_safe_margins = null
 	Config.fake_keyboard_height = -1.0
 	Input.emulate_touch_from_mouse = false
-	PaperCard.animate = true
+	FitPanel.animate = true
 	root.size = old_size
 	_wipe()
 	SceneRouter.draft = {}
@@ -188,8 +195,6 @@ func _free_main() -> void:
 func _load_main() -> void:
 	await _free_main()
 	Engine.time_scale = 1.0
-	if GameState.world_data == null or GameState.world_data.id != WorldRegistry.DEFAULT_WORLD:
-		GameState.load_world(WorldRegistry.DEFAULT_WORLD)
 	SaveManager.current_slot = 1
 	GameState.reset_state()
 	_main = (load(MAIN) as PackedScene).instantiate()
@@ -262,43 +267,39 @@ func _walk(n: Node, scrolled: bool, in_button: bool, safe_rect: Rect2, problems:
 		_walk(ch, scrolled, in_button, safe_rect, problems, taps, clip)
 
 
-## A panel: sheet on phones (92% wide, 60% to 90% tall, standing on the bottom
-## edge, drag handle), centred card of at most 720 on tablets and desktop.
-func _card_problems(card: PaperCard, min_share: float = BottomSheet.MIN_SHARE, docked: bool = false) -> Array:
+## The one rule of v5, Section 10.5, for an open panel: as large as its
+## content needs, at most 92% of the safe-area width (720 units at most) and
+## 88% of its height, in the centre of the safe area, its top and bottom
+## edges and its close button inside the safe area without scrolling; title
+## bar fixed at the top, footer fixed at the bottom.
+func _card_problems(card: FitPanel) -> Array:
 	var problems: Array = []
-	var view := _view()
 	var safe := _safe_rect()
-	var r := card.card.get_global_rect()
-	if not card.is_open():
+	if card == null or not card.is_open():
 		problems.append("not open")
 		return problems
-	if UiScale.is_phone():
-		var want_w := minf(view.x * BottomSheet.WIDTH_SHARE, safe.size.x)
-		if not card.is_sheet():
-			problems.append("not a bottom sheet on a phone")
-		if absf(r.size.x - want_w) > 1.0:
-			problems.append("sheet width %.1f, wanted %.1f (92%%)" % [r.size.x, want_w])
-			_widest(card.card, want_w - 50.0, problems)
-		if r.size.y < view.y * min_share - 1.0 or r.size.y > view.y * BottomSheet.MAX_SHARE + 1.0:
-			problems.append("sheet height %.1f is not %d%% to 90%% of %.1f" % [r.size.y, int(min_share * 100.0), view.y])
-		if absf(r.end.y - view.y) > 1.0:
-			problems.append("sheet does not stand on the bottom edge: %s" % r)
-		if absf(r.get_center().x - safe.get_center().x) > 1.0:
-			problems.append("sheet is not centred: %s" % r)
-		if not card.grab().show_handle and card.dismissable:
-			problems.append("no drag handle")
-	else:
-		if card.is_sheet():
-			problems.append("a sheet on a tablet or desktop")
-		if r.size.x > PaperCard.MAX_WIDTH + 0.5:
-			problems.append("card wider than 720: %.1f" % r.size.x)
-		if not docked and absf(r.get_center().x - safe.get_center().x) > 1.5:
-			problems.append("card is not centred: %s" % r)
-		if not safe.grow(0.5).encloses(r):
-			problems.append("card outside the safe area: %s" % r)
+	var r := card.card.get_global_rect()
+	var max_w := minf(safe.size.x * FitPanel.WIDTH_SHARE, FitPanel.MAX_WIDTH)
+	var max_h := safe.size.y * FitPanel.HEIGHT_SHARE
+	if r.size.x > max_w + 0.5:
+		problems.append("panel width %.1f is over %.1f (92%% of the safe area, 720 at most)" % [r.size.x, max_w])
+		_widest(card.card, max_w - 50.0, problems)
+	if r.size.y > max_h + 0.5:
+		problems.append("panel height %.1f is over %.1f (88%% of the safe area)" % [r.size.y, max_h])
+	if r.position.y < safe.position.y - 0.5:
+		problems.append("the top edge is outside the safe area: %s (safe %s)" % [r, safe])
+	if r.end.y > safe.end.y + 0.5:
+		problems.append("the bottom edge is outside the safe area: %s (safe %s)" % [r, safe])
+	if r.position.x < safe.position.x - 0.5 or r.end.x > safe.end.x + 0.5:
+		problems.append("the panel is partly off screen sideways: %s (safe %s)" % [r, safe])
+	if UiKit.keyboard_height(get_viewport()) <= 0.0 and (absf(r.get_center().x - safe.get_center().x) > 1.5 or absf(r.get_center().y - safe.get_center().y) > 1.5):
+		problems.append("the panel is not in the centre of the safe area: %s (safe %s)" % [r, safe])
 	var title := card.get("_tab_label") as Label
 	if title != null and title.is_visible_in_tree() and title.get_theme_font_size("font_size") < UiScale.MIN_PANEL_TITLE:
 		problems.append("panel title under 24")
+	var bar := card.get("_header") as Control
+	if not r.grow(0.5).encloses(bar.get_global_rect()) or bar.get_global_rect().position.y > r.position.y + 48.0:
+		problems.append("the title bar is not fixed at the top of the panel: %s in %s" % [bar.get_global_rect(), r])
 	var close := card.close_button()
 	if close != null and close.is_visible_in_tree():
 		var cr := close.get_global_rect()
@@ -308,12 +309,26 @@ func _card_problems(card: PaperCard, min_share: float = BottomSheet.MIN_SHARE, d
 			problems.append("close button outside the safe area: %s" % cr)
 		if cr.end.x < r.end.x - 48.0 or cr.position.y > r.position.y + 48.0 or cr.end.x > r.end.x + 0.5:
 			problems.append("close button is not at the top-right of the panel: %s in %s" % [cr, r])
-	elif card.dismissable and card.show_close:
+	elif card.show_close:
 		problems.append("no close button")
+	if card.footer.is_visible_in_tree():
+		var fr := card.footer.get_global_rect()
+		if not r.grow(0.5).encloses(fr) or fr.end.y < r.end.y - 48.0:
+			problems.append("the footer is not fixed at the bottom of the panel: %s in %s" % [fr, r])
+	if card.body() != null:
+		var br := card.body().get_global_rect()
+		if not r.grow(0.5).encloses(br):
+			problems.append("the body reaches outside the panel: %s in %s" % [br, r])
+		if card.body().scroll.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			problems.append("the body scrolls sideways")
+	# No bottom sheet, whatever it is called.
+	for n in card.find_children("*", "", true, false):
+		if String(n.name).to_lower().contains("sheet") or (n.get_script() != null and String((n.get_script() as Script).resource_path).contains("sheet")):
+			problems.append("a sheet is left in the panel: %s" % n.get_path())
 	return problems
 
 
-## Names what keeps a sheet from being as narrow as it should be.
+## Names what keeps a panel from being as narrow as it should be.
 func _widest(n: Node, limit: float, problems: Array) -> void:
 	for ch in n.get_children():
 		if ch is Control and (ch as Control).visible and (ch as Control).get_combined_minimum_size().x > limit:
@@ -321,9 +336,9 @@ func _widest(n: Node, limit: float, problems: Array) -> void:
 			_widest(ch, limit, problems)
 
 
-func _panel(card: PaperCard, what: String, min_share: float = BottomSheet.MIN_SHARE, docked: bool = false) -> void:
+func _panel(card: FitPanel, what: String) -> void:
 	await _frames(4)
-	var problems := _card_problems(card, min_share, docked)
+	var problems := _card_problems(card)
 	problems.append_array(_audit(card, _safe_rect()))
 	_report(problems, what)
 
@@ -439,7 +454,7 @@ func _in_game(size: Vector2i) -> void:
 	await _wait(0.5)
 	await _hud_checks(size)
 
-	var upgrades: PaperCard = _hud.get("_upgrade_panel")
+	var upgrades: FitPanel = _hud.get("_upgrade_panel")
 	upgrades.open()
 	await _panel(upgrades, "%s panel: upgrades" % tag)
 	var rows_ok := true
@@ -460,23 +475,23 @@ func _in_game(size: Vector2i) -> void:
 	check(tabs_ok, "%s upgrades: tabs are a horizontally scrolling strip of 56-tall tabs" % tag)
 	upgrades.close()
 
-	var orders: PaperCard = _hud.get("_orders")
+	var orders: FitPanel = _hud.get("_orders")
 	orders.open()
 	await _panel(orders, "%s panel: orders" % tag)
 	orders.close()
 
 	_hud.call("open_pause")
-	var pause: PaperCard = _hud.get("_pause")
+	var pause: FitPanel = _hud.get("_pause")
 	await _panel(pause, "%s panel: pause" % tag)
 	_hud.call("_open_sub", "settings")
-	var settings: PaperCard = _hud.get("_settings")
+	var settings: FitPanel = _hud.get("_settings")
 	await _panel(settings, "%s panel: settings" % tag)
 	settings.close()
 	await _frames(2)
 	_hud.call("_open_sub", "outfit")
 	await _frames(6)
 	var editor: FarmerEditor = _hud.get("_editor")
-	var editor_problems := _editor_problems(editor)
+	var editor_problems := _card_problems(editor.panel())
 	editor_problems.append_array(_audit(editor, _safe_rect()))
 	_report(editor_problems, "%s panel: farmer editor (change outfit)" % tag)
 	editor.emit_signal("cancelled")
@@ -485,47 +500,48 @@ func _in_game(size: Vector2i) -> void:
 	await _frames(2)
 	check(not get_tree().paused, "%s: the game runs again after the pause menu" % tag)
 
-	# Welcome back: a sheet that only the Collect button closes.
-	var welcome: PaperCard = _hud.get("_welcome")
+	# Welcome back: only the Collect button closes it.
+	var welcome: FitPanel = _hud.get("_welcome")
 	welcome.call("show_earnings", 12345, 5400.0)
 	await _panel(welcome, "%s panel: welcome back" % tag)
-	if welcome.is_sheet():
-		welcome.grab().simulate_swipe(300.0, 2000.0)
 	_mouse(Vector2(_view().x * 0.5, _safe_rect().position.y + 14.0), true)
 	_mouse(Vector2(_view().x * 0.5, _safe_rect().position.y + 14.0), false)
 	await _frames(2)
-	var still_open := welcome.is_open()
+	var still_open := welcome.is_open() and not welcome.close_button().is_visible_in_tree()
+	var collect := welcome.find_child("Collect", true, false) as BaseButton
+	var in_footer := collect != null and welcome.footer.is_ancestor_of(collect)
 	var before := GameState.money
-	(welcome.find_child("Collect", true, false) as BaseButton).emit_signal("pressed")
+	collect.emit_signal("pressed")
 	await _frames(2)
-	check(still_open and not welcome.is_open() and GameState.money == before + 12345,
-		"%s welcome back: swipe and tap outside do nothing, one tap on Collect closes it" % tag)
+	check(still_open and in_footer and not welcome.is_open() and GameState.money == before + 12345,
+		"%s welcome back: no close button, a tap outside does nothing, one tap on Collect (fixed at the bottom) closes it" % tag)
 
-	# Info card: 45% sheet in portrait that a swipe up expands; docked elsewhere.
+	# Info card: a panel in the centre that does not dim the farm; a tap outside closes it.
 	var tap := _first_tappable()
 	var info: InfoCard = _hud.call("info_card")
 	if tap != null:
 		info.open(tap)
-		var peek := BottomSheet.PEEK_SHARE if size.x < size.y else BottomSheet.MIN_SHARE
-		await _panel(info.paper(), "%s panel: info card" % tag, peek, true)
+		await _panel(info.paper(), "%s panel: info card" % tag)
+		check(not info.paper().modal and info.paper().get("_dim") == null and not get_tree().paused, "%s info card: the farm keeps running behind it" % tag)
 		var card_rect := info.paper().card.get_global_rect()
-		var rects: Dictionary = _hud.call("layout_rects")
-		if UiScale.is_phone():
-			if size.x < size.y:
-				check(absf(card_rect.size.y - _view().y * BottomSheet.PEEK_SHARE) < 1.5, "%s info card: opens at 45%% of the screen" % tag)
-			info.paper().grab().simulate_swipe(-200.0)
-			await _frames(4)
-			check(absf(info.paper().card.get_global_rect().size.y - _view().y * BottomSheet.MAX_SHARE) < 1.5, "%s info card: a swipe up expands it to 90%%" % tag)
-			info.paper().grab().simulate_swipe(300.0, 2000.0)
-			await _frames(3)
-			var back_down := info.is_open() and info.paper().sheet_index() == 0
-			info.paper().grab().simulate_swipe(300.0, 2000.0)
-			await _frames(3)
-			check(back_down and not info.is_open(), "%s info card: a swipe down brings it back, another closes it" % tag)
-		else:
-			check(not card_rect.intersects(rects["toolbar"]) and not card_rect.intersects(rects["menu"]) and not card_rect.intersects(rects["plank"]),
-				"%s info card: docked clear of the plank, the Menu badge and the toolbar" % tag)
+		check(info.covers(card_rect.get_center()) and not info.covers(card_rect.position - Vector2(6, 6)), "%s info card: taps on the card are not taps on the farm" % tag)
+		_mouse(card_rect.get_center(), true)
+		await _frames(1)
+		var kept := info.is_open()
+		_mouse(card_rect.get_center(), false)
+		var outside_point := Vector2(card_rect.get_center().x, card_rect.position.y - 10.0)
+		_mouse(outside_point, true)
+		await _frames(2)
+		check(kept and not info.is_open(), "%s info card: a tap on it keeps it open, a tap outside closes it" % tag)
+		_mouse(outside_point, false)
+		await _frames(2)
 		info.close()
+		await _frames(1)
+		info.open(tap)
+		await _frames(3)
+		info.paper().close_button().emit_signal("pressed")
+		await _frames(2)
+		check(not info.is_open(), "%s info card: the close button closes it" % tag)
 	else:
 		check(false, "%s: something to tap in the world" % tag)
 
@@ -565,27 +581,12 @@ func _close_screen() -> void:
 		await _frames(2)
 
 
-## The farmer editor: a sheet on phones, a centred card of at most 720 elsewhere.
-func _editor_problems(editor: FarmerEditor) -> Array:
-	if UiScale.is_phone():
-		return _card_problems(editor.sheet())
-	var problems: Array = []
-	var paper := editor.get("_paper") as Control
-	var r := paper.get_global_rect()
-	var safe := _safe_rect()
-	if r.size.x > PaperCard.MAX_WIDTH + 0.5:
-		problems.append("card wider than 720: %.1f" % r.size.x)
-	if absf(r.get_center().x - safe.get_center().x) > 1.5 or not safe.grow(0.5).encloses(r):
-		problems.append("card is not centred in the safe area: %s" % r)
-	return problems
-
-
 func _menu_audit(screen: Control, what: String) -> void:
 	var problems: Array = []
-	if screen is MenuScreen and (screen as MenuScreen).uses_sheet():
-		problems.append_array(_card_problems((screen as MenuScreen).sheet()))
+	if screen is MenuScreen and (screen as MenuScreen).uses_panel():
+		problems.append_array(_card_problems((screen as MenuScreen).panel()))
 	elif screen is FarmerEditor:
-		problems.append_array(_editor_problems(screen))
+		problems.append_array(_card_problems((screen as FarmerEditor).panel()))
 	problems.append_array(_audit(screen, _safe_rect()))
 	_report(problems, what)
 
@@ -593,7 +594,7 @@ func _menu_audit(screen: Control, what: String) -> void:
 func _menus(size: Vector2i) -> void:
 	var tag := _name(size)
 	_wipe()
-	SceneRouter.draft = {"slot": 2, "world_id": "green_valley", "appearance": AppearanceData.preset(1).to_dict(), "farm_name": ""}
+	SceneRouter.draft = {"slot": 2, "appearance": AppearanceData.preset(1).to_dict(), "farm_name": ""}
 	for key: String in MENUS:
 		var screen := await _open_screen(MENUS[key])
 		await _menu_audit(screen, "%s menu: %s" % [tag, key])
@@ -601,9 +602,9 @@ func _menus(size: Vector2i) -> void:
 			for overlay in ["settings", "credits"]:
 				screen.call("open_overlay", overlay)
 				await _frames(4)
-				var card: PaperCard = null
+				var card: FitPanel = null
 				for c in screen.find_children("*", "Control", true, false):
-					if c is PaperCard and (c as PaperCard).is_open():
+					if c is FitPanel and (c as FitPanel).is_open():
 						card = c
 				if card == null:
 					check(false, "%s menu: %s opens" % [tag, overlay])
@@ -613,30 +614,37 @@ func _menus(size: Vector2i) -> void:
 				await _frames(2)
 	# Save slots with farms in them.
 	for n in [1, 2, 4]:
-		SaveManager.create_slot(n, WorldRegistry.DEFAULT_WORLD, "Sunny Hollow Farm %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.create_slot(n, "Sunny Hollow Farm %d" % n, AppearanceData.preset(n).to_dict())
 		SaveManager.close_slot()
 	var slots := await _open_screen(MENUS["save slots"])
 	await _menu_audit(slots, "%s menu: save slots with three farms" % tag)
-	if size.x < size.y:
-		var one_per_row := true
-		var last_end := -1000.0
-		var first_x := -1.0
-		for n in range(1, Config.SLOT_COUNT + 1):
-			var r: Rect2 = (slots.call("card_for", n) as Control).get_global_rect()
-			if first_x < 0.0:
-				first_x = r.position.x
-			one_per_row = one_per_row and absf(r.position.x - first_x) < 1.0 and r.position.y >= last_end - 0.5
-			last_end = r.end.y
-		check(one_per_row, "%s save slots: one card per row, five rows" % tag)
-	var confirm: PaperCard = slots.call("ask_delete", 2)
+	# One card per row on an upright phone, two where the panel is wide.
+	var per_row := 2 if _view().x >= 600.0 else 1
+	var rows_ok := true
+	for n in range(1, Config.SLOT_COUNT + 1):
+		var r: Rect2 = (slots.call("card_for", n) as Control).get_global_rect()
+		var first: Rect2 = (slots.call("card_for", n - (n - 1) % per_row) as Control).get_global_rect()
+		rows_ok = rows_ok and absf(r.position.y - first.position.y) < 1.0 and (n == 1 or (n - 1) % per_row != 0 or r.position.y > (slots.call("card_for", n - 1) as Control).get_global_rect().position.y + 10.0)
+	check(rows_ok, "%s save slots: %d card%s per row" % [tag, per_row, "" if per_row == 1 else "s"])
+	# v5: a card shows the farm, not a world.
+	var filled: Control = slots.call("card_for", 2)
+	var has_all := true
+	for part in ["Thumbnail", "Portrait", "FarmName", "Money", "Hearts", "PlayTime", "Progress"]:
+		has_all = has_all and filled.find_child(part, true, false) != null
+	var world_words := false
+	for l in filled.find_children("*", "Label", true, false):
+		world_words = world_words or (l as Label).text.to_lower().contains("world")
+	check(has_all and not world_words and (filled.find_child("Progress", true, false) as Label).text.begins_with("Green Valley "),
+		"%s save slots: a card shows farm name, portrait, money, hearts, play time and progress, and no world" % tag)
+	var confirm: FitPanel = slots.call("ask_delete", 2)
 	await _panel(confirm, "%s menu: delete farm dialog" % tag)
 	confirm.close()
 	await _frames(2)
 	slots.call("_ask_rename", 1, "Sunny Hollow Farm 1")
 	await _frames(4)
-	var rename: PaperCard = null
+	var rename: FitPanel = null
 	for c in slots.find_children("*", "Control", true, false):
-		if c is PaperCard and (c as PaperCard).is_open() and c != confirm and c != (slots as MenuScreen).sheet():
+		if c is FitPanel and (c as FitPanel).is_open() and c != confirm and c != (slots as MenuScreen).panel():
 			rename = c
 	if rename != null:
 		await _panel(rename, "%s menu: rename farm dialog" % tag)
@@ -646,6 +654,12 @@ func _menus(size: Vector2i) -> void:
 		await _frames(4)
 		var edit := rename.find_children("*", "LineEdit", true, false)[0] as Control
 		check(edit.get_global_rect().end.y <= _view().y - keys + 0.5 and edit.get_global_rect().position.y >= _safe_rect().position.y - 0.5, "%s rename farm: the text field is above the keyboard" % tag)
+		var shrunk := rename.card.get_global_rect()
+		var save_btn := rename.find_child("Save", true, false) as Control
+		check(shrunk.end.y <= _view().y - keys + 0.5 and shrunk.position.y >= _safe_rect().position.y - 0.5
+			and _safe_rect().grow(0.5).encloses(rename.close_button().get_global_rect())
+			and save_btn != null and save_btn.get_global_rect().end.y <= _view().y - keys + 0.5,
+			"%s rename farm: the whole panel, its close button and Save stand above the keyboard" % tag)
 		Config.fake_keyboard_height = -1.0
 		rename.close()
 	else:
@@ -676,7 +690,7 @@ func _menus(size: Vector2i) -> void:
 
 # ---------------------------------------------------------------- behaviour
 func _behaviour() -> void:
-	print("\n[v4 ui] sheets, lists and the joystick (390x844)")
+	print("\n[v5 ui] panels, lists and the joystick (390x844)")
 	await _resize(Vector2i(390, 844))
 	await _load_main()
 	GameState.add_money(50)
@@ -684,27 +698,18 @@ func _behaviour() -> void:
 	var view := _view()
 	var outside := Vector2(view.x * 0.5, _safe_rect().position.y + 14.0)
 
-	# Sheets: swipe down, tap outside and the close button all close.
-	var upgrades: PaperCard = _hud.get("_upgrade_panel")
-	upgrades.open()
-	await _frames(4)
-	upgrades.grab().simulate_swipe(20.0)
-	await _frames(2)
-	var kept := upgrades.is_open()
-	upgrades.grab().simulate_swipe(140.0)
-	await _frames(2)
-	check(kept and not upgrades.is_open(), "sheet: a short drag springs back, a swipe down closes")
+	# Panels close with their close button; a tap outside does nothing
+	# (info cards are the one exception, checked with the info card).
+	var upgrades: FitPanel = _hud.get("_upgrade_panel")
 	upgrades.open()
 	await _frames(4)
 	_mouse(outside, true)
 	_mouse(outside, false)
 	await _frames(2)
-	check(not upgrades.is_open(), "sheet: a tap outside closes")
-	upgrades.open()
-	await _frames(4)
+	check(upgrades.is_open(), "panel: a tap outside does not close it")
 	upgrades.close_button().emit_signal("pressed")
 	await _frames(2)
-	check(not upgrades.is_open(), "sheet: the close button closes")
+	check(not upgrades.is_open(), "panel: the close button closes it")
 
 	# Lists scroll by finger drag, with momentum, even when the drag starts on a button.
 	Input.emulate_touch_from_mouse = true
@@ -715,7 +720,7 @@ func _behaviour() -> void:
 			GameState.unlocked[String(u.requires)] = true
 	upgrades.open()
 	await _frames(5)
-	var list := upgrades.find_child("List", true, false) as ScrollContainer
+	var list := upgrades.body().scroll
 	var buy := upgrades.find_child("Buy", true, false) as Control
 	var money := GameState.money
 	var start := buy.get_global_rect().get_center()
@@ -767,7 +772,7 @@ func _behaviour() -> void:
 		await _frames(1)
 		joystick.call("release")
 	await _frames(2)
-	for card: PaperCard in [_hud.get("_upgrade_panel"), _hud.get("_orders"), _hud.get("_pause")]:
+	for card: FitPanel in [_hud.get("_upgrade_panel"), _hud.get("_orders"), _hud.get("_pause")]:
 		if card.is_open():
 			card.close()
 	_hud.call("info_card").close()
@@ -786,7 +791,7 @@ func _behaviour() -> void:
 	_mouse(menu_pos, false)
 	await _frames(2)
 	check(active and moving, "joystick: a touch anywhere else starts it")
-	check(not get_tree().paused and not (_hud.get("_pause") as PaperCard).is_open() and GameState.joystick_vector == Vector2.ZERO,
+	check(not get_tree().paused and not (_hud.get("_pause") as FitPanel).is_open() and GameState.joystick_vector == Vector2.ZERO,
 		"HUD: a joystick drag that ends on the Menu badge does not press it")
 	await _free_main()
 
@@ -797,7 +802,7 @@ func _audio() -> void:
 	var player := AudioManager.music_player()
 	var stream := load(AudioManager.MUSIC_PATH) as AudioStreamOggVorbis
 	check(stream != null and stream.loop and absf(stream.get_length() - 17.78) < 0.2, "music is an OGG Vorbis file that loops")
-	var world := WorldRegistry.default_world()
+	var world := GameState.world_data
 	check(world != null and world.music != null and world.music.resource_path == AudioManager.MUSIC_PATH and not ResourceLoader.exists("res://audio/music.wav"),
 		"Green Valley points at music.ogg; the old WAV is gone")
 	check(player != null and player.bus == "Music" and player.process_mode == Node.PROCESS_MODE_ALWAYS and player.get_parent() == AudioManager
@@ -807,8 +812,22 @@ func _audio() -> void:
 		if c is AudioStreamPlayer and (c as AudioStreamPlayer).bus == "Music":
 			players += 1
 	check(players == 1, "there is only one music player")
-	check(int(ProjectSettings.get_setting("audio/general/ios/session_category", -1)) == 0 and bool(ProjectSettings.get_setting("audio/general/ios/mix_with_others", false)),
-		"iOS: Ambient session (silent switch respected), mixing with the user's audio")
+	# v5, Section 10.4, step 2. The engine's list: Ambient 0, Multi Route 1,
+	# Play and Record 2, Playback 3, Record 4, Solo Ambient 5.
+	check(int(ProjectSettings.get_setting("audio/general/ios/session_category", -1)) == 3 and bool(ProjectSettings.get_setting("audio/general/ios/mix_with_others", false)),
+		"iOS: Playback session (heard with the silent switch on), mixing with the user's audio")
+	# Step 3: the music is in every export. All three presets export every
+	# resource with the same filters, and the world data points at the file.
+	var presets := ConfigFile.new()
+	var filters: Array = []
+	if presets.load("res://export_presets.cfg") == OK:
+		for sec in presets.get_sections():
+			if presets.has_section_key(sec, "platform"):
+				filters.append([presets.get_value(sec, "export_filter", ""), presets.get_value(sec, "include_filter", ""), presets.get_value(sec, "exclude_filter", "")])
+	var same_filters := filters.size() == 3
+	for f: Array in filters:
+		same_filters = same_filters and f == filters[0] and f[0] == "all_resources" and not String(f[2]).contains("audio")
+	check(same_filters, "iOS, Android and Web export every resource with the same filters (audio is not left out)")
 	ProfileManager.set_setting("music_volume", 60)
 
 	# First input starts the music; a start made at boot counts for nothing.
@@ -920,7 +939,7 @@ func _audio() -> void:
 	check(absf(AudioServer.get_bus_volume_db(music_bus) - linear_to_db(0.6)) < 0.01 and not AudioServer.is_bus_mute(music_bus), "music 60 sets the Music bus to 60%")
 
 	# Settings sliders.
-	var card: PaperCard = (load("res://menus/settings.tscn") as PackedScene).instantiate()
+	var card: FitPanel = (load("res://menus/settings.tscn") as PackedScene).instantiate()
 	add_child(card)
 	await _frames(2)
 	var sliders_ok := true
@@ -930,14 +949,290 @@ func _audio() -> void:
 	check(sliders_ok, "settings: the two volume sliders go from 0 to 100")
 	card.queue_free()
 
-	# Debug overlay line.
+	# v5, Section 10.4, step 5: back from the background or an interruption on
+	# a phone, the stream is started again, once, from where it was.
+	AudioManager.restart_on_resume_override = true
+	await _wait(0.6)
+	var at := AudioManager.music_position()
+	var starts := AudioManager.music_starts()
+	AudioManager.notification(NOTIFICATION_APPLICATION_PAUSED)
+	AudioManager.notification(NOTIFICATION_APPLICATION_RESUMED)
+	AudioManager.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(AudioManager.music_playing() and AudioManager.music_starts() == starts + 1 and AudioManager.last_event().contains("restart"),
+		"phone, back from the background: the music is started again, once (%d starts, last event: %s)" % [AudioManager.music_starts() - starts, AudioManager.last_event()])
+	await _wait(0.3)
+	check(AudioManager.music_position() >= at - 0.05 and AudioManager.music_position() < at + 2.0, "and it goes on from where it was (%.2f s, now %.2f s)" % [at, AudioManager.music_position()])
+	AudioManager.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _wait(1.2)
+	starts = AudioManager.music_starts()
+	AudioManager.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(AudioManager.music_playing() and AudioManager.music_starts() == starts + 1, "phone, after an interruption (focus out, focus in): started again")
+	AudioManager.restart_on_resume_override = false
+	await _wait(1.2)
+
+	# Step 4: the debug lines. The playback position must keep growing.
 	var line := AudioManager.debug_line()
 	check(line.contains("music playing: yes") and line.contains("bus: 60%") and line.contains("last: "), "debug overlay line: music playing, bus volume, last audio event")
+	check(line.contains("pos: ") and line.contains(" of 17.8 s") and line.contains("(%.1f dB" % linear_to_db(0.6)), "debug overlay line: playback position, stream length, Music bus volume in dB")
+	var pos_a := AudioManager.music_position()
+	await _wait(0.5)
+	check(AudioManager.music_position() > pos_a, "the playback position grows while the music plays (%.2f to %.2f s)" % [pos_a, AudioManager.music_position()])
 	var overlay: Control = (load("res://scripts/ui/debug_overlay.gd") as GDScript).new()
 	overlay.theme = UiKit.theme()
 	add_child(overlay)
 	overlay.visible = true
 	await _frames(3)
-	check(overlay.has_method("stats_text") and String(overlay.call("stats_text")).contains("music playing: yes"), "the debug overlay shows that line")
+	check(overlay.has_method("stats_text") and String(overlay.call("stats_text")).contains("music playing: yes") and String(overlay.call("stats_text")).contains("pos: "), "the debug overlay shows those lines")
+	# Step 6: Test sound, a short tone on the Music bus.
+	var test_button := overlay.find_child("TestSound", true, false) as BaseButton
+	check(test_button != null and test_button.text == "Test sound", "the debug overlay has a Test sound button")
+	if test_button != null:
+		test_button.emit_signal("pressed")
+		var tone := AudioManager.get_node_or_null("TestTone") as AudioStreamPlayer
+		check(tone != null and tone.bus == "Music" and tone.playing and tone.stream.get_length() > 0.3 and tone.stream.get_length() < 1.0 and AudioManager.music_playing(),
+			"Test sound plays a short tone on the Music bus, over the music")
+		await _wait(1.2)
+		check(not is_instance_valid(tone) or tone.is_queued_for_deletion(), "the tone's player is gone when it has played")
 	overlay.queue_free()
 	await _frames(1)
+
+
+# ---------------------------------------------------------------- panels (v5, Section 10.5)
+func _rows(panel: FitPanel, n: int) -> void:
+	for i in n:
+		var row := UiKit.panel("RowPanel")
+		row.name = "Row%d" % i
+		row.custom_minimum_size.y = 72.0
+		row.add_child(UiKit.label("Row %d" % (i + 1), 18))
+		panel.content.add_child(row)
+
+
+func _fit_panel_rules() -> void:
+	print("\n[v5 ui] the panel rule")
+	for size: Vector2i in [Vector2i(390, 844), Vector2i(844, 390)]:
+		var tag := _name(size)
+		await _resize(size)
+		var holder := Control.new()
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(holder)
+		var panel := FitPanel.create("A panel", Vector2(440, 0))
+		holder.add_child(panel)
+		_rows(panel, 2)
+		var ok := UiKit.button("Confirm", "green")
+		ok.name = "Confirm"
+		panel.add_action(ok)
+		panel.open()
+		await _frames(5)
+		var safe := _safe_rect()
+		var max_h := safe.size.y * FitPanel.HEIGHT_SHARE
+		var small := panel.card.get_global_rect()
+		var fits_small := size.x > size.y or small.size.y < max_h - 40.0
+		_report(_card_problems(panel), "%s panel rule: a short panel is as tall as its content and in the centre" % tag)
+		check(fits_small and (size.x > size.y or (not panel.body().more_below() and not panel.body().scroll.get_v_scroll_bar().visible)),
+			"%s panel rule: content that fits shows no fade and no scroll bar (%.0f of %.0f)" % [tag, small.size.y, max_h])
+
+		# Content changes: the panel grows to the limit and only the body scrolls.
+		_rows(panel, 28)
+		await _frames(5)
+		var tall := panel.card.get_global_rect()
+		var body := panel.body()
+		_report(_card_problems(panel), "%s panel rule: with content that is too tall the panel stays inside the limits" % tag)
+		check(absf(tall.size.y - floorf(max_h)) < 1.5 and body.scroll.get_v_scroll_bar().visible and body.scroll.get_v_scroll_bar().size.x <= 12.0
+			and body.more_below() and not body.more_above(),
+			"%s panel rule: at the limit only the body scrolls: thin scroll bar, fade at the bottom edge (%.0f of %.0f)" % [tag, tall.size.y, max_h])
+		var bar_before := (panel.get("_header") as Control).get_global_rect()
+		var foot_before := panel.footer.get_global_rect()
+		body.scroll.scroll_vertical = 100000
+		await _frames(3)
+		check(body.more_above() and not body.more_below() and (panel.get("_header") as Control).get_global_rect().is_equal_approx(bar_before)
+			and panel.footer.get_global_rect().is_equal_approx(foot_before) and panel.card.get_global_rect().is_equal_approx(tall)
+			and tall.grow(0.5).encloses(ok.get_global_rect()) and safe.grow(0.5).encloses(panel.close_button().get_global_rect()),
+			"%s panel rule: scrolled to the end: fade at the top edge; title bar, close button and footer have not moved" % tag)
+
+		# The keyboard: the panel shrinks to stand above it.
+		var keys := _keyboard(size)
+		Config.fake_keyboard_height = keys
+		await _frames(4)
+		var above := panel.card.get_global_rect()
+		check(above.end.y <= _view().y - keys + 0.5 and above.position.y >= safe.position.y - 0.5 and above.size.y < tall.size.y
+			and safe.grow(0.5).encloses(panel.close_button().get_global_rect()) and ok.get_global_rect().end.y <= _view().y - keys + 0.5,
+			"%s panel rule: with the keyboard up the panel shrinks to fit above it, close button and footer included" % tag)
+		Config.fake_keyboard_height = -1.0
+		await _frames(4)
+		check(panel.card.get_global_rect().is_equal_approx(tall), "%s panel rule: keyboard down: back to its size" % tag)
+
+		# Rotation: fitted again for the new screen.
+		var turned := Vector2i(size.y, size.x)
+		await _resize(turned)
+		await _frames(4)
+		_report(_card_problems(panel), "%s panel rule: fitted again after the screen turns to %s" % [tag, _name(turned)])
+		await _resize(size)
+		await _frames(4)
+
+		# Content changes the other way: rows go away, the panel shrinks.
+		for c in panel.content.get_children():
+			if c.get_index() >= 1:
+				panel.content.remove_child(c)
+				c.queue_free()
+		await _frames(5)
+		var shrunk := panel.card.get_global_rect()
+		_report(_card_problems(panel), "%s panel rule: fitted again when the content gets shorter" % tag)
+		check(shrunk.size.y < tall.size.y - 40.0 or size.x > size.y, "%s panel rule: the panel shrinks with its content (%.0f to %.0f)" % [tag, tall.size.y, shrunk.size.y])
+
+		# Closing: the close button; a tap outside only where it is asked for.
+		var outside := Vector2(_view().x * 0.5, safe.position.y + 6.0)
+		_mouse(outside, true)
+		_mouse(outside, false)
+		await _frames(2)
+		var stayed := panel.is_open()
+		panel.tap_outside_closes = true
+		_mouse(outside, true)
+		_mouse(outside, false)
+		await _frames(2)
+		check(stayed and not panel.is_open(), "%s panel rule: a tap outside closes only a panel that asks for it" % tag)
+		holder.queue_free()
+		await _frames(2)
+
+	# The v4 sheets are gone for good: no class, no file, no mention in code.
+	var needle_a := "Bottom" + "Sheet"
+	var needle_b := "bottom" + "_sheet"
+	var classes := false
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		classes = classes or String(c["class"]).to_lower().contains("sheet")
+	var hits: Array = []
+	_scan("res://", needle_a, needle_b, hits)
+	for h: String in hits:
+		print("      ", h)
+	check(not classes and hits.is_empty() and not ResourceLoader.exists("res://scripts/ui/" + needle_b + ".gd"),
+		"no bottom sheet is left: no class, no file and no mention in scripts, scenes or resources")
+	check(not ResourceLoader.exists("res://scripts/ui/paper_card.gd") and ResourceLoader.exists("res://scripts/ui/fit_panel.gd"), "one panel base: fit_panel.gd")
+
+
+func _scan(dir_path: String, needle_a: String, needle_b: String, hits: Array) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub in dir.get_directories():
+		if not sub.begins_with(".") and sub != "docs" and sub != "build":
+			_scan(dir_path.path_join(sub), needle_a, needle_b, hits)
+	for f in dir.get_files():
+		var path := dir_path.path_join(f)
+		if f.contains(needle_b) or f.contains(needle_a):
+			hits.append(path)
+		elif f.get_extension() in ["gd", "tscn", "tres", "godot", "cfg"]:
+			var text := FileAccess.get_file_as_string(path)
+			if text.contains(needle_a) or text.contains(needle_b):
+				hits.append(path)
+
+
+# ---------------------------------------------------------------- loading screen (v5, Section 10.3)
+func _loading_layout(size: Vector2i) -> void:
+	var tag := _name(size)
+	var screen := SceneRouter.loading_screen()
+	screen.show_now(true, AppearanceData.preset(2).to_dict())
+	var up_at_once: bool = screen.is_showing() and (screen.get("_root") as Control).visible and is_equal_approx((screen.get("_root") as Control).modulate.a, 1.0)
+	await _frames(4)
+	var safe := _safe_rect()
+	var problems: Array = []
+	var parts := {"logo": screen.get("_logo"), "farmer": screen.get("_farmer"), "tip": screen.get("_tip_panel"), "bar": screen.get("_bar")}
+	var names := parts.keys()
+	for i in names.size():
+		var c: Control = parts[names[i]]
+		var r := c.get_global_rect()
+		if not c.is_visible_in_tree() or r.size.x < 8.0 or r.size.y < 8.0:
+			problems.append("%s is not shown: %s" % [names[i], r])
+		if not safe.grow(0.5).encloses(r):
+			problems.append("%s outside the safe area: %s (safe %s)" % [names[i], r, safe])
+		for j in range(i + 1, names.size()):
+			if r.grow(-0.5).intersects((parts[names[j]] as Control).get_global_rect()):
+				problems.append("%s overlaps %s" % [names[i], names[j]])
+	var picture := (screen.get("_root") as Control).find_child("Illustration", true, false) as TextureRect
+	if picture == null or picture.texture == null or not picture.get_global_rect().encloses(Rect2(Vector2.ZERO, _view())):
+		problems.append("the farm illustration does not cover the screen")
+	if (screen.get("_tip_label") as Label).get_theme_font_size("font_size") < UiScale.MIN_BODY_TEXT:
+		problems.append("tip text under 16")
+	_report(problems, "%s loading screen: illustration, logo, farmer, tip and bar inside the safe area, no overlap" % tag)
+	check(up_at_once, "%s loading screen: up in the same frame it is asked for, with no fade in" % tag)
+	screen.hide_now()
+	await _frames(1)
+
+
+func _loading() -> void:
+	print("\n[v5] loading screen")
+	var screen := SceneRouter.loading_screen()
+	# Boot splash = the loading screen's picture.
+	var splash := String(ProjectSettings.get_setting("application/boot_splash/image", ""))
+	check(splash == LoadingScreen.BACKGROUND and ResourceLoader.exists(splash) and int(ProjectSettings.get_setting("application/boot_splash/stretch_mode", 1)) == 4
+		and bool(ProjectSettings.get_setting("application/boot_splash/show_image", true)),
+		"the boot splash is the loading screen's farm illustration, covering the screen")
+	check(screen != null and screen.layer >= 100 and screen.process_mode == Node.PROCESS_MODE_ALWAYS and not screen.is_showing(),
+		"one loading screen lives in SceneRouter, above everything, and runs while the game is paused")
+	var boot := FileAccess.get_file_as_string("res://boot.gd")
+	check(boot.find("SceneRouter.cover_boot()") != -1 and boot.find("SceneRouter.cover_boot()") < boot.find("go_home"), "the boot scene puts it up before its first frame")
+
+	# The farmer runs on the spot with a small stack of carrots.
+	screen.show_now(true, AppearanceData.preset(1).to_dict())
+	var farmer: CharacterPortrait = screen.get("_farmer")
+	var carrots := farmer.rig.get_node_or_null("Carrots")
+	check(farmer.run_ratio > 0.5 and farmer.carry == CharacterRig.Carry.STACK and carrots != null and carrots.get_child_count() >= 2 and carrots.get_child_count() <= 5,
+		"loading screen: the farmer runs on the spot carrying a small stack of carrots")
+	var leg := farmer.rig.leg_l.rotation
+	await _frames(6)
+	check(not farmer.rig.leg_l.rotation.is_equal_approx(leg), "loading screen: the farmer is moving")
+	# Tips: from one list, a new one every 4 s; none on the way back home.
+	var first_tip := screen.tip_text()
+	check(LoadingScreen.TIPS.size() >= 5 and LoadingScreen.TIPS.has(first_tip) and is_equal_approx(LoadingScreen.TIP_INTERVAL, 4.0), "loading screen: a tip from the list (%d tips)" % LoadingScreen.TIPS.size())
+	await _wait(LoadingScreen.TIP_INTERVAL + 0.3)
+	check(screen.tip_text() != first_tip and LoadingScreen.TIPS.has(screen.tip_text()), "loading screen: the tip changes after 4 s")
+	screen.hide_now()
+	screen.show_now(false)
+	await _frames(2)
+	check(screen.tip_text() == "" and not (screen.get("_tip_panel") as Control).is_visible_in_tree() and (screen.get("_bar") as Control).is_visible_in_tree(),
+		"loading screen: the switch back to the home screen shows no tips")
+	screen.hide_now()
+
+	# The bar follows real loading progress, on a background thread.
+	var path := "res://menus/front_end.tscn"
+	screen.show_now(true)
+	check(is_zero_approx(screen.progress()), "loading screen: the bar starts empty")
+	var cached := ResourceLoader.has_cached(path)
+	var seen: Array = [0.0]
+	var watcher := func() -> void: seen.append(screen.progress())
+	get_tree().process_frame.connect(watcher)
+	var packed: PackedScene = await screen.load_scene(path, 0.0, 0.85)
+	get_tree().process_frame.disconnect(watcher)
+	var rising := true
+	for i in range(1, seen.size()):
+		rising = rising and float(seen[i]) >= float(seen[i - 1])
+	check(packed != null and is_equal_approx(screen.progress(), 0.85) and rising,
+		"loading screen: the scene is loaded in the background (%s) and the bar only moves forward (%d frames)" % ["threaded" if LoadingScreen.threads_available() and not cached else "already cached", seen.size()])
+	check(LoadingScreen.threads_available() == OS.has_feature("threads"), "threads are used where the platform has them")
+	screen.set_progress(0.4)
+	check(is_equal_approx(screen.progress(), 0.85), "loading screen: the bar never goes back")
+	screen.hide_now()
+	# Where threads do not exist (single-threaded Web): file by file, between frames.
+	LoadingScreen.force_no_threads = true
+	screen.show_now(true)
+	var stepped: PackedScene = await screen.call("_load_in_steps", "res://menus/home.tscn", 0.0, 0.85)
+	var plain: PackedScene = await screen.load_scene("res://menus/credits.tscn", 0.0, 0.85)
+	LoadingScreen.force_no_threads = false
+	check(not LoadingScreen.threads_available() or OS.has_feature("threads"), "(no-thread switch back off)")
+	check(stepped != null and plain != null and is_equal_approx(screen.progress(), 0.85), "loading screen: without threads the scene still loads, step by step, and the bar still fills")
+	screen.hide_now()
+
+	# At least 0.8 s on screen, then a 0.3 s fade.
+	check(is_equal_approx(LoadingScreen.MIN_VISIBLE, 0.8) and is_equal_approx(LoadingScreen.FADE_OUT, 0.3), "loading screen: 0.8 s at least, 0.3 s fade")
+	var root_ctl: Control = screen.get("_root")
+	screen.show_now(true)
+	screen.set_progress(1.0)
+	var t0 := Time.get_ticks_msec()
+	screen.hide_after_min()
+	await _wait(0.55)
+	var held := screen.is_showing() and not screen.is_fading() and is_equal_approx(root_ctl.modulate.a, 1.0)
+	await _wait(0.4)
+	var fading := screen.is_showing() and screen.is_fading() and root_ctl.modulate.a < 1.0 and root_ctl.modulate.a > 0.0
+	while screen.is_showing() and Time.get_ticks_msec() - t0 < 3000:
+		await _frames(1)
+	var took := (Time.get_ticks_msec() - t0) / 1000.0
+	check(held and fading and not screen.is_showing() and not root_ctl.visible and took >= 1.05 and took < 1.6,
+		"loading screen: a load that is done at once still shows it for 0.8 s, then it fades for 0.3 s (%.2f s in all)" % took)

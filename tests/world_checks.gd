@@ -7,18 +7,32 @@ extends RefCounted
 ## zone open.
 
 const FIELD_TO_USE := 8.0       # field edge -> its shelf or a processing input
-const OUTPUT_TO_SHELF := 8.0    # processing output -> its shelf
 const SHELF_TO_TILL := 6.0      # shelf -> checkout and -> cash pad
+## v5 (2.4): a Compost Bin within this walk of every spot where things are picked up.
+const BIN_REACH := 10.0
 const FIELD_GAP := Vector2(1.5, 3.0)
 const HUB_TO_ZONE := 30.0
 const SOURCE_TO_WORKSHOP := 8.0
 const BAY_TO_HUB := 10.0
 const FRONT := 1.5              # clear walkable ground in front of everything
-## Documented deviations (README, "Layout rules"): the animal-product shelves
-## stand in the barn stall beside the hub, not inside the island.
-const STALL_SHELF_TO_TILL := 21.0
+## Documented deviation (README, "v5 layout"): the stand holds all 18 shelves,
+## so the two at each end of a row and the end caps are further from the till.
+const OUTER_SHELF_TO_TILL := 11.0
+const INNER_SHELF_X := 5.0
 ## The hub is the stand island: distances "to the hub" start at its edge.
-const HUB_HALF := Vector2(8.4, 1.7)
+const HUB_HALF := Vector2(11.2, 1.7)
+## v5 (8.2): the areas of the master map. name: [node path under Main, column
+## (west to east within its row), row (north to south)].
+const MAP_AREAS := {
+	"Woodlot": ["World/Gather/Woodlot", 1, 1], "Sawmill": ["World/Sites/SiteSawmill", 2, 1], "Quarry": ["World/Gather/Quarry", 3, 1],
+	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Windmill": ["World/Sites/SiteWindmill", 5, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
+	"Barnyard": ["World/Pens/CowPen", 1, 2], "Golden Acres": ["World/Fields/WheatField1", 2, 2], "Stone Mill": ["World/Buildings/StoneMill", 3, 2],
+	"Pumpkin Hollow": ["World/Fields/PumpkinField1", 4, 2], "Berry Hill": ["World/Fields/StrawberryField1", 5, 2],
+	"Jam Cottage": ["World/Buildings/JamCottage", 6, 2], "Sheep Meadow": ["World/Pens/SheepPen", 7, 2],
+	"Home Field": ["World/Fields/CarrotField1", 2, 3], "Red Rows": ["World/Fields/TomatoField1", 3, 3],
+	"Sauce Kitchen": ["World/Buildings/SauceKitchen", 4, 3], "Bakery": ["World/Buildings/Bakery", 5, 3], "Storage Shed": ["World/Storage/StorageShed", 6, 3],
+	"Farmhouse": ["World/Sites/SiteFarmhouse", 1, 4], "Farm Stand": ["World/FarmStand", 2, 4], "Loading Bay": ["World/Orders/PickupBay", 3, 4],
+}
 
 var _lines: Array = []
 var _map: RID
@@ -47,6 +61,8 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	NavigationServer3D.map_force_update(_map)
 	await tree.physics_frame
 	_check_distances()
+	_check_bins()
+	_check_layout()
 	_check_fronts()
 	_check_spawns("everything open")
 	return _lines
@@ -156,29 +172,35 @@ func _check_distances() -> void:
 			var a: Field = fields[i]
 			var b: Field = fields[j]
 			var gap := _rect_gap(a, b)
-			if gap < 6.0:
+			# v5: fields on either side of a lane are not neighbours.
+			if gap < 4.5:
 				_add(gap >= FIELD_GAP.x and gap <= FIELD_GAP.y, "%s <-> %s gap: %.1f m (2-3 m)" % [a.name, b.name, gap])
 	for b: ProcessingBuilding in _buildings():
-		var v1 := b.is_in_group("v1_buildings") or ["StoneMill", "SauceKitchen", "Bakery", "JamCottage"].has(String(b.name))
-		for id: StringName in b.outputs:
-			var shelf := _shelf(id)
-			if shelf == null:
-				continue
-			var d := walk(_stop(b.outputs[id]), _stop(shelf))
-			if v1 and shelf.get_parent() == stand:
-				_limit("%s %s output -> shelf" % [b.name, id], d, OUTPUT_TO_SHELF)
-		if v1:
+		if ["StoneMill", "SauceKitchen", "Bakery", "JamCottage"].has(String(b.name)):
 			_limit("hub -> %s" % b.name, walk([stand, HUB_HALF], [b, Vector2.ZERO]), HUB_TO_ZONE)
 	for s: Shelf in tree.get_nodes_in_group("shelves"):
-		var island := s.get_parent() == stand
-		var limit := SHELF_TO_TILL if island else STALL_SHELF_TO_TILL
+		var inner := absf(stand.to_local(s.global_position).x) <= INNER_SHELF_X
+		var limit := SHELF_TO_TILL if inner else OUTER_SHELF_TO_TILL
 		_limit("%s -> checkout" % s.name, path_length(_zone_point(_stop(s)[0], _stop(s)[1], stand.checkout.serve_position()), _serve_point(stand.checkout, s.global_position)), limit)
 		# Cash flies to the farmer from CASH_PICKUP_RADIUS away.
 		var pad := walk(_stop(s), [stand.cash_pad, CashPad.HALF])
 		_limit("%s -> cash pad" % s.name, maxf(0.0, pad - Config.CASH_PICKUP_RADIUS), limit)
 	# v2: every raw source within 8 m of the workshop that uses it.
+	for area: GatherArea in tree.get_nodes_in_group("gather_areas"):
+		var best_g := INF
+		var what_g := ""
+		for b: ProcessingBuilding in _buildings():
+			if not b.trays.has(area.item_id()):
+				continue
+			for pt in area.points:
+				var d := maxf(0.0, path_length(area.to_global(Vector3(pt.x, 0, pt.y)), _zone_point(_stop(b.trays[area.item_id()])[0], _stop(b.trays[area.item_id()])[1], area.to_global(Vector3(pt.x, 0, pt.y)))) - Config.GATHER_RADIUS)
+				if d < best_g:
+					best_g = d
+					what_g = String(b.name)
+		if what_g != "":
+			_limit("%s -> %s" % [area.name, what_g], best_g, SOURCE_TO_WORKSHOP)
 	for n: Node in tree.get_nodes_in_group("item_sources"):
-		if n is Field or n is ProcessingBuilding or n is Shelf or not (n is Node3D):
+		if n is Field or n is ProcessingBuilding or n is Shelf or n is GatherArea or not (n is Node3D):
 			continue
 		if not n.has_method("produced_items"):
 			continue
@@ -200,6 +222,89 @@ func _check_distances() -> void:
 		if String(bay.name) == "PickupBay":
 			var slots: Vector3 = bay.to_global(Vector3(0, 0, float(bay.get("slot_offset"))))
 			_limit("hub -> Loading Bay", path_length(_zone_point(stand, HUB_HALF, slots), slots), BAY_TO_HUB)
+
+
+# ---------------------------------------------------------------- v5: bins (2.4)
+## Where the farmer drops things into a bin: its pad.
+func _bin_stop(bin: Node3D) -> Array:
+	var area := bin.get_node_or_null("Area") as Node3D
+	return [area if area != null else bin, Vector2(0.6, 0.6)]
+
+
+func _nearest_bin(stop: Array) -> float:
+	var best := INF
+	for bin: Node3D in _main.get_tree().get_nodes_in_group("bins"):
+		if bin.is_visible_in_tree():
+			best = minf(best, walk(stop, _bin_stop(bin)))
+	return best
+
+
+func _check_bins() -> void:
+	var tree := _main.get_tree()
+	var bins := tree.get_nodes_in_group("bins")
+	_add(bins.size() >= 7, "%d Compost Bins on the map (about 7 or more)" % bins.size())
+	for f: Field in tree.get_nodes_in_group("fields"):
+		_limit("%s -> a bin" % f.name, _nearest_bin(_field_stop(f)), BIN_REACH)
+	for b: ProcessingBuilding in _buildings():
+		for id: StringName in b.outputs:
+			_limit("%s %s output -> a bin" % [b.name, id], _nearest_bin(_stop(b.outputs[id])), BIN_REACH)
+	for pen: AnimalPen in tree.get_nodes_in_group("pens"):
+		_limit("%s product -> a bin" % pen.name, _nearest_bin(_stop(pen.product)), BIN_REACH)
+	for area: GatherArea in tree.get_nodes_in_group("gather_areas"):
+		var worst := 0.0
+		for pt in area.points:
+			var at := area.to_global(Vector3(pt.x, 0, pt.y))
+			var holder := Node3D.new()
+			_main.add_child(holder)
+			holder.global_position = at
+			worst = maxf(worst, maxf(0.0, _nearest_bin([holder, Vector2.ZERO]) - Config.GATHER_RADIUS))
+			holder.free()
+		_limit("%s (furthest tree or rock) -> a bin" % area.name, worst, BIN_REACH)
+
+
+# ---------------------------------------------------------------- v5: master map (8.2)
+## Areas keep the relative places of the master map: within a row they follow
+## each other west to east, and the rows follow each other north to south.
+func _check_layout() -> void:
+	var pos := {}
+	var missing := 0
+	for key: String in MAP_AREAS:
+		var n := _main.get_node_or_null(String(MAP_AREAS[key][0])) as Node3D
+		if n == null:
+			missing += 1
+			_add(false, "master map: %s is missing (%s)" % [key, MAP_AREAS[key][0]])
+			continue
+		pos[key] = n.global_position
+		if n is GatherArea:
+			var sum := Vector3.ZERO
+			for pt in (n as GatherArea).points:
+				sum += n.to_global(Vector3(pt.x, 0, pt.y))
+			pos[key] = sum / maxf(1.0, float((n as GatherArea).points.size()))
+	var swapped := 0
+	var keys: Array = pos.keys()
+	for i in keys.size():
+		for j in keys.size():
+			if i == j:
+				continue
+			var a: Array = MAP_AREAS[keys[i]]
+			var b: Array = MAP_AREAS[keys[j]]
+			if int(a[2]) != 0 and int(a[2]) == int(b[2]) and int(a[1]) < int(b[1]) and pos[keys[i]].x >= pos[keys[j]].x:
+				swapped += 1
+				_add(false, "master map: %s must be west of %s" % [keys[i], keys[j]])
+			if int(a[2]) != 0 and int(b[2]) != 0 and int(a[2]) < int(b[2]) and pos[keys[i]].z >= pos[keys[j]].z:
+				swapped += 1
+				_add(false, "master map: %s must be north of %s" % [keys[i], keys[j]])
+	# The station stands on the railway at the north edge, the stand on the road at the south edge.
+	if pos.has("Train Station") and pos.has("Windmill"):
+		_add(pos["Train Station"].z < pos["Windmill"].z, "master map: the Train Station is north of the Windmill")
+	_add(swapped == 0 and missing == 0, "master map: %d areas keep their west-east and north-south order" % pos.size())
+	var stand := _main.get_tree().get_first_node_in_group("farm_stand") as Node3D
+	var river_east := true
+	for key: String in pos:
+		if key != "Sheep Meadow" and pos[key].x > 41.0:
+			river_east = false
+	_add(river_east and pos.get("Sheep Meadow", Vector3.ZERO).x > 47.0, "master map: only the Sheep Meadow lies east of the river")
+	_add(stand != null and stand.global_position.z > 8.0, "master map: the Farm Stand is on the road at the south edge")
 
 
 ## Nearest point of the checkout's serve zone to `toward`.

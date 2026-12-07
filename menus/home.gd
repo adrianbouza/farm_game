@@ -9,9 +9,9 @@ var _sign: Control
 var _logo: TextureRect
 var _continue: Button
 var _continue_info: Label
-var _settings: PaperCard
-var _credits: PaperCard
-var _notice: PaperCard
+var _settings: FitPanel
+var _credits: FitPanel
+var _notice: FitPanel
 var _stack: VBoxContainer
 var _time: float = 0.0
 var _credits_btn: Button
@@ -111,12 +111,12 @@ func refresh() -> void:
 	if ProfileManager.notices.has("v2_migrated"):
 		var moved := int(ProfileManager.notices["v2_migrated"])
 		ProfileManager.take_notice("v2_migrated")
-		_notice = PaperCard.create("Welcome back", Vector2(460, 0))
+		_notice = FitPanel.create("Welcome back", Vector2(460, 0))
 		add_child(_notice)
 		_notice.content.add_child(UiKit.wrapped("Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer." % moved, 20, "", true))
 		var ok := UiKit.button("OK", "green", Vector2(0, 56))
 		ok.pressed.connect(_notice.close)
-		_notice.content.add_child(ok)
+		_notice.add_action(ok)
 		_notice.open.call_deferred()
 
 

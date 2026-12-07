@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Offline cap {from} to {to} h"
 material_costs = {}
 description = "Earn for longer while away."
-early_costs = PackedInt32Array(30, 45, 60)
+early_costs = PackedInt32Array(65, 95, 130)
 requires = &"flour_shelf"

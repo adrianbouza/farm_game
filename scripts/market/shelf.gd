@@ -98,5 +98,36 @@ func get_source_container(_id: StringName) -> ItemContainer:
 	return self
 
 
+## v5 (2.5): how fast stock arrives here (items per second, averaged over a
+## few minutes). Customers ask for products in proportion to it.
+const DEMAND_TAU_S := 150.0
+const DEMAND_FLOOR := 0.03
+const DEMAND_CLEAR_S := 60.0
+var stock_rate: float = 0.0
+var _stocked: int = 0
+var stocked_total: int = 0
+
+
+func push(id: StringName, from: Variant = null, meta: Variant = null) -> void:
+	super.push(id, from, meta)
+	if is_inside_tree() and can_process():
+		_stocked += 1
+		stocked_total += 1
+
+
+func _physics_process(delta: float) -> void:
+	var k := clampf(delta / DEMAND_TAU_S, 0.0, 1.0)
+	stock_rate = lerpf(stock_rate, float(_stocked) / maxf(delta, 0.0001), k)
+	_stocked = 0
+
+
+func demand_weight() -> float:
+	# A well stocked shelf draws a few more customers than a bare one.
+	var fill := float(total()) / maxf(get_capacity(), 1.0)
+	# What waits on the shelf asks to be sold within DEMAND_CLEAR_S: a full
+	# shelf cannot be stocked, so its stock rate alone would starve it of customers.
+	return maxf(stock_rate, DEMAND_FLOOR) * lerpf(0.5, 1.5, clampf(fill, 0.0, 1.0)) + float(total()) / DEMAND_CLEAR_S
+
+
 func get_dest_container(_id: StringName) -> ItemContainer:
 	return self

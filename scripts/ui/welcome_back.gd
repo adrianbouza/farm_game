@@ -1,6 +1,7 @@
-extends PaperCard
+extends FitPanel
 ## "Welcome back" card with the offline earnings and a Collect button. One
-## tap on Collect is the only way out: it cannot be swiped or tapped away.
+## tap on Collect is the only way out: it has no close button and a tap
+## outside does nothing.
 
 var _amount: int = 0
 var _amount_label: Label
@@ -11,7 +12,6 @@ func _init() -> void:
 	super._init()
 	title = "Welcome back!"
 	card_min_size = Vector2(440, 0)
-	dismissable = false
 	show_close = false
 
 
@@ -24,10 +24,8 @@ func _ready() -> void:
 	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_amount_label.add_theme_color_override("font_color", UiKit.LEAF_DARK)
 	content.add_child(_amount_label)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 12)
-	content.add_child(buttons)
+	# Collect stays at the bottom of the panel, whatever the text above does.
+	var buttons := footer
 	var collect := UiKit.button("Collect", "green", Vector2(190, 64), 28)
 	collect.name = "Collect"
 	collect.pressed.connect(func() -> void: _collect(1))

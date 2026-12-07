@@ -20,11 +20,13 @@ run/main_scene="res://boot.tscn"
 config/features=PackedStringArray("4.7")
 run/max_fps=60
 boot_splash/bg_color=Color(0.435, 0.69, 0.263, 1)
-boot_splash/image="res://ui/theme/logo_sign.png"
+boot_splash/stretch_mode=4
+boot_splash/image="res://ui/theme/loading_bg.png"
 config/icon="res://art/app_icon_1024.png"
 
 [audio]
 
+general/ios/session_category=3
 general/ios/mix_with_others=true
 
 [autoload]
@@ -33,14 +35,16 @@ Config="*res://autoload/config.gd"
 UiScale="*res://autoload/ui_scale.gd"
 EventBus="*res://autoload/event_bus.gd"
 ProfileManager="*res://autoload/profile_manager.gd"
-WorldRegistry="*res://autoload/world_registry.gd"
+Loc="*res://autoload/loc.gd"
 GameState="*res://autoload/game_state.gd"
 SaveManager="*res://autoload/save_manager.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Pool="*res://autoload/pool.gd"
 Fx="*res://autoload/fx.gd"
+Adaptive="*res://autoload/adaptive.gd"
 OrderGenerator="*res://autoload/order_generator.gd"
 GoalTracker="*res://autoload/goal_tracker.gd"
+Achievements="*res://autoload/achievements.gd"
 SceneRouter="*res://autoload/scene_router.gd"
 
 [display]

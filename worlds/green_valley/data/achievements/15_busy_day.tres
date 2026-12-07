@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"busy_day"
+group = "Market"
+display_name = "Busy Day"
+condition = "Reach the busiest market mood of your pace"
+kind = &"busy_top"
+param = &""
+target = 1
+icon = "coin"
+reward_kind = &"cash"

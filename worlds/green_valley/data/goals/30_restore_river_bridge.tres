@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"restore_river_bridge"
+order = 30
+text = "Rebuild the Old Footbridge"
+kind = &"restore"
+target = &"river_bridge"
+count = 1
+reward_money = 2000

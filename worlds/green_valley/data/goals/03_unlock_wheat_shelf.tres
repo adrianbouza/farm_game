@@ -10,4 +10,4 @@ text = "Set up the wheat shelf"
 kind = &"unlock"
 target = &"wheat_shelf"
 count = 1
-reward_money = 20
+reward_money = 30

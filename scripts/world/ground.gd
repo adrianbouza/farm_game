@@ -10,6 +10,8 @@ extends Node3D
 @export var walk_rect: Rect2 = Rect2(-40, -30, 80, 50)
 ## Rivers: drawn as water (fences keep everyone out of them).
 @export var water_rects: Array[Rect2] = []
+## v5: extra invisible walls that stop the farmer only (the road over the bridge).
+@export var player_walls: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -76,6 +78,13 @@ func _ready() -> void:
 		s.shape = b
 		s.position = wall[0]
 		walls.add_child(s)
+	for r in player_walls:
+		var ps := CollisionShape3D.new()
+		var pb := BoxShape3D.new()
+		pb.size = Vector3(r.size.x, 2.0, r.size.y)
+		ps.shape = pb
+		ps.position = Vector3(r.get_center().x, 1.0, r.get_center().y)
+		walls.add_child(ps)
 	add_child(walls)
 
 

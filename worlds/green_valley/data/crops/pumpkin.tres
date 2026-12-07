@@ -9,12 +9,12 @@
 script = ExtResource("1")
 id = &"pumpkin"
 item = ExtResource("2")
-grow_time_s = 12
+grow_time_s = 25
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Pumpkins are slow to grow and worth the wait."
-start_tiles = 3
-max_tiles = 9
-first_tile_cost = 250
+start_tiles = 2
+max_tiles = 4
+first_tile_cost = 500
 tile_growth = 1.22
-milestone_costs = {4: {"sauce": 4}, 8: {"sauce": 8}}
+milestone_costs = {4: {"sauce": 6}}

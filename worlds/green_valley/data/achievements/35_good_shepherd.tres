@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"good_shepherd"
+group = "On the move"
+display_name = "Good Shepherd"
+condition = "Send 20 lost animals home"
+kind = &"counter"
+param = &"lost_animals"
+target = 20
+icon = "heart"
+reward_kind = &"cash"

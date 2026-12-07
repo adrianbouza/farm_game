@@ -1,10 +1,10 @@
 extends Node
-## The front end: a live showcase of World 1 in the background and one menu
-## screen on top (home, save slots, world select, farmer editor, name farm).
+## The front end: a live showcase of the farm in the background and one menu
+## screen on top (home, save slots, farmer editor, name farm).
 ## SceneRouter decides which screen is shown.
 
 const SCREEN_SCENES := {
-	"home": "res://menus/home.tscn", "slots": "res://menus/save_slots.tscn", "world_select": "res://menus/world_select.tscn",
+	"home": "res://menus/home.tscn", "slots": "res://menus/save_slots.tscn",
 	"farmer_editor": "res://menus/farmer_editor.tscn", "name_farm": "res://menus/name_farm.tscn",
 }
 
@@ -17,11 +17,8 @@ var _shade: ColorRect
 
 
 func _ready() -> void:
-	var w := WorldRegistry.default_world()
+	var w := GameState.world_data
 	if w != null and w.showcase_scene != "" and ResourceLoader.exists(w.showcase_scene):
-		# The showcase uses the palette of its own world.
-		if GameState.world_data != w:
-			GameState.load_world(w.id)
 		add_child((load(w.showcase_scene) as PackedScene).instantiate())
 	var layer := CanvasLayer.new()
 	add_child(layer)

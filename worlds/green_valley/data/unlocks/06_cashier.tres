@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cashier"
+display_name = "Cashier"
+kind = &"worker"
+order = 6
+money_cost = 30
+material_costs = {}
+prerequisites = Array[StringName]([&"wheat_shelf", &"helper_hut"])
+target_node = NodePath("World/Helpers/Cashier")
+heart_cost = 0
+track = &"main"
+description = "Serves the checkout so you never have to stand there."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

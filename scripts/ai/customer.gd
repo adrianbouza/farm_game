@@ -175,7 +175,9 @@ func _physics_process(delta: float) -> void:
 func _tick_shelf(delta: float) -> void:
 	velocity = Vector3.ZERO
 	_timer -= delta
-	_patience += delta
+	# v5 (6.2): at a shelf the Farm Director holds back, customers wait without losing patience.
+	if not bool(_shelf.get_meta("need_held", false)):
+		_patience += delta
 	var guard := 0
 	while _timer <= 0.0 and guard < 8:
 		guard += 1
@@ -192,7 +194,7 @@ func _tick_shelf(delta: float) -> void:
 				return
 		else:
 			_timer = 0.2
-	if _patience >= Config.CUSTOMER_PATIENCE:
+	if _patience >= Adaptive.lever("patience"):
 		# Gave up on this shelf. With an empty basket the customer leaves unhappy;
 		# otherwise they pay for what they already hold.
 		wants[_current_id] = 0

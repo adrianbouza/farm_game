@@ -29,6 +29,151 @@ off gives back your real money and hearts; anything you unlocked stays unlocked.
 There is no action button. Unlock pads start draining money after you stand still on them
 for 0.3 s; walking across one spends nothing, and partial payments are kept.
 
+## v5: calm complexity and travel
+
+The v5 design document is `docs/Harvest Haul — v5 Calm Complexity and Travel Requirements.pdf`.
+Its tests are `tests/v5_tests.gd` (`-- --test --v5` runs only them).
+
+| Part | What it is | Where |
+|---|---|---|
+| Start and balance (2) | 3 ripe carrot tiles, $20, no crates, whole-job helpers, Runners, 13 bins | `tools/gen_project.py`, `scripts/ai/helper.gd` |
+| Demand follows supply (2.5) | Customers ask for what reaches the shelves; arrivals follow total supply | `scripts/market/shelf.gd` (`stock_rate`, `demand_weight`), `scripts/market/farm_stand.gd` (`make_order`, `demand_governor`) |
+| Busy level (4) | Five levels that move customers, orders, rush hours and pay; never purchase prices | `autoload/adaptive.gd`, `scripts/market/market_mood.gd` |
+| Farm Director (6) | At most 2 to 4 things ask for attention; the rest is held and kept moving by farmhands | `scripts/world/farm_director.gd`, `scripts/ai/farmhand.gd`, `scripts/ui/need_arrows.gd` |
+| Mature chains, overview (7) | A chain with every step automated gets a gold flag and goes quiet; clipboard badge | `scripts/world/chain_tracker.gd`, `scripts/data/chain_data.gd`, `scripts/ui/overview_panel.gd` |
+| Station finale (8.1) | No train, ship or lumber orders. The Train Station is the last restoration: Grand Opening, then tourist trains | `scripts/world/tourist_trains.gd`, `scripts/world/landmarks.gd` (railway, harbour scenery) |
+| Stand and Farmhouse stages (8.3, 8.4) | Ordinary pads of kind `stage`; their limits and bonuses are stats | `scripts/world/stage_building.gd`, `UnlockData.stat_effects / requires_upgrade / stage_group` |
+| Achievements, completion (8.5) | 36 achievements, a percentage of 7 weighted parts, the Farm Journal | `autoload/achievements.gd`, `scripts/data/achievement_data.gd`, `scripts/ui/journal_panel.gd` |
+| On the move (9) | Pass-through hand-overs, coin trails, berry bushes, lost animals, momentum, the flow meter | `scripts/world/travel.gd` |
+| Languages (10.2) | English, Spanish, German, French, Italian, Portuguese (Brazil) | `autoload/loc.gd`, `scripts/i18n/pattern_translation.gd`, `locale/*.po`, `tools/i18n_extract.py` |
+
+### How the stages work
+
+A stage is an unlock pad like any other, so cash, materials and hearts are paid the usual
+way and the old building stays open while it is paid (scaffolding goes up). What a stage
+changes is data: `shelf_slots`, `queue_max`, `tills`, `carrier_tier_max`, `max_customers`,
+`price_mult`, `offline_mult`, `processed_price_mult` (see `Config.BASE_STATS`). A shelf pad
+only shows while the stand has a free slot (`GameState.prerequisites_met`).
+
+### Languages
+
+The English text is the key (gettext style): a text with no translation shows in English and
+a key is never shown. Godot translates every Label, Button, tooltip and Label3D by itself;
+`PatternTranslation` also recognises finished sentences ("Old Barn restored!") from their
+template ("%s restored!") and translates the parts, so texts with names and numbers need no
+special code.
+
+- `python3 tools/i18n_extract.py` collects every text into `locale/messages.pot`.
+- `python3 tools/i18n_extract.py --check` lists what each `locale/<lang>.po` is missing (CI runs it).
+- The debug overlay has a **Pseudo-language** button: every string 40% longer, with accents.
+- The translations were written by a machine. **Each language needs a review by a fluent speaker before release.**
+
+### Pacing logs
+
+`docs/pacing/focused` and `docs/pacing/casual` hold one 55-minute bot run each
+(`devtools/pacing_bot.tscn -- --test --minutes=55 --profile=focused|casual --out=DIR`).
+Customers are random, so two runs of the same build differ: in three focused runs of this
+build, two met every target within 20% and one reached Zone 3 32% early. The casual profile
+is only held to the gap rule (no wait over 3 minutes in the first 30). Early prices sit on a
+knife edge (the bot buys whatever it can afford first), which is why Quick Hands level 1
+costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` in
+`tools/pacing_plan.py`.
+
+### Where v5 differs from its document
+
+- **Farm Stall has no planks in it.** The document asks for 15 planks and for the stall at
+  about minute 8, but the Woodlot opens at minute 15. The stall costs cash only.
+- **The Country Store holds 18 shelves, not 16**, because the farm has 18 products with a shelf.
+- **Second and third checkout** are extra tills on the same counter (the queue moves 2 and 3
+  times as fast); there is still one queue and one cash pad.
+- **Stand looks are open frames** (posts, rafters, signs, floors): a closed roof would hide the
+  shelves from the camera.
+- **Busy Day** is earned at the top Busy level of the player's own pace, so a Relaxed player
+  can reach 100% as the document also demands.
+- **Helpers take turns** between the places that want a product (shelf, workshop, pen,
+  building site) instead of always serving the shelf first, which starved the workshops.
+- **Bins:** 13, one per pick-up area, to keep every pick-up spot within 10 m of one.
+- **Demand:** arrivals aim a little under what reaches the shelves (110% supply to demand)
+  rather than the 70 to 90% of the document, which kept shelves empty more than half the time
+  and so broke the shelf rule of the same section. The Busy level adds the pressure instead.
+- **Achievement toasts** use the banner at the top (no icon in it); Game Center and Play
+  Games reporting is wired to those plugins' singletons but no plugin is in the export yet.
+
+### Changes after play-testing v5
+
+- **No conveyors or output chutes.** The Egg and Hay Conveyors, the Sauce Kitchen's chute
+  and the Faster Belts upgrade are gone; feeders and Runners do that work. A v4 save gets
+  back what it paid for them (`removed_unlocks`, `removed_upgrades` in `WorldData`).
+- **No paving.** Paths stay plain earth; they are still 20% faster than grass.
+- **Compost Bins** carry a dustbin icon (`art/icons/trash.png`, model `icon_trash`). The
+  start bin stands in the yard west of the Farm Stand, the Berry Hill bin inside Berry Hill.
+- **Storage signs:** one sign for the item stored most and one "+N" sign for the other types.
+- **A roomier Barnyard:** the farm's west edge moved from x = -35 to x = -42; the pens are
+  further apart and no building touches a fence.
+- **Old Footbridge:** its pad is on the farm side of the river.
+
+## v5: platform fixes (M24.5)
+
+First milestone of the v5 requirements (Sections 10.1 and 10.3 to 10.5). Languages (10.2)
+come in a later milestone; new texts are plain English in the scripts for now.
+
+- **One world.** Green Valley is the whole game. The Choose world screen, the "Coming soon"
+  worlds, world unlock requirements and the `WorldRegistry` autoload are gone. A new game
+  goes empty slot > Create your farmer > Name your farm > Start farming
+  (`SceneRouter.NEW_GAME_STEPS`). The farm's content still lives in `worlds/green_valley/`
+  and its `world.tres`, loaded once by `GameState.load_world()` (`GameState.WORLD_PATH`).
+  Slot cards show the farm (thumbnail with the farmer's portrait, name, money, hearts, play
+  time, restorations), no world. The profile no longer keeps `unlocked_worlds` and
+  `completed_worlds` (an older profile loads fine; the keys are dropped at the next save)
+  and has a new `language` string ("" = not chosen yet; no screen sets it so far). A
+  `world_id` found in a slot file is ignored and no longer written. The Language row in
+  Settings, which only ever offered English, is removed until the language milestone.
+- **Loading screen** (`scripts/ui/loading_screen.gd`, `scenes/ui/loading_screen.tscn`, owned
+  by `SceneRouter`). The engine's boot splash is the loading screen's own farm illustration
+  (`ui/theme/loading_bg.png`, painted by `devtools/build_loading_bg.gd`; stretch mode
+  Cover), and the boot scene puts the loading screen up before it draws its first frame, so
+  splash, loading screen and home screen follow each other with no blank frame. The same
+  screen is up in the frame Continue, a slot or Start farming is tapped, before the save
+  file is read: illustration, logo, a wooden bar, the slot's farmer running on the spot with
+  three carrots, and a tip that changes every 4 s (`LoadingScreen.TIPS`, the one list). The
+  farm is loaded on a background thread (`ResourceLoader.load_threaded_request`) and the
+  bar shows the loader's own progress up to 85%; the rest is the farm being built (92%) and
+  its first three frames drawn under the screen (100%), which is also what compiles its
+  shaders. It stays at least 0.8 s and fades out over 0.3 s. Going back to the home screen
+  uses the same screen without tips.
+  *Web:* the Web preset is single-threaded, so there the scene's files are loaded one by one
+  between frames (`_load_in_steps`) and the bar counts files; the animation can still
+  hitch on a large file. Sub-threads (`use_sub_threads`) are left off everywhere.
+  *Limits:* the farm's `_ready` (it builds its procedural meshes) runs on the main thread:
+  measured on an M1 Mac, about 2.8 s of the first load with the bar standing at 85% and the
+  farmer not moving; a later load in the same session is about 1 s. Shaders of things that are not on screen in the first frames
+  (later unlocks, particles) still compile when first seen.
+- **Panels that always fit** (`scripts/ui/fit_panel.gd`, class `FitPanel`; with
+  `scripts/ui/fade_scroll.gd`). The v4 bottom sheets and `PaperCard` are removed. Every
+  panel is a FitPanel on every device: upgrades, orders, info cards, settings, pause,
+  credits, save slots, the farmer editor, welcome back, the delete and rename dialogs and
+  the one-time notice. The rule: as wide and tall as the content needs, at most 92% of the
+  safe-area width (720 units at most) and 88% of its height, in the centre of the safe
+  area. If the content is taller, only the body scrolls; the title bar and close button
+  stay at the top, `top` (tab strips) under them and `footer` (action buttons) at the
+  bottom. A soft fade at the top or bottom edge and the thin scroll bar show there is more.
+  The fit is redone on rotation and resize, when the on-screen keyboard opens (the panel
+  shrinks to stand above it) and when the content changes. Panels close with their close
+  button; only info cards also close on a tap outside; nothing is swiped. Use:
+  `var p := FitPanel.create("Title"); add_child(p); p.content.add_child(...);
+  p.add_action(button); p.open()`.
+  The farmer editor sets `body_scrolls = false`: it takes the largest size the rule allows
+  and lays out character and options itself (only the option tiles scroll).
+  The Farm Journal is the note on the HUD, not a panel, so it has nothing to convert; "Name
+  your farm" keeps its own card, which already moved above the keyboard.
+- **iOS sound**: see "Music on mobile".
+
+`tests/ui_checks.gd` checks all of this at the five sizes: every panel's top and bottom
+edges and its close button inside the safe area without scrolling, the limits, the centre,
+the fixed title bar and footer, the keyboard, rotation, content changes, the scroll hints,
+that only info cards close on a tap outside, that no bottom sheet is left in the project,
+the loading screen's layout, timing and loading, and the audio rules.
+
 ## v4: mobile UI
 
 The game is laid out for a phone held upright first; tablets and desktop get the same
@@ -45,13 +190,8 @@ screens with more room. Rules are in Section 2 of the v4 requirements.
 - **Safe area** (`scripts/ui/safe_area_container.gd`). The HUD and every menu screen live in
   a `SafeAreaContainer`, a MarginContainer that follows the notch, rounded corners and the
   home indicator. `--fake-safe=left,top,right,bottom` pretends to have them on desktop.
-- **Panels** (`scripts/ui/paper_card.gd`, `scripts/ui/bottom_sheet.gd`). `PaperCard` picks its
-  presentation from `UiScale`: on phones a bottom sheet (92% of the width, 60% to 90% of the
-  height, drag handle; swipe down, tap outside or the 56x56 close button closes it), on
-  tablets and desktop a centred card of at most 720 units. Info cards open at 45% on an
-  upright phone and grow to 90% on a swipe up; on tablets and desktop they stay docked at
-  the bottom, clear of the toolbar. Welcome back cannot be dismissed: one tap on Collect.
-  Save slots, world select and the farmer editor are sheets on phones too.
+- **Panels**: v4 showed panels as bottom sheets on phones. v5 replaced them: see "Panels
+  that always fit" above.
 - **HUD** (`scripts/ui/hud.gd`). Money and hearts plank top-left, Menu badge top-right, the
   goal note under the plank (one line, at most 60% of the width, folding into a 56x56
   notebook badge after 5 s), toolbar bottom-right. Toasts sit at the top centre; on an
@@ -80,13 +220,80 @@ resolution and add `--device=phone`).
 
 Not verified here, because it needs a real phone: the dp reading
 (`DisplayServer.screen_get_scale`) and the safe-area numbers on iOS and Android, the feel of
-swipes and of list momentum under a finger, and the on-screen keyboard height.
+list momentum under a finger, and the on-screen keyboard height
+(`DisplayServer.virtual_keyboard_get_height()`; the tests use a pretend keyboard).
 World-space labels drawn by the farm itself (unlock pad prices, zone names, the "+$" coin
 pop-ups) are not part of this layer and can still read small on a phone.
 
 ## Music on mobile
 
-**Cause (most probable; not confirmed on a device).** v3 started the music exactly once, in
+### iOS: nothing was heard (v5, Section 10.4)
+
+Reported on a real iPhone after v4: no music and no sound effects at all.
+
+**Cause (most probable, not confirmed on a device).** The project never set an iOS audio
+session category, so Godot used its default, **Ambient**. iOS mutes an Ambient app
+completely, effects and music alike, while the ringer switch on the side of the phone is on
+silent (or Silent Mode is on in Control Centre). That fits "nothing plays at all" exactly,
+and it is the usual cause. v4 had kept Ambient on purpose ("respect the silent switch"),
+which is why the v4 fix changed nothing on a phone that is always on silent. Nobody could
+listen on an iPhone while this was written, so this is the cause that fits the code and the
+report, not a measured one.
+
+What was changed, following the steps of Section 10.4:
+
+1. *Silent switch*: see above; to be confirmed by the checklist below.
+2. *Audio session*: `project.godot` now has `audio/general/ios/session_category=3`
+   (**Playback**) and `audio/general/ios/mix_with_others=true`. The names and values were
+   read from Godot 4.7's own project settings: Ambient 0, Multi Route 1, Play and Record 2,
+   Playback 3, Record 4, Solo Ambient 5. With Playback the game is heard with the switch on
+   silent, and with "mix with others" the player's own music or podcast keeps playing.
+3. *Files in the export*: the iOS, Android and Web presets in `export_presets.cfg` all use
+   `export_filter="all_resources"` with the same exclude filter (`devtools/*, tests/*,
+   tools/*, docs/*, build/*`), so `audio/music.ogg` and the `.wav` effects are exported on
+   all three; the music is also referenced from `worlds/green_valley/world.tres`, not only
+   by a path string. Nothing was wrong here. Not checked: the contents of a real `.ipa`.
+4. *Debug lines* (F1, or a three-finger tap; debug builds): "music playing: yes/no", the
+   playback position and the stream length ("pos: 12.3 s of 17.8 s"; the position must keep
+   growing), the Music bus volume as the 0 to 100 setting and in dB, whether the first
+   input has arrived, how many times the stream was started, and the last audio event.
+   The volume scale was followed end to end and is consistent: the sliders go from 0 to
+   100 in steps of 5, the profile stores whole numbers from 0 to 100 (anything else is
+   reset to 60 / 80), and `AudioManager._set_bus` divides by 100 before `linear_to_db`.
+5. *Interruptions*: on phones and in browsers, "app resumed" and "focus in" now stop the
+   stream and start it again from where it was, instead of trusting a player that only
+   thinks it is playing (`AudioManager.resume_music`). Those two notifications are what
+   the game gets when it comes back from the background or the lock screen; a call, Siri
+   or an alarm is expected to arrive as focus out / focus in as well, but that has not
+   been watched on a device. The watchdog and the first-touch start of v4 are still there.
+6. *Test sound*: the debug overlay has a "Test sound" button. It plays a 0.6 s two-note
+   tone on the Music bus, made in code, so it does not depend on any file in the export.
+
+**To check on the iPhone** (TestFlight build; each line with the ringer switch on silent
+and again with it off):
+
+- at launch, on the home screen: music is heard, and button taps click;
+- after entering a farm: music goes on, effects are heard;
+- lock the phone, unlock it: music comes back within a second or two;
+- take or make a short phone call (or trigger Siri or an alarm), come back: music comes
+  back;
+- start a song or a podcast in another app, open the game: both are heard.
+
+If anything is still silent, open the debug overlay (three-finger tap, debug build) and
+note: "music playing" yes or no; whether "pos" grows; the dB value; and whether "Test sound"
+is heard. Tone heard but no music points at the music file or player; neither heard points
+at the device or the session (volume, output route, the category not applied); "playing:
+no" points at the start logic. Also check the phone's volume and that no Bluetooth output
+is taking the sound.
+
+Known limit: with "mix with others" the game's music plays over the player's own audio. The
+v4 wish "if the user is playing their own audio, the game's music stays off" needs
+`AVAudioSession.secondaryAudioShouldBeSilencedHint`, which Godot does not expose to scripts
+(it would take a small iOS plugin); the player can turn the music down in Settings.
+
+### v4 notes (kept for reference)
+
+**Cause found in v4 (most probable; not confirmed on a device).** v3 started the music exactly once, in
 `AudioManager._ready()`, when the app launched and before any touch. Phone browsers, and
 some phone setups, drop audio that starts before the first gesture. Nothing ever tried
 again: `play_music()` returned at once when asked for the track that was already chosen
@@ -99,10 +306,8 @@ The checklist of Section 3.1 against the v3 code:
 
 1. *Playback started before the first touch*: yes, as above. The most probable cause.
 2. *iOS audio session*: v3 used Godot's default category (Ambient) with "mix with others"
-   on. That is the behaviour v4 asks for, so it is kept, and now set explicitly
-   (`audio/general/ios/session_category=0`). With the silent switch on, the iPhone mutes the
-   whole game, effects included; that is intended and is not this bug, but a tester with the
-   switch on hears nothing.
+   on, and v4 kept it. With the silent switch on, the iPhone then mutes the whole game,
+   effects included. v5 changed this to Playback: see above.
 3. *Music not restarted after pause*: true in v3. Going to the background muted the master
    bus and nothing restarted a stream the system had stopped; if the "resumed" notification
    was missed, the mute stayed. A second, smaller cause of silence.
@@ -129,23 +334,17 @@ What v4 does (`autoload/audio_manager.gd`):
 - Volumes are whole numbers from 0 to 100. A stored value that is not one (a fraction, a
   true/false, text, out of range) goes back to the default: music 60, effects 80.
 - The debug overlay (F1, or a three-finger tap) has a line with: music playing yes/no, bus
-  volume, whether the first input has arrived, and the last audio event with its age.
+  volume, whether the first input has arrived, and the last audio event with its age (v5
+  adds the playback position, the stream length and the dB value).
 - `audio/music.ogg`: mono, 44.1 kHz, 17.8 s loop, encoded at a nominal 112 kbps (the file
   averages about 81 kbps because the tune is sparse). It is made from
   `tools/music_src/music.wav` (written by `tools/gen_audio.py`) with Blender's built-in
   encoder: `blender -b --python devtools/encode_music.py` (any Vorbis encoder will do; the
 script's header has the ffmpeg line).
 
-iOS: the Ambient session respects the silent switch and mixes with the user's own music or
-podcast. The last part of the rule, "if the user is playing their own audio, the game's
-music stays off", is **not done**: it needs `AVAudioSession.secondaryAudioShouldBeSilencedHint`,
-which Godot does not expose to scripts (it would take a small iOS plugin). Today the game's
-music plays quietly over the user's audio.
-
-Still to do on real devices (Section 3.3): listen on an iPhone (silent switch off and on),
-an Android phone, and Safari and Chrome on a phone; after launch, after entering the farm,
-after locking and unlocking, and after 10 minutes. If music is still missing, the debug
-overlay line says whether the player thinks it is playing and what happened last.
+Still to do on real devices: the iPhone checklist above, and the same listening on an
+Android phone and in Safari and Chrome on a phone (after launch, after entering the farm,
+after locking and unlocking, and after 10 minutes).
 
 ## v4: fields, pacing and the compact farm
 
@@ -261,13 +460,12 @@ v3 changes how the game looks and how it is organised; rules and balance are tho
 
 - **Home screen** over a live, slowly orbiting showcase of Green Valley: Continue (only when
   a save exists), Play, Settings, Credits, and Quit on desktop.
-- **Five save slots** with farm name, thumbnail, farmer portrait, world, money, hearts, play
-  time, restorations and last played date. Rename, or delete by holding the red
+- **Five save slots** with farm name, thumbnail, farmer portrait, money, hearts, play
+  time and restorations (v5: no world name or icon). Rename, or delete by holding the red
   "Delete forever" button for 1 s.
-- **New game flow**: empty slot > Choose world > Create your farmer > Name your farm >
-  Start farming. Nothing is written to disk before Start farming.
-- **Worlds**: Green Valley is the v2 farm. Desert Oasis and Snowy Peaks are "Coming soon"
-  cards that prove the screen is data-driven.
+- **New game flow**: empty slot > Create your farmer > Name your farm > Start farming.
+  Nothing is written to disk before Start farming. (v3 had a Choose world step with two
+  "Coming soon" worlds; v5 removed it: Green Valley is the whole game.)
 - **Characters**: chibi farmers with faces and expressions, built from swappable parts
   (body, skin, face, hair, hat, top, bottom, boots, extra). Customers are random civilians.
   **Helpers wear a work outfit per job** (hat, clothes, tool, badge) and get it in a
@@ -277,7 +475,7 @@ v3 changes how the game looks and how it is organised; rules and balance are tho
   seed-packet upgrade rows, wooden capacity signs, a red FULL stamp, rope-and-peg unlock
   pads with a price tag on a signpost.
 - **Settings** are global (`user://profile.json`): music and sound volume, vibration,
-  joystick side, graphics quality (shadows, outlines, particle count), show FPS, language.
+  joystick side, graphics quality (shadows, outlines, particle count), show FPS.
 
 A v2 save is moved into slot 1 on first launch ("My Farm", Green Valley, preset farmer 1);
 the old file is kept as `save_v2_backup.json` and its sound settings go to the profile.
@@ -322,32 +520,30 @@ A v1 save loads as it is: money, unlocks, upgrades and containers are kept, hear
 ## Folder overview
 
 ```
-boot.tscn        main scene: opens the home screen
+boot.tscn        main scene: puts up the loading screen and opens the home screen
 autoload/        config.gd (tuning constants, feature flags), event_bus.gd, profile_manager.gd
-                 (global settings), world_registry.gd, game_state.gd, save_manager.gd (slots),
+                 (global settings), game_state.gd, save_manager.gd (slots),
                  audio_manager.gd, pool.gd, fx.gd, order_generator.gd, goal_tracker.gd,
-                 scene_router.gd (home <-> menus <-> farm)
-menus/           front_end (showcase + one screen), home, save_slots, world_select,
+                 scene_router.gd (home <-> menus <-> farm, behind the loading screen)
+menus/           front_end (showcase + one screen), home, save_slots,
                  farmer_editor, name_farm, pause, settings, credits
 worlds/
   green_valley/  world.tres (WorldData), map.tscn (the whole farm, every object pre-placed),
                  showcase.tscn (home screen background), preview.png, icon.png,
                  data/ crops/ recipes/ unlocks/ upgrades/ animals/ resource_nodes/
-                       restorations/ vehicles/ goals/ conveyors/   <- every gameplay number
-  desert_oasis/  world.tres (placeholder, coming_soon)
-  snowy_peaks/   world.tres (placeholder, coming_soon)
-data/items/      items are shared by all worlds
+                       restorations/ vehicles/ goals/   <- every gameplay number
+data/items/      the items
 characters/      appearance_data.gd, outfit_data.gd, outfits/<job>.tres, props/,
                  rig/ (character_rig.gd, character_parts.gd, face_kit.gd, character_props.gd)
 ui/theme/        farm_theme.tres and its painted textures
 scenes/          player/, helpers/, customers/, farm/, buildings/, market/, unlock/, orders/,
-                 items/, world/, ui/ (paper_card.tscn and the in-game panels)
+                 items/, world/, ui/ (fit_panel.tscn, loading_screen.tscn and the in-game panels)
 scripts/
   components/    ItemContainer, PileContainer, ItemStack, TransferZone, Item, Tappable,
                  StatusIcon, SinkContainer, StorageContainer, DisposalBin
   ai/            player.gd, npc.gd, helper.gd, customer.gd
   farm/ market/ buildings/ unlock/ orders/ world/
-  ui/            hud.gd, ui_kit.gd, paper_card.gd, wood_badge.gd, ui_icons.gd, info_card.gd, ...
+  ui/            hud.gd, ui_kit.gd, fit_panel.gd, fade_scroll.gd, loading_screen.gd, wood_badge.gd, ui_icons.gd, info_card.gd, ...
   art/           mesh_kit.gd (primitive mesh builder), models.gd + models_v2.gd (the model library)
   data/          Resource classes: WorldData, ItemData, CropData, RecipeData, UnlockData, ...
 art/             shaders (toon with palette + inverted-hull outline), rendered icons
@@ -428,25 +624,17 @@ come from `tools/pacing_plan.py`; change the plan there, not the `.tres` files (
 instance. Finishing it unlocks the id `restore_<id>`: use that as a prerequisite of
 unlocks, or in the `gated` dictionary of the Main node to make any node appear with it.
 
-### A new vehicle, goal or conveyor
+### A new vehicle or goal
 - Vehicle: `worlds/green_valley/data/vehicles/<id>.tres` (slots, item range, allowed categories or items, time
   limit, cooldown, reward multiplier, hearts) plus a `scenes/orders/vehicle_bay.tscn`.
 - Goal: `worlds/green_valley/data/goals/NN_<kind>_<target>.tres`; kinds are `unlock`, `restore`, `produce`
   (count of an item made) and `order` (orders completed for a vehicle id).
-- Conveyor: `worlds/green_valley/data/conveyors/<id>.tres` (from node, to node, item) plus a
-  `scenes/buildings/conveyor.tscn` instance.
 
-### A new world
-1. Create `worlds/<id>/world.tres` (WorldData): `id`, `display_name`, `description`, `order`,
-   `icon`, `preview_image`, `map_scene`, `showcase_scene`, the content lists (crops, animals,
-   recipes, restorations, vehicles, upgrades, goals, `unlock_table`), `starting_money`,
-   `music`, `palette` (ground, path, water, sky...) and `unlock_requirement`
-   (`always` or `finish:<world id>`). Set `coming_soon` while it is only a card.
-2. That is all for the menu: `WorldRegistry` reads every `worlds/*/world.tres` at startup and
-   the world select screen shows a card for it. No code changes.
-3. Build `map.tscn` like Green Valley's (root script `scripts/world/main.gd`); a world can
-   override helper outfits through `WorldData.outfits` (`job id -> OutfitData`).
-One save slot belongs to one world.
+### Another world
+v5 has one world. `WorldData` (`worlds/green_valley/world.tres`) still holds everything
+that belongs to the farm (content lists, `map_scene`, `showcase_scene`, `music`, `palette`),
+but nothing lists or offers a second one: `GameState.load_world()` loads
+`GameState.WORLD_PATH`.
 
 ### A new helper outfit or character part
 - Outfit: `characters/outfits/<job>.tres` (OutfitData: hat, top, bottom, boots, colours,
@@ -461,7 +649,7 @@ One save slot belongs to one world.
 ### Changing the UI theme
 `godot --path . res://devtools/build_theme.tscn` paints the textures into `ui/theme/`;
 import, then run it again with `-- --theme` to rebuild `farm_theme.tres`. Every panel is a
-`PaperCard` (`scenes/ui/paper_card.tscn`), every round button a `WoodBadge`.
+`FitPanel` (`scenes/ui/fit_panel.tscn`), every round button a `WoodBadge`.
 
 ### Swapping in artist-made models
 Item and crop scenes are plain scenes: replace their content with a `.glb`. For props
@@ -472,11 +660,13 @@ in `audio/` keeping the names.
 ## Saving
 
 - `user://profile.json`: version, settings (music_volume, sfx_volume, vibration, joystick,
-  graphics, show_fps, language), last_slot, unlocked_worlds, completed_worlds.
+  graphics, show_fps), last_slot, language ("" until a language is chosen), notices.
+  v5 dropped `unlocked_worlds` and `completed_worlds`.
 - `user://slots/slot_N.json` (N = 1..5, version 4; v4 adds the tiles of each field and the
   number sold of each product; see "Saves from v3"): everything v2 saved (money, unlocked,
   partial payments, upgrades, containers, hearts, restoration, pens, orders, goals...) plus
-  world_id, farm_name, player_appearance, play_time_s, created_at, last_played_at.
+  farm_name, player_appearance, play_time_s, created_at, last_played_at. (`world_id`, written
+  by v3 and v4, is ignored.)
 - `user://slots/slot_N.png`: 320 x 180 thumbnail, refreshed at most once a minute and on
   "Save and return to home screen".
 
@@ -500,8 +690,9 @@ x20, 10 unattended minutes of helpers, save/load and offline earnings) and the v
 (compost bin, storage and Take, info cards, gathering, restoration stages with a save in the
 middle, animals and happiness, vehicle orders, the v1 save migration) and the v3 ones (fresh
 install, five slots and the refused sixth, delete by holding, nothing on disk before Start
-farming, v2 save into slot 1, world cards from data, appearance and outfits) and the v4
-layout and music checks (`tests/ui_checks.gd`, see "v4: mobile UI"). With `--test`
+farming, v2 save into slot 1, the single world, appearance and outfits) and the layout,
+panel, loading screen and music checks (`tests/ui_checks.gd`, see "v5: platform fixes" and
+"v4: mobile UI"). With `--test`
 all files go to `user://test/`, never the real saves (set `HH_TEST_DIR=<name>` to use
 `user://<name>/`, so two runs do not share files); it exits with code 0 when everything
 passes.

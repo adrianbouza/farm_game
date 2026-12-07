@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"full_barnyard"
+group = "Animals"
+display_name = "Full Barnyard"
+condition = "Fill every pen to its maximum animals"
+kind = &"pens_full"
+param = &""
+target = 0
+icon = "heart"
+reward_kind = &"hearts"
+reward_amount = 3

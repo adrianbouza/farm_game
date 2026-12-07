@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pumpkin"
+display_name = "Pumpkins and the Bakery"
+items = Array[StringName]([&"pumpkin", &"bread", &"pie"])
+requires = &"pumpkin_field_1"
+step_names = PackedStringArray("Harvest and deliver", "Baking to the shelves")
+step_covers = PackedStringArray("harvester_pumpkin_1", "carrier_bread_shelf")
+nodes = Array[NodePath]([NodePath("World/Fields/PumpkinField1"), NodePath("World/FarmStand/ShelfPumpkin"), NodePath("World/Buildings/Bakery"), NodePath("World/FarmStand/ShelfBread"), NodePath("World/FarmStand/ShelfPie"), NodePath("World/FarmStand/ShelfCake")])
+place = NodePath("World/Fields/PumpkinField1")

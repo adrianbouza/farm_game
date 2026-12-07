@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"country_store"
+group = "Market"
+display_name = "Country Store"
+condition = "Build the Country Store"
+kind = &"unlock"
+param = &"stand_store"
+target = 1
+icon = "star"
+reward_kind = &"cosmetic"
+reward_id = &"awning_colour"
+reward_text = "Shop awning colour choice"

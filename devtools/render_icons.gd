@@ -17,7 +17,7 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_belt", "up_piggy"]:
+			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
@@ -26,6 +26,15 @@ func _ready() -> void:
 		var o := load("res://characters/outfits/%s.tres" % job) as OutfitData
 		if o != null and o.prop_scene != null:
 			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id
+	jobs["trash"] = "icon_trash"
+	# "-- --only=a,b" renders just those files.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			var keep := {}
+			for f in arg.trim_prefix("--only=").split(","):
+				if jobs.has(f):
+					keep[f] = jobs[f]
+			jobs = keep
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://art/icons"))
 	for file_name: String in jobs:
 		await _render(jobs[file_name], "res://art/icons/%s.png" % file_name)

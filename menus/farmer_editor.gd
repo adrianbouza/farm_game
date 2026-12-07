@@ -5,12 +5,11 @@ extends Control
 ## tiles and colour swatches, and Randomise / Undo / Done. Used in the new
 ## game flow and from the pause menu (changing the outfit is free).
 ##
-## Layout (v4, Section 2.4):
-##   phone             a bottom sheet; in portrait the character takes the top
-##                     40% and the options the bottom 60%. Closing the sheet
-##                     is Back (new game) or Cancel (pause menu).
-##   tablet, desktop   the whole safe area, character beside the options
-##                     (above them in portrait)
+## Layout (v5, Section 10.5): a FitPanel on every device, as large as the
+## panel rule allows. In portrait the character takes the top 40% and the
+## options the bottom 60%; in landscape the character stands beside the
+## options. Only the option tiles scroll. The panel's close button is Back
+## (new game) or Cancel (pause menu).
 ## It fills its parent, which is a SafeAreaContainer.
 
 signal done(appearance: Dictionary)
@@ -27,7 +26,7 @@ const TABS := [
 	["Bottom", "bottom", "bottom_color", "legs"], ["Boots", "boots", "boots_color", "legs"], ["Extra", "extra", "", "head"],
 ]
 const TITLE := "Create your farmer"
-const SHEET_TITLE := "Your farmer"       # fits the title tab of a phone sheet
+const SHORT_TITLE := "Your farmer"       # fits the title tab on a phone
 ## Portrait: character on the top 40%, options on the bottom 60%.
 const PORTRAIT_SPLIT := [0.4, 0.6]
 
@@ -36,9 +35,8 @@ var look: AppearanceData
 var done_text: String = "Done"
 var show_cancel: bool = false
 
-## Side of an option tile: three fit across a phone sheet.
+## Side of an option tile: three fit across a phone panel.
 var _tile_px: float = 86.0
-var _paper: PanelContainer
 var _history: Array = []
 var _tab: int = 0
 var _turntable: CharacterPortrait
@@ -51,11 +49,8 @@ var _layout: BoxContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
 var _buttons: HBoxContainer
-var _margin: MarginContainer
-var _backdrop: ColorRect
-var _sheet: PaperCard
-var _title_tab: Control
-var _back: Control
+var _panel: FitPanel
+var _tiles_scroll: FadeScroll
 
 
 func _init() -> void:
@@ -72,9 +67,9 @@ func _ready() -> void:
 		done_text = "Next"
 		done.connect(func(look_dict: Dictionary) -> void:
 			SceneRouter.draft["appearance"] = look_dict
-			SceneRouter.go("name_farm"))
-	var as_sheet := UiScale.is_phone()
-	_tile_px = 80.0 if as_sheet else 86.0
+			SceneRouter.go(SceneRouter.NEW_GAME_STEPS[2]))
+	var phone := UiScale.is_phone()
+	_tile_px = 80.0 if phone else 86.0
 	_layout = BoxContainer.new()
 	_layout.add_theme_constant_override("separation", 12)
 	_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -121,13 +116,13 @@ func _ready() -> void:
 			_rebuild())
 		tabs.add_child(b)
 		_tab_buttons.append(b)
-	var scroll := UiKit.scroll_list()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_right.add_child(scroll)
+	_tiles_scroll = FadeScroll.new()
+	_tiles_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right.add_child(_tiles_scroll)
 	var inner := VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.add_theme_constant_override("separation", 8)
-	scroll.add_child(inner)
+	_tiles_scroll.scroll.add_child(inner)
 	_tiles = HFlowContainer.new()
 	_tiles.add_theme_constant_override("h_separation", int(UiScale.MIN_GAP))
 	_tiles.add_theme_constant_override("v_separation", int(UiScale.MIN_GAP))
@@ -152,10 +147,6 @@ func _ready() -> void:
 	_undo.tooltip_text = "Undo"
 	_undo.pressed.connect(_on_undo)
 	_buttons.add_child(_undo)
-	if show_cancel and not as_sheet:
-		var cancel := UiKit.button("Cancel", "", Vector2(110, 56), 22)
-		cancel.pressed.connect(func() -> void: cancelled.emit())
-		_buttons.add_child(cancel)
 	var ok := UiKit.button(done_text, "green", Vector2(110, 60), 24)
 	ok.name = "Done"
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,57 +155,21 @@ func _ready() -> void:
 		done.emit(look.to_dict()))
 	_buttons.add_child(ok)
 
-	if as_sheet:
-		# Phone: everything inside a bottom sheet; its close button is Back / Cancel.
-		_sheet = PaperCard.create(SHEET_TITLE, Vector2.ZERO)
-		_sheet.scroll_content = false
-		_sheet.sheet_heights = [BottomSheet.MAX_SHARE]
-		add_child(_sheet)
-		_sheet.content.add_child(_layout)
-		_sheet.dismissed.connect(_leave)
-	else:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		if show_cancel:
-			# Over the paused farm: dim the whole screen behind the editor.
-			_backdrop = ColorRect.new()
-			_backdrop.color = Color(0.18, 0.11, 0.06, 0.72)
-			add_child(_backdrop)
-		_margin = MarginContainer.new()
-		_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		for side in ["left", "right"]:
-			_margin.add_theme_constant_override("margin_" + side, 18)
-		_margin.add_theme_constant_override("margin_top", 88)
-		_margin.add_theme_constant_override("margin_bottom", 14)
-		add_child(_margin)
-		# A centred card, at most 720 wide (v4, Section 2.3).
-		_paper = PanelContainer.new()
-		_paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		_margin.add_child(_paper)
-		_paper.add_child(_layout)
-		# Title and (in the new game flow) a back button.
-		var tab := UiKit.panel("FabricTab")
-		tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tab.anchor_left = 0.5
-		tab.anchor_right = 0.5
-		tab.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		tab.offset_top = MenuScreen.EDGE
-		tab.add_child(UiKit.label(TITLE, 26, "WoodLabel"))
-		add_child(tab)
-		_title_tab = tab
-		if in_new_game_flow:
-			var back := WoodBadge.new("back", MenuScreen.BACK_SIZE)
-			back.position = Vector2(MenuScreen.EDGE, MenuScreen.EDGE)
-			_back = back
-			back.pressed.connect(_leave)
-			add_child(back)
+	# Everything lives in one panel that takes all the room the rule allows;
+	# its close button is Back / Cancel.
+	_panel = FitPanel.create(SHORT_TITLE if phone else TITLE, Vector2(FitPanel.MAX_WIDTH, 4000))
+	_panel.body_scrolls = false
+	add_child(_panel)
+	_panel.content.add_child(_layout)
+	_panel.dismissed.connect(_leave)
 
 	UiScale.layout_changed.connect(_arrange)
 	resized.connect(_arrange)
 	_arrange()
 	_turntable.set_look(look)
 	_rebuild()
-	if _sheet != null and is_visible_in_tree():
-		_sheet.open.call_deferred()
+	if is_visible_in_tree():
+		_panel.open.call_deferred()
 
 
 ## Back (new game flow) or Cancel (pause menu).
@@ -222,7 +177,7 @@ func _leave() -> void:
 	AudioManager.play("click", 0.9)
 	if in_new_game_flow:
 		SceneRouter.draft["appearance"] = look.to_dict()
-		SceneRouter.go("world_select")
+		SceneRouter.go(SceneRouter.NEW_GAME_STEPS[0])
 	else:
 		cancelled.emit()
 
@@ -242,9 +197,9 @@ func edit(appearance: Dictionary) -> void:
 		_rebuild()
 
 
-## The sheet that holds the editor on phones (null elsewhere).
-func sheet() -> PaperCard:
-	return _sheet
+## The panel that holds the editor.
+func panel() -> FitPanel:
+	return _panel
 
 
 ## Screen rectangles of the character stage and of the options (layout tests).
@@ -266,21 +221,16 @@ func _arrange() -> void:
 		home.add_child(_buttons)
 	_left.size_flags_stretch_ratio = PORTRAIT_SPLIT[0] if portrait else 0.8
 	_right.size_flags_stretch_ratio = PORTRAIT_SPLIT[1] if portrait else 1.5
-	if _paper != null:
-		_paper.custom_minimum_size.x = minf(PaperCard.MAX_WIDTH, size.x - 36.0)
-	if _backdrop != null:
-		_backdrop.global_position = Vector2.ZERO
-		_backdrop.size = s
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and _layout != null and is_inside_tree():
 		_arrange()
-		if _sheet != null:
+		if _panel != null:
 			if is_visible_in_tree():
-				_sheet.open()
+				_panel.open()
 			else:
-				_sheet.hide_now()
+				_panel.hide_now()
 
 
 # ---------------------------------------------------------------- tiles

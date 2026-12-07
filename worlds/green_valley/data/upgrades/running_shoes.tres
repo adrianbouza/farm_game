@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Speed {from} to {to} m/s"
 material_costs = {}
 description = "Walk faster."
-early_costs = PackedInt32Array(10, 24, 55)
+early_costs = PackedInt32Array(28, 48, 80)
 requires = &""

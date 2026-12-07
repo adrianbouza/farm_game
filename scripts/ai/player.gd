@@ -32,6 +32,7 @@ func _ready() -> void:
 	model = CharacterRig.new()
 	add_child(model)
 	_apply_look()
+	_refresh_rosette()
 	EventBus.appearance_changed.connect(_on_look_changed)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: model.play(&"celebrate"))
 	EventBus.item_sold.connect(func(_id: StringName, _price: int) -> void: model.express(&"happy", 1.0))
@@ -58,7 +59,33 @@ func _apply_look() -> void:
 
 func _on_look_changed() -> void:
 	_apply_look()
+	_refresh_rosette()
 	model.play(&"celebrate")
+
+
+## A short celebration (building stages, v5).
+func cheer() -> void:
+	model.play(&"celebrate")
+
+
+## v5 (8.5): the blue-ribbon rosette of Prize Produce, pinned to the farmer's chest.
+func _refresh_rosette() -> void:
+	var have := model.body.get_node_or_null("Rosette")
+	var want := GameState.flags.has("cosmetic_rosette")
+	if want == (have != null):
+		return
+	if have != null:
+		have.queue_free()
+		return
+	var blue := Color("2f6fd0")
+	var r := MeshKit.instance([
+		MeshKit.cyl(0.07, 0.07, 0.02, Vector3(0, 0, 0), blue, Vector3(90, 0, 0), 10),
+		MeshKit.cyl(0.035, 0.035, 0.03, Vector3(0, 0, 0.005), Color("f2c94c"), Vector3(90, 0, 0), 8),
+		MeshKit.box(Vector3(0.035, 0.11, 0.012), Vector3(-0.025, -0.1, 0), blue, Vector3(0, 0, -12)),
+		MeshKit.box(Vector3(0.035, 0.11, 0.012), Vector3(0.025, -0.1, 0), blue, Vector3(0, 0, 12))])
+	r.name = "Rosette"
+	r.position = Vector3(0.15, 0.93, 0.25)
+	model.body.add_child(r)
 
 
 ## The player is no longer "the blue one": a soft warm-white ring under the
@@ -162,6 +189,10 @@ func _physics_process(delta: float) -> void:
 	var input := _input_vector()
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
 	var speed: float = GameState.get_stat("player_speed") * GameState.boost("speed") * GameState.boost("combo_speed")
+	# v5 (9.3): paths and unbroken movement are faster.
+	var travel := Travel.instance()
+	if travel != null:
+		speed *= travel.speed_mult()
 	velocity = velocity.move_toward(dir * speed, speed / Config.PLAYER_ACCEL_TIME * delta)
 	velocity.y = 0.0
 	move_and_slide()

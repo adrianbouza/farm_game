@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"open_for_business"
+group = "First steps"
+display_name = "Open for Business"
+condition = "Make your first sale"
+kind = &"sold_any"
+param = &""
+target = 1
+icon = "coin"
+reward_kind = &"cash"

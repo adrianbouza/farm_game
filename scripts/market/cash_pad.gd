@@ -178,7 +178,9 @@ func _physics_process(delta: float) -> void:
 		var n := maxi(_plain + _gold, 1)
 		var chunk := int(ceil(float(value()) / n))
 		set_value(value() - chunk)
-		GameState.add_money(chunk)
+		# v5 (9.3): x1.2 on cash picked up at full momentum.
+		var travel := Travel.instance()
+		GameState.add_money(int(round(chunk * (travel.cash_mult() if travel != null else 1.0))))
 		if _plain > 0:
 			_plain -= 1
 		elif _gold > 0:

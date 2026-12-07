@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tidy_farmer"
+group = "First steps"
+display_name = "Tidy Farmer"
+condition = "Use a Compost Bin"
+kind = &"counter"
+param = &"binned"
+target = 1
+icon = "leaf"
+reward_kind = &"cash"

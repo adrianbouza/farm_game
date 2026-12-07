@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"golden_acres"
+group = "Growing"
+display_name = "Golden Acres"
+condition = "Open Zone 2"
+kind = &"unlock"
+param = &"gate_golden_acres"
+target = 1
+icon = "wheat"
+reward_kind = &"cash"

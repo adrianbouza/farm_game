@@ -1,4 +1,4 @@
-extends PaperCard
+extends FitPanel
 ## Credits card.
 
 
@@ -20,4 +20,4 @@ func _ready() -> void:
 		content.add_child(UiKit.wrapped(line[0], line[2], line[1], true))
 	var ok := UiKit.button("Close", "", Vector2(0, 56))
 	ok.pressed.connect(close)
-	content.add_child(ok)
+	add_action(ok)

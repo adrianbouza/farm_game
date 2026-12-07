@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"home_sweet_home"
+group = "Builders"
+display_name = "Home Sweet Home"
+condition = "Restore the Farmhouse"
+kind = &"unlock"
+param = &"restore_farmhouse"
+target = 1
+icon = "star"
+reward_kind = &"cosmetic"
+reward_id = &"welcome_mat"
+reward_text = "Welcome mat decoration"

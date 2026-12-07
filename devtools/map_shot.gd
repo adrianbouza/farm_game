@@ -18,7 +18,7 @@ func _ready() -> void:
 			at = Vector3(v[0], 0, v[1])
 	DirAccess.make_dir_recursive_absolute(out)
 	Config.unlock_camera_pan = false
-	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	GameState.load_world()
 	SaveManager.current_slot = 1
 	SaveManager.delete_slot(1)
 	GameState.reset_state()

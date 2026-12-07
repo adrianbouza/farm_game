@@ -28,9 +28,9 @@ func _ready() -> void:
 	if Config.fake_safe_margins != null:
 		_notch_overlay(Config.fake_safe_margins)
 	if "--preview" in OS.get_cmdline_user_args():
-		# Paints the world card picture of the default world from its showcase.
-		var w := WorldRegistry.default_world()
-		GameState.load_world(w.id)
+		# Paints the picture slot cards show before a farm has a thumbnail.
+		GameState.load_world()
+		var w := GameState.world_data
 		var show: Node3D = (load(w.showcase_scene) as PackedScene).instantiate()
 		show.set("orbit_degrees_per_second", 0.0)
 		add_child(show)
@@ -47,7 +47,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	Config.save_enabled = false
-	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	GameState.load_world()
 	SaveManager.farm_name = "Sunny Hollow Farm"
 	SaveManager.appearance = AppearanceData.preset(1).to_dict()
 	_main = (load(GameState.world_data.map_scene) as PackedScene).instantiate()
@@ -161,10 +161,6 @@ func _ui() -> void:
 			break
 	await _wait(0.6)
 	await _shot("u10_info_card")
-	if hud.info_card().paper().is_sheet():
-		hud.info_card().paper().grab().simulate_swipe(-200.0)
-		await _wait(0.5)
-		await _shot("u11_info_card_expanded")
 	hud.info_card().close()
 	hud.toggle_debug()
 	await _wait(0.4)
@@ -190,9 +186,6 @@ func _menus() -> void:
 	await _wait(0.6)
 	await _shot("m02_slots_empty")
 	SceneRouter.begin_new_game(1)
-	await _wait(0.6)
-	await _shot("m03_world_select")
-	SceneRouter.go("farmer_editor")
 	await _wait(0.8)
 	await _shot("m04_farmer_editor")
 	SceneRouter.draft["appearance"] = AppearanceData.preset(3).to_dict()
@@ -200,17 +193,17 @@ func _menus() -> void:
 	await _wait(0.8)
 	await _shot("m05_name_farm")
 	# Two farms on disk, then the filled cards and the home screen with Continue.
-	SaveManager.create_slot(1, WorldRegistry.DEFAULT_WORLD, "Sunny Hollow Farm", AppearanceData.preset(3).to_dict())
+	SaveManager.create_slot(1, "Sunny Hollow Farm", AppearanceData.preset(3).to_dict())
 	SaveManager.close_slot()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(1)))
 	d["money"] = 4321
 	d["hearts"] = 7
 	d["play_time_s"] = 11520
 	SaveManager.write_atomic(SaveManager.slot_path(1), JSON.stringify(d))
-	SaveManager.create_slot(3, WorldRegistry.DEFAULT_WORLD, "Mossy Creek Farm", AppearanceData.preset(4).to_dict())
+	SaveManager.create_slot(3, "Mossy Creek Farm", AppearanceData.preset(4).to_dict())
 	SaveManager.close_slot()
 	for n in [2, 4, 5]:
-		SaveManager.create_slot(n, WorldRegistry.DEFAULT_WORLD, "Farm number %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.create_slot(n, "Farm number %d" % n, AppearanceData.preset(n).to_dict())
 		SaveManager.close_slot()
 	await SceneRouter.go("slots")
 	await _wait(0.8)
@@ -226,12 +219,19 @@ func _menus() -> void:
 	await _wait(0.5)
 	await _shot("m09_credits")
 	for c in get_tree().root.find_children("*", "Control", true, false):
-		if c is PaperCard and (c as PaperCard).is_open():
-			(c as PaperCard).close()
+		if c is FitPanel and (c as FitPanel).is_open():
+			(c as FitPanel).close()
 	await _wait(0.5)
 	SceneRouter.go("settings")
 	await _wait(0.8)
 	await _shot("m10_settings")
+	# The loading screen, as it stands while a farm loads.
+	var loading := SceneRouter.loading_screen()
+	loading.show_now(true, AppearanceData.preset(3).to_dict())
+	loading.set_progress(0.62)
+	await _wait(0.7)
+	await _shot("m11_loading")
+	loading.hide_now()
 	for n in range(1, Config.SLOT_COUNT + 1):
 		SaveManager.delete_slot(n)
 
