@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fixer_upper"
+group = "Builders"
+display_name = "Fixer-Upper"
+condition = "Finish your first restoration"
+kind = &"restorations"
+param = &""
+target = 1
+icon = "heart"
+reward_kind = &"hearts"
+reward_amount = 2

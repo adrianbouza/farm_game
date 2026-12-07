@@ -35,6 +35,14 @@ func _ready() -> void:
 	lid_mesh.position = Vector3(0, 0, 0.55)
 	_lid.add_child(lid_mesh)
 	add_child(_lid)
+	# A dustbin icon on a paper disc floats above the lid, so the bin reads as "trash" at a glance.
+	var mark := UiKit.sprite3d(UiKit.tex("disc_paper"), 0.95, 2)
+	mark.name = "TrashIcon"
+	mark.position = Vector3(0, 2.0, 0)
+	var glyph := UiKit.sprite3d(load("res://art/icons/trash.png") as Texture2D, 0.72, 3)
+	glyph.position.z = 0.01
+	mark.add_child(glyph)
+	add_child(mark)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -105,6 +113,7 @@ func push(id: StringName, from: Variant = null, _meta: Variant = null) -> void:
 	if from != null and is_inside_tree():
 		Fx.fly_item(id, from, global_position + Vector3(0, 0.9, 0))
 	dumped_total += 1
+	GameState.bump("binned")
 	_refund += GameState.price_of(id) * Config.BIN_REFUND_RATE
 	var whole := int(_refund)
 	if whole > 0:

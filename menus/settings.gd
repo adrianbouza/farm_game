@@ -1,11 +1,12 @@
 class_name SettingsPanel
-extends PaperCard
+extends FitPanel
 ## Settings card, shared by the home screen and the pause menu. Settings are
 ## global (ProfileManager), not per save slot. The v1 "reset save" is gone:
 ## deleting a slot replaces it.
 
 var _values: Dictionary = {}      # key -> Label showing the value
 var _choices: Dictionary = {}     # key -> {value: Button}
+var _languages: Dictionary = {}
 var _toggles: Dictionary = {}     # key -> Button
 
 
@@ -23,8 +24,10 @@ func _ready() -> void:
 	_toggle("vibration", "Vibration")
 	_choice("joystick", "Joystick side", [["floating", "Floating"], ["left", "Fixed left"], ["right", "Fixed right"]])
 	_choice("graphics", "Graphics quality", [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]])
+	# v5 (4.2): how busy the farm may get. Relaxed keeps the Busy level at 1 to 3, Busy at 3 to 5.
+	_choice("pace", "Pace", [["relaxed", "Relaxed"], ["normal", "Normal"], ["busy", "Busy"]])
+	_language()
 	_toggle("show_fps", "Show FPS")
-	_choice("language", "Language", ProfileManager.LANGUAGES)
 	if Config.test_options_enabled and SceneRouter.in_game():
 		_toggle("god_mode", "God mode (test)")
 	_refresh()
@@ -88,6 +91,28 @@ func _toggle(key: String, text: String) -> void:
 	_toggles[key] = b
 
 
+## v5 (10.2): each language in its own name; choosing one updates every screen at once.
+func _language() -> void:
+	var row := _row("Language", true)
+	var box := HFlowContainer.new()
+	box.name = "Languages"
+	box.add_theme_constant_override("h_separation", int(UiScale.MIN_GAP))
+	box.add_theme_constant_override("v_separation", int(UiScale.MIN_GAP))
+	row.add_child(box)
+	for l: Array in Loc.LANGUAGES:
+		var b := UiKit.tab_button(l[1], null, 64.0)
+		b.name = "Lang_" + String(l[0])
+		# A language's own name is never translated.
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var code: String = l[0]
+		b.pressed.connect(func() -> void:
+			AudioManager.play("click")
+			Loc.set_language(code)
+			_refresh())
+		box.add_child(b)
+		_languages[code] = b
+
+
 func _choice(key: String, text: String, options: Array) -> void:
 	var row := _row(text, true)
 	# The options wrap onto a second line on a narrow phone.
@@ -115,6 +140,8 @@ func _refresh() -> void:
 		var b: Button = _toggles[key]
 		b.text = "On" if on else "Off"
 		b.theme_type_variation = "GreenButton" if on else ""
+	for code in _languages:
+		(_languages[code] as Button).theme_type_variation = "TabButtonActive" if code == Loc.current else "TabButton"
 	for key in _choices:
 		var current := String(ProfileManager.get_setting(key))
 		for value in _choices[key]:

@@ -10,6 +10,13 @@ var rewarded_x2_enabled: bool = false      # "x2" button on Welcome Back (stub)
 ## v4: helpers no longer doze off (waking them was a chore). The code is kept
 ## behind this flag; tests can turn it on.
 var dozing_enabled: bool = false
+## v5: print the Busy level, score and signals once a minute (pacing test).
+var adaptive_log: bool = false
+## v5 tests: skip the "limit is 2 in the first 10 minutes" rule of the Farm Director.
+var director_skip_early: bool = false
+## Off in the older tests, which count money to the dollar: no achievement
+## gifts, no momentum and nothing to grab on the paths.
+var calm_extras: bool = true
 var unlock_camera_pan: bool = true
 var save_enabled: bool = true
 ## Folder that holds profile.json, slots/ and (before v3) save.json.
@@ -21,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -29,7 +36,7 @@ const FARM_NAME_MAX := 20
 const AUTOSAVE_INTERVAL := 10.0
 
 # ---------------------------------------------------------------- economy
-const STARTING_MONEY := 0
+const STARTING_MONEY := 20
 const GOD_MODE_MONEY := 1_000_000_000_000   # wallet level kept by the "God mode" test option
 const MAX_VISIBLE_PADS := 3
 ## Unlock pads shown at once per UnlockData.track (missing = no cap).
@@ -63,7 +70,7 @@ const BASE_STATS := {
 	"helper_carry_bonus": 0.0,
 	"doze_chance": 1.0,
 	"grow_time_mult": 1.0,
-	"shelf_capacity": 12.0,
+	"shelf_capacity": 6.0,
 	"spawn_interval": 4.0,
 	"max_customers": 4.0,
 	"price_mult": 1.0,
@@ -76,25 +83,30 @@ const BASE_STATS := {
 	"water_pump": 0.0,
 	"order_reward_mult": 1.0,
 	"wheelbarrow": 0.0,
-	"conveyor_interval": 1.5,
 	"mill_speed_mult": 1.0,
 	"storage_tier": 0.0,
 	# ---- v4
 	"stand_level": 0.0,
 	"helper_speed_mult": 1.0,
 	"piggy_level": 0.0,
+	# ---- v5: set by the Farm Stand and Farmhouse stages (8.3, 8.4)
+	"shelf_slots": 2.0,
+	"queue_max": 4.0,
+	"tills": 1.0,
+	"carrier_tier_max": 0.0,
+	"offline_mult": 1.0,
+	"processed_price_mult": 1.0,
 }
 ## [min, max] clamp applied after upgrades.
 const STAT_LIMITS := {
 	"player_speed": [1.0, 7.5],
 	"player_capacity": [1.0, 90.0],
-	"conveyor_interval": [0.5, 10.0],
 	"pickup_interval": [0.04, 1.0],
 	"doze_chance": [0.0, 1.0],
 	"grow_time_mult": [0.25, 1.0],
 	"shelf_capacity": [1.0, 48.0],
 	"spawn_interval": [1.5, 60.0],
-	"max_customers": [1.0, 12.0],
+	"max_customers": [1.0, 16.0],
 }
 
 # ---------------------------------------------------------------- player

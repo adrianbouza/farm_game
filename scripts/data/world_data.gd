@@ -1,17 +1,15 @@
 class_name WorldData
 extends Resource
-## Everything that belongs to one world. The game reads every
-## res://worlds/<folder>/world.tres at startup (see WorldRegistry), so a new
-## world is a new folder: no list in code has to be edited.
+## The data tables of the farm. v5: the game is one world, Green Valley, read
+## from res://worlds/green_valley/world.tres (GameState.WORLD_PATH); nothing
+## offers another one.
 
 @export var id: StringName
 @export var display_name: String = ""
 @export_multiline var description: String = ""
-## Position on the world select screen.
-@export var order: int = 0
 @export var icon: Texture2D
 @export var preview_image: Texture2D
-## Paths, not PackedScenes, so listing the worlds does not load their maps.
+## Paths, not PackedScenes, so reading the data does not load the map.
 @export_file("*.tscn") var map_scene: String = ""
 @export_file("*.tscn") var showcase_scene: String = ""
 
@@ -21,7 +19,6 @@ extends Resource
 @export var resource_nodes: Array[ResourceNodeData] = []
 @export var restorations: Array[RestorationData] = []
 @export var vehicles: Array[VehicleData] = []
-@export var conveyors: Array[ConveyorData] = []
 @export var upgrades: Array[UpgradeData] = []
 @export var goals: Array[GoalData] = []
 @export var unlock_table: Array[UnlockData] = []
@@ -32,20 +29,25 @@ extends Resource
 # ---- v4
 ## What customers carry their shopping in, smallest first.
 @export var carriers: Array[CarrierData] = []
+## v5 (7.1): production chains, for maturity and the overview screen.
+@export var chains: Array[ChainData] = []
+## v5 (8.5)
+@export var achievements: Array[AchievementData] = []
 ## Unlock ids that no longer exist -> the price a save that owns one gets back.
 @export var removed_unlocks: Dictionary = {}
+## v5: restoration ids and vehicle ids that no longer exist (progress is paid back once).
+@export var removed_restorations: Array[StringName] = []
+@export var removed_vehicles: Array[StringName] = []
 ## Old upgrade id -> the upgrade that replaced it (levels carry over).
 @export var renamed_upgrades: Dictionary = {}
+## Upgrade ids that no longer exist -> what a save paid in total, per level owned.
+@export var removed_upgrades: Dictionary = {}
 
 @export var starting_money: int = 0
 @export var music: AudioStream
 @export var ambient_sounds: Array[AudioStream] = []
 ## Colours: ground, ground_2, border, path, road, water, sky.
 @export var palette: Dictionary = {}
-## "always", or "finish:<world id>" (that world completed in any slot).
-@export var unlock_requirement: String = "always"
-## Placeholder card: shown on the world select screen but cannot be played.
-@export var coming_soon: bool = false
 
 
 func color(key: String, fallback: Color) -> Color:

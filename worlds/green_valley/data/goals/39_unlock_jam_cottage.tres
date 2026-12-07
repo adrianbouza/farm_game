@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_jam_cottage"
+order = 39
+text = "Build the Jam Cottage"
+kind = &"unlock"
+target = &"jam_cottage"
+count = 1
+reward_money = 5000

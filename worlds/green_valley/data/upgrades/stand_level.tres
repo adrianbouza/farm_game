@@ -19,5 +19,5 @@ extra_effects = {"spawn_interval": -0.3, "max_customers": 1}
 effect_text = "Stand level {from} to {to}"
 material_costs = {}
 description = "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes."
-early_costs = PackedInt32Array(9, 22, 60)
+early_costs = PackedInt32Array(26, 45, 75)
 requires = &""

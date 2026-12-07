@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"runner_dairy"
+display_name = "Runner: Dairy"
+kind = &"worker"
+order = 69
+money_cost = 6000
+material_costs = {}
+prerequisites = Array[StringName]([&"cheese_shelf", &"feeder_cow", &"helper_hut"])
+target_node = NodePath("World/Helpers/RunnerDairy")
+heart_cost = 0
+track = &"v2"
+description = "Carries what the workshop makes to its shelf, to a workshop that uses it, or to the Storage Shed."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

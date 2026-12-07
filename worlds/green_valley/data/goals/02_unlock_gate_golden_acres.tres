@@ -10,4 +10,4 @@ text = "Open Golden Acres"
 kind = &"unlock"
 target = &"gate_golden_acres"
 count = 1
-reward_money = 15
+reward_money = 25

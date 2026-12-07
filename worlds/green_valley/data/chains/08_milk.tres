@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"milk"
+display_name = "Milk and cheese"
+items = Array[StringName]([&"hay", &"milk", &"cheese"])
+requires = &"cow_pen"
+step_names = PackedStringArray("Feed and collect", "Water", "Cheese to the shelf")
+step_covers = PackedStringArray("feeder_cow", "upgrade:water_pump", "runner_dairy")
+nodes = Array[NodePath]([NodePath("World/Pens/CowPen"), NodePath("World/FarmStand/ShelfMilk"), NodePath("World/Buildings/HayBaler"), NodePath("World/Buildings/Dairy"), NodePath("World/FarmStand/ShelfCheese")])
+place = NodePath("World/Pens/CowPen")

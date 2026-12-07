@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barn_raiser"
+group = "Builders"
+display_name = "Barn Raiser"
+condition = "Restore the Old Barn"
+kind = &"unlock"
+param = &"restore_old_barn"
+target = 1
+icon = "coin"
+reward_kind = &"cash"

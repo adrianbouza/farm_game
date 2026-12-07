@@ -31,7 +31,6 @@ func _ready() -> void:
 		set_node_active(gnode, on, false)
 	EventBus.unlocked.connect(_on_unlocked)
 	EventBus.level_up.connect(_on_level_up)
-	EventBus.restoration_finished.connect(func(_id: StringName) -> void: _check_world_completed())
 	Graphics.apply(self)
 	ProfileManager.settings_changed.connect(func() -> void: Graphics.apply(self))
 	(func() -> void: GameState.offline_elapsed = 0.0).call_deferred()
@@ -42,6 +41,13 @@ func _ready() -> void:
 		var back := int(GameState.flags["v4_refund"])
 		GameState.flags.erase("v4_refund")
 		(func() -> void: EventBus.banner.emit("Fields now grow tile by tile: %s paid back" % GameState.format_money(back))).call_deferred()
+	if GameState.flags.has("v5_refund"):
+		var back5 := int(GameState.flags["v5_refund"])
+		GameState.flags.erase("v5_refund")
+		var note := "Your helpers now carry whole jobs"
+		if back5 > 0:
+			note += ": %s paid back" % GameState.format_money(back5)
+		(func() -> void: EventBus.banner.emit(note)).call_deferred()
 	EventBus.pads_changed.emit()
 	rebake_navigation()
 
@@ -158,18 +164,6 @@ func _free_player() -> void:
 		Fx.dust(p.global_position + Vector3(0, 0.2, 0))
 
 
-## A world counts as finished once everything is unlocked and every
-## restoration project is done; that can open another world on the world
-## select screen ("finish world X in any slot").
-func _check_world_completed() -> void:
-	if GameState.world_data == null or not GameState.all_unlocked():
-		return
-	for r in GameState.restoration_order:
-		if not GameState.restoration_done(r.id):
-			return
-	ProfileManager.mark_completed(GameState.world_data.id)
-
-
 # ---------------------------------------------------------------- unlocks
 func _target_of(u: UnlockData) -> Node:
 	if u.target_node.is_empty():
@@ -244,7 +238,6 @@ func _on_unlocked(id: StringName) -> void:
 		EventBus.banner.emit("%s unlocked!" % u.display_name)
 		if node is Node3D:
 			EventBus.level_up.emit((node as Node3D).global_position, "%s unlocked!" % u.display_name)
-	_check_world_completed()
 	rebake_navigation()
 	# New things pop in from a tiny scale: bake again once they have their
 	# full size, or walkers would path straight through them.

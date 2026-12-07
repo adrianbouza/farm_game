@@ -1,4 +1,4 @@
-extends PaperCard
+extends FitPanel
 ## Orders board, opened from the toolbar: every vehicle bay with its active
 ## order, what is still missing and the timer. Read-only; loading still
 ## happens at the bay.
@@ -11,20 +11,15 @@ var _signature: String = ""
 func _init() -> void:
 	super._init()
 	title = "Orders"
-	card_min_size = Vector2(520, 460)
-	scroll_content = false
-	sheet_heights = [BottomSheet.MIN_SHARE, BottomSheet.MAX_SHARE]      # swipe up for a long list
+	card_min_size = Vector2(520, 0)
 
 
 func _ready() -> void:
 	super._ready()
-	var scroll := UiKit.scroll_list()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 12)
-	scroll.add_child(_list)
+	content.add_child(_list)
 
 
 ## Bays the player owns (their vehicles come and go).
@@ -70,6 +65,7 @@ func _refresh() -> void:
 		return
 	_signature = sig
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
 	if infos.is_empty():
 		_list.add_child(UiKit.wrapped("No vehicles visit yet. Unlock the Loading Bay and trucks will come with orders.", 18, "MutedLabel"))

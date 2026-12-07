@@ -9,12 +9,12 @@
 script = ExtResource("1")
 id = &"carrot"
 item = ExtResource("2")
-grow_time_s = 5
+grow_time_s = 12
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Carrots regrow quickly. Walk over ripe plants to harvest them."
-start_tiles = 4
-max_tiles = 16
-first_tile_cost = 5
+start_tiles = 3
+max_tiles = 9
+first_tile_cost = 15
 tile_growth = 1.22
-milestone_costs = {8: {"carrot": 4}, 12: {"carrot": 8}, 16: {"carrot": 12}}
+milestone_costs = {6: {"carrot": 4}, 9: {"carrot": 8}}

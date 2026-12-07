@@ -103,6 +103,18 @@ func _buildings() -> void:
 		b.position = spots[i][0]
 		b.rotation_degrees.y = spots[i][1]
 		add_child(b)
+	# v5 (8.4): once a farm has the Grand Farmhouse, the home screen shows it.
+	if bool(ProfileManager.notices.get("grand_farmhouse", false)):
+		var house := Node3D.new()
+		house.name = "GrandFarmhouse"
+		house.add_child(MeshKit.model("farmhouse"))
+		var extra: Array = []
+		for lv in range(1, 4):
+			extra.append_array(StageBuilding.house_parts(lv))
+		house.add_child(MeshKit.instance(extra))
+		house.position = Vector3(-9, 0, -10)
+		house.rotation_degrees.y = 15.0
+		add_child(house)
 
 
 ## A little fenced pen with wandering animals.

@@ -15,3 +15,6 @@ target_node = NodePath("")
 heart_cost = 0
 track = &"main"
 description = ""
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

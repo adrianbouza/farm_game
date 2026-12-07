@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"five_crops"
+group = "Growing"
+display_name = "Five Crops"
+condition = "Unlock all 5 crops"
+kind = &"crops"
+param = &""
+target = 5
+icon = "heart"
+reward_kind = &"hearts"
+reward_amount = 2

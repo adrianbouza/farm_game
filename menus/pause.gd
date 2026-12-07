@@ -1,4 +1,4 @@
-extends PaperCard
+extends FitPanel
 ## In-game pause menu (opened from the Menu badge): Resume, Settings, Change
 ## outfit, Save and return to the home screen. The game is paused while it or
 ## one of its sub-screens is open.
@@ -33,12 +33,12 @@ func _ready() -> void:
 	outfit.pressed.connect(func() -> void: outfit_requested.emit())
 	content.add_child(outfit)
 	var home := UiKit.button("Save and go to home screen", "", Vector2(0, 56), 20)
-	home.clip_text = true
+	home.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # v5 (10.2): a long translation wraps
 	home.pressed.connect(func() -> void: home_requested.emit())
 	content.add_child(home)
 	content.add_child(UiKit.wrapped("The farm also saves by itself every few seconds.", 16, "MutedLabel", true))
 
 
 func open() -> void:
-	_farm.text = SaveManager.farm_name
+	_farm.text = "%s  ·  %d%%" % [SaveManager.farm_name, Achievements.percent()]
 	super.open()

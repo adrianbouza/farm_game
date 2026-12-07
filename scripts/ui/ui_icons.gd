@@ -29,6 +29,13 @@ static func draw(c: CanvasItem, kind: String, center: Vector2, size: float, ink:
 				c.draw_circle(center + Vector2(-18, y) * u, 2.0 * u, Color("fff6e3"))
 			_line(c, center, u, [-6, 8], [12, 8], w * 0.7, ink)
 			_line(c, center, u, [-6, 16], [6, 16], w * 0.7, ink)
+		"clipboard":
+			_poly(c, center, u, w, [[-19, -20], [19, -20], [19, 26], [-19, 26]], Color("dba865"), ink)
+			_poly(c, center, u, w * 0.8, [[-13, -12], [13, -12], [13, 20], [-13, 20]], Color("fff6e3"), ink)
+			_poly(c, center, u, w * 0.8, [[-8, -27], [8, -27], [8, -16], [-8, -16]], Color("b8bcc4"), ink)
+			for y: float in [-3.0, 5.0, 13.0]:
+				c.draw_circle(center + Vector2(-7, y) * u, 2.6 * u, Color("6baf3c"))
+				_line(c, center, u, [-2, y], [9, y], w * 0.6, ink)
 		"crate":
 			_poly(c, center, u, w, [[-24, -16], [24, -16], [24, 22], [-24, 22]], Color("dba865"), ink)
 			_poly(c, center, u, w, [[-27, -24], [27, -24], [27, -12], [-27, -12]], Color("c98a4b"), ink)

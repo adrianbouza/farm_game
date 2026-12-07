@@ -21,6 +21,16 @@ var _pulse: float = 0.0
 
 func _ready() -> void:
 	add_child(MeshKit.model("checkout"))
+	# v5 (4.4): the Farm Stand's card names the market mood, never a number.
+	Tappable.attach(self, Vector3(1.95, 1.4, 0.95), func() -> Dictionary:
+		return {"title": "Farm Stand", "description": "Customers pay here. Stand behind the counter to serve them, or hire a Cashier.",
+			"rows": [
+				Tappable.row("Building", _stage_text()),
+				Tappable.row("Market mood", Adaptive.mood()),
+				Tappable.row("Customers served", served_total),
+				Tappable.row("Tips", GameState.format_money(tips_total)),
+				Tappable.row("Helpers", Tappable.helpers_for(self)),
+			], "buttons": _stand_buttons()})
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -47,6 +57,33 @@ func _ready() -> void:
 	add_child(_marker)
 
 
+## v5 (8.3): the stand's stage, and what the next one waits for.
+func _stage_text() -> String:
+	var lv := GameState.stage_level(&"stand")
+	var text: String = StageBuilding.STAND_NAMES[clampi(lv, 0, 3)]
+	for u: UnlockData in GameState.stages_of(&"stand"):
+		if GameState.is_unlocked(u.id):
+			continue
+		for up in u.requires_upgrade:
+			if GameState.get_upgrade_level(StringName(up)) < int(u.requires_upgrade[up]):
+				text += " (%s at Stand level %d)" % [u.display_name, int(u.requires_upgrade[up])]
+		break
+	return text
+
+
+## v5 (8.5): the Country Store achievement lets the player pick the awning colour.
+func _stand_buttons() -> Array:
+	if not GameState.flags.has("cosmetic_awning_colour"):
+		return []
+	return [{"text": "Awning colour", "action": func() -> void:
+		var look := get_tree().get_first_node_in_group("stage_buildings") as StageBuilding
+		for n: StageBuilding in get_tree().get_nodes_in_group("stage_buildings"):
+			if n.group == &"stand":
+				look = n
+		if look != null:
+			look.next_awning()}]
+
+
 func player_present() -> bool:
 	return _zone.has_overlapping_bodies()
 
@@ -56,7 +93,7 @@ func is_attended() -> bool:
 
 
 func try_join(c: Customer) -> bool:
-	if queue.size() >= Config.QUEUE_MAX:
+	if queue.size() >= int(GameState.get_stat("queue_max")):
 		return false
 	queue.append(c)
 	return true
@@ -104,7 +141,8 @@ func _physics_process(delta: float) -> void:
 		_serve_timer = 0.0
 		return
 	_serve_timer += delta
-	if _serve_timer >= serve_time(queue[0].basket_size()):
+	# v5 (8.3): the Farm Shop and Country Store add tills, so the queue moves faster.
+	if _serve_timer >= serve_time(queue[0].basket_size()) / maxf(GameState.get_stat("tills"), 1.0):
 		_serve_timer = 0.0
 		var customer: Customer = queue.pop_front()
 		var items := customer.basket_size()
@@ -112,12 +150,15 @@ func _physics_process(delta: float) -> void:
 		var rush := 1.0 + (Config.engagement.rush_pay_bonus if GameState.rush_left > 0.0 else 0.0)
 		var paid := customer.complete_purchase(rush)
 		served_total += 1
+		if items >= 25:
+			GameState.bump("big_basket")
 		if cash_pad != null:
 			cash_pad.add_payment(paid, register_position(), items)
 		# A fully filled order tips 10%, as a coin pop of its own.
 		if filled and Config.engagement.tips_enabled and paid > 0:
 			var tip := maxi(1, int(round(paid * Config.TIP_RATE)))
 			tips_total += tip
+			GameState.bump("tips")
 			if cash_pad != null:
 				cash_pad.add_payment(tip, register_position() + Vector3(0, 0.4, 0), 1)
 			Fx.float_text("Tip +" + GameState.format_money(tip), register_position() + Vector3(0, 0.9, 0), Color("b8860b"))

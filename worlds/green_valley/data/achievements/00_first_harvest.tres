@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"first_harvest"
+group = "First steps"
+display_name = "First Harvest"
+condition = "Harvest your first carrot"
+kind = &"produced"
+param = &"carrot"
+target = 1
+icon = "carrot"
+reward_kind = &"cash"

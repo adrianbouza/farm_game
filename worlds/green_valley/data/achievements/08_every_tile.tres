@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"every_tile"
+group = "Growing"
+display_name = "Every Tile"
+condition = "Buy every tile of every field"
+kind = &"fields_full"
+param = &""
+target = 0
+icon = "star"
+reward_kind = &"cosmetic"
+reward_id = &"flower_straw"
+reward_text = "Straw hat with a flower"

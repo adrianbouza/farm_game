@@ -38,3 +38,5 @@ signal combo_changed(count: int)
 signal boost_changed
 signal rush_changed(active: bool)
 signal star_earned(item_id: StringName, level: int)
+# ---- v5
+signal achievement_earned(id: StringName, reward: String)

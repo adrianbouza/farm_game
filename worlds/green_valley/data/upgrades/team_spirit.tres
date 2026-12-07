@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Helper speed {from%} to {to%}"
 material_costs = {}
 description = "A happy team works faster."
-early_costs = PackedInt32Array(30, 45, 65)
+early_costs = PackedInt32Array(70, 95, 140)
 requires = &"harvester_wheat_1"

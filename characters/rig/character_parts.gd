@@ -87,6 +87,20 @@ static func hat(style: String) -> Array:
 			var r := 0.54 if style == "straw_wide" else 0.46
 			p = [K.cyl(r, r, 0.04, v(0, 0.2, -0.03), W, v(-12, 0, 0), 14), K.cyl(0.23, 0.28, 0.2, v(0, 0.31, -0.06), W, v(-12, 0, 0), 12),
 				K.cyl(0.285, 0.285, 0.06, v(0, 0.25, -0.045), DEEP, v(-12, 0, 0), 12)]
+		"flower_straw":
+			# v5 reward (Every Tile): a straw hat with a flower.
+			return _t([K.cyl(0.54, 0.54, 0.04, v(0, 0.2, -0.03), W, v(-12, 0, 0), 14), K.cyl(0.23, 0.28, 0.2, v(0, 0.31, -0.06), W, v(-12, 0, 0), 12),
+				K.cyl(0.285, 0.285, 0.06, v(0, 0.25, -0.045), DEEP, v(-12, 0, 0), 12)], HAT) + [K.sph(0.07, v(0.2, 0.33, 0.14), Color("e58ad0")),
+				K.sph(0.045, v(0.2, 0.36, 0.17), GOLD), K.sph(0.05, v(0.13, 0.32, 0.2), Color("6baf3c"))]
+		"golden_straw":
+			# v5 reward (100%): a golden straw hat (it keeps its own colour).
+			return [K.cyl(0.5, 0.5, 0.04, v(0, 0.2, -0.03), GOLD, v(-12, 0, 0), 14), K.cyl(0.23, 0.28, 0.2, v(0, 0.31, -0.06), GOLD, v(-12, 0, 0), 12),
+				K.cyl(0.285, 0.285, 0.06, v(0, 0.25, -0.045), Color("d9a62e"), v(-12, 0, 0), 12), K.sph(0.04, v(0, 0.43, -0.07), Color("fff3a0"))]
+		"conductor":
+			# v5 reward (All Aboard): the conductor's cap.
+			return [K.cyl(0.33, 0.35, 0.16, v(0, 0.24, 0), Color("34507a"), v(-4, 0, 0), 14), K.cyl(0.36, 0.36, 0.035, v(0, 0.33, 0), Color("2a4163"), v(-4, 0, 0), 14),
+				K.cyl(0.355, 0.355, 0.04, v(0, 0.2, 0), GOLD, v(-4, 0, 0), 14), K.box(v(0.34, 0.03, 0.16), v(0, 0.15, 0.36), INK, v(8, 0, 0)),
+				K.sph(0.04, v(0, 0.27, 0.34), GOLD)]
 		"sun_hat":
 			p = [K.cyl(0.34, 0.6, 0.1, v(0, 0.17, -0.03), W, v(-12, 0, 0), 14), K.dome(0.3, v(0, 0.19, -0.04), W, v(1, 0.8, 1), v(-12, 0, 0)),
 				K.cyl(0.305, 0.305, 0.05, v(0, 0.22, -0.045), DEEP, v(-12, 0, 0), 12)]

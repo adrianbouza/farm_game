@@ -1,11 +1,12 @@
 extends Node
 ## Global data shared by every save slot: settings, the last played slot and
-## which worlds are unlocked/completed. Stored in profile.json.
+## the chosen language. Stored in profile.json.
+## v5: the game is one world. "unlocked_worlds" and "completed_worlds" of older
+## profiles are read past and not written back.
 
 signal settings_changed
 
 const VERSION := 1
-const LANGUAGES := [["en", "English"]]      # list ready for more
 const JOYSTICK_MODES := ["floating", "left", "right"]
 const GRAPHICS_LEVELS := ["low", "medium", "high"]
 ## Volume settings: shown and stored as whole numbers from 0 to 100.
@@ -13,13 +14,14 @@ const VOLUME_KEYS := ["music_volume", "sfx_volume"]
 const VOLUME_STEP := 5
 const DEFAULT_SETTINGS := {
 	"music_volume": 60, "sfx_volume": 80, "vibration": true, "joystick": "floating",
-	"graphics": "auto", "show_fps": false, "language": "en",
+	"graphics": "auto", "show_fps": false, "pace": "normal",
 }
 
 var settings: Dictionary = {}
 var last_slot: int = 0
-var unlocked_worlds: Dictionary = {}     # world id -> true
-var completed_worlds: Dictionary = {}    # world id -> true
+## Language code ("en", "es", ...). "" = not chosen yet: the language screen
+## of a later milestone sets it from the device language.
+var language: String = ""
 ## One-time messages waiting to be shown ("v2_migrated").
 var notices: Dictionary = {}
 
@@ -35,8 +37,7 @@ func path() -> String:
 func reset() -> void:
 	settings = DEFAULT_SETTINGS.duplicate()
 	last_slot = 0
-	unlocked_worlds = {}
-	completed_worlds = {}
+	language = ""
 	notices = {}
 
 
@@ -58,10 +59,8 @@ func load_profile() -> void:
 			elif (st as Dictionary).has(k) and typeof(st[k]) == typeof(DEFAULT_SETTINGS[k]) or (typeof(DEFAULT_SETTINGS[k]) == TYPE_INT and typeof((st as Dictionary).get(k)) == TYPE_FLOAT):
 				settings[k] = int(st[k]) if typeof(DEFAULT_SETTINGS[k]) == TYPE_INT else st[k]
 	last_slot = clampi(int(data.get("last_slot", 0)), 0, Config.SLOT_COUNT)
-	for id in data.get("unlocked_worlds", []):
-		unlocked_worlds[String(id)] = true
-	for id in data.get("completed_worlds", []):
-		completed_worlds[String(id)] = true
+	var lang: Variant = data.get("language", "")
+	language = lang if typeof(lang) == TYPE_STRING else ""
 	var n: Variant = data.get("notices", {})
 	if typeof(n) == TYPE_DICTIONARY:
 		notices = (n as Dictionary).duplicate()
@@ -72,8 +71,7 @@ func save_profile() -> void:
 		return
 	var data := {
 		"version": VERSION, "settings": settings, "last_slot": last_slot,
-		"unlocked_worlds": unlocked_worlds.keys(), "completed_worlds": completed_worlds.keys(),
-		"notices": notices,
+		"language": language, "notices": notices,
 	}
 	SaveManager.write_atomic(path(), JSON.stringify(data))
 
@@ -126,14 +124,11 @@ func set_last_slot(n: int) -> void:
 		save_profile()
 
 
-func mark_completed(world_id: StringName) -> void:
-	if completed_worlds.has(String(world_id)):
-		return
-	completed_worlds[String(world_id)] = true
-	for w in WorldRegistry.worlds:
-		if WorldRegistry.is_unlocked(w):
-			unlocked_worlds[String(w.id)] = true
-	save_profile()
+func set_language(code: String) -> void:
+	if language != code:
+		language = code
+		save_profile()
+		settings_changed.emit()
 
 
 func take_notice(key: String) -> bool:

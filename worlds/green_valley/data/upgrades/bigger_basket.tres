@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Capacity {from} to {to}"
 material_costs = {}
 description = "Carry a taller stack."
-early_costs = PackedInt32Array(8, 18, 40)
+early_costs = PackedInt32Array(24, 40, 65)
 requires = &""

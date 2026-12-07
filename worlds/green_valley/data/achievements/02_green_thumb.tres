@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"green_thumb"
+group = "First steps"
+display_name = "Green Thumb"
+condition = "Buy your first field tile"
+kind = &"counter"
+param = &"tiles_bought"
+target = 1
+icon = "leaf"
+reward_kind = &"cash"

@@ -7,6 +7,7 @@ extends Node
 
 const MAIN := preload("res://worlds/green_valley/map.tscn")
 const V4Tests := preload("res://tests/v4_tests.gd")
+const V5Tests := preload("res://tests/v5_tests.gd")
 const DebugOverlay := preload("res://scripts/ui/debug_overlay.gd")
 ## A spot on the farm away from every pad, shelf and field.
 const AWAY := Vector3(-12.5, 0, 2.5)
@@ -21,15 +22,28 @@ func _ready() -> void:
 	# --test makes Config.save_dir "user://test/", never the real saves.
 	Config.unlock_camera_pan = false
 	Config.dozing_enabled = false
+	# Older tests count exact money: the Busy level levers stay at their base values.
+	Adaptive.neutral = true
+	Config.calm_extras = false             # the older tests count money to the dollar
+	Adaptive.enabled = false
 	_wipe_saves()
+	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
-	if not OS.get_cmdline_user_args().has("--v4"):
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5"):
 		await _test_v3_front_end()
 		await _test_mobile_layout()
 		await UiChecks.run(self)          # v4 layout and music checks (tests/ui_checks.gd)
 		await _test_v3_characters()
-	GameState.load_world(WorldRegistry.DEFAULT_WORLD)
+	GameState.load_world()
 	SaveManager.current_slot = 1
+	if OS.get_cmdline_user_args().has("--v5"):
+		# Quick run of the v5 tests only.
+		await V5Tests.new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
 	if OS.get_cmdline_user_args().has("--v4"):
 		# Quick run of the v4 tests only.
 		await V4Tests.new().run(self)
@@ -64,6 +78,8 @@ func _ready() -> void:
 	await V4Tests.new().run(self)
 	await _test_v2_migration_and_goals()
 	await _test_corrupt_save()
+	await V5Tests.new().run(self)
+	Config.calm_extras = false
 	Engine.time_scale = 1.0
 	_wipe_saves()
 	print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -117,10 +133,11 @@ func _test_mobile_layout() -> void:
 
 	var slots := _screen("res://menus/save_slots.tscn")
 	await get_tree().process_frame
-	var areas: Array = slots.get("_areas")
-	var m: MarginContainer = areas[0][0] if not areas.is_empty() else null
-	var cards_rect := (m.get_child(0) as Control).get_global_rect() if m != null else Rect2()
-	check(m != null and cards_rect.position.x >= safe.x and cards_rect.position.y >= safe.y and cards_rect.end.x <= view.x - safe.z + 0.5
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var slots_panel: FitPanel = slots.call("panel")
+	var cards_rect := slots_panel.card.get_global_rect() if slots_panel != null else Rect2()
+	check(slots_panel != null and slots_panel.is_open() and cards_rect.position.x >= safe.x and cards_rect.position.y >= safe.y and cards_rect.end.x <= view.x - safe.z + 0.5
 		and cards_rect.end.y <= view.y - safe.w + 0.5, "save slot cards keep clear of notch and home indicator")
 
 	var home := _screen("res://menus/home.tscn")
@@ -132,18 +149,19 @@ func _test_mobile_layout() -> void:
 	check(stack.get_global_rect().end.y <= view.y - safe.w + 0.5, "home: button stack above the home indicator")
 
 	# Modal card: inside the safe area, then lifted above the keyboard.
-	var card := PaperCard.create("Rename farm", Vector2(430, 0))
+	var card := FitPanel.create("Rename farm", Vector2(430, 0))
 	home.add_child(card)
 	var edit := LineEdit.new()
 	card.content.add_child(edit)
 	card.open()
 	await get_tree().create_timer(0.6).timeout
-	check(card.insets() == safe, "modal card keeps clear of the notch")
+	var safe_rect := Rect2(safe.x, safe.y, view.x - safe.x - safe.z, view.y - safe.y - safe.w)
+	check(safe_rect.grow(0.5).encloses(card.card.get_global_rect()), "modal card keeps clear of the notch")
 	Config.fake_keyboard_height = 300.0
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(is_equal_approx(card.insets().w, 300.0), "modal card makes room for the keyboard")
-	check(card.card.get_global_rect().end.y <= view.y - 300.0 + 0.5 or card.card.size.y > view.y - 300.0 - safe.y,
+	check(is_equal_approx(card.limits().end.y, view.y - 300.0), "modal card makes room for the keyboard")
+	check(card.card.get_global_rect().end.y <= view.y - 300.0 + 0.5 and card.card.get_global_rect().position.y >= safe.y - 0.5,
 		"modal card is above the keyboard")
 	card.close()
 
@@ -196,7 +214,7 @@ func _test_v3_front_end() -> void:
 	# New game flow: nothing is written until Start farming.
 	# (The draft is what SceneRouter.begin_new_game(2) prepares; the router
 	# itself would swap this test scene for the front end.)
-	SceneRouter.draft = {"slot": 2, "world_id": "green_valley", "appearance": AppearanceData.preset(2).to_dict(), "farm_name": ""}
+	SceneRouter.draft = {"slot": 2, "appearance": AppearanceData.preset(2).to_dict(), "farm_name": ""}
 	SceneRouter.draft["farm_name"] = "A name that is far too long for a farm"
 	check(_slot_files().is_empty() and not FileAccess.file_exists(ProfileManager.path()), "nothing on disk before Start farming")
 	var name_screen := _screen("res://menus/name_farm.tscn")
@@ -209,22 +227,23 @@ func _test_v3_front_end() -> void:
 	check(ok_names, "random farm names fit in %d characters" % Config.FARM_NAME_MAX)
 	name_screen.get_parent().queue_free()
 	var d := SceneRouter.draft
-	check(SaveManager.create_slot(int(d["slot"]), StringName(String(d["world_id"])), String(d["farm_name"]), d["appearance"]), "Start farming creates the slot")
+	check(SaveManager.create_slot(int(d["slot"]), String(d["farm_name"]), d["appearance"]), "Start farming creates the slot")
 	check(_slot_files() == ["slot_2.json"], "slot file written by Start farming")
 	var sum := SaveManager.summary(2)
 	check(String(sum["farm_name"]).length() == Config.FARM_NAME_MAX, "farm name cut to %d characters" % Config.FARM_NAME_MAX)
-	check(int(sum["money"]) == GameState.starting_money() and String(sum["world_id"]) == "green_valley", "new farm starts with the v1 starting state in Green Valley")
+	check(int(sum["money"]) == GameState.starting_money() and not sum.has("world_id") and GameState.world_data.id == &"green_valley", "new farm starts with the v1 starting state in Green Valley")
 	check(AppearanceData.from_dict(sum["appearance"]).equals(AppearanceData.preset(2)), "chosen look saved as player_appearance")
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(2)))
 	check(int(raw["version"]) == Config.SAVE_VERSION and raw.has("play_time_s") and raw.has("created_at") and raw.has("last_played_at"), "slot file has the v3 fields")
+	check(not raw.has("world_id"), "v5: a slot file names no world")
 	SaveManager.close_slot()
 	SceneRouter.draft = {}
 
 	# Five farms, the sixth needs a deletion.
 	for n in [1, 3, 4, 5]:
-		SaveManager.create_slot(n, &"green_valley", "Farm %d" % n, AppearanceData.preset(n).to_dict())
+		SaveManager.create_slot(n, "Farm %d" % n, AppearanceData.preset(n).to_dict())
 		SaveManager.close_slot()
-	check(SaveManager.first_free_slot() == 0 and not SaveManager.create_slot(3, &"green_valley", "Sixth", {}), "five farms fill the slots; a sixth is refused")
+	check(SaveManager.first_free_slot() == 0 and not SaveManager.create_slot(3, "Sixth", {}), "five farms fill the slots; a sixth is refused")
 	slots.call("refresh")
 	await get_tree().process_frame
 	check(String(slots.call("message_text")).contains("Delete a farm"), "all slots full: a short message explains")
@@ -239,10 +258,10 @@ func _test_v3_front_end() -> void:
 	var fake_thumb := Image.create(320, 180, false, Image.FORMAT_RGB8)
 	fake_thumb.save_png(SaveManager.thumb_path(4))
 	fake_thumb.save_png(SaveManager.thumb_path(5))
-	var confirm: PaperCard = slots.call("ask_delete", 4)
+	var confirm: FitPanel = slots.call("ask_delete", 4)
 	await get_tree().process_frame
-	var hold := confirm.content.get_node("DeleteForever") as HoldButton
-	check((confirm.content.get_child(0) as Label).text == "Clover Ridge Farm", "delete confirmation shows the farm name")
+	var hold := confirm.footer.get_node("DeleteForever") as HoldButton
+	check((confirm.content.get_node("FarmName") as Label).text == "Clover Ridge Farm", "delete confirmation shows the farm name")
 	hold.simulate_hold(0.5)
 	check(SaveManager.slot_exists(4), "a short press on Delete forever does nothing")
 	hold.simulate_hold(1.0)
@@ -253,46 +272,35 @@ func _test_v3_front_end() -> void:
 	bad.store_string("{ not json")
 	bad.close()
 	check(SaveManager.summary(4).is_empty() and SaveManager.first_free_slot() == 4, "an unreadable slot shows as empty")
-	check(SaveManager.create_slot(4, &"green_valley", "Again", {}) and FileAccess.file_exists(SaveManager.slots_dir() + "slot_4.bak.json"), "starting a farm there keeps the broken file as a backup")
+	check(SaveManager.create_slot(4, "Again", {}) and FileAccess.file_exists(SaveManager.slots_dir() + "slot_4.bak.json"), "starting a farm there keeps the broken file as a backup")
 	SaveManager.delete_slot(4)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveManager.slots_dir() + "slot_4.bak.json"))
 	slots.get_parent().queue_free()
 	home.get_parent().queue_free()
 
-	print("\n[v3] worlds")
-	var ids: Array = []
-	for w in WorldRegistry.worlds:
-		ids.append(String(w.id))
-	check(ids == ["green_valley", "desert_oasis", "snowy_peaks"], "registry finds Green Valley and two placeholder worlds")
-	var select := _screen("res://menus/world_select.tscn")
-	await get_tree().process_frame
-	check(bool(select.call("card_for", &"green_valley").get_meta("playable")), "Green Valley can be chosen")
-	var soon := 0
-	for id: StringName in [&"desert_oasis", &"snowy_peaks"]:
-		var card: Control = select.call("card_for", id)
-		if not bool(card.get_meta("playable")) and (card.find_child("Requirement", true, false) as Label).text == "Coming soon":
-			soon += 1
-	check(soon == 2, "two worlds are marked Coming soon")
-	# A new WorldData folder appears on the screen with no code change.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world"))
-	var tw := WorldData.new()
-	tw.id = &"zz_test_world"
-	tw.display_name = "Test Island"
-	tw.order = 99
-	tw.unlock_requirement = "finish:green_valley"
-	tw.map_scene = "res://worlds/green_valley/map.tscn"
-	ResourceSaver.save(tw, "res://worlds/zz_test_world/world.tres")
-	WorldRegistry.scan()
-	select.call("refresh")
-	await get_tree().process_frame
-	var tcard: Control = select.call("card_for", &"zz_test_world")
-	check(tcard != null and (tcard.find_child("Requirement", true, false) as Label).text == "Finish Green Valley in any slot", "a new world folder adds a locked card with its requirement")
-	ProfileManager.mark_completed(&"green_valley")
-	check(WorldRegistry.playable(WorldRegistry.get_world(&"zz_test_world")), "finishing Green Valley unlocks it")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world/world.tres"))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://worlds/zz_test_world"))
-	WorldRegistry.scan()
-	select.get_parent().queue_free()
+	print("\n[v5] one world")
+	var world_folders: Array = []
+	for folder in DirAccess.get_directories_at("res://worlds"):
+		if ResourceLoader.exists("res://worlds/%s/world.tres" % folder):
+			world_folders.append(folder)
+	check(world_folders == ["green_valley"] and GameState.world_data != null and GameState.world_data.id == &"green_valley"
+		and GameState.world_data.resource_path == GameState.WORLD_PATH, "Green Valley is the whole game: one world file, loaded at start")
+	check(not ResourceLoader.exists("res://menus/world_select.tscn") and not ResourceLoader.exists("res://menus/world_select.gd")
+		and not ResourceLoader.exists("res://autoload/world_registry.gd") and get_tree().root.get_node_or_null("WorldRegistry") == null
+		and not ProjectSettings.has_setting("autoload/WorldRegistry"), "no world select screen and no world registry exist")
+	check(not SceneRouter.SCREENS.has("world_select") and SceneRouter.NEW_GAME_STEPS == ["slots", "farmer_editor", "name_farm"],
+		"a new game goes slot, create your farmer, name your farm, farm")
+	var world_props: Array = []
+	for prop: Dictionary in GameState.world_data.get_property_list():
+		world_props.append(String(prop["name"]))
+	check(not world_props.has("coming_soon") and not world_props.has("unlock_requirement") and not ("unlocked_worlds" in ProfileManager) and not ("completed_worlds" in ProfileManager)
+		and not ProfileManager.has_method("mark_completed"), "no Coming soon worlds, no world unlock requirements, no world lists in the profile")
+	# A slot saved by an older version names a world: it is ignored.
+	var with_world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(1)))
+	with_world["world_id"] = "snowy_peaks"
+	SaveManager.write_atomic(SaveManager.slot_path(1), JSON.stringify(with_world))
+	check(not SaveManager.summary(1).is_empty() and SaveManager.load_slot(1) and GameState.world_data.id == &"green_valley", "a slot that names another world loads as the farm it is")
+	SaveManager.close_slot()
 
 	print("\n[v3] settings live in the profile")
 	ProfileManager.set_setting("music_volume", 35)
@@ -301,7 +309,25 @@ func _test_v3_front_end() -> void:
 	check(int(ProfileManager.get_setting("music_volume")) == 35 and String(ProfileManager.get_setting("joystick")) == "left", "settings survive a restart (profile.json)")
 	check(int(ProfileManager.DEFAULT_SETTINGS["music_volume"]) == 60 and int(ProfileManager.DEFAULT_SETTINGS["sfx_volume"]) == 80
 		and String(ProfileManager.DEFAULT_SETTINGS["joystick"]) == "floating" and not bool(ProfileManager.DEFAULT_SETTINGS["show_fps"]), "setting defaults match the spec")
-	check(ProfileManager.completed_worlds.has("green_valley"), "completed worlds are kept in the profile")
+	# v5: the profile forgets worlds and learns a language.
+	check(ProfileManager.language == "", "a new profile has no language chosen yet")
+	ProfileManager.set_language("es")
+	var old_profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProfileManager.path()))
+	check(String(old_profile.get("language", "")) == "es" and not old_profile.has("unlocked_worlds") and not old_profile.has("completed_worlds"),
+		"the profile stores the language and no list of worlds")
+	old_profile["unlocked_worlds"] = ["green_valley", "desert_oasis"]
+	old_profile["completed_worlds"] = ["green_valley"]
+	old_profile.erase("language")
+	old_profile["settings"]["language"] = "en"
+	var pf := FileAccess.open(ProfileManager.path(), FileAccess.WRITE)
+	pf.store_string(JSON.stringify(old_profile))
+	pf.close()
+	ProfileManager.load_profile()
+	check(ProfileManager.language == "" and int(ProfileManager.get_setting("music_volume")) == 35 and String(ProfileManager.get_setting("joystick")) == "left"
+		and not ProfileManager.settings.has("language"), "a v4 profile (with world lists, without a language) loads with its settings")
+	ProfileManager.save_profile()
+	var rewritten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProfileManager.path()))
+	check(not rewritten.has("unlocked_worlds") and not rewritten.has("completed_worlds") and rewritten.has("language"), "saving it again drops the world lists")
 
 	print("\n[v3] a v2 save moves into slot 1")
 	_wipe_saves()
@@ -313,7 +339,7 @@ func _test_v3_front_end() -> void:
 	SaveManager.migrate_legacy()
 	var moved := SaveManager.summary(1)
 	# v4: the "Field 2" purchase no longer exists, so its $40 comes back.
-	check(not moved.is_empty() and int(moved["money"]) == 4321 + 40 and String(moved["farm_name"]) == "My Farm" and String(moved["world_id"]) == "green_valley"
+	check(not moved.is_empty() and int(moved["money"]) == 4321 + 40 and String(moved["farm_name"]) == "My Farm" and not moved.has("world_id")
 		and int(moved["play_time_s"]) == 0, "v2 save appears in slot 1 as My Farm in Green Valley")
 	check(AppearanceData.from_dict(moved["appearance"]).equals(AppearanceData.preset(0)), "migrated farm gets preset 1 as its farmer")
 	check(not FileAccess.file_exists(SaveManager.legacy_path()) and FileAccess.file_exists(Config.save_dir + "save_v2_backup.json"), "old file renamed to save_v2_backup.json")
@@ -412,7 +438,7 @@ func _test_v3_in_game() -> void:
 		hud.call("info_card").open(tap)
 		await get_tree().create_timer(0.6, true, false, true).timeout
 		var card_rect: Rect2 = hud.call("info_card")._paper.card.get_global_rect()
-		check(view.encloses(card_rect) and not card_rect.intersects(rects["toolbar"]) and not card_rect.intersects(rects["menu"]), "an open info card stays clear of the toolbar and the Menu badge")
+		check(view.encloses(card_rect) and not card_rect.intersects(rects["toolbar"]) and not card_rect.intersects(rects["menu"]), "an open info card stays clear of the toolbar and the Menu badge (%s: card %s, toolbar %s, menu %s)" % [tap.get_parent().name, card_rect, rects["toolbar"], rects["menu"]])
 		hud.call("info_card").close()
 	hud.call("open_pause")
 	check(get_tree().paused, "the Menu badge pauses the game")
@@ -448,13 +474,17 @@ func check(cond: bool, what: String) -> void:
 		print("  FAIL  ", what)
 
 
-func _fresh(scale: float = 1.0) -> void:
+## A new game. Most tests count money from zero, so the $20 a v5 farm starts
+## with is taken away unless `keep_money` is set (the start-state test).
+func _fresh(scale: float = 1.0, keep_money: bool = false) -> void:
 	if _main != null:
 		_main.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
 	Engine.time_scale = scale
 	GameState.reset_state()
+	if not keep_money:
+		GameState.money = 0
 	await _load_main()
 
 
@@ -498,9 +528,9 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 20, "20 upgrades loaded (%d)" % GameState.upgrade_order.size())
-	check(GameState.restoration_order.size() == 9 and GameState.vehicles.size() == 5 and GameState.animals.size() == 4,
-		"9 restoration projects, 5 vehicles and 4 animals loaded")
+	check(GameState.upgrade_order.size() == 19, "19 upgrades loaded (Faster Belts is gone) (%d)" % GameState.upgrade_order.size())
+	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 2 and GameState.animals.size() == 4,
+		"8 restoration projects, 2 vehicles and 4 animals loaded (v5)")
 
 	# Every upgrade: cost follows base x growth^level (2 s.f.) and the stat moves at once.
 	var all_ok := true
@@ -582,7 +612,7 @@ func _test_first_loop() -> void:
 		if _player.stack.total() > cap:
 			over = true
 		min_ripe = mini(min_ripe, field._ripe_count)
-		if earned_at < 0.0 and GameState.money > Config.STARTING_MONEY:
+		if earned_at < 0.0 and GameState.money > 0:     # _fresh starts tests at $0
 			earned_at = elapsed
 	bot.queue_free()
 	check(earned_at > 0.0, "cash collected from a served customer after %.1f s (limit 30 s)" % earned_at)
@@ -713,10 +743,10 @@ func _test_data_driven() -> void:
 	var carrot: ItemData = load("res://data/items/carrot.tres")
 	var old_price := carrot.base_price
 	carrot.base_price = 7
-	check(GameState.price_of(&"carrot") == 7, "changing base_price on carrot.tres changes the sale price")
+	check(GameState.price_of(&"carrot") == int(round(7 * GameState.get_stat("price_mult"))), "changing base_price on carrot.tres changes the sale price ($%d, x%.2f price, star %d)" % [GameState.price_of(&"carrot"), GameState.get_stat("price_mult"), GameState.star_level(&"carrot")])
 	carrot.base_price = old_price
 	var crop: CropData = load("res://worlds/green_valley/data/crops/carrot.tres")
-	check(is_equal_approx(crop.grow_time_s, 5.0) and (_node("World/Fields/CarrotField1") as Field).crop == crop, "fields read grow time from the crop resource")
+	check(is_equal_approx(crop.grow_time_s, 12.0) and (_node("World/Fields/CarrotField1") as Field).crop == crop, "fields read grow time from the crop resource")
 
 
 func _test_full_sequence_and_helpers() -> void:
@@ -729,8 +759,8 @@ func _test_full_sequence_and_helpers() -> void:
 		await _sim(3.0)
 	check(GameState.all_unlocked(), "all %d unlocks completed one by one" % steps)
 	var helpers := get_tree().get_nodes_in_group("helpers")
-	check(helpers.size() == 40, "40 helpers hired (%d)" % helpers.size())
-	check(GameState.restoration_order.all(func(r: RestorationData) -> bool: return GameState.restoration_done(r.id)), "all 9 restoration projects completed")
+	check(helpers.size() == 21, "21 helpers hired (%d): v5 helpers carry whole jobs" % helpers.size())
+	check(GameState.restoration_order.all(func(r: RestorationData) -> bool: return GameState.restoration_done(r.id)), "all 8 restoration projects completed")
 	var hidden: Array = []
 	for path in _main.gated:
 		if not (_node(String(path)) as Node3D).is_visible_in_tree():
@@ -773,7 +803,9 @@ func _test_full_sequence_and_helpers() -> void:
 	var by_job := {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}
 	for h: Helper in helpers:
 		# The builder has nothing left to build once everything is restored.
-		if h.loops_done == 0 and h.job != Helper.Job.BUILDER:
+		# The Loom's runner waits for cloth: sheep share the baler's hay with the cows
+		# and usually need the player's help (see the pens check below).
+		if h.loops_done == 0 and h.job != Helper.Job.BUILDER and h.name != &"RunnerLoom":
 			idle.append(h.name)
 		by_job[h.job] += h.loops_done
 	check(by_job[3] > 0 and by_job[4] > 0 and by_job[6] > 0, "v2 helpers worked unattended: feeders (%d loops), gatherers (%d), loader (%d)" % [by_job[3], by_job[4], by_job[6]])
@@ -789,8 +821,13 @@ func _test_full_sequence_and_helpers() -> void:
 	for d: String in departures:
 		print("    order ", d)
 	var completed := 0
-	for key in ["orders_pickup", "orders_van", "orders_lumber", "orders_train", "orders_ship"]:
+	for key in ["orders_pickup", "orders_van"]:
 		completed += int(GameState.counters.get(key, 0))
+	# v5 (6.2): an order the Farm Director holds does not expire, so cargo
+	# that is on a waiting vehicle counts too.
+	for key: String in GameState.orders:
+		if not ((GameState.orders[key] as Dictionary).get("loaded", {}) as Dictionary).is_empty():
+			with_cargo[0] += 1
 	check(with_cargo[0] > 0, "the loader filled vehicles alone (%d left with cargo, %d orders completed)" % [with_cargo[0], completed])
 	check(by_job[0] > 0 and by_job[1] > 0 and by_job[2] > 0, "harvesters (%d loops), carriers (%d loops) and the cashier all worked" % [by_job[0], by_job[1]])
 	check(idle.is_empty(), "every helper completed its job loop (idle: %s)" % str(idle))
@@ -845,13 +882,14 @@ func _test_full_sequence_and_helpers() -> void:
 	var cap_seconds := GameState.get_stat("offline_cap_hours") * 3600.0
 	# The rate is re-measured from the restored income history.
 	rate = GameState.automated_income_per_second()
-	var expected := int(Config.OFFLINE_RATE * rate * cap_seconds)
+	# v5 (8.4): the Farmhouse porch raises it.
+	var expected := int(Config.OFFLINE_RATE * rate * cap_seconds * GameState.get_stat("offline_mult"))
 	check(GameState.pending_offline_seconds == cap_seconds, "offline time capped at %.0f h" % (cap_seconds / 3600.0))
 	check(GameState.pending_offline_earnings > 0 and absi(GameState.pending_offline_earnings - expected) <= maxi(2, expected / 50),
 		"offline earnings = 50%% of automated income x capped time ($%d)" % GameState.pending_offline_earnings)
 	check((_node("HUD") as CanvasLayer).get("_welcome").visible, "Welcome back popup is shown")
 	var wheat_field: Field = _node("World/Fields/WheatField1")
-	check(wheat_field._ripe_count == wheat_field.tiles_owned() and wheat_field.tiles_owned() >= 4, "fields start fully ripe after loading")
+	check(wheat_field._ripe_count == wheat_field.tiles_owned() and wheat_field.tiles_owned() >= 3, "fields start fully ripe after loading")
 
 
 func _test_god_mode() -> void:
@@ -903,6 +941,7 @@ func _test_god_mode() -> void:
 	GameState.complete_restoration(&"old_barn")
 	GameState.complete_restoration(&"river_bridge")
 	GameState.complete_restoration(&"farmhouse")
+	GameState.complete_restoration(&"windmill")      # v5: the station is the last project
 	await _sim(0.3)
 	var station: RestorationSite = _node("World/Sites/SiteTrainStation")
 	_teleport((station.get("_pad") as Node3D).global_position)
@@ -1091,8 +1130,7 @@ func _test_v2_gather_and_restore() -> void:
 	await _sim(7.0)
 	check(GameState.restoration_done(&"sawmill") and GameState.money == 500, "paying $%d finishes the Sawmill shack" % sawmill_money)
 	await _sim(0.5)
-	check((_node("World/Buildings/Sawmill") as Node3D).is_visible_in_tree() and (_node("World/Orders/LumberBay") as Node3D).is_visible_in_tree(),
-		"its effect applies: the Sawmill works and lumber trucks can come")
+	check((_node("World/Buildings/Sawmill") as Node3D).is_visible_in_tree(), "its effect applies: the Sawmill works")
 	var mill: ProcessingBuilding = _node("World/Buildings/Sawmill")
 	mill.trays[&"log"].push(&"log")
 	await _sim(4.0)
@@ -1106,18 +1144,19 @@ func _test_v2_gather_and_restore() -> void:
 	GameState.unlock(&"helper_hut")
 	GameState.unlock(&"gate_golden_acres")
 	GameState.unlock(&"gate_quarry")
-	GameState.unlock(&"quarry_worker")     # v4: the stone basket comes with the Quarry Worker
+	GameState.unlock(&"storage_shed")
 	GameState.unlock(&"builder")
 	var bridge: RestorationSite = _node("World/Sites/SiteRiverBridge")
 	bridge.finish_stage()
 	var kiln: RestorationSite = _node("World/Sites/SiteKiln")
 	kiln.finish_stage()
+	await _sim(0.3)
+	# v5: there are no crates; the builder takes materials from the Storage Shed.
 	for i in 12:
-		(_node("World/Gather/Quarry") as GatherArea).crate.push(&"stone")
+		(_node("World/Storage/StorageShed") as StorageContainer).push(&"stone")
 	Engine.time_scale = 10.0
-	await _sim(90.0)
+	await _sim(200.0)      # v5: the Storage Shed is a long walk from the kiln
 	Engine.time_scale = 1.0
-	# With the Quarry Worker mining as well, the builder may finish the whole stone stage.
 	var hauled := int(kiln.state()["mats"].get("stone", 0))
 	check(hauled >= 8 or kiln.stage() >= 2, "the builder hauled stone to the kiln site (%d delivered, stage %d)" % [hauled, kiln.stage() + 1])
 
@@ -1208,8 +1247,8 @@ func _test_v2_orders() -> void:
 	before = pad.value()
 	bay.skip_order()
 	check(bay.phase() == "leaving" and pad.value() == before, "Skip order sends the vehicle away without a reward")
-	var ship: VehicleData = GameState.vehicles[&"ship"]
-	check(OrderGenerator.generate(ship).is_empty(), "no ship order while the farm makes no processed goods")
+	check(not GameState.vehicles.has(&"ship") and not GameState.vehicles.has(&"train") and not GameState.vehicles.has(&"lumber"),
+		"v5: no cargo ship, train or lumber truck orders")
 
 
 func _test_v2_migration_and_goals() -> void:

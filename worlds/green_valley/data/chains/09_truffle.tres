@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"truffle"
+display_name = "Truffles"
+items = Array[StringName]([&"truffle"])
+requires = &"pig_pen"
+step_names = PackedStringArray("Feed and collect", "Water")
+step_covers = PackedStringArray("feeder_pig", "upgrade:water_pump")
+nodes = Array[NodePath]([NodePath("World/Pens/PigPen"), NodePath("World/FarmStand/ShelfTruffle")])
+place = NodePath("World/Pens/PigPen")

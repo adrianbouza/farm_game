@@ -1,52 +1,44 @@
 class_name InfoCard
 extends Control
-## The card that opens when an object is tapped. It is a docked PaperCard (no
-## dimming; the game keeps running) and its content is rebuilt from the
-## Tappable's dictionary while open.
-##   phone            a bottom sheet that opens at 45% of the height (60% in
-##                    landscape) and grows to 90% on a swipe up
-##   tablet, desktop  a panel on the right in landscape (about 35% of the
-##                    screen), across the bottom in portrait; it stays clear of
-##                    the Menu badge and the toolbar
+## The card that opens when an object is tapped. It is a FitPanel that does
+## not dim the screen (the game keeps running): sized to its content, in the
+## centre of the safe area. Its content is rebuilt from the Tappable's
+## dictionary while open; the rows scroll if there are many, the action
+## buttons stay at the bottom. It closes with its close button or a tap
+## anywhere outside it (v5, Section 10.5).
 ##
 ## Dictionary keys: title, icon, description, rows, buttons.
 ## Row kinds: {label, value} | {label, bar: [now, max], icon, button} |
 ##            {recipe: {inputs, output, count}}
 ## Button: {text, action: Callable, disabled}
 
-const SHARE := 0.35
+const WIDTH := 400.0
 ## Rows that hold a button are list rows: at least 72 tall (v4, Section 2.4).
 const ROW_WITH_BUTTON := 72.0
 
 ## The node whose card is open (helpers show their job badge meanwhile).
 static var open_owner: Node
 
-var _paper: PaperCard
+var _paper: FitPanel
 var _icon: TextureRect
 var _desc: Label
 var _rows: VBoxContainer
-var _buttons: HBoxContainer
 var _target: Tappable
 var _signature: String = ""
 var _slow: float = 0.0
 var _shown: bool = false
 ## Opened from the toolbar: the card only shows, it cannot act.
 var _read_only: bool = false
-## Set by the HUD (screen units): the docked card starts below `dock_top`
-## (the Menu badge) and keeps clear of the toolbar rectangle.
-var dock_top: float = 84.0
-var toolbar: Rect2 = Rect2()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_paper = PaperCard.create("", Vector2.ZERO, false)
-	_paper.scroll_content = false
+	_paper = FitPanel.create("", Vector2(WIDTH, 0), false)
+	_paper.tap_outside_closes = true
 	add_child(_paper)
 	_paper.closed.connect(_on_paper_closed)
 	var v := _paper.content
-	v.add_theme_constant_override("separation", 12)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	_icon = UiKit.icon_rect(null, 44)
@@ -54,17 +46,10 @@ func _ready() -> void:
 	_desc = UiKit.wrapped("", 16, "MutedLabel")
 	header.add_child(_desc)
 	v.add_child(header)
-	var scroll := UiKit.scroll_list()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", 12)
-	scroll.add_child(_rows)
-	_buttons = HBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", 12)
-	v.add_child(_buttons)
-	UiScale.layout_changed.connect(_layout)
+	v.add_child(_rows)
 
 
 func is_open() -> bool:
@@ -84,34 +69,8 @@ func covers(pos: Vector2) -> bool:
 	return _shown and _paper.card.get_global_rect().has_point(pos)
 
 
-func _portrait() -> bool:
-	var s := get_viewport_rect().size
-	return s.x < s.y
-
-
-## Where the docked card sits on tablets and desktop.
-func _rect() -> Rect2:
-	var s := get_viewport_rect().size
-	var safe := UiKit.safe_margins(get_viewport())
-	var has_bar := toolbar.size.x > 0.0
-	if _portrait():
-		var h := maxf(s.y * SHARE, 300.0)
-		var right := toolbar.position.x - 12.0 if has_bar else s.x - safe.z - 12.0
-		return Rect2(safe.x + 12.0, s.y - safe.w - 12.0 - h, right - safe.x - 12.0, h)
-	var w := clampf(s.x * SHARE, 340.0, 520.0)
-	var bottom := toolbar.position.y - 8.0 if has_bar else s.y - safe.w - 12.0
-	return Rect2(s.x - safe.z - 12.0 - w, dock_top, w, bottom - dock_top)
-
-
-func _layout() -> void:
-	if _paper == null:
-		return
-	_paper.sheet_heights = [BottomSheet.PEEK_SHARE if _portrait() else BottomSheet.MIN_SHARE, BottomSheet.MAX_SHARE]
-	_paper.set_dock_rect(_rect())
-
-
-## The PaperCard that shows the card (layout tests).
-func paper() -> PaperCard:
+## The FitPanel that shows the card (layout tests).
+func paper() -> FitPanel:
 	return _paper
 
 
@@ -123,7 +82,6 @@ func open(t: Tappable, read_only: bool = false) -> void:
 	open_owner = t.get_parent()
 	_signature = ""
 	_shown = true
-	_layout()
 	_refresh(true)
 	_paper.open()
 
@@ -178,8 +136,10 @@ func _refresh(force: bool) -> void:
 	_desc.text = str(d.get("description", ""))
 	_desc.get_parent().visible = _desc.text != "" or _icon.visible
 	for c in _rows.get_children():
+		_rows.remove_child(c)
 		c.queue_free()
-	for c in _buttons.get_children():
+	for c in _paper.footer.get_children():
+		_paper.footer.remove_child(c)
 		c.queue_free()
 	var after := func() -> void:
 		_signature = ""
@@ -189,9 +149,7 @@ func _refresh(force: bool) -> void:
 		_rows.add_child(make_row(row, _read_only, after))
 	var buttons: Array = [] if _read_only else d.get("buttons", [])
 	for b: Dictionary in buttons:
-		_buttons.add_child(make_button(b, true, after))
-	_buttons.visible = not buttons.is_empty()
-	_layout()
+		_paper.footer.add_child(make_button(b, true, after))
 
 
 static func make_button(b: Dictionary, wide: bool, after: Callable = Callable()) -> Button:

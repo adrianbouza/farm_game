@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_pen"
+display_name = "Pig Sty"
+kind = &"build_site"
+order = 72
+money_cost = 15000
+material_costs = {"brick": 30}
+prerequisites = Array[StringName]([&"cow_pen"])
+target_node = NodePath("World/Pens/PigPen")
+heart_cost = 0
+track = &"v2"
+description = "One pig. Feed it scraps or carrots, collect truffles. Compost Bins start making scraps."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 job_id = &"carrier"
-display_name = "Carrier"
+display_name = "Runner"
 hat = "flat_cap"
 hat_color = Color(0.651, 0.4863, 0.3216, 1)
 top = "vest"

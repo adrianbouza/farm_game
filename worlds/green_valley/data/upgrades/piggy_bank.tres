@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Cash flies to you from further away, level {from} to {to}"
 material_costs = {}
 description = "Cash on the pad flies to you from further and further away."
-early_costs = PackedInt32Array(25, 35, 45)
+early_costs = PackedInt32Array(20, 30, 40)
 requires = &"helper_hut"

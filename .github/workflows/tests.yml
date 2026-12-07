@@ -45,6 +45,11 @@ jobs:
           mv "Godot_v${GODOT_RELEASE}_linux.x86_64" godot
           chmod +x godot
 
+      # v5: every text has a translation in every language, with the same placeholders.
+      # Missing keys are listed in the log (they show in English in the game).
+      - name: Translations
+        run: python3 tools/i18n_extract.py --check
+
       - name: Import project
         run: ~/godot/godot --headless --path . --import
 
@@ -59,14 +64,21 @@ jobs:
           set -o pipefail
           ~/godot/godot --headless --path . res://devtools/world_check.tscn -- --test 2>&1 | tee world_check.log
 
-      # v4: the pacing bot plays 47 game minutes at x20 speed. Customers are
-      # random, so one run can land a purchase just outside a limit: the step
-      # reports, it does not block the build. Read pacing/pacing_summary.txt.
-      - name: Pacing bot
+      # v5: the pacing bot plays 55 game minutes at x20 speed, as a focused
+      # and as a casual player. Customers are random, so one run can land a
+      # purchase just outside a limit: the steps report, they do not block the
+      # build. Read pacing/<profile>/pacing_summary.txt.
+      - name: Pacing bot (focused)
         continue-on-error: true
         run: |
           set -o pipefail
-          ~/godot/godot --headless --path . res://devtools/pacing_bot.tscn -- --test --minutes=47 --quiet --out="$PWD/pacing" 2>&1 | tee pacing.log
+          ~/godot/godot --headless --path . res://devtools/pacing_bot.tscn -- --test --minutes=55 --quiet --profile=focused --out="$PWD/pacing/focused" 2>&1 | tee pacing.log
+
+      - name: Pacing bot (casual)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless --path . res://devtools/pacing_bot.tscn -- --test --minutes=55 --quiet --profile=casual --out="$PWD/pacing/casual" 2>&1 | tee pacing_casual.log
 
       - name: Upload logs
         if: always()
@@ -77,5 +89,6 @@ jobs:
             test.log
             world_check.log
             pacing.log
+            pacing_casual.log
             pacing/
           retention-days: 14

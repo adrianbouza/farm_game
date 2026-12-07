@@ -29,6 +29,7 @@ func _ready() -> void:
 	body.add_child(shape)
 	add_child(body)
 	zone = TransferZone.create(self, TransferZone.Mode.GIVE, Vector3(3.0, 2.0, 1.8))
+	zone.pass_through = false          # walking past the shed never empties the farmer's hands
 	zone.position = Vector3(0, 0, 2.2)
 	add_child(zone)
 	_icons = Node3D.new()
@@ -102,16 +103,27 @@ func _on_changed() -> void:
 	if _icons == null:
 		return
 	for c in _icons.get_children():
+		_icons.remove_child(c)
 		c.queue_free()
+	# One sign for the item stored most, and one "+N" sign when more types are inside.
 	var ids: Array = counts().keys()
-	var per_row := 6
-	for i in ids.size():
-		var badge := Badge.new()
-		badge.set_icon(UiKit.item_icon(StringName(ids[i])))
-		badge.set_text(str(int(_counts[ids[i]])))
-		@warning_ignore("integer_division")
-		badge.set_pixel_offset(Vector2((i % per_row - (mini(ids.size(), per_row) - 1) * 0.5) * 262.0, (i / per_row) * 100.0))
-		_icons.add_child(badge)
+	if ids.is_empty():
+		return
+	ids.sort_custom(func(x: Variant, y: Variant) -> bool:
+		return int(_counts[x]) > int(_counts[y]) or (int(_counts[x]) == int(_counts[y]) and String(x) < String(y)))
+	var more := ids.size() - 1
+	var top := Badge.new()
+	top.name = "TopItem"
+	top.set_icon(UiKit.item_icon(StringName(ids[0])))
+	top.set_text(str(int(_counts[ids[0]])))
+	top.set_pixel_offset(Vector2(-131.0 if more > 0 else 0.0, 0.0))
+	_icons.add_child(top)
+	if more > 0:
+		var rest := Badge.new()
+		rest.name = "MoreItems"
+		rest.set_text("+%d" % more)
+		rest.set_pixel_offset(Vector2(131.0, 0.0))
+		_icons.add_child(rest)
 
 
 func get_source_container(_id: StringName) -> ItemContainer:

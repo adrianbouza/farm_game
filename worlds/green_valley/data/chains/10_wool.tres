@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wool"
+display_name = "Wool and cloth"
+items = Array[StringName]([&"wool", &"cloth"])
+requires = &"sheep_pen"
+step_names = PackedStringArray("Feed and collect", "Water", "Cloth to the shelf")
+step_covers = PackedStringArray("feeder_sheep", "upgrade:water_pump", "runner_loom")
+nodes = Array[NodePath]([NodePath("World/Pens/SheepPen"), NodePath("World/FarmStand/ShelfWool"), NodePath("World/Buildings/Loom"), NodePath("World/FarmStand/ShelfCloth")])
+place = NodePath("World/Pens/SheepPen")

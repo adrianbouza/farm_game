@@ -11,6 +11,8 @@ var size: Vector3 = Vector3(2.0, 2.0, 2.0)
 var show_marker: bool = true
 ## While true nothing is given; cleared when the zone is empty (used after "Take").
 var hold: bool = false
+## v5 (9.1): the farmer hands over up to 3 items just by walking past (Travel).
+var pass_through: bool = true
 ## Marks items pushed by this zone's users as "stocked by hand".
 var _timer: float = 0.0
 ## Items moved without a pause: each one makes the next a little faster.
@@ -20,6 +22,7 @@ var _need_time: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("transfer_zones")
 	collision_layer = 0
 	collision_mask = 2
 	monitorable = false
@@ -72,6 +75,9 @@ func _physics_process(delta: float) -> void:
 		var k := speed_up(_streak)
 		if mode != Mode.TAKE and _timer >= Config.DROP_INTERVAL * k and _give(stack):
 			_timer -= Config.DROP_INTERVAL * k
+			# v5 (9.1): handed over without stopping.
+			if user is Player and (user as Player).velocity.length() >= Travel.PASS_MIN_SPEED:
+				GameState.bump("pass_items")
 			_streak += 1
 			moved = true
 			continue

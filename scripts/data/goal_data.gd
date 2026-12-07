@@ -1,7 +1,7 @@
 class_name GoalData
 extends Resource
 ## One entry of the Farm Journal.
-## kind: "unlock" (target = unlock id), "restore" (target = restoration id),
+## kind: "upgrade" (target = upgrade id, count = level), "unlock" (target = unlock id), "restore" (target = restoration id),
 ## "produce" (target = item id, count), "order" (target = vehicle id, count),
 ## "tiles" (target = Field node name, count = tiles owned).
 

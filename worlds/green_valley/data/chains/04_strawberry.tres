@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"strawberry"
+display_name = "Strawberries and jam"
+items = Array[StringName]([&"strawberry", &"jam"])
+requires = &"strawberry_field_1"
+step_names = PackedStringArray("Harvest and deliver", "Jam to the shelf")
+step_covers = PackedStringArray("harvester_strawberry_1", "carrier_jam_shelf")
+nodes = Array[NodePath]([NodePath("World/Fields/StrawberryField1"), NodePath("World/FarmStand/ShelfStrawberry"), NodePath("World/Buildings/JamCottage"), NodePath("World/FarmStand/ShelfJam")])
+place = NodePath("World/Fields/StrawberryField1")

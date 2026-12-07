@@ -55,12 +55,31 @@ const PRESETS := [
 const _KEYS := ["body", "skin", "face", "hair", "hair_color", "hat", "hat_color", "top", "top_color", "bottom", "bottom_color", "boots", "boots_color", "extra"]
 
 
+## v5 (8.5): hats that are rewards. hat id -> cosmetic id (Achievements.has_cosmetic).
+const REWARD_HATS := {"flower_straw": "flower_straw", "conductor": "conductor", "golden_straw": "golden_straw"}
+
+
+static func earned_hats() -> Array:
+	var out: Array = []
+	for hat: String in REWARD_HATS:
+		if GameState.flags.has("cosmetic_" + String(REWARD_HATS[hat])):
+			out.append(hat)
+	return out
+
+
+## Every value a slot may hold in a save (reward hats included, earned or not).
+static func all_options(slot: String) -> Array:
+	if slot == "hat":
+		return HATS + REWARD_HATS.keys()
+	return options(slot)
+
+
 ## Options of a slot ("body" -> BODIES ...). Empty for colour/index slots.
 static func options(slot: String) -> Array:
 	match slot:
 		"body": return BODIES
 		"hair": return HAIRS
-		"hat": return HATS
+		"hat": return HATS + earned_hats()
 		"top": return TOPS
 		"bottom": return BOTTOMS
 		"boots": return BOOTS
@@ -97,7 +116,7 @@ static func from_dict(d: Dictionary) -> AppearanceData:
 	var base: Dictionary = PRESETS[0]
 	for k: String in _KEYS:
 		var v: Variant = d.get(k, base[k])
-		var opts := options(k)
+		var opts := all_options(k)
 		if not opts.is_empty():
 			a.set(k, String(v) if typeof(v) == TYPE_STRING and opts.has(String(v)) else base[k])
 		else:
@@ -126,7 +145,7 @@ static func random(rng: RandomNumberGenerator = null) -> AppearanceData:
 		rng.randomize()
 	var a := AppearanceData.new()
 	for k: String in _KEYS:
-		var opts := options(k)
+		var opts := (HATS if k == "hat" else options(k))
 		if not opts.is_empty():
 			a.set(k, opts[rng.randi() % opts.size()])
 		else:

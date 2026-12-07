@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_jam_shelf"
+display_name = "Runner: Jam Cottage"
+kind = &"worker"
+order = 33
+money_cost = 2000
+material_costs = {}
+prerequisites = Array[StringName]([&"harvester_strawberry_1", &"jam_shelf", &"helper_hut"])
+target_node = NodePath("World/Helpers/RunnerJamCottage")
+heart_cost = 0
+track = &"main"
+description = "Carries what the workshop makes to its shelf, to a workshop that uses it, or to the Storage Shed."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

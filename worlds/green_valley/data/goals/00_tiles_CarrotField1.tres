@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-id = &"tiles_CarrotField1_5"
+id = &"tiles_CarrotField1_4"
 order = 0
 text = "Buy a carrot tile"
 kind = &"tiles"
 target = &"CarrotField1"
-count = 5
-reward_money = 3
+count = 4
+reward_money = 5

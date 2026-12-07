@@ -1,0 +1,96 @@
+Harvest Haul pacing bot: 55 min at x20, profile casual, adaptive difficulty on
+
+Milestone                target      bot    diff
+First carrot tile          0:35     0:07    -79%  ok
+Zone 2 (wheat)             3:00     0:46    -74%  MISSED
+First helper               5:00     4:10    -16%  ok
+Stone Mill                 6:30     7:20    +13%  ok
+Zone 3 (tomato)           11:00     8:09    -26%  MISSED
+Woodlot                   15:00    12:45    -15%  ok
+First restoration         15:00    13:00    -13%  ok
+Zone 4 (pumpkin)          25:00    26:46     +7%  ok
+Zone 5 (strawberry)       50:00    53:48     +8%  ok
+
+purchases: 160, gaps over the limit: 0, moments with fewer than 2 things to buy: 0
+gaps shorter than the 3.2 minimum (20 s, then 35 s; counted, not failed): 113
+
+Shelf                 seen    full   empty
+ShelfCarrot          3300s     10%      7%  ok
+ShelfWheat           3233s      0%     10%  ok
+ShelfFlour           2854s      1%      6%  ok
+ShelfTomato          2501s      0%      5%  ok
+ShelfSauce           2323s      0%      9%  ok
+ShelfPumpkin         1561s      0%     11%  ok
+  ShelfCarrot      empty % per 5 min: 24 10  0  0  0  0  0 10  6 23  8 --
+  ShelfWheat       empty % per 5 min: 74 13  0  0  0  0  0  4  7  1 21 --
+  ShelfFlour       empty % per 5 min: -- 42  0  0  0  5  0 11 15  0  1 --
+  ShelfTomato      empty % per 5 min: -- -- 25  0  0  0  0 11 12  6  0 --
+  ShelfSauce       empty % per 5 min: -- -- --  4  0 12 15  4  9  4 23 --
+  ShelfPumpkin     empty % per 5 min: -- -- -- -- -- 89  6  5  3  4 20 --
+shelves out of band (full over 30% or empty over 50% of the time): 0
+sold / produced: carrot 2131/2385, wheat 799/1843, flour 311/501, tomato 251/554, log 0/307, plank 0/486, sauce 94/100, stone 0/51, pumpkin 138/207, bread 0/97, pie 0/48
+asked / stocked (rate now): flour 314/325 (0.11/s), wheat 812/818 (0.43/s), carrot 2150/2172 (0.98/s), tomato 263/260 (0.14/s), pumpkin 138/155 (0.16/s), sauce 99/99 (0.05/s)
+demand 1.56/s, governor x0.66
+customers: 1246 served, 2 left with nothing
+
+Busy level over time: L1 7%, L2 12%, L3 8%, L4 6%, L5 67%
+Busy level at the end of each minute: 2221112222333344455555555555555555555555555555555555555
+RESULT: FAIL (2)
+
+money per minute (and per second), for tools/pacing_plan.py:
+  minute  1: $187  ($3.12/s)
+  minute  2: $70  ($1.17/s)
+  minute  3: $29  ($0.48/s)
+  minute  4: $38  ($0.63/s)
+  minute  5: $151  ($2.52/s)
+  minute  6: $76  ($1.27/s)
+  minute  7: $84  ($1.40/s)
+  minute  8: $420  ($7.00/s)
+  minute  9: $573  ($9.55/s)
+  minute 10: $124  ($2.07/s)
+  minute 11: $138  ($2.30/s)
+  minute 12: $223  ($3.72/s)
+  minute 13: $740  ($12.33/s)
+  minute 14: $407  ($6.78/s)
+  minute 15: $315  ($5.25/s)
+  minute 16: $240  ($4.00/s)
+  minute 17: $258  ($4.30/s)
+  minute 18: $953  ($15.88/s)
+  minute 19: $547  ($9.12/s)
+  minute 20: $0  ($0.00/s)
+  minute 21: $1584  ($26.40/s)
+  minute 22: $1317  ($21.95/s)
+  minute 23: $1296  ($21.60/s)
+  minute 24: $871  ($14.52/s)
+  minute 25: $985  ($16.42/s)
+  minute 26: $737  ($12.28/s)
+  minute 27: $1651  ($27.52/s)
+  minute 28: $795  ($13.25/s)
+  minute 29: $1283  ($21.38/s)
+  minute 30: $974  ($16.23/s)
+  minute 31: $946  ($15.77/s)
+  minute 32: $1000  ($16.67/s)
+  minute 33: $891  ($14.85/s)
+  minute 34: $921  ($15.35/s)
+  minute 35: $1002  ($16.70/s)
+  minute 36: $939  ($15.65/s)
+  minute 37: $1010  ($16.83/s)
+  minute 38: $1329  ($22.15/s)
+  minute 39: $1144  ($19.07/s)
+  minute 40: $1244  ($20.73/s)
+  minute 41: $1011  ($16.85/s)
+  minute 42: $1766  ($29.43/s)
+  minute 43: $1167  ($19.45/s)
+  minute 44: $1253  ($20.88/s)
+  minute 45: $1129  ($18.82/s)
+  minute 46: $1504  ($25.07/s)
+  minute 47: $1287  ($21.45/s)
+  minute 48: $1283  ($21.38/s)
+  minute 49: $1567  ($26.12/s)
+  minute 50: $1597  ($26.62/s)
+  minute 51: $1251  ($20.85/s)
+  minute 52: $1856  ($30.93/s)
+  minute 53: $1589  ($26.48/s)
+  minute 54: $1489  ($24.82/s)
+  minute 55: $1193  ($19.88/s)
+INCOME = [(30, 3.12), (90, 1.17), (150, 0.48), (210, 0.63), (270, 2.52), (330, 1.27), (390, 1.40), (450, 7.00), (510, 9.55), (570, 2.07), (630, 2.30), (690, 3.72), (750, 12.33), (810, 6.78), (870, 5.25), (930, 4.00), (990, 4.30), (1050, 15.88), (1110, 9.12), (1170, 0.00), (1230, 26.40), (1290, 21.95), (1350, 21.60), (1410, 14.52), (1470, 16.42), (1530, 12.28), (1590, 27.52), (1650, 13.25), (1710, 21.38), (1770, 16.23), (1830, 15.77), (1890, 16.67), (1950, 14.85), (2010, 15.35), (2070, 16.70), (2130, 15.65), (2190, 16.83), (2250, 22.15), (2310, 19.07), (2370, 20.73), (2430, 16.85), (2490, 29.43), (2550, 19.45), (2610, 20.88), (2670, 18.82), (2730, 25.07), (2790, 21.45), (2850, 21.38), (2910, 26.12), (2970, 26.62), (3030, 20.85), (3090, 30.93), (3150, 26.48), (3210, 24.82), (3270, 19.88)]

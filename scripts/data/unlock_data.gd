@@ -18,3 +18,9 @@ extends Resource
 ## "side" = optional extras (helpers, animals) that never block the others.
 @export var track: StringName = &"main"
 @export_multiline var description: String = ""
+## v5 (8.3, 8.4): building stages. Permanent stat changes once owned: stat_key -> amount added.
+@export var stat_effects: Dictionary = {}
+## Upgrade levels needed before the pad shows: upgrade id (String) -> level.
+@export var requires_upgrade: Dictionary = {}
+## "stand" or "farmhouse" for a building stage, "" otherwise.
+@export var stage_group: StringName = &""

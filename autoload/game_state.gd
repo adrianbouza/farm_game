@@ -2,6 +2,9 @@ extends Node
 ## Money, unlocks, upgrade levels, container contents and the data tables.
 
 # ---------------------------------------------------------------- saved state
+## v5: the whole game is this one world.
+const WORLD_PATH := "res://worlds/green_valley/world.tres"
+
 var money: int = 0
 var unlocked: Dictionary = {}            # id (String) -> true
 var partial_payments: Dictionary = {}    # id -> dollars already paid
@@ -13,6 +16,8 @@ var settings: Dictionary = {}
 var saved_containers: Dictionary = {}    # container id -> {item_id: count}
 # ---- v2
 var hearts: int = 0
+## v5 (Section 4): the hidden Busy level of this farm, 1 (gentle) to 5 (hectic).
+var busy_level: int = 2
 var partial_hearts: Dictionary = {}      # unlock id -> hearts already paid
 var restoration: Dictionary = {}         # id -> {"stage", "money", "hearts", "mats": {item: n}}
 var pens: Dictionary = {}                # pen id -> {"buckets": [...], "heart_t": seconds}
@@ -44,6 +49,7 @@ var crops: Dictionary = {}
 var recipes: Dictionary = {}
 var unlocks: Dictionary = {}
 var unlock_order: Array[UnlockData] = []
+var stage_order: Array[UnlockData] = []   # v5: unlocks that are building stages
 var upgrade_defs: Dictionary = {}
 var upgrade_order: Array[UpgradeData] = []
 var animals: Dictionary = {}
@@ -52,7 +58,6 @@ var restorations: Dictionary = {}
 var restoration_order: Array[RestorationData] = []
 var vehicles: Dictionary = {}
 var goals: Array[GoalData] = []
-var conveyors: Dictionary = {}
 ## The world whose tables are loaded (see load_world).
 var world_data: WorldData
 
@@ -69,22 +74,24 @@ var _recent_rate: float = 0.0
 func _ready() -> void:
 	for r in _load_dir("res://data/items"):
 		items[r.id] = r
-	load_world(WorldRegistry.DEFAULT_WORLD)
+	load_world()
 
 
-## Swaps in the data tables of a world (crops, recipes, unlock sequence...).
-## Items are shared by every world. Also resets the saved state.
-func load_world(id: StringName) -> bool:
-	var w := WorldRegistry.get_world(id)
-	if w == null or w.coming_soon:
-		push_warning("World '%s' cannot be loaded" % id)
-		if world_data != null:
-			return false
-		w = WorldRegistry.default_world()
-		if w == null:
-			return false
+## Loads the data tables of the game's one world, Green Valley (crops,
+## recipes, unlock sequence...), and resets the saved state. v5: there is no
+## other world to choose; the content just lives in its own folder.
+func load_world() -> bool:
+	var w := world_data
+	if w == null:
+		w = load(WORLD_PATH) as WorldData
+	if w == null:
+		push_error("The world data is missing: " + WORLD_PATH)
+		return false
 	if w != world_data:
 		world_data = w
+		var ach := get_node_or_null("/root/Achievements")
+		if ach != null:
+			ach.call("load_from", w)
 		crops = {}
 		recipes = {}
 		unlocks = {}
@@ -93,15 +100,17 @@ func load_world(id: StringName) -> bool:
 		resource_nodes = {}
 		restorations = {}
 		vehicles = {}
-		conveyors = {}
 		for r in w.crops:
 			crops[r.id] = r
 		for r in w.recipes:
 			recipes[r.id] = r
 		unlock_order.assign(w.unlock_table)
 		unlock_order.sort_custom(func(a, b): return a.order < b.order)
+		stage_order.clear()
 		for r in unlock_order:
 			unlocks[r.id] = r
+			if r.stage_group != &"":
+				stage_order.append(r)
 		upgrade_order.assign(w.upgrades)
 		upgrade_order.sort_custom(func(a, b): return a.order < b.order)
 		for r in upgrade_order:
@@ -118,10 +127,8 @@ func load_world(id: StringName) -> bool:
 			vehicles[r.id] = r
 		goals.assign(w.goals)
 		goals.sort_custom(func(a, b): return a.order < b.order)
-		for r in w.conveyors:
-			conveyors[r.id] = r
 	reset_state()
-	return w.id == id
+	return true
 
 
 ## Colour of the current world's palette ("ground", "path", "water"...).
@@ -158,6 +165,7 @@ func reset_state() -> void:
 	if tracker != null:
 		tracker.call("reset")
 	money = starting_money()
+	busy_level = 2
 	unlocked = {}
 	partial_payments = {}
 	material_progress = {}
@@ -245,7 +253,8 @@ static func format_money(v: int) -> String:
 	var s := "%.1f" % (floor(f * 10.0) / 10.0)
 	if s.ends_with(".0"):
 		s = s.left(-2)
-	return "$" + s + units[i]
+	# v5 (10.2): "$1.2K" in English, "$1,2K" in the other five languages.
+	return "$" + s.replace(".", LocaleFormat.FORMS[LocaleFormat.language()][1]) + units[i]
 
 
 static func round_sig(v: float, figures: int = 2) -> int:
@@ -464,7 +473,56 @@ func prerequisites_met(u: UnlockData) -> bool:
 	for p in u.prerequisites:
 		if not is_unlocked(p):
 			return false
+	for up in u.requires_upgrade:
+		if get_upgrade_level(StringName(up)) < int(u.requires_upgrade[up]):
+			return false
+	# v5 (8.3): the Farm Stand's stage sets how many shelves it has room for.
+	if u.kind == &"shelf" and shelves_owned() >= int(get_stat("shelf_slots")):
+		return false
 	return true
+
+
+## Shelves the farm has (the carrot shelf is there from the start).
+func shelves_owned() -> int:
+	var n := 1
+	for u in unlock_order:
+		if u.kind == &"shelf" and is_unlocked(u.id):
+			n += 1
+	return n
+
+
+## Building stages of a group ("stand", "farmhouse"), in order.
+func stages_of(group: StringName) -> Array:
+	return stage_order.filter(func(u: UnlockData) -> bool: return u.stage_group == group)
+
+
+## How many stages of the group are built.
+func stage_level(group: StringName) -> int:
+	var n := 0
+	for u: UnlockData in stages_of(group):
+		if is_unlocked(u.id):
+			n += 1
+	return n
+
+
+## What a pad still waits for when everything else about it is ready, e.g.
+## "Stand Level 3" ("" when it waits for nothing, or for more than an upgrade).
+## Such a pad is shown locked, so the player can see what comes next.
+func waiting_for(u: UnlockData) -> String:
+	if u == null or is_unlocked(u.id) or u.requires_upgrade.is_empty():
+		return ""
+	# A stand stage shows once the stand is out of shelf room, when it is what holds the farm back.
+	if u.stage_group == &"stand" and shelves_owned() < int(get_stat("shelf_slots")):
+		return ""
+	for p in u.prerequisites:
+		if not is_unlocked(p):
+			return ""
+	for up in u.requires_upgrade:
+		var need := int(u.requires_upgrade[up])
+		if get_upgrade_level(StringName(up)) < need:
+			var def: UpgradeData = upgrade_defs.get(StringName(up))
+			return "%s %d" % [def.display_name if def != null else String(up), need]
+	return ""
 
 
 ## Ids of the pads that should currently be shown (guided sequence).
@@ -564,6 +622,8 @@ func buy_upgrade(id: StringName) -> bool:
 	upgrades[String(id)] = lvl + 1
 	_stat_cache.clear()
 	EventBus.upgrade_bought.emit(id, lvl + 1)
+	# v5: a building stage may have been waiting for this level.
+	EventBus.pads_changed.emit()
 	if lvl + 1 >= u.max_level and player() != null:
 		EventBus.level_up.emit(player().global_position, "%s: full grown!" % u.display_name)
 	SaveManager.save_game()
@@ -593,6 +653,9 @@ func stat_at(key: String, level_overrides: Dictionary) -> float:
 	for r in restoration_order:
 		if r.stat_effects.has(key) and restoration_done(r.id):
 			v += float(r.stat_effects[key])
+	for u in stage_order:
+		if u.stat_effects.has(key) and is_unlocked(u.id):
+			v += float(u.stat_effects[key])
 	if Config.STAT_LIMITS.has(key):
 		var lim: Array = Config.STAT_LIMITS[key]
 		v = clampf(v, lim[0], lim[1])
@@ -607,7 +670,11 @@ func price_of(item_id: StringName) -> int:
 	var it: ItemData = items.get(item_id)
 	if it == null:
 		return 0
-	var mult := get_stat("price_mult") * (1.0 + Config.engagement.star_price_bonus * star_level(item_id)) * boost("price")
+	var mult := get_stat("price_mult") * (get_stat("processed_price_mult") if it.category == &"processed" else 1.0) * (1.0 + Config.engagement.star_price_bonus * star_level(item_id)) * boost("price")
+	# v5 (4.3): a busier farm pays more on every sale and order.
+	var busy := get_node_or_null("/root/Adaptive")
+	if busy != null:
+		mult *= float(busy.call("lever", "reward"))
 	return int(round(it.base_price * mult))
 
 

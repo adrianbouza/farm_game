@@ -20,9 +20,6 @@ const COL_GOLD := Color("ffd24a")
 ## Tiles are bought outwards from it.
 @export var path_corner: Vector2i = Vector2i(1, 1)
 
-## The harvest basket. It only exists in the world once a Harvester works this
-## field (it arrives with them); carriers and the player take from it.
-var crate: PileContainer
 var last_harvest_position: Vector3 = Vector3.ZERO
 
 var _timers: PackedFloat32Array = PackedFloat32Array()   # seconds left; 0 = ripe
@@ -35,7 +32,6 @@ var _mm: Array[MultiMesh] = []
 var _soil: MultiMesh
 var _outline: MultiMesh
 var _ripe_count: int = 0
-var _badge: Badge
 var _golden: PackedByteArray = PackedByteArray()
 var _pegs: Dictionary = {}          # tile index -> Node3D
 var _stand_tile: int = -1
@@ -43,7 +39,6 @@ var _stand_time: float = 0.0
 var _pay_accum: float = 0.0
 var _mat_timer: float = 0.0
 var _bill_timer: float = 0.0
-var _basket_on: bool = false
 var _gold_frame: MeshInstance3D
 var _pulse: float = 0.0
 
@@ -82,13 +77,10 @@ func _ready() -> void:
 		_yaws[i] = randf_range(-0.35, 0.35)
 		_update_tile(i)
 	_ripe_count = tiles_owned()
-	_build_crate()
 	_refresh_pegs()
 	_refresh_gold()
 	Tappable.attach(self, Vector3(cols + 0.4, 1.0, rows + 0.4), _info)
-	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_basket.call_deferred(true))
 	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_peg_labels())
-	_refresh_basket.call_deferred(false)
 
 
 func item_id() -> StringName:
@@ -150,6 +142,10 @@ func _load_state() -> void:
 		tiles = _order.duplicate()
 		st.erase("full")
 		st["rewarded"] = true
+	if int(st.get("count", 0)) > 0:
+		# v5: the map was laid out again, so a migrated field knows only how many tiles it owns.
+		tiles = _order.slice(0, clampi(int(st["count"]), start_tiles(), max_tiles()))
+		st.erase("count")
 	if tiles.is_empty():
 		tiles = _order.slice(0, start_tiles())
 	_owned.fill(0)
@@ -453,93 +449,6 @@ func _tick_pegs(delta: float) -> void:
 		_refresh_peg_labels()
 
 
-# ---------------------------------------------------------------- harvest basket
-func _build_crate() -> void:
-	crate = PileContainer.new()
-	crate.name = "Crate"
-	crate.capacity = Config.FIELD_CRATE_CAPACITY
-	crate.grid = Vector2i(2, 2)
-	crate.spacing = Vector2(0.36, 0.36)
-	crate.base_height = 0.1
-	crate.set_item_type(item_id())
-	# Beside the field, on the side away from the path corner's X.
-	crate.position = Vector3(-path_corner.x * (cols * 0.5 + 0.9), 0, path_corner.y * (rows * 0.5 - 0.45))
-	crate.access_offset = Vector3(0, 0, path_corner.y * 1.05)
-	add_child(crate)
-	crate.add_child(MeshKit.model("field_crate"))
-	var body := StaticBody3D.new()
-	body.name = "Body"
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.9, 1.0, 0.9)
-	shape.shape = box
-	shape.position.y = 0.5
-	body.add_child(shape)
-	crate.add_child(body)
-	var zone := TransferZone.create(crate, TransferZone.Mode.TAKE, Vector3(2.0, 2.0, 2.0))
-	zone.position = Vector3(-path_corner.x * 0.25, 0, path_corner.y * 0.25)
-	crate.add_child(zone)
-	_badge = Badge.new()
-	_badge.set_icon(crop.item.icon)
-	_badge.position.y = 1.55
-	crate.add_child(_badge)
-	# The sign that says whose basket this is.
-	var sign_label := UiKit.label3d("Harvest basket", 30)
-	sign_label.position.y = 2.15
-	crate.add_child(sign_label)
-	var outfit := Helper.outfit_for(&"harvester")
-	if outfit != null and outfit.badge_icon != null:
-		var icon := UiKit.sprite3d(outfit.badge_icon, 0.34, 4)
-		icon.position = Vector3(-0.55, 1.55, 0)
-		crate.add_child(icon)
-	crate.changed.connect(_refresh_badge)
-	_refresh_badge()
-	_set_basket(false)
-
-
-func _refresh_badge() -> void:
-	_badge.set_count(crate.total(), crate.get_capacity())
-
-
-## True once a hired Harvester works this field.
-func has_harvester() -> bool:
-	for h: Helper in get_tree().get_nodes_in_group("helpers"):
-		if h.job == Helper.Job.HARVESTER and h.visible and h.get_node_or_null(h.source_path) == self:
-			return true
-	return false
-
-
-func has_basket() -> bool:
-	return _basket_on
-
-
-func _set_basket(on: bool) -> void:
-	_basket_on = on
-	crate.visible = on
-	crate.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	(crate.get_node("Body") as StaticBody3D).collision_layer = 1 if on else 0
-
-
-func _refresh_basket(announce: bool) -> void:
-	if not is_inside_tree():
-		return
-	var on := has_harvester()
-	if on == _basket_on:
-		return
-	_set_basket(on)
-	if on and announce and is_visible_in_tree():
-		crate.scale = Vector3.ONE * 0.01
-		var tw := crate.create_tween()
-		tw.tween_property(crate, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Fx.dust(crate.global_position + Vector3(0, 0.3, 0))
-		if not GameState.flags.get("tip_basket", false):
-			GameState.flags["tip_basket"] = true
-			EventBus.banner.emit("Your harvester fills this basket. Take from it or hire a carrier.")
-		var main := GameState.world()
-		if main != null and main.has_method("rebake_navigation"):
-			main.call("rebake_navigation")
-
-
 static func _scene_mesh(scene: PackedScene) -> Mesh:
 	if scene == null:
 		return null
@@ -649,6 +558,11 @@ func nearest_ripe(world_pos: Vector3) -> Vector3:
 
 ## Harvests one ripe tile within `radius` of `world_pos`. The caller then pushes
 ## item_id() into a stack, flying in from last_harvest_position.
+## v5: one ripe tile, wherever it is (farmhands).
+func take_ripe() -> bool:
+	return harvest_near(global_position, 9999.0)
+
+
 func harvest_near(world_pos: Vector3, radius: float) -> bool:
 	if _ripe_count <= 0:
 		return false
@@ -664,6 +578,7 @@ func harvest_near(world_pos: Vector3, radius: float) -> bool:
 	if _golden[i] == 1:
 		# A golden crop is worth 10x: the item plus the difference in cash.
 		_golden[i] = 0
+		GameState.bump("golden")
 		var bonus := GameState.price_of(item_id()) * (Config.GOLDEN_VALUE_MULT - 1)
 		GameState.add_money(bonus)
 		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
@@ -699,17 +614,15 @@ func _info() -> Dictionary:
 				int(mats[key]) - tile_material_left(StringName(key)), int(mats[key]), UiKit.item_icon(StringName(key))))
 		rows_out.append(Tappable.row("Full field pays", GameState.format_money(full_field_reward()) + " once"))
 	rows_out.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
-	if _basket_on:
-		rows_out.append(Tappable.bar("Harvest basket", crate.total(), crate.get_capacity(), crop.item.icon))
-	else:
-		rows_out.append(Tappable.row("Harvest basket", "comes with a Harvester"))
 	return {"title": "%s Field" % crop.item.display_name, "icon": crop.item.icon,
 		"description": crop.description + " Stand on a price peg to till another tile.", "rows": rows_out}
 
 
+## v5: a field has no basket. Helpers carry the harvest straight to where it
+## is used, so a field is neither a pile to take from nor one to drop into.
 func get_source_container(_id: StringName) -> ItemContainer:
-	return crate
+	return null
 
 
 func get_dest_container(_id: StringName) -> ItemContainer:
-	return crate
+	return null

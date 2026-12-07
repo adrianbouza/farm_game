@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"produce_cloth"
+order = 35
+text = "Weave cloth"
+kind = &"produce"
+target = &"cloth"
+count = 10
+reward_money = 3000

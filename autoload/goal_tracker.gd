@@ -36,6 +36,8 @@ func progress(g: GoalData) -> Array:
 			return [mini(int(GameState.counters.get("orders_" + String(g.target), 0)), g.count), g.count]
 		&"tiles":
 			return [mini(_tiles(g.target), g.count), g.count]
+		&"upgrade":
+			return [mini(GameState.get_upgrade_level(g.target), g.count), g.count]
 	return [0, 1]
 
 
@@ -49,7 +51,7 @@ func text(g: GoalData) -> String:
 	match g.kind:
 		&"restore":
 			return "%s: stage %d/%d" % [g.text, mini(int(p[0]) + 1, int(p[1])), int(p[1])]
-		&"produce", &"order", &"tiles":
+		&"produce", &"order", &"tiles", &"upgrade":
 			return "%s: %d/%d" % [g.text, int(p[0]), int(p[1])] if int(p[1]) > 1 else g.text
 	return g.text
 
@@ -67,6 +69,9 @@ func is_ready(g: GoalData) -> bool:
 		&"tiles":
 			var f := _field(g.target)
 			return f != null and f.is_visible_in_tree() and f.can_afford_tile() and f.next_tile_materials().is_empty()
+		&"upgrade":
+			var up: UpgradeData = GameState.upgrade_defs.get(g.target)
+			return up != null and GameState.can_buy_upgrade(up)
 	return false
 
 

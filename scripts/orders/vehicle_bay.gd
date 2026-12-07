@@ -23,6 +23,7 @@ var _vehicle: Node3D
 var _cargo: Array = []
 var _clock: Label3D
 var _status: StatusIcon
+var _paper: Node3D            # v5: the newspaper of a driver whose order is on hold
 var _cash_pad: CashPad
 var _slow: float = 0.0
 
@@ -67,6 +68,14 @@ func _ready() -> void:
 	_clock.position.y = ModelsV2.VEHICLE_HEIGHT.get(data.model, 2.4) + 0.5
 	_follow.add_child(_clock)
 	_status = StatusIcon.attach(_follow, ModelsV2.VEHICLE_HEIGHT.get(data.model, 2.4) + 1.3)
+	_paper = MeshKit.instance([
+		MeshKit.box(Vector3(0.62, 0.46, 0.04), Vector3(0, 0, 0), Color("f4f1de"), Vector3(-20, 0, 0)),
+		MeshKit.box(Vector3(0.5, 0.05, 0.05), Vector3(0, 0.1, 0.02), Color("8a8577"), Vector3(-20, 0, 0)),
+		MeshKit.box(Vector3(0.5, 0.05, 0.05), Vector3(0, -0.05, 0.02), Color("8a8577"), Vector3(-20, 0, 0))])
+	_paper.name = "Newspaper"
+	_paper.position = Vector3(0, ModelsV2.VEHICLE_HEIGHT.get(data.model, 2.4) + 0.45, 0)
+	_paper.visible = false
+	_follow.add_child(_paper)
 	for i in data.slots_max:
 		_make_slot(i)
 	Tappable.attach(self, Vector3(maxf(data.slots_max * slot_spacing, 4.0), 2.2, absf(slot_offset) + 2.4), _info, Vector3(0, 0, slot_offset * 0.5))
@@ -75,7 +84,8 @@ func _ready() -> void:
 	match String(st["state"]):
 		"arriving":
 			st["state"] = "loading"
-			st["t"] = data.time_limit_s
+			st["t"] = time_limit()
+			st["limit"] = st["t"]
 		"leaving":
 			st["state"] = "cooldown"
 			st["t"] = data.cooldown_s
@@ -206,7 +216,12 @@ func _refresh_slots() -> void:
 # ---------------------------------------------------------------- flow
 func _process(delta: float) -> void:
 	var st := state()
-	st["t"] = float(st["t"]) - delta
+	# v5 (6.2): a held order's timer pauses (the driver reads a newspaper).
+	var held := String(st["state"]) == "loading" and bool(get_meta("need_held", false))
+	if _paper != null:
+		_paper.visible = held
+	if not held:
+		st["t"] = float(st["t"]) - delta
 	match String(st["state"]):
 		"cooldown":
 			if float(st["t"]) <= 0.0:
@@ -224,7 +239,8 @@ func _process(delta: float) -> void:
 			_follow.progress_ratio = 0.5 * ease(k, -2.0)
 			if float(st["t"]) <= 0.0:
 				st["state"] = "loading"
-				st["t"] = data.time_limit_s
+				st["t"] = time_limit()
+				st["limit"] = st["t"]
 				_apply_state()
 				AudioManager.play("horn", 1.0, -8.0)
 		"loading":
@@ -277,12 +293,19 @@ func _finish(completed: bool, pay: bool = true) -> void:
 		Fx.confetti(at)
 		AudioManager.play("kaching", 1.0, -3.0)
 	AudioManager.play("horn", 1.1, -6.0)
+	if pay:
+		Adaptive.note_order(completed, float(st["t"]) / maxf(float(st.get("limit", data.time_limit_s)), 1.0), not (st["loaded"] as Dictionary).is_empty())
 	st["state"] = "leaving"
 	st["t"] = Config.VEHICLE_DRIVE_TIME
 	_status.set_kind(StatusIcon.Kind.NONE)
 	_apply_state()
 	EventBus.order_finished.emit(data.id, completed)
 	SaveManager.save_game()
+
+
+## v5 (4.3): the Busy level stretches or shortens the time limit.
+func time_limit() -> float:
+	return data.time_limit_s * Adaptive.lever("order_time")
 
 
 ## "Skip order": the vehicle leaves with no reward; the next one comes after the cooldown.

@@ -34,15 +34,20 @@ func _ready() -> void:
 	_button(grid, "+10 hearts", func() -> void: GameState.add_hearts(10))
 	_button(grid, "Finish stage", finish_stage)
 	_button(grid, "Fill storage", fill_storage)
+	# v5, Section 10.4: a short tone on the Music bus (see AudioManager.play_test_tone).
+	_button(grid, "Test sound", func() -> void: AudioManager.play_test_tone()).name = "TestSound"
+	# v5, Section 10.2: every string 40% longer with accents, to see what gets cut off.
+	_button(grid, "Pseudo-language", func() -> void: Loc.set_pseudo(not Loc.is_pseudo())).name = "PseudoLanguage"
 
 
-func _button(parent: Control, text: String, action: Callable) -> void:
+func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 16)
 	b.pressed.connect(action)
 	parent.add_child(b)
+	return b
 
 
 ## Unlocks the next pad; with no pad left, completes a stage of the active
@@ -50,7 +55,21 @@ func _button(parent: Control, text: String, action: Callable) -> void:
 static func unlock_next() -> bool:
 	var ids := GameState.visible_pad_ids()
 	if ids.is_empty():
-		return finish_stage()
+		if finish_stage():
+			return true
+		# v5: a building stage may wait for an upgrade level (Farm Stand level 3, 5, 7).
+		for u in GameState.unlock_order:
+			if GameState.is_unlocked(u.id) or u.requires_upgrade.is_empty():
+				continue
+			if u.prerequisites.any(func(p: StringName) -> bool: return not GameState.is_unlocked(p)):
+				continue
+			for up in u.requires_upgrade:
+				GameState.upgrades[String(up)] = maxi(GameState.get_upgrade_level(StringName(up)), int(u.requires_upgrade[up]))
+			GameState.call("_clear_stat_cache") if GameState.has_method("_clear_stat_cache") else GameState.set("_stat_cache", {})
+			EventBus.pads_changed.emit()
+			if not GameState.visible_pad_ids().is_empty():
+				return true
+		return false
 	GameState.unlock(ids[0])
 	return true
 
@@ -86,13 +105,15 @@ static func fill_storage() -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
-	# Second line (v4, Section 3.2): music playing yes/no, bus volume, last audio event.
-	_stats.text = "FPS %d   draw calls %d   time x%d   customers %d\n%s" % [
+	# Audio lines (v5, Section 10.4): music playing yes/no, playback position,
+	# stream length, Music bus volume in dB, last audio event.
+	_stats.text = "FPS %d   draw calls %d   time x%d   customers %d\n%s\n%s" % [
 		Engine.get_frames_per_second(),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		int(Engine.time_scale),
 		get_tree().get_nodes_in_group("customers").size(),
-		AudioManager.debug_line()]
+		AudioManager.debug_line(),
+		Adaptive.debug_text() + ("\n" + FarmDirector.instance().debug_text() if FarmDirector.instance() != null else "")]
 
 
 func stats_text() -> String:

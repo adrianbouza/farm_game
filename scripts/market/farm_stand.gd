@@ -16,6 +16,25 @@ const CUSTOMER_SCENE := preload("res://scenes/customers/customer.tscn")
 
 @onready var checkout: Checkout = $Checkout
 @onready var cash_pad: CashPad = $CashPad
+
+## v5 (4.4): bunting, the "Busy day!" sign and the music follow the Busy level.
+var mood: MarketMood
+
+## v5 (2.5): arrivals are steered so that customers ask for a little less than
+## reaches the shelves. (The spec asks for production at 70 to 90% of demand,
+## but customers wait at an empty shelf, so any lasting excess of demand keeps
+## that shelf empty all the time, which the shelf-fill rule of the same
+## section forbids. The Busy level adds the pressure instead.)
+const SUPPLY_SHARE := 1.1
+const GOVERNOR_WARMUP_S := 90.0
+const GOVERNOR_MIN_SUPPLY := 0.08          # items per second: a farm always has a few customers
+const GOVERNOR_RANGE := Vector2(0.35, 3.0)
+## Items per second customers ask for (averaged like Shelf.stock_rate).
+var demand_rate: float = 0.0
+var _asked: float = 0.0
+## Items asked for since the session began, per product (pacing report).
+var asked_total: Dictionary = {}
+var _governor_t: float = 0.0
 @onready var _customers: Node3D = $Customers
 
 var _spawn_timer: float = 0.0
@@ -26,7 +45,12 @@ var _points_for: Rect2 = Rect2()
 func _ready() -> void:
 	add_to_group("farm_stand")
 	checkout.cash_pad = cash_pad
-	_spawn_timer = spawn_interval() - Config.FIRST_CUSTOMER_DELAY   # first customer arrives quickly
+	mood = MarketMood.new()
+	mood.name = "MarketMood"
+	add_child(mood)
+	# v5 (2.1): one customer is walking in when the session opens; the next
+	# one follows after half the usual wait.
+	_spawn_timer = spawn_interval() * 0.5
 	# A session opens with one customer already walking in (placed while the
 	# screen is still covered, so nobody sees them appear).
 	_walk_in.call_deferred()
@@ -60,6 +84,12 @@ func carriers() -> Array:
 	return GameState.world_data.carriers if GameState.world_data != null else []
 
 
+## v5 (8.3): the building stage limits which carriers customers bring.
+func allowed_carriers() -> Array:
+	var top := int(GameState.get_stat("carrier_tier_max"))
+	return carriers().filter(func(c: CarrierData) -> bool: return c.tier <= top)
+
+
 func stand_level() -> int:
 	return int(GameState.get_stat("stand_level"))
 
@@ -69,7 +99,24 @@ func spawn_interval() -> float:
 	var t: float = GameState.get_stat("spawn_interval")
 	if GameState.rush_left > 0.0:
 		t /= maxf(Config.engagement.rush_customer_mult, 1.0)
-	return t
+	# v5 (2.5): arrivals follow what the farm can stock, so that production
+	# stays at about 80% of demand whatever the farm has grown into.
+	t *= demand_governor()
+	# v5 (4.3): the Busy level changes how fast customers arrive.
+	return t / maxf(Adaptive.lever("arrival"), 0.1)
+
+
+## Stretches (over 1) or shortens (under 1) the wait between customers so that
+## what they ask for is about 1 / SUPPLY_SHARE of what reaches the shelves.
+func demand_governor() -> float:
+	if _governor_t < GOVERNOR_WARMUP_S:
+		return 1.0
+	var supply := 0.0
+	for s: Shelf in active_shelves():
+		# Stock waiting on a shelf is supply too (a full shelf cannot be restocked).
+		supply += s.stock_rate + 0.5 * float(s.total()) / Shelf.DEMAND_CLEAR_S
+	var target := maxf(supply, GOVERNOR_MIN_SUPPLY) / SUPPLY_SHARE
+	return clampf(demand_rate / target, GOVERNOR_RANGE.x, GOVERNOR_RANGE.y)
 
 
 # ---------------------------------------------------------------- where they come from
@@ -113,6 +160,9 @@ func exit_position() -> Vector3:
 
 
 func _process(delta: float) -> void:
+	_governor_t += delta
+	demand_rate = lerpf(demand_rate, _asked / maxf(delta, 0.0001), clampf(delta / Shelf.DEMAND_TAU_S, 0.0, 1.0))
+	_asked = 0.0
 	_spawn_timer += delta
 	if _spawn_timer < spawn_interval():
 		return
@@ -128,25 +178,62 @@ func make_order(carrier: CarrierData) -> Dictionary:
 	var wants := {}
 	if shelves.is_empty() or carrier == null:
 		return wants
-	shelves.shuffle()
-	var stocked := shelves.filter(func(s: Shelf) -> bool: return s.total() > 0)
-	var empty := shelves.filter(func(s: Shelf) -> bool: return s.total() == 0)
-	var options: Array = stocked + empty
+	# v5 (2.5): demand follows supply. A product is asked for in proportion to
+	# how much of it reaches its shelf, so a small field's shelf is not left
+	# empty by customers who all want it, and a busy shelf is not left full.
 	var total := randi_range(carrier.items_min, carrier.items_max)
-	var types := clampi(randi_range(carrier.types_min, carrier.types_max), 1, mini(options.size(), total))
-	for i in types:
-		@warning_ignore("integer_division")
-		var share := total / types + (1 if i < total % types else 0)
-		wants[(options[i] as Shelf).item.id] = share
+	var types := clampi(randi_range(carrier.types_min, carrier.types_max), 1, mini(shelves.size(), total))
+	var weight_sum := 0.0
+	for s: Shelf in shelves:
+		weight_sum += s.demand_weight()
+	# Every item of the order is drawn on its own, so over many customers each
+	# product is asked for exactly in proportion to its weight.
+	var counts := {}
+	for i in total:
+		var pick := randf() * weight_sum
+		var chosen: Shelf = shelves[shelves.size() - 1]
+		for s: Shelf in shelves:
+			pick -= s.demand_weight()
+			if pick <= 0.0:
+				chosen = s
+				break
+		counts[chosen] = int(counts.get(chosen, 0)) + 1
+	# The carrier limits how many different products fit: the smallest lines
+	# are dropped (the order is a little smaller instead).
+	var picked: Array = counts.keys()
+	picked.sort_custom(func(a: Shelf, b: Shelf) -> bool: return int(counts[a]) > int(counts[b]))
+	for i in mini(types, picked.size()):
+		var shelf: Shelf = picked[i]
+		# One customer never asks for more than half of what a shelf holds, so
+		# a single big order cannot wipe a shelf.
+		wants[shelf.item.id] = mini(int(counts[shelf]), maxi(1, shelf.get_capacity() / 2))
+	# What the dropped lines and the half-shelf limit took away goes to the
+	# products that stayed, so the order keeps the carrier's size where it can.
+	var have := 0
+	for id in wants:
+		have += int(wants[id])
+	var grew := true
+	while have < total and grew:
+		grew = false
+		for i in mini(types, picked.size()):
+			var shelf: Shelf = picked[i]
+			if have < total and int(wants[shelf.item.id]) < maxi(1, shelf.get_capacity() / 2):
+				wants[shelf.item.id] = int(wants[shelf.item.id]) + 1
+				have += 1
+				grew = true
 	return wants
 
 
 func spawn(at: Variant = null, carrier: CarrierData = null) -> Customer:
 	if carrier == null:
-		carrier = CarrierData.pick(carriers(), stand_level())
+		# v5 (4.3): the Busy level shifts the carrier mix by one Stand Level tier.
+		carrier = CarrierData.pick(allowed_carriers(), maxi(0, stand_level() + Adaptive.tier_offset()))
 	var wants := make_order(carrier)
 	if wants.is_empty():
 		return null
+	for id in wants:
+		_asked += int(wants[id])
+		asked_total[id] = int(asked_total.get(id, 0)) + int(wants[id])
 	var c: Customer = CUSTOMER_SCENE.instantiate()
 	c.setup(self, wants, carrier)
 	var pos: Vector3 = at if at != null else entry_position()

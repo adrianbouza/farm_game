@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"big_basket"
+group = "Market"
+display_name = "Big Basket"
+condition = "Serve one customer buying 25 items or more"
+kind = &"counter"
+param = &"big_basket"
+target = 1
+icon = "coin"
+reward_kind = &"cash"

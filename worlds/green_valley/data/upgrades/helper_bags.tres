@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Helper carry +{from} to +{to}"
 material_costs = {}
 description = "Every helper carries more."
-early_costs = PackedInt32Array(30, 45, 60)
-requires = &"carrier_carrot_shelf"
+early_costs = PackedInt32Array(70, 100, 140)
+requires = &"carrier_flour_shelf"

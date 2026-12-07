@@ -1,6 +1,6 @@
 class_name GatherArea
 extends Node3D
-## A Woodlot or Quarry: a set of resource nodes (trees, rocks) plus a crate.
+## A Woodlot or Quarry: a set of resource nodes (trees, rocks).
 ## Standing within reach of a node makes it drop items onto the stack at an
 ## interval; a depleted node regrows after a while.
 
@@ -8,12 +8,11 @@ extends Node3D
 @export var area_name: String = "Woodlot"
 ## Node positions in local X/Z.
 @export var points: PackedVector2Array = PackedVector2Array()
-@export var crate_position: Vector3 = Vector3.ZERO
+## Where the area's signpost stands (local).
+## v5: the unlock that opens this area ("" = always open).
+@export var gate_id: StringName = &""
+@export var sign_position: Vector3 = Vector3.ZERO
 
-## The harvest basket: it only stands in the world once a Lumberjack or
-## Quarry Worker works here (v4, 5.3).
-var crate: PileContainer
-var _basket_on: bool = false
 
 var _nodes: Array = []      # {pos, left, regrow, timer, full, stump, shake}
 
@@ -42,10 +41,7 @@ func _ready() -> void:
 		body.add_child(shape)
 		add_child(body)
 		_nodes.append({"pos": pos, "left": node_data.yield_count, "regrow": 0.0, "timer": 0.0, "full": full, "stump": stump, "shake": 0.0})
-	_build_crate()
-	_set_basket(false)
-	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_basket.call_deferred(true))
-	_refresh_basket.call_deferred(false)
+	_build_sign()
 
 
 func has_worker() -> bool:
@@ -55,67 +51,15 @@ func has_worker() -> bool:
 	return false
 
 
-func has_basket() -> bool:
-	return _basket_on
-
-
-func _set_basket(on: bool) -> void:
-	_basket_on = on
-	crate.visible = on
-	crate.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	(crate.get_node("Body") as StaticBody3D).collision_layer = 1 if on else 0
-
-
-func _refresh_basket(announce: bool) -> void:
-	if not is_inside_tree():
-		return
-	var on := has_worker()
-	if on == _basket_on:
-		return
-	_set_basket(on)
-	if on and announce and is_visible_in_tree():
-		crate.scale = Vector3.ONE * 0.01
-		crate.create_tween().tween_property(crate, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Fx.dust(crate.global_position + Vector3(0, 0.3, 0))
-		var main := GameState.world()
-		if main != null and main.has_method("rebake_navigation"):
-			main.call("rebake_navigation")
-
-
-func _build_crate() -> void:
-	crate = PileContainer.new()
-	crate.name = "Crate"
-	crate.capacity = Config.GATHER_CRATE_CAPACITY
-	crate.grid = Vector2i(2, 2)
-	crate.spacing = Vector2(0.4, 0.4)
-	crate.base_height = 0.1
-	crate.set_item_type(node_data.item.id)
-	crate.position = crate_position
-	crate.access_offset = Vector3(0, 0, 1.05)
-	add_child(crate)
-	crate.add_child(MeshKit.model("field_crate"))
-	var sign_label := UiKit.label3d("Harvest basket", 30)
-	sign_label.position.y = 2.15
-	crate.add_child(sign_label)
-	var body := StaticBody3D.new()
-	body.name = "Body"
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.9, 1.0, 0.9)
-	shape.shape = box
-	shape.position.y = 0.5
-	body.add_child(shape)
-	crate.add_child(body)
-	var zone := TransferZone.create(crate, TransferZone.Mode.TAKE, Vector3(2.0, 2.0, 2.0))
-	zone.position = Vector3(0.25, 0, 0.25)
-	crate.add_child(zone)
-	var badge := Badge.new()
-	badge.set_icon(node_data.item.icon)
-	badge.position.y = 1.55
-	crate.add_child(badge)
-	crate.changed.connect(func() -> void: badge.set_count(crate.total(), crate.get_capacity()))
-	badge.set_count(crate.total(), crate.get_capacity())
-	Tappable.attach(crate, Vector3(1.4, 1.4, 1.4), _info)
+## v5: no crate. A signpost names the area and opens its info card.
+func _build_sign() -> void:
+	var post := MeshKit.model("sign")
+	post.position = sign_position
+	add_child(post)
+	var holder := Node3D.new()
+	holder.position = sign_position
+	add_child(holder)
+	Tappable.attach(holder, Vector3(1.4, 1.6, 1.4), _info)
 
 
 func item_id() -> StringName:
@@ -123,15 +67,18 @@ func item_id() -> StringName:
 
 
 func produced_items() -> Array:
+	# Trees and rocks can be seen over the fence before their zone is open.
+	if gate_id != &"" and not GameState.is_unlocked(gate_id):
+		return []
 	return [item_id()]
 
 
-func get_source_container(id: StringName) -> ItemContainer:
-	return crate if id == item_id() else null
+func get_source_container(_id: StringName) -> ItemContainer:
+	return null
 
 
 func get_dest_container(_id: StringName) -> ItemContainer:
-	return crate
+	return null
 
 
 func ready_count() -> int:
@@ -258,5 +205,4 @@ func _info() -> Dictionary:
 			Tappable.row("Ready now", "%d / %d" % [ready_count(), _nodes.size()]),
 			Tappable.row("Sells for", GameState.format_money(GameState.price_of(item_id()))),
 			Tappable.row("Helpers", Tappable.helpers_for(self)),
-			Tappable.bar("Crate", crate.total(), crate.get_capacity(), node_data.item.icon),
 		]}

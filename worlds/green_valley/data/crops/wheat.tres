@@ -9,12 +9,12 @@
 script = ExtResource("1")
 id = &"wheat"
 item = ExtResource("2")
-grow_time_s = 7
+grow_time_s = 15
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Wheat feeds the Stone Mill and the Hay Baler."
-start_tiles = 4
-max_tiles = 16
-first_tile_cost = 15
+start_tiles = 3
+max_tiles = 9
+first_tile_cost = 40
 tile_growth = 1.22
-milestone_costs = {8: {"carrot": 6}, 12: {"carrot": 10}, 16: {"flour": 6}}
+milestone_costs = {6: {"carrot": 6}, 9: {"flour": 6}}

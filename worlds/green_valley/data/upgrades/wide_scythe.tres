@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Harvest in a circle, level {from} to {to}"
 material_costs = {}
 description = "Harvest every ripe plant around you at once."
-early_costs = PackedInt32Array(55, 80, 110)
+early_costs = PackedInt32Array(75, 110, 150)
 requires = &"gate_red_rows"

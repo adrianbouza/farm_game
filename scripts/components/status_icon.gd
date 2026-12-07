@@ -11,6 +11,8 @@ const COLORS := {
 }
 
 var kind: Kind = Kind.NONE
+## v5 (6.2): the Farm Director holds this need back: no icon is shown.
+var muted: bool = false
 
 var _bg: Sprite3D
 var _label: Label3D
@@ -54,7 +56,7 @@ func set_kind(k: Kind, text: String = "") -> void:
 
 
 func _process(delta: float) -> void:
-	var target := 0.0 if kind == Kind.NONE else 1.0
+	var target := 0.0 if (kind == Kind.NONE or muted) else 1.0
 	if is_equal_approx(_alpha, target):
 		if target == 0.0:
 			visible = false

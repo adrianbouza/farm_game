@@ -1,8 +1,9 @@
-extends PaperCard
-## Upgrade card: a strip of icon tabs across the top (56 tall, scrolls
+extends FitPanel
+## Upgrade panel: a strip of icon tabs fixed under the title (56 tall, scrolls
 ## sideways by drag), then one "seed packet" row per upgrade with its icon, the
 ## level shown as leaves and a green Buy button on the right (at least
-## 96 x 56). Rows are at least 72 tall and the list scrolls by finger drag.
+## 96 x 56). Rows are at least 72 tall. The panel is as tall as the rows of
+## the tab need; a longer list scrolls inside the panel body.
 
 const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Animals", "Orders", "Farm"]
 const MAX_LEAVES := 10
@@ -18,16 +19,14 @@ var _buy_buttons: Dictionary = {}   # upgrade id -> Button
 func _init() -> void:
 	super._init()
 	title = "Upgrades"
-	card_min_size = Vector2(720, 560)
-	scroll_content = false
-	sheet_heights = [BottomSheet.MAX_SHARE]
+	card_min_size = Vector2(720, 0)
 
 
 func _ready() -> void:
 	super._ready()
 	var strip := UiKit.scroll_list(true)
 	strip.name = "TabStrip"
-	content.add_child(strip)
+	top.add_child(strip)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
 	strip.add_child(tabs)
@@ -37,14 +36,11 @@ func _ready() -> void:
 		tabs.add_child(b)
 		_tab_buttons[t] = b
 
-	var scroll := UiKit.scroll_list()
-	scroll.name = "List"
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
 	_rows = VBoxContainer.new()
+	_rows.name = "Rows"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", 12)
-	scroll.add_child(_rows)
+	content.add_child(_rows)
 
 	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_buttons())
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _rebuild())
@@ -106,6 +102,7 @@ func _rebuild() -> void:
 		if caption != null:
 			caption.add_theme_color_override("font_color", UiKit.PAPER if t == _group else UiKit.INK)
 	for c in _rows.get_children():
+		_rows.remove_child(c)
 		c.queue_free()
 	_buy_buttons.clear()
 	for u in GameState.upgrade_order:

@@ -36,75 +36,66 @@ PAD_SHARE = 0.5
 # Planned moment (game seconds) of every purchase on the guided path up to
 # Zone 5. Anything not listed keeps its v3 price (content after Zone 5).
 PLAN = [
-    ("gate_golden_acres", 120),          # Zone 2 at 2:00
-    ("wheat_field_1", 132),
-    ("wheat_shelf", 150),
-    ("helper_hut", 170),
-    ("cashier", 195),                    # first helper at about 3:15
-    ("harvester_carrot_1", 215),         # first Harvester at 3:30
-    ("stone_mill", 270),                 # 4:30
-    ("flour_shelf", 290),
-    ("carrier_carrot_shelf", 315),
-    ("harvester_wheat_1", 340),
-    ("carrier_wheat_mill", 365),
-    ("carrier_flour_shelf", 392),
-    ("gate_red_rows", 420),              # Zone 3 at 7:00
-    ("tomato_field_1", 437),
-    ("tomato_shelf", 458),
-    ("sauce_kitchen", 495),
-    ("sauce_shelf", 520),
-    ("gate_woodlot", 550),               # Woodlot at about 9:10, the Sawmill by 10:00-12:00
-    ("harvester_tomato_1", 585),
-    ("carrier_tomato_kitchen", 625),
-    ("loading_bay", 665),
-    ("carrier_sauce_shelf", 705),
-    ("storage_shed", 745),
-    ("harvester_carrot_2", 790),
-    ("carrier_wheat_shelf", 840),
-    ("gate_pumpkin_hollow", 960),        # Zone 4 at 16:00
-    ("pumpkin_field_1", 985),
-    ("pumpkin_shelf", 1015),
-    ("bakery", 1080),
-    ("bread_shelf", 1115),
-    ("bakery_pie", 1160),
-    ("pie_shelf", 1195),
-    ("harvester_pumpkin_1", 1240),
-    ("carrier_pumpkin_bakery", 1290),
-    ("carrier_flour_bakery", 1340),
-    ("carrier_carrot_bakery", 1390),
-    ("carrier_bread_shelf", 1440),
-    ("carrier_pie_shelf", 1490),
-    ("harvester_wheat_2", 1545),
-    ("harvester_tomato_2", 1600),
-    ("carrier_tomato_shelf", 1655),
-    ("gate_berry_hill", 1800),           # Zone 5 at 30:00
-    ("strawberry_field_1", 1840),
-    ("strawberry_shelf", 1890),
-    # After Zone 5 the rule is "something every 45 to 90 seconds" (4.2).
-    ("jam_cottage", 1970), ("jam_shelf", 2030), ("harvester_strawberry_1", 2100), ("carrier_strawberry_jam", 2170),
-    ("carrier_jam_shelf", 2240), ("carrier_strawberry_shelf", 2310), ("harvester_pumpkin_2", 2380),
-    ("carrier_pumpkin_shelf", 2450), ("lumberjack", 2520), ("gate_quarry", 2600), ("carrier_log_sawmill", 2670),
-    ("builder", 2740), ("harvester_strawberry_2", 2810),
+    # v5 (3.1): between v3 and v4. First tile at 0:35 (set by the tile price).
+    ("gate_golden_acres", 180),          # Zone 2 at 3:00
+    ("wheat_field_1", 205),
+    ("wheat_shelf", 235),
+    ("helper_hut", 270),
+    ("harvester_carrot_1", 300),         # first helper at 5:00
+    ("cashier", 345),
+    ("stand_stall", 365),                # v5 (8.3): the Farm Stall, before the third shelf
+    ("stone_mill", 390),                 # 6:30
+    ("flour_shelf", 430),
+    ("harvester_wheat_1", 480),
+    ("carrier_flour_shelf", 540),        # Runner: Stone Mill
+    ("gate_red_rows", 660),              # Zone 3 at 11:00
+    ("tomato_field_1", 700),
+    ("tomato_shelf", 745),
+    ("sauce_kitchen", 800),
+    ("sauce_shelf", 850),
+    ("gate_woodlot", 900),               # Woodlot at 15:00, the Sawmill right after
+    ("harvester_tomato_1", 960),
+    ("gate_quarry", 1020),               # v5: early enough for the bricks of the Farm Shop (8.3, about minute 25)
+    ("loading_bay", 1090),
+    ("carrier_sauce_shelf", 1150),       # Runner: Sauce Kitchen
+    ("storage_shed", 1230),
+    ("lumberjack", 1310),
+    ("builder", 1400),
+    ("gate_pumpkin_hollow", 1500),       # Zone 4 at 25:00
+    ("pumpkin_field_1", 1560),
+    ("pumpkin_shelf", 1630),
+    ("bakery", 1720),
+    ("bread_shelf", 1800),
+    # After 30 minutes: a purchase every 60 to 150 s.
+    ("bakery_pie", 1900),
+    ("pie_shelf", 2000),
+    ("harvester_pumpkin_1", 2110),
+    ("carrier_bread_shelf", 2230),       # Runner: Bakery
+    ("gate_berry_hill", 3000),           # Zone 5 at 50:00
+    ("strawberry_field_1", 3090),
+    ("strawberry_shelf", 3190),
+    ("jam_cottage", 3300), ("jam_shelf", 3410), ("harvester_strawberry_1", 3530), ("carrier_jam_shelf", 3650),
 ]
 
 # The Sawmill's money stage, planned like a pad (its 20 logs are the real cost).
-RESTORATION_MONEY = {"sawmill": (600, 8)}   # id: (moment, seconds of income)
+RESTORATION_MONEY = {"sawmill": (930, 8)}   # id: (moment, seconds of income)
 
 # Upgrades appear in the shop once this is unlocked ("" = from the start), so
 # there are always a few cheap levels to choose from, but never twenty.
 UPGRADE_REQUIRES = {
     "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
     "fertiliser": "gate_golden_acres", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
-    "helper_boots": "harvester_carrot_1", "helper_bags": "carrier_carrot_shelf", "team_spirit": "harvester_wheat_1",
+    "helper_boots": "harvester_carrot_1", "helper_bags": "carrier_flour_shelf", "team_spirit": "harvester_wheat_1",
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
     "golden_crops": "gate_red_rows", "wide_scythe": "gate_red_rows", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot",
-    "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay", "faster_belts": "belt_planks",
+    "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",
 }
 # Seconds of income the first three levels of an upgrade cost (4.3: gaps of 15 to 30 s).
 EARLY_LEVEL_SECONDS = (14, 20, 28)
 # The four upgrades on offer from the first second are priced by hand: there
 # is no income yet to measure them against.
-START_UPGRADES = {"bigger_basket": [8, 18, 40], "running_shoes": [10, 24, 55], "quick_hands": [12, 30, 70], "stand_level": [9, 22, 60]}
+# v5: all cost more than the $20 a farm starts with, so the first purchase is the $15 carrot tile.
+START_UPGRADES = {"bigger_basket": [24, 40, 65], "running_shoes": [28, 48, 80], "quick_hands": [38, 55, 90], "stand_level": [26, 45, 75]}
 
 _TIMES = dict(PLAN)
 
@@ -151,6 +142,8 @@ def pad_cost(uid, fallback):
 #     price = income saved up by then - everything cheaper bought before it
 #
 # which is the "income x gap" rule of 4.3 with the gap worked out, not guessed.
+# v5: a new farm starts with this much (2.1).
+START_MONEY = 20
 TRACK_CAP = 3
 STEP = 0.5
 
@@ -171,18 +164,27 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
     tiles = {c["id"]: 0 for c in crops}
     levels = {u["id"]: 0 for u in upgrades}
     makeable = {"carrot"}
-    money = 0.0
+    money = float(START_MONEY)
     t = 0.0
     while t < until:
         money += income(t) * STEP
         t += STEP
+        for uid, at in OWNED_AT.items():
+            if t >= at:
+                owned.add(uid)
         while True:
             offers = []
             shown = {}
+            slots = 2 + sum(n for uid, n in SHELF_SLOTS.items() if uid in owned)
+            shelves = 1 + sum(1 for p in pads if p["kind"] == "shelf" and p["id"] in owned)
             for p in pads:
                 if p["id"] in owned or p["kind"] == "preplaced":
                     continue
                 if any(q not in owned for q in p["prereqs"]):
+                    continue
+                if any(levels.get(k, 0) < v for k, v in p.get("requires_upgrade", {}).items()):
+                    continue
+                if p["kind"] == "shelf" and shelves >= slots:
                     continue
                 n = shown.get(p["track"], 0)
                 if n >= TRACK_CAP:
@@ -241,7 +243,8 @@ def solve(pads, crops, upgrades, tile_growth):
     import os
     by_id = {p["id"]: p for p in pads}
     key = hashlib.sha1(json.dumps([INCOME, PLAN, TRACK_CAP, tile_growth, crops, upgrades,
-                                   [(p["id"], p["prereqs"], p["track"], bool(p["mats"]), p["hearts"]) for p in pads]],
+                                   [(p["id"], p["prereqs"], p["track"], bool(p["mats"]), p["hearts"], p["kind"], p.get("requires_upgrade")) for p in pads],
+                                   OWNED_AT, SHELF_SLOTS, STAGE_MONEY],
                                   sort_keys=True, default=str).encode()).hexdigest()
     cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pacing_prices.json")
     if os.path.exists(cache_path):
@@ -251,11 +254,25 @@ def solve(pads, crops, upgrades, tile_growth):
             for uid, cost in cached["prices"].items():
                 if uid in by_id:
                     by_id[uid]["cost"] = cost
+            _bias(by_id)
             return cached["moments"]
     moments = _solve(pads, crops, upgrades, tile_growth)
     with open(cache_path, "w") as f:
         json.dump({"key": key, "prices": {uid: by_id[uid]["cost"] for uid, _t in PLAN if uid in by_id}, "moments": moments}, f, indent=1, sort_keys=True)
+    _bias(by_id)
     return moments
+
+
+# Hand corrections on top of the solved prices, where the pacing bot keeps
+# arriving early or late (the first minutes earn a little more than the
+# fitted curve says, because the farm starts with $20 and three ripe tiles).
+PRICE_BIAS = {"gate_golden_acres": 0.9}
+
+
+def _bias(by_id):
+    for uid, k in PRICE_BIAS.items():
+        if uid in by_id:
+            by_id[uid]["cost"] = friendly(by_id[uid]["cost"] * k)
 
 
 def _solve(pads, crops, upgrades, tile_growth):
@@ -294,6 +311,20 @@ def early_costs(uid, fallback):
         return fallback
     rate = income(_TIMES[req] + 20)
     return [friendly(rate * s) for s in EARLY_LEVEL_SECONDS]
+
+
+# v5 (8.3): stand stages with materials. (moment, seconds of income)
+STAGE_MONEY = {"stand_shop": (1680, 40)}
+# Pads with materials the plan cannot buy, and when a player has them.
+OWNED_AT = {"stand_shop": 1700, "stand_store": 3700}
+SHELF_SLOTS = {"stand_stall": 4, "stand_shop": 4, "stand_store": 8}
+
+
+def stage_money(uid, fallback):
+    if uid not in STAGE_MONEY:
+        return fallback
+    t, seconds = STAGE_MONEY[uid]
+    return friendly(income(t) * seconds)
 
 
 def restoration_money(rid, fallback):

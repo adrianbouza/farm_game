@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"egg"
+display_name = "Eggs and cartons"
+items = Array[StringName]([&"egg", &"carton"])
+requires = &"chicken_pen"
+step_names = PackedStringArray("Feed and collect", "Water", "Cartons to the shelf")
+step_covers = PackedStringArray("feeder_chicken", "upgrade:water_pump", "runner_egg_packer")
+nodes = Array[NodePath]([NodePath("World/Pens/ChickenPen"), NodePath("World/FarmStand/ShelfEgg"), NodePath("World/Buildings/EggPacker"), NodePath("World/FarmStand/ShelfCarton")])
+place = NodePath("World/Pens/ChickenPen")

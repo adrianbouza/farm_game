@@ -19,5 +19,5 @@ extra_effects = {}
 effect_text = "Order bonus {from%} to {to%}"
 material_costs = {}
 description = "Vehicle orders pay a bigger bonus."
-early_costs = PackedInt32Array(160, 220, 300)
+early_costs = PackedInt32Array(190, 270, 350)
 requires = &"loading_bay"

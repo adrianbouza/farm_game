@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChainData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/chain_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tomato"
+display_name = "Tomatoes and sauce"
+items = Array[StringName]([&"tomato", &"sauce"])
+requires = &"tomato_field_1"
+step_names = PackedStringArray("Harvest and deliver", "Sauce to the shelf")
+step_covers = PackedStringArray("harvester_tomato_1", "carrier_sauce_shelf")
+nodes = Array[NodePath]([NodePath("World/Fields/TomatoField1"), NodePath("World/FarmStand/ShelfTomato"), NodePath("World/Buildings/SauceKitchen"), NodePath("World/FarmStand/ShelfSauce")])
+place = NodePath("World/Fields/TomatoField1")

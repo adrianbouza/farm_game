@@ -13,11 +13,12 @@ const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builde
 const OUTFIT_DIR := "res://characters/outfits/%s.tres"
 
 @export var job: Job = Job.HARVESTER
-## Harvester: the Field. Carrier: where items come from. Cashier: the Checkout.
+## Harvester: the Field. Runner: the workshop whose output it carries. Cashier: the Checkout.
 ## Feeder: the AnimalPen. Gatherer: the GatherArea. Loader: a VehicleBay or a
 ## node whose children are bays.
 @export var source_path: NodePath
-## Carrier only: building or shelf that receives the items.
+## Fixed-route carrier only (tests, old scenes): building or shelf that receives
+## the items. A v5 Runner leaves this empty and picks where each load goes.
 @export var dest_path: NodePath
 @export var item_id: StringName
 
@@ -32,6 +33,10 @@ var _checkout: Checkout
 var _pen: AnimalPen
 var _area: GatherArea
 var _bays: Array = []
+## v5 Runner: the workshop (or pen) whose finished goods this helper carries.
+var _building: Node
+## v5 Feeder: alternates a feed trip with taking the animals' products away.
+var _product_turn: bool = false
 var _resolved: bool = false
 var _timer: float = 0.0
 var _wait: float = 0.0
@@ -189,8 +194,13 @@ func _tick_poof(delta: float) -> void:
 	model.animate(delta, 0.0)
 
 
+## The field, workshop, pen or area this helper works for (null for roaming jobs).
+func work_node() -> Node:
+	return get_node_or_null(source_path) if not source_path.is_empty() else null
+
+
 func is_dynamic() -> bool:
-	return job == Job.FEEDER or job == Job.BUILDER or job == Job.LOADER
+	return job == Job.FEEDER or job == Job.BUILDER or job == Job.LOADER or (job == Job.CARRIER and _building != null)
 
 
 func is_asleep() -> bool:
@@ -209,7 +219,7 @@ func _carry_capacity() -> int:
 func role_name() -> String:
 	match job:
 		Job.HARVESTER: return "Harvester"
-		Job.CARRIER: return "Carrier"
+		Job.CARRIER: return "Runner"
 		Job.CASHIER: return "Cashier"
 		Job.FEEDER: return "Feeder"
 		Job.GATHERER: return "Lumberjack" if _area != null and _area.item_id() == &"log" else "Quarry worker"
@@ -235,18 +245,25 @@ func _resolve() -> bool:
 	match job:
 		Job.HARVESTER:
 			_field = src_node as Field
-			if _field == null or _field.crate == null:
+			if _field == null:
 				return false
-			_dst = _field.crate
 			item_id = _field.item_id()
 		Job.CARRIER:
-			var dst_node := get_node_or_null(dest_path)
-			if src_node == null or dst_node == null:
+			if src_node == null:
 				return false
-			_src = src_node.call("get_source_container", item_id)
-			_dst = dst_node.call("get_dest_container", item_id)
-			if _src == null or _dst == null:
-				return false
+			if dest_path.is_empty():
+				# v5 Runner: every finished product of this workshop.
+				if not ("outputs" in src_node):
+					return false
+				_building = src_node
+			else:
+				var dst_node := get_node_or_null(dest_path)
+				if dst_node == null:
+					return false
+				_src = src_node.call("get_source_container", item_id)
+				_dst = dst_node.call("get_dest_container", item_id)
+				if _src == null or _dst == null:
+					return false
 		Job.CASHIER:
 			_checkout = src_node as Checkout
 			if _checkout == null:
@@ -257,9 +274,8 @@ func _resolve() -> bool:
 				return false
 		Job.GATHERER:
 			_area = src_node as GatherArea
-			if _area == null or _area.crate == null:
+			if _area == null:
 				return false
-			_dst = _area.crate
 			item_id = _area.item_id()
 			add_to_group("gatherers")
 		Job.LOADER:
@@ -302,7 +318,10 @@ func _physics_process(delta: float) -> void:
 			Job.GATHERER:
 				_tick_gatherer(delta)
 			Job.CARRIER:
-				_tick_carrier(delta)
+				if _building != null:
+					_tick_dynamic(delta)
+				else:
+					_tick_carrier(delta)
 			_:
 				_tick_dynamic(delta)
 	_animate(delta)
@@ -339,12 +358,13 @@ func _tick_harvester(delta: float) -> void:
 			if _timer > 0.0:
 				return
 			_timer = 0.3
-			if not stack.is_full() and _field.has_ripe():
+			# v5: harvest until full, then carry the load to where it is used.
+			# With nowhere to put it the harvester does not pick at all.
+			if not stack.is_full() and _field.has_ripe() and (stack.total() > 0 or pick_delivery(item_id) != null):
 				go_to(_field.nearest_ripe(global_position))
 				_set_state(State.MOVE_TO_SOURCE)
 			elif stack.total() > 0:
-				go_to(_dst.access_position())
-				_set_state(State.MOVE_TO_TARGET)
+				_deliver()
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_timer = Config.HELPER_ACTION_INTERVAL
@@ -374,12 +394,11 @@ func _tick_gatherer(delta: float) -> void:
 			if _timer > 0.0:
 				return
 			_timer = 0.3
-			if not stack.is_full() and _area.has_ready():
+			if not stack.is_full() and _area.has_ready() and (stack.total() > 0 or pick_delivery(item_id) != null):
 				go_to(_area.nearest_ready(global_position))
 				_set_state(State.MOVE_TO_SOURCE)
 			elif stack.total() > 0:
-				go_to(_dst.access_position())
-				_set_state(State.MOVE_TO_TARGET)
+				_deliver()
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_set_state(State.LOAD)
@@ -464,6 +483,67 @@ func _depart() -> void:
 	_set_state(State.MOVE_TO_TARGET)
 
 
+## v5 whole-job helpers: take what is on the stack to wherever it is wanted.
+func _deliver() -> void:
+	var d := pick_delivery(stack.items[stack.items.size() - 1], true)
+	if d != null:
+		_dst = d
+		_depart()
+
+
+func _whole_job() -> bool:
+	return job == Job.HARVESTER or job == Job.GATHERER or job == Job.FEEDER or (job == Job.CARRIER and _building != null)
+
+
+## v5 (2.3): where a load of `id` goes. The emptiest of the item's shelf, the
+## workshops and troughs that use it and a restoration site waiting for it
+## (the shelf wins a tie); the Storage Shed when all of those are full.
+## Null means nowhere has room: the helper then stops producing.
+## v5 (2.3): where a whole-job helper takes `id` next. Places that use the item
+## take turns (the one served longest ago goes first; the shelf wins a tie,
+## then workshops, then animals), so one hungry workshop cannot starve the
+## rest. Storage is the last resort. `commit` marks the choice as served.
+static var _served: Dictionary = {}       # container instance id -> turn number
+static var _turn: int = 0
+
+
+func pick_delivery(id: StringName, commit: bool = false) -> ItemContainer:
+	var options: Array[ItemContainer] = []
+	var tree := get_tree()
+	for s: Shelf in tree.get_nodes_in_group("shelves"):
+		if s.item.id == id and s.is_visible_in_tree() and s.has_space_for(id):
+			options.append(s)
+	for b in tree.get_nodes_in_group("buildings"):
+		var pb := b as ProcessingBuilding
+		if pb == null or not pb.is_visible_in_tree() or not pb.trays.has(id):
+			continue
+		var tray: ItemContainer = pb.trays[id]
+		if tray.is_visible_in_tree() and tray.has_space_for(id):
+			options.append(tray)
+	for p: AnimalPen in tree.get_nodes_in_group("pens"):
+		if p.is_visible_in_tree() and p.feed != null and p.data.feed_items.has(id) and p.feed.has_space_for(id):
+			options.append(p.feed)
+	for site: RestorationSite in tree.get_nodes_in_group("restoration_sites"):
+		if site.is_active() and site.needed_items().has(id) and site.sink != null and site.sink.has_space_for(id):
+			options.append(site.sink)
+	var best: ItemContainer = null
+	var best_turn := 0
+	for c in options:
+		var turn := int(_served.get(c.get_instance_id(), -1))
+		if best == null or turn < best_turn:
+			best = c
+			best_turn = turn
+	if best == null:
+		for c: ItemContainer in tree.get_nodes_in_group("storage"):
+			if c.is_visible_in_tree() and c.has_space_for(id):
+				best = c
+				break
+	if best != null and commit:
+		_turn += 1
+		_served[best.get_instance_id()] = _turn
+	return best
+
+
 func _unload(delta: float) -> void:
 	velocity = Vector3.ZERO
 	_timer -= delta
@@ -473,7 +553,7 @@ func _unload(delta: float) -> void:
 		if stack.total() == 0:
 			loops_done += 1
 			_timer = 0.0
-			if job == Job.CARRIER:
+			if job == Job.CARRIER and _building == null:
 				go_to(_src.access_position())
 				_set_state(State.MOVE_TO_SOURCE)
 			else:
@@ -481,6 +561,13 @@ func _unload(delta: float) -> void:
 			return
 		var id: StringName = stack.items[stack.items.size() - 1]
 		if not (_dst.is_visible_in_tree() and _dst.has_space_for(id)):
+			if _whole_job():
+				# v5: never stand holding produce while somewhere else has room.
+				var alt := pick_delivery(id, true)
+				if alt != null and alt != _dst:
+					_dst = alt
+					_depart()
+					return
 			_timer = 0.2     # target is full: wait
 			_blocked += 0.2
 			if is_dynamic() and _blocked >= Config.DYNAMIC_HELPER_GIVE_UP:
@@ -531,7 +618,31 @@ func _tick_dynamic(delta: float) -> void:
 ## Chooses the next haul. Sets _src, _dst and item_id; false if there is nothing to do.
 func _pick_task() -> bool:
 	match job:
+		Job.CARRIER:
+			# v5 Runner: the fullest output pad of the workshop that has somewhere to go.
+			var most := 0
+			var outs: Dictionary = _building.get("outputs")
+			for id: StringName in outs:
+				var out: ItemContainer = outs[id]
+				var n := out.count(id)
+				if n <= most or not out.is_visible_in_tree():
+					continue
+				var d := pick_delivery(id)
+				if d == null:
+					continue
+				most = n
+				_src = out
+				_dst = d
+				item_id = id
+			if most > 0:
+				_dst = pick_delivery(item_id, true)
+			return most > 0
 		Job.FEEDER:
+			# v5: on the way back from the troughs, the animals' products go to
+			# their shelf or workshop.
+			if _product_turn and _take_product():
+				_product_turn = false
+				return true
 			var best_fill := 2.0
 			var found := false
 			var options: Array = []     # [target, item]
@@ -555,6 +666,9 @@ func _pick_task() -> bool:
 					item_id = opt[1]
 					found = true
 			if found:
+				_product_turn = true
+				return true
+			if _take_product():
 				return true
 			# Nothing in stock anywhere: go and wait where the feed comes from
 			# when the trough is running low.
@@ -601,6 +715,21 @@ func _pick_task() -> bool:
 						item_id = id
 						return true
 	return false
+
+
+func _take_product() -> bool:
+	if _pen.product == null or _pen.data.product == null:
+		return false
+	var id: StringName = _pen.data.product.id
+	if _pen.product.count(id) <= 0:
+		return false
+	var d := pick_delivery(id, true)
+	if d == null:
+		return false
+	_src = _pen.product
+	_dst = d
+	item_id = id
+	return true
 
 
 ## The target no longer wants what we carry (the player finished the job):
@@ -673,17 +802,19 @@ func _wake() -> void:
 func _route_text() -> String:
 	match job:
 		Job.HARVESTER:
-			return "%s field -> field crate" % Tappable.item_name(item_id)
+			return "%s field -> shelf, workshop or storage" % Tappable.item_name(item_id)
 		Job.CARRIER:
+			if _building != null:
+				return "%s -> shelf, workshop or storage" % String(_building.name).capitalize()
 			var a := get_node_or_null(source_path)
 			var b := get_node_or_null(dest_path)
 			return "%s: %s -> %s" % [Tappable.item_name(item_id), a.name.capitalize() if a != null else "?", b.name.capitalize() if b != null else "?"]
 		Job.CASHIER:
 			return "Serves the checkout"
 		Job.FEEDER:
-			return "Feed and water -> %s pen" % (_pen.data.display_name if _pen != null else "?")
+			return "Feed and water -> %s pen, products -> shelf or workshop" % (_pen.data.display_name if _pen != null else "?")
 		Job.GATHERER:
-			return "%s -> crate" % (_area.area_name if _area != null else "?")
+			return "%s -> workshop, building site or storage" % (_area.area_name if _area != null else "?")
 		Job.BUILDER:
 			return "Materials -> active restoration site"
 	return "Stock -> waiting vehicles"

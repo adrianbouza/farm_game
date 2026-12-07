@@ -48,6 +48,12 @@ var _menu_btn: WoodBadge
 var _toolbar: BoxContainer
 var _upgrade_btn: WoodBadge
 var _orders_btn: WoodBadge
+var _overview_btn: WoodBadge
+var _wardrobe: bool = false
+var _journal_btn: WoodBadge
+var _journal: JournalPanel
+var _overview: OverviewPanel
+var _need_arrows: NeedArrows
 var _storage_btn: WoodBadge
 var _note: PanelContainer
 var _note_label: Label
@@ -63,11 +69,11 @@ var _ticket_box: VBoxContainer
 var _banner: PanelContainer
 var _banner_label: Label
 var _banner_tween: Tween
-var _upgrade_panel: PaperCard
-var _settings: PaperCard
-var _welcome: PaperCard
-var _pause: PaperCard
-var _orders: PaperCard
+var _upgrade_panel: FitPanel
+var _settings: FitPanel
+var _welcome: FitPanel
+var _pause: FitPanel
+var _orders: FitPanel
 var _editor: FarmerEditor
 var _editor_host: SafeAreaContainer
 var _debug: Control
@@ -171,6 +177,10 @@ func _ready() -> void:
 		AudioManager.play("click")
 		_set_note_open(true))
 	_area.add_child(_note_badge)
+	# v5 (8.5): the journal itself (progress and achievements) opens from its own badge.
+	_journal_btn = WoodBadge.new("notebook", BADGE)
+	_journal_btn.name = "JournalBadge"
+	_journal_btn.tooltip_text = "Farm Journal"
 
 	# ---- bottom-right: toolbar of three round badges (column or row).
 	_toolbar = BoxContainer.new()
@@ -182,7 +192,11 @@ func _ready() -> void:
 	_orders_btn.tooltip_text = "Orders"
 	_storage_btn = WoodBadge.new("crate", BADGE)
 	_storage_btn.tooltip_text = "Storage"
-	for b: WoodBadge in [_upgrade_btn, _orders_btn, _storage_btn]:
+	# v5 (7.3): the farm overview.
+	_overview_btn = WoodBadge.new("clipboard", BADGE)
+	_overview_btn.name = "OverviewBadge"
+	_overview_btn.tooltip_text = "Farm overview"
+	for b: WoodBadge in [_upgrade_btn, _orders_btn, _storage_btn, _overview_btn, _journal_btn]:
 		_toolbar.add_child(b)
 	_area.add_child(_toolbar)
 
@@ -226,6 +240,18 @@ func _ready() -> void:
 	_root.add_child(_upgrade_panel)
 	_orders = ORDERS_PANEL.instantiate()
 	_root.add_child(_orders)
+	_overview = OverviewPanel.new()
+	_overview.name = "OverviewPanel"
+	_root.add_child(_overview)
+	_overview.go_pressed.connect(_go_to)
+	_journal = JournalPanel.new()
+	_journal.name = "JournalPanel"
+	_root.add_child(_journal)
+	_journal.go_pressed.connect(_go_to)
+	_need_arrows = NeedArrows.new()
+	_need_arrows.name = "NeedArrows"
+	_root.add_child(_need_arrows)
+	_root.move_child(_need_arrows, 0)
 	_welcome = WELCOME_BACK.instantiate()
 	_root.add_child(_welcome)
 	_pause = PAUSE_MENU.instantiate()
@@ -234,6 +260,12 @@ func _ready() -> void:
 	_root.add_child(_settings)
 	_upgrade_btn.pressed.connect(func() -> void: _upgrade_panel.open())
 	_orders_btn.pressed.connect(func() -> void: _orders.open())
+	_overview_btn.pressed.connect(func() -> void: _overview.open())
+	_journal_btn.pressed.connect(func() -> void: _journal.open())
+	EventBus.achievement_earned.connect(func(id: StringName, reward: String) -> void:
+		var a: AchievementData = Achievements.by_id.get(id)
+		if a != null:
+			show_banner("Achievement: %s  (%s)" % [a.display_name, reward]))
 	_storage_btn.pressed.connect(open_storage)
 	_menu_btn.pressed.connect(open_pause)
 	_pause.closed.connect(_on_pause_closed)
@@ -255,6 +287,7 @@ func _ready() -> void:
 	EventBus.order_changed.connect(func(_id: StringName) -> void: _refresh_dots())
 	EventBus.show_info.connect(func(t: Node) -> void: _card.open(t as Tappable))
 	ProfileManager.settings_changed.connect(_layout)
+	Loc.language_changed.connect(func(_code: String) -> void: _layout.call_deferred())
 	UiScale.layout_changed.connect(_on_resized)
 	_area.resized.connect(_layout)
 	_refresh_goal()
@@ -324,8 +357,15 @@ func _layout() -> void:
 
 	# Journal note: directly under the plank, left-aligned, one line.
 	var chrome := _note.get_theme_stylebox("panel").get_minimum_size().x + (40.0 if _note_icon.visible else 0.0)
-	var text_w := UiKit.font_regular().get_string_size(_note_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_TEXT).x + 4.0
+	# v5 (10.2): measured in the language on screen; a long goal gets smaller letters first.
+	var note_shown := _note_label.atr(_note_label.text)
+	var text_w := UiKit.font_regular().get_string_size(note_shown, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_TEXT).x + 4.0
 	var note_max := minf(view.x * NOTE_SHARE, area.x - EDGE * 2.0)
+	var note_font := NOTE_TEXT
+	if text_w > note_max - chrome and note_max - chrome > 24.0:
+		note_font = maxi(int(floor(NOTE_TEXT * (note_max - chrome) / text_w)), int(NOTE_TEXT * 0.65))
+		text_w = UiKit.font_regular().get_string_size(note_shown, HORIZONTAL_ALIGNMENT_LEFT, -1, note_font).x + 4.0
+	_note_label.add_theme_font_size_override("font_size", note_font)
 	_note_label.custom_minimum_size.x = maxf(minf(text_w, note_max - chrome), 24.0)
 	_note.reset_size()
 	var note_size := _note.get_combined_minimum_size()
@@ -346,10 +386,10 @@ func _layout() -> void:
 	var origin := _area.global_position
 	_joystick.set("safe", safe)
 	_joystick.set("toolbar", Rect2(_toolbar.position + origin, bar))
+	# The info card stays above the toolbar.
+	if _card != null and _card.get("_paper") != null:
+		(_card.get("_paper") as FitPanel).keep_clear = Rect2(_toolbar.position + origin, bar)
 	_joystick.queue_redraw()
-	_card.dock_top = origin.y + _menu_btn.position.y + _menu_btn.size.y + 8.0
-	_card.toolbar = Rect2(_toolbar.position + origin, bar)
-	_card.call("_layout")
 	if _debug != null:
 		_debug.position = origin + Vector2(EDGE, _note.position.y + NOTE_BADGE + 8.0)
 
@@ -526,6 +566,8 @@ func _on_money_changed(amount: int) -> void:
 func _refresh_dots() -> void:
 	_upgrade_btn.set_dot(GameState.any_upgrade_affordable())
 	_orders_btn.set_dot(OrdersPanel.any_waiting(get_tree()))
+	var director := FarmDirector.instance()
+	_overview_btn.set_dot(director != null and not director.visible_needs().is_empty())
 
 
 func _on_hearts_changed(amount: int) -> void:
@@ -630,6 +672,14 @@ func _open_sub(which: String) -> void:
 	_editor.edit(SaveManager.appearance)
 
 
+## v5 (8.4): the wardrobe at the Farmhouse porch.
+func open_wardrobe() -> void:
+	if _card != null:
+		_card.close()
+	_open_sub("editor")
+	_wardrobe = true
+
+
 func _close_sub() -> void:
 	if not _sub_screen:
 		return
@@ -638,6 +688,9 @@ func _close_sub() -> void:
 		_editor_host.visible = false
 		_editor.queue_free()
 		_editor = null
+	if _wardrobe:
+		_wardrobe = false
+		return
 	_pause.open()
 
 
@@ -646,6 +699,37 @@ func _save_and_go_home() -> void:
 	_pause.visible = false
 	await RenderingServer.frame_post_draw
 	SceneRouter.save_and_return_home()
+
+
+# ---------------------------------------------------------------- overview (v5, 7.3)
+func overview_panel() -> OverviewPanel:
+	return _overview
+
+
+func journal_panel() -> JournalPanel:
+	return _journal
+
+
+func journal_badge() -> WoodBadge:
+	return _journal_btn
+
+
+func overview_badge() -> WoodBadge:
+	return _overview_btn
+
+
+func need_arrows() -> NeedArrows:
+	return _need_arrows
+
+
+## "Go": the camera glances at the place and a dotted line leads there for 6 s.
+func _go_to(world_pos: Vector3) -> void:
+	_arrow_target = world_pos
+	EventBus.camera_focus.emit(world_pos, false)
+	var player := GameState.player()
+	var main := GameState.world()
+	if player != null and main != null:
+		GuideLine.draw(main, player.global_position, world_pos, GuideLine.SHOW_S)
 
 
 # ---------------------------------------------------------------- goal arrow

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wind_in_the_sails"
+group = "Builders"
+display_name = "Wind in the Sails"
+condition = "Restore the Windmill"
+kind = &"unlock"
+param = &"restore_windmill"
+target = 1
+icon = "coin"
+reward_kind = &"cash"

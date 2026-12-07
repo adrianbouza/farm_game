@@ -6,6 +6,14 @@ extends Node3D
 @export var zone_name: String = "Zone"
 ## The zone's rectangle in world X/Z (used for the veil and camera bounds).
 @export var zone_rect: Rect2 = Rect2(0, 0, 10, 10)
+## v5: what the camera may show once the zone is open, when that is more than
+## the veiled plot (lanes that open with it). Empty = the zone rectangle.
+@export var camera_rect: Rect2 = Rect2()
+
+
+func view_rect() -> Rect2:
+	return camera_rect if camera_rect.has_area() else zone_rect
+
 
 ## v4: fences of the locked plot (a Node3D of Fence scenes). They are taken
 ## away together with the gate when the zone opens, so the field is open ground.

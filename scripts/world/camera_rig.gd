@@ -47,7 +47,7 @@ func _update_bounds() -> void:
 		_bounds = _bounds.merge(r)
 	for g: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
 		if g.is_open:
-			_bounds = _bounds.merge(g.zone_rect)
+			_bounds = _bounds.merge(g.view_rect())
 
 
 func unlocked_zone_count() -> int:

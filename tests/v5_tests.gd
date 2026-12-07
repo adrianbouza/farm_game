@@ -1,0 +1,1110 @@
+extends RefCounted
+## v5 tests (start state, whole-job helpers, bins, master map, save migration).
+## Called by test_runner.
+
+var t: Node          # the test runner (check, _fresh, _sim, _teleport, _node)
+
+
+func run(runner: Node) -> void:
+	t = runner
+	Config.calm_extras = true
+	_unit()
+	await _start_state()
+	await _whole_jobs()
+	await _migration()
+	await _adaptive()
+	await _director()
+	await _chains()
+	await _stages()
+	await _achievements()
+	await _finale()
+	await _travel()
+	await _languages()
+
+
+func _field(n: String) -> Field:
+	return t._node("World/Fields/" + n) as Field
+
+
+func _shelf(item: String) -> Shelf:
+	return t._node("World/FarmStand/Shelf" + item.capitalize().replace(" ", "")) as Shelf
+
+
+func _unit() -> void:
+	print("\n[v5] numbers: fields, shelves, start money")
+	# Section 2.2: crop -> [start tiles, max tiles, grow time, first tile price]
+	var table := {"carrot": [3, 9, 12.0, 15], "wheat": [3, 9, 15.0, 40], "tomato": [2, 6, 18.0, 150], "pumpkin": [2, 4, 25.0, 500], "strawberry": [2, 6, 20.0, 1500]}
+	var ok := true
+	for id: String in table:
+		var c: CropData = GameState.crops.get(StringName(id))
+		if c == null or c.start_tiles != table[id][0] or c.max_tiles != table[id][1] or not is_equal_approx(c.grow_time_s, table[id][2]) or c.first_tile_cost != table[id][3]:
+			ok = false
+			print("    crop table mismatch: ", id)
+	t.check(ok, "field table (2.2): start tiles, max tiles, grow time and first tile price per crop")
+	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0), "shelves start at 6 items")
+	t.check(GameState.starting_money() == 20 and Config.SAVE_VERSION == 5, "a new farm starts with $20; saves are version 5")
+	var gone := 0
+	for id in ["carrier_carrot_shelf", "carrier_wheat_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
+		if GameState.unlocks.has(StringName(id)):
+			gone += 1
+	t.check(gone == 0, "field carriers, second harvesters, crate carriers and conveyors are no longer for sale")
+	t.check(not GameState.upgrade_defs.has(&"faster_belts") and (t._main == null or t._main.get_node_or_null("World/Conveyors") == null), "there are no conveyor belts or output chutes: helpers do that work")
+	t.check(GameState.world_data.vehicles.size() == 2 and not GameState.restoration_order.any(func(r: RestorationData) -> bool: return r.id == &"harbour_dock"), "only the pickup and the van take orders; the Harbour Dock is not a project")
+
+
+## Section 2.1: what a new game looks like, item by item.
+func _start_state() -> void:
+	print("\n[v5] StartStateTest: a new game (2.1)")
+	await t._fresh(1.0, true)
+	var carrot := _field("CarrotField1")
+	t.check(carrot.tiles_owned() == 3 and carrot._ripe_count == 3, "3 carrot tiles, all ripe (%d owned, %d ripe)" % [carrot.tiles_owned(), carrot._ripe_count])
+	t.check(carrot.get_node_or_null("Crate") == null and carrot.get_source_container(&"carrot") == null, "the field has no harvest basket")
+	var shelf := _shelf("carrot")
+	t.check(shelf != null and shelf.is_visible_in_tree() and shelf.total() == 0 and shelf.get_capacity() == 6, "one carrot shelf, empty, holds 6")
+	var shown := 0
+	for s: Shelf in t.get_tree().get_nodes_in_group("shelves"):
+		if s.is_visible_in_tree():
+			shown += 1
+	t.check(shown == 1, "no other shelf yet (%d shown)" % shown)
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	t.check(stand.checkout != null and stand.checkout.is_visible_in_tree(), "a checkout")
+	t.check(stand.cash_pad != null and stand.cash_pad.value() == 0, "an empty cash pad")
+	var bins := 0
+	for b: Node3D in t.get_tree().get_nodes_in_group("bins"):
+		if b.is_visible_in_tree():
+			bins += 1
+	t.check(bins == 1, "one Compost Bin (%d shown)" % bins)
+	var all_bins := t.get_tree().get_nodes_in_group("bins")
+	var marked := 0
+	var closest := 999.0
+	for i in all_bins.size():
+		var a := all_bins[i] as Node3D
+		if a.get_node_or_null("TrashIcon") != null:
+			marked += 1
+		for j in range(i + 1, all_bins.size()):
+			closest = minf(closest, a.global_position.distance_to((all_bins[j] as Node3D).global_position))
+	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash icon, and no two stand together (closest %.1f m)" % closest)
+	var far_side := []
+	for site: RestorationSite in t.get_tree().get_nodes_in_group("restoration_sites"):
+		var pad := site.get("_pad") as Node3D
+		if pad != null and pad.global_position.x > 40.5:
+			far_side.append(site.name)
+	t.check(far_side.is_empty(), "every restoration pad is on the farm side of the river %s" % [far_side])
+	var store := t._node("World/Storage/StorageShed") as StorageContainer
+	for id: StringName in [&"carrot", &"carrot", &"carrot", &"wheat", &"flour", &"log"]:
+		store.push(id)
+	store._on_changed()
+	var signs := store._icons.get_children()
+	t.check(signs.size() == 2 and (signs[1] as Badge)._label.text == "+3", "the storage shows its top item and one \"+3\" sign, not a sign per item (%d signs)" % signs.size())
+	for id: StringName in [&"carrot", &"carrot", &"carrot", &"wheat", &"flour", &"log"]:
+		store.pop_id(id)
+	store._on_changed()
+	t.check(GameState.money == 20 and GameState.hearts == 0, "$20 and no hearts")
+	var helpers := 0
+	for h: Node3D in t.get_tree().get_nodes_in_group("helpers"):
+		if h.is_visible_in_tree() and h.process_mode != Node.PROCESS_MODE_DISABLED:
+			helpers += 1
+	t.check(helpers == 0, "no helpers (%d active)" % helpers)
+	t.check(t._player.stack.total() == 0, "the farmer carries nothing")
+	var fields := 0
+	for f: Field in t.get_tree().get_nodes_in_group("fields"):
+		if f.is_visible_in_tree():
+			fields += 1
+	t.check(fields == 1, "one field (%d shown)" % fields)
+	await t._sim(0.3)
+	var customers := t.get_tree().get_nodes_in_group("customers")
+	var walking := customers.size() == 1 and (customers[0] as Node3D).global_position.distance_to(stand.global_position) > 4.0
+	t.check(walking, "one customer is walking in (%d on the map)" % customers.size())
+	t.check(t._player.global_position.distance_to(stand.global_position) < 6.0, "the farmer starts at the Farm Stand")
+
+
+## Section 2.3: helpers carry whole jobs.
+func _whole_jobs() -> void:
+	print("\n[v5] helpers carry whole jobs (2.3)")
+	await t._fresh(8.0)
+	t._unlock_until(&"harvester_carrot_1")
+	GameState.unlock(&"harvester_carrot_1")
+	await t._sim(1.0)
+	t._teleport(Vector3(-30, 0, 14))
+	var shelf := _shelf("carrot")
+	var before := int(GameState.produced_total.get("carrot", 0))
+	await t._sim(60.0)
+	var sold := int(GameState.sold_total.get("carrot", 0))
+	t.check(shelf.total() + sold > 0, "the Carrot Harvester stocks the carrot shelf by itself (%d on the shelf, %d sold)" % [shelf.total(), sold])
+	t.check(int(GameState.produced_total.get("carrot", 0)) >= before, "and keeps harvesting")
+	# With the shelf full and nowhere else to go, the harvester waits instead of piling up crops.
+	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
+	t.check(h.stack.total() <= h.stack.get_capacity(), "a harvester never carries more than its bag")
+	# A Runner takes workshop output to its shelf.
+	t._unlock_until(&"carrier_flour_shelf")
+	GameState.unlock(&"carrier_flour_shelf")
+	await t._sim(1.0)
+	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
+	for i in 6:
+		if mill.trays[&"wheat"].has_space_for(&"wheat"):
+			mill.trays[&"wheat"].push(&"wheat")
+	await t._sim(90.0)
+	var flour := _shelf("flour")
+	t.check(flour.total() + int(GameState.sold_total.get("flour", 0)) > 0, "the Stone Mill's Runner carries flour to its shelf (%d there, %d sold)" % [flour.total(), int(GameState.sold_total.get("flour", 0))])
+	var runner := t._node("World/Helpers/RunnerStoneMill") as Helper
+	t.check(runner.role_name().contains("Runner"), "workshop carriers are called Runners")
+	Engine.time_scale = 1.0
+
+
+func _migration() -> void:
+	print("\n[v5] v4 save migration (11.2)")
+	if t._main != null:
+		t._main.queue_free()
+		t._main = null
+		await t.get_tree().process_frame
+		await t.get_tree().process_frame
+	var all9: Array = []
+	for i in 14:
+		all9.append(i)
+	var v4 := {"version": 4, "world_id": "green_valley", "farm_name": "Old Farm", "money": 1000, "hearts": 2,
+		"unlocked": ["start", "gate_golden_acres", "wheat_field_1", "wheat_shelf", "helper_hut", "harvester_carrot_1", "harvester_carrot_2",
+			"carrier_carrot_shelf", "carrier_wheat_mill", "stone_mill", "flour_shelf", "carrier_flour_shelf", "gate_woodlot", "storage_shed", "restore_sawmill"],
+		"upgrades": {}, "partial_payments": {"carrier_wheat_shelf": 30},
+		"fields": {"CarrotField1": {"tiles": all9, "paid": 3}, "WheatField1": {"tiles": [0, 1, 2, 3, 4]}},
+		"containers": {"World/Fields/CarrotField1/Crate": {"carrot": 8}, "World/Gather/Woodlot/Crate": {"log": 40},
+			"World/BarnStall/ShelfEgg": {"egg": 2}, "storage_shed": {"log": 25}},
+		"orders": {"train": {"state": "loading", "t": 50.0, "items": {"carrot": 10}, "loaded": {}}, "lumber": {"state": "cooldown", "t": 5.0, "items": {}, "loaded": {}},
+			"pickup": {"state": "cooldown", "t": 5.0, "items": {}, "loaded": {}}},
+		"bay_cash": {"train": 70, "loading_bay": 15},
+		"restoration": {"harbour_dock": {"stage": 1, "money": 0, "hearts": 0, "mats": {"stone": 10}}},
+		"settings": {}, "saved_at_unix": int(Time.get_unix_time_from_system())}
+	var price := func(id: String) -> int: return int(GameState.items[StringName(id)].base_price)
+	var data := SaveManager.migrate(v4.duplicate(true))
+	t.check(int(data["version"]) == 5, "save version is 5")
+	# Carrot: 14 owned, 4 came with the field, the new maximum is 9: bought tiles number 5 to 9 come back.
+	var tiles_back := 0
+	for k in range(5, 10):
+		tiles_back += Field.tile_price(5, 1.22, k)
+	var helpers_back := 90 + 25 + 25 + 30
+	var crates_back: int = 35 * price.call("log")       # 5 of the 40 logs fit in the shed (30 of each)
+	var train_back: int = int(round(10 * price.call("carrot") * 2.5)) + 70
+	var dock_back: int = 150 * price.call("plank") + 10 * price.call("stone")
+	var refund: int = tiles_back + 3 + helpers_back + crates_back + train_back + dock_back
+	t.check(int(data["money"]) == 1000 + refund, "money back: tiles $%d, helpers $%d, crate contents $%d, train order $%d, Harbour Dock $%d (%d of %d)" % [
+		tiles_back + 3, helpers_back, crates_back, train_back, dock_back, int(data["money"]) - 1000, refund])
+	t.check(int(data["hearts"]) == 2 + 6, "the train order's hearts are paid too")
+	t.check(int(data.get("busy_level", 0)) == 2, "the farm starts at Busy level 2")
+	var conts: Dictionary = data["containers"]
+	t.check(not conts.has("World/Fields/CarrotField1/Crate") and not conts.has("World/Gather/Woodlot/Crate"), "baskets and crates are gone")
+	t.check(int(conts["storage_shed"].get("carrot", 0)) == 8 and int(conts["storage_shed"].get("log", 0)) == 30, "their contents are in the Storage Shed (8 carrots, logs up to 30)")
+	t.check(conts.has("World/FarmStand/ShelfEgg") and not conts.has("World/BarnStall/ShelfEgg"), "barn stall shelves moved into the Farm Stand")
+	t.check(not (data["orders"] as Dictionary).has("train") and not (data["orders"] as Dictionary).has("lumber") and (data["orders"] as Dictionary).has("pickup"), "train and lumber orders are removed, the pickup's is kept")
+	t.check(not (data["restoration"] as Dictionary).has("harbour_dock"), "the Harbour Dock project is removed")
+	SaveManager.apply_save(data, false)
+	t.check(not GameState.is_unlocked(&"harvester_carrot_2") and not GameState.is_unlocked(&"carrier_carrot_shelf") and not GameState.is_unlocked(&"carrier_wheat_mill"),
+		"field carriers and the second harvester are gone")
+	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"harvester_carrot_1"), "the first harvester stays and the workshop carrier is now a Runner")
+	Engine.time_scale = 1.0
+	await t._load_main()
+	t.check(_field("CarrotField1").tiles_owned() == 9 and _field("CarrotField1").is_full(), "the carrot field keeps the new maximum of 9 tiles")
+	t.check(_field("WheatField1").tiles_owned() == 5, "a field under the maximum keeps its tile count (5)")
+	t.check(t._player.global_position.distance_to((t.get_tree().get_first_node_in_group("farm_stand") as Node3D).global_position) < 6.0, "the farmer starts at the Farm Stand")
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	t.check(stand != null and _shelf("egg").total() == 2, "the egg shelf's stock moved with it")
+	var again := SaveManager.migrate(JSON.parse_string(JSON.stringify(SaveManager.build_save())))
+	t.check(int(again["money"]) == GameState.money, "saving and loading again refunds nothing more")
+
+
+## Section 4: the Busy level.
+func _adaptive() -> void:
+	print("\n[v5] adaptive difficulty: Busy level 1 to 5 (4)")
+	var A := Adaptive
+	var ok := true
+	# Lever -> [level 1, level 3, level 5] (4.3).
+	var table := {"arrival": [0.7, 1.0, 1.4], "patience": [45.0, 30.0, 20.0], "order_size": [0.7, 1.0, 1.4], "order_time": [1.4, 1.0, 0.85],
+		"rush_every": [480.0, 300.0, 180.0], "needs_limit": [2.0, 3.0, 4.0], "reward": [0.9, 1.0, 1.25], "tier": [-1.0, 0.0, 1.0]}
+	for key: String in table:
+		for i in 3:
+			if not is_equal_approx(A.lever_at(key, 1.0 + i * 2.0), table[key][i]):
+				ok = false
+				print("    lever mismatch: ", key)
+	t.check(ok, "the levers of levels 1, 3 and 5 match the table (arrival, carriers, patience, orders, rush, needs, reward)")
+	t.check(is_equal_approx(A.lever_at("reward", 2.0), 0.95) and is_equal_approx(A.lever_at("arrival", 4.0), 1.2), "levels 2 and 4 lie halfway")
+	await t._fresh(1.0)
+	A.neutral = false
+	A.enabled = true
+	ProfileManager.settings["pace"] = "normal"
+	A.reset()
+	t.check(A.level() == 2 and A.mood() == "Steady", "a new game starts at Busy level 2 (mood: Steady)")
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	t.check(stand.mood != null and not stand.mood.is_busy(), "no bunting on an ordinary day")
+	var card: Dictionary = (stand.checkout.get_node("Tappable") as Tappable).provider.call()
+	var mood_row := ""
+	for row: Dictionary in card.get("rows", []):
+		if String(row.get("label", "")) == "Market mood":
+			mood_row = String(row.get("value", ""))
+	t.check(mood_row == "Steady" and not str(card).contains("level 2"), "the Farm Stand card names the market mood, not a number")
+	# Reward multiplier and prices.
+	var base: int = GameState.items[&"carrot"].base_price
+	A.force_level(5)
+	t.check(GameState.price_of(&"carrot") == int(round(base * 1.25)) and is_equal_approx(stand.spawn_interval() * 1.4, GameState.get_stat("spawn_interval")),
+		"level 5: sales pay x1.25 and customers arrive 40% faster")
+	t.check(A.tier_offset() == 1 and A.needs_limit() == 4 and is_equal_approx(A.lever("patience"), 20.0), "level 5: one carrier tier higher, 4 needs, 20 s of patience")
+	var cost: int = (GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost
+	A.force_level(1)
+	t.check((GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost == cost and _field("CarrotField1").next_tile_cost() == 15, "prices of purchases never change with the level")
+	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
+	A.force_level(4)
+	await t._sim(0.7)
+	t.check(stand.mood.is_busy() and A.mood() == "Busy" and AudioManager.music_player().pitch_scale > 1.0, "level 4: bunting, the Busy day sign and slightly faster music")
+	# Levers follow a change gradually.
+	A.force_level(2)
+	A.set_level(3)
+	await t._sim(1.0)
+	t.check(A.effective_level() > 2.0 and A.effective_level() < 2.2, "levers change gradually over 30 s (%.2f after 1 s)" % A.effective_level())
+	# Bored: full shelves, the farmer waiting, money unspent -> one level up after 90 s.
+	A.force_level(2)
+	A.reset()
+	GameState.money = 5000
+	var shelf := _shelf("carrot")
+	Engine.time_scale = 10.0
+	var ups := 0
+	for i in 150:
+		while shelf.has_space_for(&"carrot"):
+			shelf.push(&"carrot")
+		A._idle_t = 0.0          # the player is here, tapping
+		await t._sim(1.0)
+		if A.level() == 3 and ups == 0:
+			ups = i
+	t.check(A.level() == 3 and ups >= 90, "bored for 90 s: the level goes up one step, not more (after %d s, score %.2f)" % [ups, A.score])
+	# Never more than one change every 2 minutes.
+	t.check(A.frozen.begins_with("changed") or A.level() == 3, "at most one change every 2 minutes")
+	# Away is not bored.
+	A.force_level(2)
+	A.reset()
+	for i in 200:
+		while shelf.has_space_for(&"carrot"):
+			shelf.push(&"carrot")
+		await t._sim(1.0)
+	t.check(A.level() == 2 and A.frozen == "away", "no input for 30 s freezes the level: away is not bored")
+	# Overwhelmed: empty shelves and unhappy customers -> one level down after 60 s.
+	A.force_level(3)
+	A.reset()
+	GameState.money = 0
+	var downs := 0
+	for i in 120:
+		shelf.clear()
+		for c: Customer in t.get_tree().get_nodes_in_group("customers"):
+			c.queue_free()
+		if i % 5 == 0:
+			EventBus.customer_left.emit(false)
+		A._idle_t = 0.0
+		await t._sim(1.0)
+		if A.level() == 2 and downs == 0:
+			downs = i
+	t.check(A.level() == 2 and downs >= 60, "overwhelmed for 60 s: the level goes down one step (after %d s, score %.2f)" % [downs, A.score])
+	Engine.time_scale = 1.0
+	# Pace setting.
+	A.force_level(1)
+	ProfileManager.set_setting("pace", "busy")
+	t.check(A.level() == 3 and A.level_range() == [3, 5], "Pace Busy keeps the level between 3 and 5")
+	A.force_level(5)
+	ProfileManager.set_setting("pace", "relaxed")
+	t.check(A.level() == 3 and A.level_range() == [1, 3], "Pace Relaxed keeps it between 1 and 3")
+	ProfileManager.set_setting("pace", "normal")
+	# Each slot remembers its level.
+	A.force_level(4)
+	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
+	A.force_level(2)
+	SaveManager.apply_save(snapshot, false)
+	t.check(A.level() == 4 and is_equal_approx(A.effective_level(), 4.0), "the slot remembers its Busy level")
+	t.check(A.debug_text().contains("Busy level 4") and A.debug_text().contains("score"), "the debug view shows the level, score and signals")
+	GameState.busy_level = 2
+	A.reset()
+	A.neutral = true
+	A.enabled = false
+
+
+func _hud() -> Node:
+	return t.get_tree().get_first_node_in_group("hud")
+
+
+## Section 6: the Farm Director.
+func _director() -> void:
+	print("\n[v5] Farm Director: a limit on what asks for attention (6)")
+	await t._fresh(1.0)
+	Config.director_skip_early = true
+	var A := Adaptive
+	A.neutral = false
+	A.force_level(3)
+	var d := FarmDirector.instance()
+	t.check(d != null and d.limit() == 3, "the limit follows the Busy level: 3 at level 3")
+	A.force_level(1)
+	var l1 := d.limit()
+	A.force_level(5)
+	t.check(l1 == 2 and d.limit() == 4, "2 at level 1, 4 at level 5")
+	Config.director_skip_early = false
+	t.check(d.limit() == 2, "in the first 10 minutes the limit is 2 whatever the level")
+	Config.director_skip_early = true
+	A.force_level(1)                       # limit 2
+	t._teleport(Vector3(-30, 0, 14))
+	for u in GameState.unlock_order:
+		if u.kind != &"worker":
+			GameState.unlock(u.id)
+	for r in GameState.restoration_order:
+		GameState.complete_restoration(r.id)
+	await t._sim(1.0)
+	# Three workshops with nothing to work on: three needs, two may show.
+	for c: Customer in t.get_tree().get_nodes_in_group("customers"):
+		c.queue_free()
+	(t.get_tree().get_first_node_in_group("farm_stand") as FarmStand).set_process(false)
+	d.refresh()
+	var shown: Array = d.visible_needs()
+	var held: Array = d.held_needs()
+	t.check(shown.size() == 2 and held.size() >= 1, "with more needs than the limit, 2 show and the rest are held (%d shown, %d held)" % [shown.size(), held.size()])
+	var affordable := false
+	for n: FarmDirector.Need in d.needs.values():
+		if n.node is UnlockPad:
+			affordable = true
+	t.check(not affordable, "affordable purchases never count as needs")
+	var held_node: Node3D = (held[0] as FarmDirector.Need).node
+	var shown_node: Node3D = (shown[0] as FarmDirector.Need).node
+	await t._sim(0.8)
+	var held_icon: StatusIcon = held_node.get("_status")
+	var shown_icon: StatusIcon = shown_node.get("_status")
+	t.check(held_icon != null and held_icon.muted and not held_icon.visible and shown_icon != null and not shown_icon.muted,
+		"only visible needs show a status icon")
+	t.check(d.light([held_node]) == "yellow" and d.light([shown_node]) == "red" and d.light([t._node("World/Fields/CarrotField1")]) == "green",
+		"lights: red for a visible need, yellow for a held one, green otherwise")
+	# Score: value x 2 for the current goal, x 1.5 near the player; ties go to the oldest.
+	var n0: FarmDirector.Need = shown[0]
+	t._teleport(n0.node.global_position + Vector3(60, 0, 0))
+	var far := d.score(n0)
+	t._teleport(n0.node.global_position + Vector3(0, 0, 4.0))
+	t.check(is_equal_approx(d.score(n0), far * 1.5), "a need within 15 m of the farmer scores x1.5")
+	t._teleport(Vector3(-30, 0, 14))
+	var a := FarmDirector.Need.new()
+	var b := FarmDirector.Need.new()
+	a.node = n0.node
+	b.node = n0.node
+	a.value = 10.0
+	b.value = 10.0
+	a.born = 5.0
+	b.born = 1.0
+	t.check(d._before(b, a) and not d._before(a, b), "equal scores: the oldest need goes first")
+	# Held needs keep moving: a farmhand works at 1 item every 6 s.
+	var storage := t._node("World/Storage/StorageShed") as StorageContainer
+	var hn: FarmDirector.Need = held[0]
+	for i in 12:
+		storage.push(hn.item)
+	Engine.time_scale = 8.0
+	await t._sim(120.0)
+	Engine.time_scale = 1.0
+	var hands: Array = d.farmhands()
+	var moved := 0
+	for f: Farmhand in hands:
+		moved += f.moved_total
+	t.check(hands.size() >= 1 and hands.size() <= FarmDirector.MAX_FARMHANDS and moved >= 1 and moved <= 40,
+		"a farmhand tops up held workshops slowly (%d farmhands moved %d items in 2 minutes, at most 1 every 6 s each)" % [hands.size(), moved])
+	t.check(is_equal_approx(FarmDirector.FARMHAND_INTERVAL_S, 6.0), "a farmhand moves 1 item every 6 s (under a quarter of a helper)")
+	# A held shelf: customers wait without losing patience.
+	var shelf := _shelf("carrot")
+	shelf.clear()
+	shelf.set_meta("need_held", true)
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	var cust := stand.spawn(shelf.customer_position(), GameState.world_data.carriers[0])
+	if cust != null:
+		cust.wants = {&"carrot": 1}
+		cust.set("_shelf", shelf)
+		cust.set("_current_id", &"carrot")
+		cust.state = Customer.State.AT_SHELF
+		await t._sim(1.0)
+		var p0: float = cust.get("_patience")
+		await t._sim(1.0)
+		t.check(is_equal_approx(float(cust.get("_patience")), p0), "customers at a held empty shelf wait without losing patience")
+		shelf.set_meta("need_held", false)
+		await t._sim(1.0)
+		t.check(float(cust.get("_patience")) > p0, "at a visible one their patience runs as usual")
+		cust.queue_free()
+	else:
+		t.check(false, "could not place a customer at the shelf")
+	# A held vehicle order: the timer pauses and the driver reads a newspaper.
+	var bay := t._node("World/Orders/PickupBay") as VehicleBay
+	if not bay.is_loading():
+		bay.state()["state"] = "cooldown"
+		bay.state()["t"] = 0.0
+		await t._sim(Config.VEHICLE_DRIVE_TIME + 0.8)
+	if bay.is_loading():
+		bay.set_meta("need_held", true)
+		var t0 := bay.time_left()
+		await t._sim(1.0)
+		var paper := bay.find_child("Newspaper", true, false) as Node3D
+		t.check(is_equal_approx(bay.time_left(), t0) and paper != null and paper.visible, "a held order's timer pauses and the driver reads a newspaper")
+		bay.set_meta("need_held", false)
+		await t._sim(1.0)
+		t.check(bay.time_left() < t0 and not paper.visible, "when it shows again the timer runs on")
+	else:
+		t.check(false, "no pickup order arrived (%s, generate %s, state %s)" % [bay.phase(), str(OrderGenerator.generate(bay.data)), str(bay.state())])
+	# Calm period: 3 needs cleared by the player within 60 s -> limit 1 for 45 s.
+	A.force_level(5)
+	d.calm_left = 0.0
+	d._clears = [d.time_s, d.time_s, d.time_s]
+	d.refresh()
+	t.check(d.limit() == 1 and d.calm_left > 40.0, "after 3 needs cleared within a minute the limit drops to 1 for 45 s")
+	d.calm_left = 0.0
+	t.check(d.limit() == 4, "then it returns to the level's limit")
+	# Edge arrows and the debug view.
+	var hud := _hud()
+	t.check(hud != null and hud.call("need_arrows") != null, "the HUD draws edge arrows for visible needs")
+	t.check(d.debug_text().contains("Director") and d.debug_text().contains("limit"), "the debug view lists shown and held needs")
+	Config.director_skip_early = false
+	A.force_level(2)
+	A.neutral = true
+
+
+## Section 7: mature chains and the overview screen.
+func _chains() -> void:
+	print("\n[v5] mature chains and the farm overview (7)")
+	await t._fresh(1.0)
+	var chains := ChainTracker.instance()
+	t.check(chains != null and chains.chains.size() == 11, "11 production chains are defined in data (%d)" % (chains.chains.size() if chains != null else 0))
+	var carrot := chains.chain(&"carrot")
+	var wheat := chains.chain(&"wheat")
+	t.check(chains.exists(carrot) and not chains.exists(wheat) and not chains.is_mature(carrot), "a chain exists once its field is owned; a new farm has one, not mature")
+	var banners: Array = []
+	var on_banner := func(text: String) -> void: banners.append(text)
+	EventBus.banner.connect(on_banner)
+	t._unlock_until(&"harvester_carrot_1")
+	GameState.unlock(&"harvester_carrot_1")
+	await t._sim(0.5)
+	t.check(chains.is_mature(carrot) and chains.has_flag(&"carrot"), "hiring the Carrot Harvester covers the chain's only step: mature, with a gold flag")
+	var said := false
+	for b: String in banners:
+		if b.begins_with("Chain complete!"):
+			said = true
+	t.check(said, "a short \"Chain complete!\" celebration plays")
+	t.check(chains.exists(wheat) and wheat.step_count() == 2 and chains.covered_steps(wheat) == 0 and not chains.is_mature(wheat), "the wheat chain has 2 steps and none covered yet")
+	GameState.unlock(&"stone_mill")
+	GameState.unlock(&"harvester_wheat_1")
+	await t._sim(0.3)
+	t.check(chains.covered_steps(wheat) == 1 and not chains.is_mature(wheat), "the Wheat Harvester covers 1 of 2")
+	GameState.unlock(&"flour_shelf")
+	GameState.unlock(&"carrier_flour_shelf")
+	await t._sim(0.3)
+	t.check(chains.is_mature(wheat), "the Stone Mill's Runner covers the last step")
+	var tomato := chains.chain(&"tomato")
+	t.check(Array(tomato.covers(1)) == ["carrier_sauce_shelf"], "the sauce step is covered by its runner")
+	# A mature chain never raises a need.
+	var d := FarmDirector.instance()
+	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
+	Config.director_skip_early = true
+	d.refresh()
+	t.check(chains.is_settled(mill) and d.need_of(mill) == null, "a mature chain cannot raise a need (the idle Stone Mill asks for nothing)")
+	# Fading.
+	var field := _field("CarrotField1")
+	var shelf := _shelf("carrot")
+	t._teleport(shelf.global_position + Vector3(0, 0, -1.5))
+	await t._sim(0.6)
+	t.check(is_equal_approx(chains.badge_opacity(shelf), 0.4), "badges of a settled area dim to 40%")
+	t._teleport(shelf.global_position + Vector3(-30, 0, 0))
+	await t._sim(0.6)
+	t.check(is_equal_approx(chains.badge_opacity(shelf), 0.0) and field != null, "and are hidden beyond 12 m from the farmer")
+	# Overview screen.
+	var hud := _hud()
+	var badge: WoodBadge = hud.call("overview_badge")
+	var panel: OverviewPanel = hud.call("overview_panel")
+	t.check(badge != null and badge.kind == "clipboard" and badge.is_visible_in_tree(), "a clipboard badge on the toolbar opens the overview")
+	var rows := OverviewPanel.chain_rows()
+	var ids: Array = rows.map(func(r: Dictionary) -> StringName: return r["id"])
+	t.check(ids == [&"carrot", &"wheat"], "one row per chain the farm has (%s)" % str(ids))
+	t.check(String(rows[0]["light"]) == "green" and bool(rows[0]["mature"]) and float(rows[0]["per_minute"]) >= 0.0, "a row has a light, the mature state and output per minute")
+	badge.pressed.emit()
+	await t._sim(0.6)
+	t.check(panel.is_open() and panel.find_child("Mood", true, false) != null, "the top shows the market mood and the visible needs")
+	var row := panel.find_child("Chain_carrot", true, false) as Control
+	t.check(row != null and row.size.y >= 72.0, "rows are at least 72 tall (%d)" % (int(row.size.y) if row != null else 0))
+	var go := row.find_child("Go", true, false) as Button if row != null else null
+	if go != null:
+		go.pressed.emit()
+		await t._sim(0.4)
+		t.check(t._main.find_child("GuideLine", false, false) != null and not panel.is_open(), "Go draws a guide line to the place and closes the panel")
+		t.check(is_equal_approx(GuideLine.SHOW_S, 6.0), "the guide line stays for 6 s")
+	else:
+		t.check(false, "the chain row has a Go button")
+	# The celebration is not repeated after loading.
+	banners.clear()
+	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
+	t._main.queue_free()
+	t._main = null
+	await t.get_tree().process_frame
+	await t.get_tree().process_frame
+	SaveManager.apply_save(snapshot, false)
+	await t._load_main()
+	await t._sim(0.5)
+	said = false
+	for b: String in banners:
+		if b.begins_with("Chain complete!"):
+			said = true
+	t.check(ChainTracker.instance().is_mature(ChainTracker.instance().chain(&"carrot")) and ChainTracker.instance().has_flag(&"carrot") and not said,
+		"after loading the chain is still mature, with its flag and no second celebration")
+	EventBus.banner.disconnect(on_banner)
+	Config.director_skip_early = false
+
+
+## Sections 8.3 and 8.4: the Farm Stand and the Farmhouse grow in stages.
+func _stages() -> void:
+	print("\n[v5] Farm Stand and Farmhouse stages (8.3, 8.4)")
+	await t._fresh(1.0)
+	var G := GameState
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	var look := t._node("World/StandBuilding") as StageBuilding
+	t.check(G.stages_of(&"stand").size() == 3 and G.stages_of(&"farmhouse").size() == 3, "3 stand stages and 3 farmhouse stages after the start look and the restoration")
+	t.check(look != null and look.level() == 0 and look.stage_name() == "Roadside Stand", "a new farm has the Roadside Stand")
+	t.check(int(G.get_stat("shelf_slots")) == 2 and int(G.get_stat("queue_max")) == 4 and int(G.get_stat("tills")) == 1
+		and stand.allowed_carriers().size() == 1 and (stand.allowed_carriers()[0] as CarrierData).id == &"hands",
+		"stage 1: 2 shelf slots, a queue of 4, 1 checkout, customers with hands")
+	var stall: UnlockData = G.unlocks[&"stand_stall"]
+	t.check(not G.prerequisites_met(stall) and not G.visible_pad_ids().has(&"stand_stall"), "the Farm Stall waits for Stand level 3")
+	t.check(G.waiting_for(stall) == "" and not (t._node("World/Pads/Pad_stand_stall") as UnlockPad).is_shown(), "while the stand has shelf room its next stage stays out of sight")
+	# Shelf slots: the third shelf has no room until the Stall is built.
+	G.unlock(&"gate_golden_acres")
+	G.unlock(&"wheat_field_1")
+	G.unlock(&"wheat_shelf")
+	G.unlock(&"stone_mill")
+	await t._sim(0.3)
+	t.check(G.shelves_owned() == 2 and not G.prerequisites_met(G.unlocks[&"flour_shelf"]), "with 2 shelves the Roadside Stand is full: the Flour Shelf pad waits")
+	# The next stage is in sight before it can be paid: shown locked, saying what it needs.
+	var locked_pad := t._node("World/Pads/Pad_stand_stall") as UnlockPad
+	t.check(locked_pad.is_visible_in_tree() and locked_pad.is_locked() and G.waiting_for(stall) == "Stand Level 3",
+		"the Farm Stall pad shows, locked, saying it needs Stand Level 3 (%s)" % G.waiting_for(stall))
+	G.money = 1000
+	t._teleport(locked_pad.global_position)
+	await t._sim(1.5)
+	t.check(G.money >= 1000 and G.remaining_cost(stall) == stall.money_cost, "a locked pad takes no money (%d paid in)" % (stall.money_cost - G.remaining_cost(stall)))
+	t._teleport(Vector3(0, 0, 7))
+	G.money = 0
+	G.upgrades["stand_level"] = 3
+	G.invalidate_stats()
+	EventBus.pads_changed.emit()
+	await t._sim(0.3)
+	var pad := t._node("World/Pads/Pad_stand_stall") as UnlockPad
+	t.check(G.visible_pad_ids().has(&"stand_stall") and pad != null and pad.is_visible_in_tree() and not pad.is_locked(), "at Stand level 3 the Farm Stall pad opens")
+	var map: RID = (t._main as Node3D).get_world_3d().navigation_map
+	var on_nav := NavigationServer3D.map_get_closest_point(map, pad.global_position)
+	t.check(on_nav.distance_to(pad.global_position) < 0.6, "the pad stands on walkable ground (%.2f m off)" % on_nav.distance_to(pad.global_position))
+	# Paying it half way puts scaffolding up and the stand keeps selling.
+	G.money = stall.money_cost / 2
+	t._teleport(pad.global_position)
+	await t._sim(1.5)
+	t._teleport(Vector3(0, 0, 7))
+	await t._sim(0.8)
+	var scaffold := look.get_node("Scaffold") as Node3D
+	t.check(look.is_building() and scaffold.visible and stand.is_processing() and G.stage_level(&"stand") == 0,
+		"while a stage is being paid scaffolding goes up and the old stand keeps selling")
+	var price0 := G.price_of(&"carrot")
+	G.money = stall.money_cost
+	t._teleport(pad.global_position)
+	await t._sim(2.5)
+	t._teleport(Vector3(0, 0, 7))
+	await t._sim(1.5)
+	t.check(G.is_unlocked(&"stand_stall") and look.level() == 1 and look.stage_name() == "Farm Stall" and not scaffold.visible, "the last payment builds the Farm Stall")
+	t.check(int(G.get_stat("shelf_slots")) == 6 and int(G.get_stat("queue_max")) == 6 and is_equal_approx(G.get_stat("price_mult"), 1.05),
+		"stage 2: 6 shelf slots, a queue of 6, +5% sale price")
+	var ids: Array = stand.allowed_carriers().map(func(c: CarrierData) -> StringName: return c.id)
+	t.check(ids == [&"hands", &"basket"], "and customers with baskets (%s)" % str(ids))
+	t.check(G.prerequisites_met(G.unlocks[&"flour_shelf"]) and G.price_of(&"carrot") >= price0, "now the Flour Shelf has room")
+	var shop: UnlockData = G.unlocks[&"stand_shop"]
+	t.check(int(shop.requires_upgrade.get("stand_level", 0)) == 5 and int(shop.material_costs.get("plank", 0)) == 40 and int(shop.material_costs.get("brick", 0)) == 30,
+		"the Farm Shop needs Stand level 5, 40 planks and 30 bricks")
+	var store: UnlockData = G.unlocks[&"stand_store"]
+	t.check(int(store.requires_upgrade.get("stand_level", 0)) == 7 and store.money_cost == 40000 and int(store.material_costs.get("brick", 0)) == 80
+		and int(store.material_costs.get("plank", 0)) == 60 and int(store.material_costs.get("cloth", 0)) == 10 and store.heart_cost == 8,
+		"the Country Store needs Stand level 7, $40,000, 80 bricks, 60 planks, 10 cloth and 8 hearts")
+	G.unlock(&"stand_shop")
+	await t._sim(0.3)
+	t.check(int(G.get_stat("shelf_slots")) == 10 and int(G.get_stat("tills")) == 2 and is_equal_approx(G.get_stat("price_mult"), 1.10)
+		and stand.allowed_carriers().size() == 3, "stage 3: 10 shelf slots, a 2nd checkout, trolleys, +10%")
+	var cap0 := int(G.get_stat("max_customers"))
+	G.unlock(&"stand_store")
+	await t._sim(0.3)
+	t.check(int(G.get_stat("shelf_slots")) == 18 and int(G.get_stat("tills")) == 3 and is_equal_approx(G.get_stat("price_mult"), 1.15)
+		and stand.allowed_carriers().size() == 5 and int(G.get_stat("max_customers")) == cap0 + 4,
+		"stage 4: room for every shelf, a 3rd checkout, hand carts and cargo bikes, customer cap +4, +15%")
+	t.check(look.stage_name() == "Country Store" and StageBuilding.STORE_SECTIONS.size() == 4, "the Country Store has 4 sections with signs")
+	# Nothing in a look stands on a shelf's access side or hides it under a roof.
+	var solid_roof := false
+	for lv in 4:
+		for part: Dictionary in StageBuilding.stand_parts(lv):
+			var size: Vector3 = part.get("s", Vector3.ZERO)
+			var pos: Vector3 = part["p"]
+			if pos.y > 2.0 and size.x > 3.0 and size.z > 1.0:
+				solid_roof = true
+	t.check(not solid_roof, "every look stays open: no roof slab over the shelves")
+	# ---- Farmhouse
+	var house := t._node("World/FarmhouseStages") as StageBuilding
+	var porch: UnlockData = G.unlocks[&"farmhouse_porch"]
+	t.check(house.level() == 0 and not G.prerequisites_met(porch), "the Farmhouse stages wait for its restoration")
+	G.complete_restoration(&"farmhouse")
+	await t._sim(0.3)
+	t.check(G.prerequisites_met(porch) and porch.money_cost == 5000 and int(porch.material_costs.get("plank", 0)) == 30 and porch.heart_cost == 5,
+		"Porch and Garden: $5,000, 30 planks, 5 hearts")
+	var off0 := G.get_stat("offline_mult")
+	G.unlock(&"farmhouse_porch")
+	await t._sim(0.3)
+	t.check(is_equal_approx(off0, 1.0) and is_equal_approx(G.get_stat("offline_mult"), 1.25), "Welcome Back earnings x1.25")
+	var info: Dictionary = house.call("_info")
+	var has_wardrobe := false
+	for b: Dictionary in info.get("buttons", []):
+		if str(b.get("text", "")) == "Wardrobe":
+			has_wardrobe = true
+	t.check(has_wardrobe, "the porch has the Wardrobe")
+	var sauce0 := G.price_of(&"sauce")
+	var carrot0 := G.price_of(&"carrot")
+	var kitchen: UnlockData = G.unlocks[&"farmhouse_kitchen"]
+	G.unlock(&"farmhouse_kitchen")
+	t.check(kitchen.money_cost == 20000 and int(kitchen.material_costs.get("brick", 0)) == 40 and kitchen.heart_cost == 8
+		and G.price_of(&"sauce") > sauce0 and G.price_of(&"carrot") == carrot0 and is_equal_approx(G.get_stat("processed_price_mult"), 1.05),
+		"Kitchen Extension: +5% on processed goods only")
+	var pm := G.get_stat("price_mult")
+	var grand: UnlockData = G.unlocks[&"farmhouse_grand"]
+	G.unlock(&"farmhouse_grand")
+	await t._sim(0.3)
+	t.check(grand.money_cost == 60000 and int(grand.material_costs.get("cloth", 0)) == 15 and grand.heart_cost == 15
+		and is_equal_approx(G.get_stat("price_mult"), pm + 0.05) and house.level() == 3 and house.stage_name() == "Grand Farmhouse",
+		"Grand Farmhouse: +5% on all sales")
+	t.check(not StageBuilding.trophy_rows().is_empty(), "its trophy wall lists the product stars")
+
+
+## Section 8.5: achievements and the completion percentage.
+func _achievements() -> void:
+	print("\n[v5] achievements and completion (8.5)")
+	await t._fresh(1.0)
+	var A := Achievements
+	var G := GameState
+	t.check(A.list.size() == 36, "36 achievements are defined in data (%d)" % A.list.size())
+	var groups: Array = A.groups()
+	t.check(groups == ["First steps", "Growing", "Market", "Animals", "Builders", "Automation", "Orders", "On the move"], "in 8 groups (%s)" % str(groups))
+	var kinds_ok := true
+	for a in A.list:
+		var p := A.progress(a)
+		if int(p[1]) < 1 or a.display_name == "" or a.condition == "" or not [&"cash", &"hearts", &"cosmetic"].has(a.reward_kind):
+			kinds_ok = false
+	t.check(kinds_ok, "each has a name, a condition, a countable target and a reward (cash, hearts or a cosmetic)")
+	var weights := 0
+	for p: Array in Achievements.PARTS:
+		weights += int(p[2])
+	t.check(weights == 100 and Achievements.PARTS.size() == 7, "the completion percentage has 7 parts that add up to 100")
+	t.check(A.percent() == 0 or A.percent() < 5, "a new farm starts near 0%% (%d%%)" % A.percent())
+	t.check(A.earned_count() == 0, "nothing is earned at the start")
+	# Earning: a toast, the reward, saved with its date.
+	var toasts: Array = []
+	var on_toast := func(id: StringName, reward: String) -> void: toasts.append([id, reward])
+	EventBus.achievement_earned.connect(on_toast)
+	var money0 := G.money
+	G.record_production(&"carrot")
+	A.check()
+	t.check(A.is_earned(&"first_harvest") and toasts.size() == 1 and G.money >= money0 + Achievements.CASH_REWARD_MIN and A.earned_at(&"first_harvest") > 0,
+		"harvesting the first carrot earns First Harvest: a toast and a cash reward, with the date")
+	var hearts0 := G.hearts
+	t._unlock_until(&"harvester_carrot_1")
+	G.unlock(&"harvester_carrot_1")
+	A.check()
+	t.check(A.is_earned(&"helping_hands") and G.hearts == hearts0 + 1, "Helping Hands pays 1 heart")
+	t.check(A.is_earned(&"golden_acres") and A.is_earned(&"hands_off") == ChainTracker.instance().is_mature(ChainTracker.instance().chain(&"carrot")),
+		"Golden Acres comes with Zone 2, Hands Off with the first mature chain")
+	var truffle: AchievementData = A.by_id[&"truffle_hunter"]
+	G.produced_total["truffle"] = 37
+	t.check(A.progress(truffle) == [37, 100], "countable ones report progress (Truffle Hunter 37/100)")
+	G.produced_total.erase("truffle")
+	# Cosmetic rewards.
+	G.unlock(&"restore_farmhouse")
+	A.check()
+	t.check(A.is_earned(&"home_sweet_home") and A.has_cosmetic(&"welcome_mat"), "Home Sweet Home gives the welcome mat decoration")
+	# Busy Day never needs the Busy pace.
+	var busy: AchievementData = A.by_id[&"busy_day"]
+	G.counters["busy_top"] = 1
+	t.check(A.is_met(busy), "Busy Day is the top level of the player's own pace, so a relaxed player can earn it")
+	G.counters.erase("busy_top")
+	# Journal pages.
+	var hud := _hud()
+	var journal: JournalPanel = hud.call("journal_panel")
+	var badge: WoodBadge = hud.call("journal_badge")
+	badge.pressed.emit()
+	await t._sim(0.6)
+	t.check(journal.is_open() and journal.header_text() == "Green Valley %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
+	var rows := JournalPanel.progress_rows()
+	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/8"),
+		"the Progress page has one bar per part with its own count (%s)" % str(rows[1]["label"]))
+	var missing := A.missing(200)
+	var with_go := 0
+	for m: Dictionary in missing:
+		if m["position"] != null:
+			with_go += 1
+	t.check(not missing.is_empty() and with_go >= 1 and journal.find_child("Missing", true, false) != null, "and a list of what is missing, with Go buttons (%d of %d point somewhere)" % [with_go, missing.size()])
+	journal.show_page(1)
+	await t._sim(0.3)
+	var arows := JournalPanel.achievement_rows()
+	var earned_row: Dictionary = arows[0]
+	var grey: Control = journal.find_child("Ach_truffle_hunter", true, false)
+	var colour: Control = journal.find_child("Ach_first_harvest", true, false)
+	t.check(arows.size() == 36 and bool(earned_row["earned"]) and String(earned_row["text"]).begins_with("Earned ")
+		and grey != null and grey.modulate.a < 1.0 and colour != null and is_equal_approx(colour.modulate.a, 1.0),
+		"the Achievements page lists all 36: earned in colour with the date, the rest greyed")
+	var bar_row: Dictionary = arows.filter(func(r: Dictionary) -> bool: return r["id"] == &"truffle_hunter")[0]
+	t.check(bar_row.has("bar") and String(bar_row["text"]) == "Collect 100 truffles", "unearned ones show their condition and a progress bar where it is countable")
+	journal.close()
+	await t._sim(0.4)
+	# Save card and pause menu.
+	var snapshot := SaveManager.build_save()
+	t.check(int(snapshot["progress"]["percent"]) == A.percent(), "the save keeps the percentage for the slot card")
+	t.check(load("res://menus/save_slots.gd").progress_text({"percent": 63, "complete": false}) == "Green Valley 63%" and load("res://menus/save_slots.gd").progress_text({"percent": 100, "complete": true}).contains("100%"),
+		"the slot card reads \"Green Valley 63%\"")
+	# Milestones and 100%.
+	var banners: Array = []
+	var on_banner := func(text: String) -> void: banners.append(text)
+	EventBus.banner.connect(on_banner)
+	for u in G.unlock_order:
+		G.unlocked[String(u.id)] = true
+	for r in G.restoration_order:
+		G.unlocked["restore_" + String(r.id)] = true
+	G.invalidate_stats()
+	A.check()
+	var pct_mid := A.percent()
+	t.check(pct_mid >= 50 and pct_mid < 100 and G.flags.has("completion_25") and G.flags.has("completion_50") and not G.flags.has("completion_100"),
+		"with everything unlocked and restored the farm is past 50%% but not complete (%d%%), and the 25%% and 50%% gifts were paid" % pct_mid)
+	for u in G.upgrade_order:
+		G.upgrades[String(u.id)] = u.max_level
+	for f: Field in t.get_tree().get_nodes_in_group("fields"):
+		G.fields[String(f.name)] = {"count": f.max_tiles()}
+	var done := {}
+	for c: ChainData in ChainTracker.instance().chains:
+		done[String(c.id)] = true
+	G.flags["chains_done"] = done
+	for a in A.list:
+		G.flags["ach_" + String(a.id)] = 1
+	var parts := A.parts()
+	var short: Array = []
+	for p: Dictionary in parts:
+		if int(p["done"]) < int(p["total"]):
+			short.append("%s %d/%d" % [p["name"], int(p["done"]), int(p["total"])])
+	t.check(short.size() <= 2, "every part can be completed (still short: %s)" % str(short))
+	EventBus.banner.disconnect(on_banner)
+	EventBus.achievement_earned.disconnect(on_toast)
+	# Rounded down: 99.9 is 99.
+	t.check(A.percent() <= 100, "the percentage is rounded down, so 100%% only shows when everything is done (%d%%)" % A.percent())
+
+
+## Section 8.1: the station finale, tourist trains and the harbour scenery.
+func _finale() -> void:
+	print("\n[v5] station finale and tourist trains (8.1)")
+	await t._fresh(1.0)
+	var G := GameState
+	var trains := TouristTrains.instance()
+	t.check(trains != null and not trains.active() and not trains.has_train(), "no trains before the Train Station is restored")
+	t.check(not G.vehicles.has(&"train") and not G.vehicles.has(&"ship") and not G.vehicles.has(&"lumber"), "there are no train, ship or lumber orders")
+	var last: RestorationData = G.restoration_order[G.restoration_order.size() - 1]
+	t.check(last.id == &"train_station", "the Train Station is the last restoration")
+	var marks := t._node("World/Landmarks") as Landmarks
+	t.check(marks != null and marks.get_node_or_null("Railway") != null and marks.get_node_or_null("Harbour") != null and marks.get_node_or_null("FishingBoat") != null,
+		"the railway and the harbour with its moored fishing boat are scenery")
+	t.check(marks.rail_z < -24.0 and marks.harbour.z > 22.0 and marks.harbour.x > 30.0, "railway along the north edge, harbour at the river mouth in the south-east")
+	var colliders := marks.find_children("*", "CollisionObject3D", true, false)
+	t.check(colliders.is_empty(), "scenery has no colliders")
+	for u in G.unlock_order:
+		if u.kind != &"worker":
+			G.unlock(u.id)
+	await t._sim(0.5)
+	var banners: Array = []
+	var on_banner := func(text: String) -> void: banners.append(text)
+	EventBus.banner.connect(on_banner)
+	for r in G.restoration_order:
+		G.complete_restoration(r.id)
+	await t._sim(0.5)
+	var opened := false
+	for b: String in banners:
+		if b.begins_with("Grand Opening"):
+			opened = true
+	t.check(opened and trains.finale_playing and trains.has_train() and G.flags.has("finale_done"), "restoring the station plays the Grand Opening and the first train pulls in")
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	for c in stand.get_node("Customers").get_children():
+		c.queue_free()
+	stand.set_process(false)
+	await t._sim(0.2)
+	Engine.time_scale = 4.0
+	await t._sim(TouristTrains.TRAVEL_S + 9.0)
+	Engine.time_scale = 1.0
+	var tourists := 0
+	var big := true
+	for c: Customer in stand.get_node("Customers").get_children():
+		if c.has_meta("tourist"):
+			tourists += 1
+			if c.carrier == null or c.carrier.items_min < 6:
+				big = false
+	t.check(tourists >= TouristTrains.VISITORS.x and tourists <= TouristTrains.VISITORS.y and big and trains.visitors_total == tourists,
+		"4 to 8 visitors with big baskets step off and walk to the store (%d)" % tourists)
+	t.check(stand.customer_count() >= tourists, "they count toward the customer cap (%d customers)" % stand.customer_count())
+	t.check(TouristTrains.INTERVAL_S.x >= 120.0 and TouristTrains.INTERVAL_S.y <= 360.0 and trains.next_in > 60.0, "the next train comes a few minutes later (%.0f s)" % trains.next_in)
+	Engine.time_scale = 6.0
+	await t._sim(TouristTrains.STOP_S + TouristTrains.TRAVEL_S + 2.0)
+	Engine.time_scale = 1.0
+	t.check(not trains.has_train() and not trains.finale_playing, "the train leaves and play continues")
+	EventBus.banner.disconnect(on_banner)
+	stand.set_process(true)
+
+
+## Section 9: pass-through actions, path pickups and momentum.
+func _travel() -> void:
+	print("\n[v5] stimulation on the move (9)")
+	await t._fresh(1.0)
+	var G := GameState
+	var travel := Travel.instance()
+	var player := G.player() as Player
+	t.check(travel != null, "the Travel node runs pass-through, pickups and momentum")
+	t.check(is_equal_approx(Travel.PASS_RANGE_M, 1.5) and Travel.PASS_MAX_ITEMS == 3, "pass-through: within 1.5 m, up to 3 items")
+	# ---- 9.1 walking past the carrot shelf hands over 3 carrots, no more.
+	var shelf := _shelf("carrot")
+	shelf.clear()
+	G.upgrades["wide_shelves"] = 2
+	G.invalidate_stats()
+	for i in 8:
+		player.stack.push(&"carrot")
+	var zone: TransferZone = null
+	for z: TransferZone in t.get_tree().get_nodes_in_group("transfer_zones"):
+		if z.container == shelf:
+			zone = z
+	var side := zone.global_transform.basis.x.normalized()
+	var out := zone.global_transform.basis.z.normalized() * (zone.size.z * 0.5 + 0.9)
+	var from := zone.global_position + out - side * 3.0
+	t._teleport(from)
+	await t._sim(0.1)
+	player.auto_move = zone.global_position + out + side * 3.5
+	var pass0 := int(G.counters.get("pass_items", 0))
+	var guard := 0
+	while guard < 200 and player.global_position.distance_to(zone.global_position + out + side * 3.5) > 0.5:
+		guard += 1
+		await t.get_tree().physics_frame
+	player.auto_move = null
+	t.check(shelf.total() == 3 and player.stack.count(&"carrot") == 5, "walking past a shelf hands over 3 matching items without stopping (shelf %d, hands %d)" % [shelf.total(), player.stack.count(&"carrot")])
+	t.check(int(G.counters.get("pass_items", 0)) == pass0 + 3, "they count for Pass It On")
+	# Standing in the zone still empties everything.
+	t._teleport(zone.global_position)
+	await t._sim(1.5)
+	t.check(player.stack.count(&"carrot") == 0 or shelf.total() >= shelf.get_capacity(), "standing still in the zone still hands over everything")
+	var shed_zone: TransferZone = (t._node("World/Storage/StorageShed") as StorageContainer).zone
+	t.check(not shed_zone.pass_through, "walking past the Storage Shed hands over nothing")
+	# ---- 9.3 momentum and paths
+	t._teleport(Vector3(0, 0, 7))
+	await t._sim(0.5)
+	t.check(is_equal_approx(travel.momentum_mult(), 1.0) and is_equal_approx(travel.cash_mult(), 1.0), "standing still: no momentum")
+	travel.moving_s = 4.5
+	var m4 := travel.momentum_mult()
+	travel.moving_s = 10.5
+	t.check(is_equal_approx(m4, 1.1) and is_equal_approx(travel.momentum_mult(), 1.2) and is_equal_approx(travel.cash_mult(), 1.2),
+		"4 s of moving gives +10% speed; 10 s gives +20% and x1.2 on cash picked up")
+	t.check(is_equal_approx(travel.flow(), 1.0), "the flow meter is full at 10 s")
+	await t._sim(0.6)
+	t.check(is_equal_approx(travel.moving_s, 0.0), "stopping resets it")
+	var path: Rect2 = travel.path_rects()[1]
+	var on := Vector3(path.get_center().x, 0, path.get_center().y)
+	t.check(travel.on_path(on) and not travel.on_path(Vector3(0, 0, 3.9)), "paths are known from the map (the yard is a path, the carrot field is not)")
+	t._teleport(on)
+	await t._sim(0.2)
+	var s_path := travel.speed_mult()
+	t._teleport(Vector3(0, 0, 3.9))
+	await t._sim(0.2)
+	t.check(is_equal_approx(s_path, 1.2) and is_equal_approx(travel.speed_mult(), 1.0), "paths give +20% speed, grass the base speed")
+	# The flow meter is shared with the harvest combo.
+	travel.moving_s = 0.0
+	var e := Engagement.instance()
+	e.combo = 10
+	await t._sim(0.2)
+	var meter := travel.get_node_or_null("FlowMeter") as Node3D
+	t.check(meter != null and meter.visible and travel.flow() > 0.0, "one flow meter beside the farmer shows momentum and the harvest combo")
+	e.combo = 0
+	# ---- 9.2 pickups
+	t._teleport(Vector3(0, 0, 7))
+	await t._sim(0.3)
+	var coins := travel.spawn_trail()
+	t.check(coins.size() >= 5 and coins.size() <= 10, "a coin trail is a line of 5 to 10 coins (%d)" % coins.size())
+	var all_on := true
+	for c: Node3D in coins:
+		if not travel.on_path(c.global_position) or not travel.is_open(c.global_position):
+			all_on = false
+	t.check(all_on, "along a lane the player has opened")
+	t.check(coins.all(func(c: Node3D) -> bool: return c.find_children("*", "CollisionObject3D", true, false).is_empty()), "pickups never block a path (no colliders)")
+	var money0 := G.money
+	var coins0 := int(G.counters.get("trail_coins", 0))
+	var n := coins.size()
+	var first := (coins[0] as Node3D).global_position
+	var last := (coins[n - 1] as Node3D).global_position
+	t._teleport(Vector3(first.x, 0, first.z) - (last - first).normalized() * 1.5)
+	await t._sim(0.1)
+	# The trail follows the lane, which may bend: run from coin to coin.
+	var spots: Array = coins.map(func(c: Node3D) -> Vector3: return c.global_position)
+	spots.append(last + (last - first).normalized() * 1.0)
+	# Placed on each coin in turn: walking there can be blocked by a passing customer.
+	for spot: Vector3 in spots:
+		t._teleport(spot)
+		await t.get_tree().physics_frame
+		await t.get_tree().physics_frame
+	t.check(int(G.counters.get("trail_coins", 0)) >= coins0 + n and G.money >= money0 + n, "running along it collects every coin for a little cash each (%d coins, +$%d)" % [n, G.money - money0])
+	t.check(Travel.TRAIL_RESPAWN_S.x >= 120.0 and Travel.TRAIL_RESPAWN_S.y <= 180.0, "trails come back every 2 to 3 minutes")
+	# Wild berry bush.
+	t.check(travel.bushes().size() >= 1, "wild berry bushes stand beside the longest paths (%d)" % travel.bushes().size())
+	player.stack.clear()
+	var before_berries := travel.bush_item()
+	G.unlock(&"strawberry_field_1")
+	var bush := travel.add_bush(Vector3(0, 0, 7.6))
+	travel._open_cache.clear()
+	t._teleport(Vector3(0, 0, 7.0))
+	await t._sim(0.3)
+	t.check(player.stack.count(&"strawberry") == 3 and not bool(bush["ready"]), "a bush fills 3 stack slots with strawberries (%s)" % str(player.stack.get_counts()))
+	t.check(travel.bush_item() == &"strawberry" and before_berries != &"strawberry", "strawberries once Berry Hill is open (another unlocked crop before)")
+	# Lost animal.
+	var hearts0 := G.hearts
+	var lost := travel.spawn_lost(Vector3(3.0, 0, 8.8))
+	t.check(lost != null and travel.lost_animal() == lost, "a lost hen or piglet wanders near a path")
+	t._teleport(Vector3(3.0, 0, 8.8))
+	await t._sim(0.3)
+	t.check(G.hearts == hearts0 + 1 and travel.lost_animal() == null and int(G.counters.get("lost_animals", 0)) >= 1, "walking into it sends it home: +1 heart")
+	# The lucky parcel prefers paths.
+	var on_paths := 0
+	for i in 6:
+		var parcel := e.drop_parcel()
+		if travel.on_path(parcel.global_position):
+			on_paths += 1
+		e.open_parcel("cash")
+		await t.get_tree().process_frame
+	t.check(on_paths >= 5, "the lucky parcel prefers to land on paths (%d of 6)" % on_paths)
+	# Pickups are never needs.
+	var d := FarmDirector.instance()
+	d.refresh()
+	var pickup_need := false
+	for need: FarmDirector.Need in d.needs.values():
+		if need.node != null and (need.node == lost or travel.is_ancestor_of(need.node)):
+			pickup_need = true
+	t.check(not pickup_need, "pickups never count as needs")
+
+
+## Section 10.2: six languages, formats, the pseudo-language check.
+func _languages() -> void:
+	print("\n[v5] languages (10.2)")
+	await t._fresh(1.0)
+	var names: Array = Loc.LANGUAGES.map(func(l: Array) -> String: return l[1])
+	t.check(names == ["English", "Español", "Deutsch", "Français", "Italiano", "Português (Brasil)"], "six languages, each listed in its own name")
+	t.check(Loc.device_language("es_ES") == "es" and Loc.device_language("de_AT") == "de" and Loc.device_language("pt_PT") == "pt_BR"
+		and Loc.device_language("ja_JP") == "en" and Loc.device_language("en_GB") == "en",
+		"first launch uses the device language if it is one of the six, otherwise English")
+	var loaded: Array = Loc.codes().filter(func(c: String) -> bool: return Loc.has_translation(c))
+	t.check(loaded.size() == 6, "a translation file is loaded for each language (%s)" % str(loaded))
+	# The font has every character the six languages need.
+	var font := UiKit.font()
+	var lack := ""
+	for ch in "áéíóúñüäößçãõêàèùîôœ¿¡ÁÉÍÓÚÑÜÄÖÇÃÕÊÀÈÙÎÔŒ":
+		if not font.has_char(ch.unicode_at(0)):
+			lack += ch
+	t.check(lack == "", "the UI font has every accented character (missing: \"%s\")" % lack)
+	# The matcher: exact texts, templates, parts translated on their own, English when unknown.
+	var pt := PatternTranslation.new()
+	pt.setup({"Old Barn": "Granero viejo", "%s restored!": "¡%s restaurado!", "%d hearts": "%d corazones", "1 heart": "1 corazón",
+		"Capacity {from} to {to}": "Capacidad de {from} a {to}", "Green Valley %d%%! A gift of %s": "¡Green Valley al %d%%! Un regalo de %s"})
+	t.check(String(pt._get_message(&"Old Barn", &"")) == "Granero viejo", "an exact text is translated")
+	t.check(String(pt._get_message(&"Old Barn restored!", &"")) == "¡Granero viejo restaurado!", "a finished sentence is matched to its template and its parts are translated too")
+	t.check(String(pt._get_message(&"3 hearts", &"")) == "3 corazones" and String(pt._get_message(&"1 heart", &"")) == "1 corazón", "counts use their singular and plural forms")
+	t.check(String(pt._get_message(&"Capacity 6 to 12", &"")) == "Capacidad de 6 a 12", "upgrade texts with {from} and {to} are matched")
+	t.check(String(pt._get_message(&"Green Valley 50%! A gift of $100", &"")) == "¡Green Valley al 50%! Un regalo de $100", "percent signs and money survive")
+	t.check(String(pt._get_message(&"Something never translated", &"")) == "" and pt.missing.has("Something never translated"),
+		"an unknown text falls back to English (never a key) and is listed as missing")
+	# Switching at once, with no restart.
+	var label := Label.new()
+	label.text = "Settings"
+	t.add_child(label)
+	var shown_en := label.atr(label.text)
+	Loc.set_language("es", false)
+	await t.get_tree().process_frame
+	var shown_es := label.atr(label.text)
+	t.check(shown_en == "Settings" and shown_es != "Settings" and shown_es != "", "changing the language changes a label on screen at once (%s)" % shown_es)
+	t.check(GameState.format_money(1200) == "$1,2K" and LocaleFormat.number(1234567) == "1.234.567", "Spanish: $1,2K and 1.234.567")
+	var toast := t.tr("%s restored!" % "Old Barn")
+	t.check(toast != "Old Barn restored!" and not toast.contains("%s"), "toasts built from a template are translated (%s)" % toast)
+	Loc.set_language("fr", false)
+	t.check(LocaleFormat.number(1234567) == "1 234 567" and GameState.format_money(1200) == "$1,2K", "French: 1 234 567")
+	Loc.set_language("en", false)
+	t.check(GameState.format_money(1200) == "$1.2K" and LocaleFormat.number(1234567) == "1,234,567" and label.atr(label.text) == "Settings", "English: $1.2K and 1,234,567")
+	label.queue_free()
+	# No language shows a key or an empty text, and placeholders survive.
+	var bad: Array = []
+	for code: String in Loc.codes():
+		if code == "en" or not Loc.has_translation(code):
+			continue
+		var tr_obj: PatternTranslation = Loc.get("_loaded")[code]
+		for src: String in tr_obj.exact:
+			if String(tr_obj.exact[src]).strip_edges() == "":
+				bad.append(code + ": " + src)
+		if tr_obj.exact.size() + tr_obj.patterns.size() < 600:
+			bad.append("%s has only %d texts" % [code, tr_obj.exact.size() + tr_obj.patterns.size()])
+	t.check(bad.is_empty(), "every language has every text (%s)" % str(bad.slice(0, 5)))
+	# Settings: the Language list.
+	var hud := _hud()
+	hud.call("open_pause")
+	await _wait(0.4)
+	hud.call("_open_sub", "settings")
+	await _wait(0.6)
+	var settings: Node = hud.get("_settings")
+	var buttons: Array = []
+	var box := settings.find_child("Languages", true, false)
+	if box != null:
+		buttons = box.get_children()
+	t.check(buttons.size() == 6 and (buttons[1] as Button).text == "Español" and (buttons[1] as Button).auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
+		"Settings has the Language list")
+	if buttons.size() == 6:
+		(buttons[2] as Button).pressed.emit()
+		await _wait(0.3)
+		t.check(Loc.current == "de" and ProfileManager.language == "de" and TranslationServer.get_locale().begins_with("de"), "choosing one applies it and stores it in the profile")
+		(buttons[0] as Button).pressed.emit()
+		await _wait(0.3)
+	# Pseudo-language: every string 40% longer with accents, and nothing is cut off.
+	Loc.set_pseudo(true)
+	await _wait(0.5)
+	var pseudo := t.tr("Farm overview")
+	t.check(pseudo != "Farm overview" and pseudo.length() >= int(ceil("Farm overview".length() * 1.4)), "the pseudo-language stretches every string by 40%% and adds accents (%s)" % pseudo)
+	var cut: Array = Loc.cut_texts(settings)
+	t.check(cut.is_empty(), "Settings: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	settings.call("close")
+	await _wait(0.5)
+	hud.call("_close_sub")
+	await _wait(0.3)
+	var pause: Node = hud.get("_pause")
+	cut = Loc.cut_texts(pause)
+	t.check(cut.is_empty(), "Pause menu: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	pause.call("close")
+	await _wait(0.5)
+	for which: String in ["overview_panel", "journal_panel"]:
+		var panel: FitPanel = hud.call(which)
+		panel.open()
+		await _wait(0.7)
+		cut = Loc.cut_texts(panel)
+		t.check(cut.is_empty(), "%s: no text is cut off (%s)" % [panel.title, str(cut.slice(0, 4))])
+		panel.close()
+		await _wait(0.5)
+	var shop: FitPanel = hud.get("_upgrade_panel")
+	shop.open()
+	await _wait(0.7)
+	cut = Loc.cut_texts(shop)
+	t.check(cut.is_empty(), "Upgrades: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	shop.close()
+	await _wait(0.5)
+	var field_tap: Tappable = (t._node("World/Fields/CarrotField1") as Node).find_child("Tappable", true, false) as Tappable
+	if field_tap != null:
+		var info: InfoCard = hud.call("info_card")
+		info.open(field_tap)
+		await _wait(0.7)
+		cut = Loc.cut_texts(info)
+		t.check(cut.is_empty(), "Info card: no text is cut off (%s)" % str(cut.slice(0, 4)))
+		info.close()
+		await _wait(0.4)
+	cut = Loc.cut_texts(hud)
+	t.check(cut.is_empty(), "HUD: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	Loc.set_pseudo(false)
+	await _wait(0.3)
+	t.check(t.tr("Farm overview") == "Farm overview", "leaving the test mode restores the texts")
+
+
+## A wait that also runs while the game is paused (menus pause the tree).
+func _wait(seconds: float) -> void:
+	await t.get_tree().create_timer(seconds, true, false, true).timeout

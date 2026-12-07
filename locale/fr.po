@@ -1,0 +1,3279 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: autoload/achievements.gd:214
+msgid "%d hearts"
+msgstr "%d cœurs"
+
+#: autoload/achievements.gd:214
+msgid "1 heart"
+msgstr "1 cœur"
+
+#: autoload/achievements.gd:13
+msgid "Areas and buildings"
+msgstr "Zones et bâtiments"
+
+#: autoload/achievements.gd:375
+msgid "Automate the chain: %s"
+msgstr "Automatise la chaîne : %s"
+
+#: autoload/achievements.gd:363
+msgid "Build the %s"
+msgstr "Construis : %s"
+
+#: autoload/achievements.gd:370
+msgid "Buy every tile of the %s field"
+msgstr "Achète toutes les cases du champ : %s"
+
+#: autoload/achievements.gd:212
+msgid "Cash"
+msgstr "Argent"
+
+#: autoload/achievements.gd:17
+msgid "Farm Stand and Farmhouse"
+msgstr "Étal et maison de la ferme"
+
+#: autoload/achievements.gd:331
+msgid "Green Valley %d%%! A gift of %s"
+msgstr "Green Valley %d%% ! Un cadeau de %s"
+
+#: autoload/achievements.gd:335
+msgid "Green Valley 100%! Everything is done."
+msgstr "Green Valley 100% ! Tout est terminé."
+
+#: autoload/achievements.gd:18
+msgid "Mature chains"
+msgstr "Chaînes abouties"
+
+#: autoload/achievements.gd:14
+msgid "Restorations"
+msgstr "Restaurations"
+
+#: autoload/achievements.gd:360
+msgid "Restore the %s"
+msgstr "Restaure : %s"
+
+#: autoload/achievements.gd:366
+msgid "Unlock the %s"
+msgstr "Débloque : %s"
+
+#: autoload/achievements.gd:378
+msgid "Upgrade %s to level %d"
+msgstr "Améliore %s au niveau %d"
+
+#: autoload/adaptive.gd:379
+msgid "%d ended"
+msgstr "%d terminés"
+
+#: autoload/adaptive.gd:376
+msgid "%d of %d left with nothing"
+msgstr "%d sur %d repartis sans rien"
+
+#: autoload/adaptive.gd:241
+msgid "changed %d s ago"
+msgstr "changé il y a %d s"
+
+#: autoload/adaptive.gd:388
+msgid "could buy for %d s"
+msgstr "pouvait acheter pendant %d s"
+
+#: autoload/adaptive.gd:245
+msgid "delivering an order"
+msgstr "livraison d'une commande"
+
+#: autoload/adaptive.gd:353
+msgid "full %d%%, empty %d%%"
+msgstr "plein %d%%, vide %d%%"
+
+#: autoload/adaptive.gd:16
+msgid "Lively"
+msgstr "Animé"
+
+#: autoload/adaptive.gd:359
+msgid "none %d%%, at the limit %d%%"
+msgstr "aucun %d%%, à la limite %d%%"
+
+#: autoload/adaptive.gd:16
+msgid "Packed"
+msgstr "Bondé"
+
+#: autoload/adaptive.gd:16
+msgid "Quiet"
+msgstr "Calme"
+
+#: autoload/adaptive.gd:213
+msgid "reading a card"
+msgstr "lecture d'une carte"
+
+#: autoload/adaptive.gd:243
+msgid "rush hour"
+msgstr "heure de pointe"
+
+#: autoload/adaptive.gd:16
+msgid "Steady"
+msgstr "Régulier"
+
+#: autoload/adaptive.gd:385
+msgid "waiting %d%%, hauling %d%%"
+msgstr "attente %d%%, transport %d%%"
+
+#: autoload/game_state.gd:612
+msgid "%s: full grown!"
+msgstr "%s : à maturité !"
+
+#: autoload/goal_tracker.gd:53
+msgid "%s: stage %d/%d"
+msgstr "%s : étape %d/%d"
+
+#: autoload/goal_tracker.gd:161
+msgid "Goal done! +%s"
+msgstr "Objectif atteint ! +%s"
+
+#: autoload/save_manager.gd:345
+msgid "%d h %02d min"
+msgstr "%d h %02d min"
+
+#: autoload/save_manager.gd:8
+msgid "My Farm"
+msgstr "Ma ferme"
+
+#: characters/appearance_data.gd:24
+msgid "Apron dress"
+msgstr "Robe tablier"
+
+#: characters/appearance_data.gd:22
+msgid "Bald"
+msgstr "Chauve"
+
+#: characters/appearance_data.gd:23
+msgid "Bandana"
+msgstr "Bandana"
+
+#: characters/appearance_data.gd:23
+msgid "Beanie"
+msgstr "Bonnet"
+
+#: characters/appearance_data.gd:22
+msgid "Bun"
+msgstr "Chignon"
+
+#: characters/appearance_data.gd:22
+msgid "Buzz"
+msgstr "Rasé"
+
+#: characters/appearance_data.gd:23
+msgid "Cap"
+msgstr "Casquette"
+
+#: characters/appearance_data.gd:22
+msgid "Curly"
+msgstr "Bouclés"
+
+#: characters/appearance_data.gd:24
+msgid "Flannel shirt"
+msgstr "Chemise en flanelle"
+
+#: characters/appearance_data.gd:27
+msgid "Freckles"
+msgstr "Taches de rousseur"
+
+#: characters/appearance_data.gd:27
+msgid "Glasses"
+msgstr "Lunettes"
+
+#: characters/appearance_data.gd:37
+msgid "Greta"
+msgstr "Greta"
+
+#: characters/appearance_data.gd:24
+msgid "Hoodie"
+msgstr "Sweat à capuche"
+
+#: characters/appearance_data.gd:35
+msgid "Ines"
+msgstr "Ines"
+
+#: characters/appearance_data.gd:25
+msgid "Jeans"
+msgstr "Jean"
+
+#: characters/appearance_data.gd:36
+msgid "Kofi"
+msgstr "Kofi"
+
+#: characters/appearance_data.gd:22
+msgid "Long"
+msgstr "Longs"
+
+#: characters/appearance_data.gd:33
+msgid "Maya"
+msgstr "Maya"
+
+#: characters/appearance_data.gd:27
+msgid "Neck scarf"
+msgstr "Foulard"
+
+#: characters/appearance_data.gd:23
+msgid "None"
+msgstr "Aucun"
+
+#: characters/appearance_data.gd:34
+msgid "Otto"
+msgstr "Otto"
+
+#: characters/appearance_data.gd:24
+msgid "Overalls"
+msgstr "Salopette"
+
+#: characters/appearance_data.gd:22
+msgid "Ponytail"
+msgstr "Queue de cheval"
+
+#: characters/appearance_data.gd:32
+msgid "Robin"
+msgstr "Robin"
+
+#: characters/appearance_data.gd:21
+msgid "Round"
+msgstr "Rond"
+
+#: characters/appearance_data.gd:26
+msgid "Rubber boots"
+msgstr "Bottes en caoutchouc"
+
+#: characters/appearance_data.gd:22
+msgid "Short"
+msgstr "Courts"
+
+#: characters/appearance_data.gd:25
+msgid "Shorts"
+msgstr "Short"
+
+#: characters/appearance_data.gd:25
+msgid "Skirt"
+msgstr "Jupe"
+
+#: characters/appearance_data.gd:21
+msgid "Slim"
+msgstr "Mince"
+
+#: characters/appearance_data.gd:26
+msgid "Sneakers"
+msgstr "Baskets"
+
+#: characters/appearance_data.gd:23
+msgid "Straw hat"
+msgstr "Chapeau de paille"
+
+#: characters/appearance_data.gd:21
+msgid "Sturdy"
+msgstr "Robuste"
+
+#: characters/appearance_data.gd:23
+msgid "Sun hat"
+msgstr "Chapeau de soleil"
+
+#: characters/appearance_data.gd:24
+msgid "T-shirt"
+msgstr "T-shirt"
+
+#: characters/appearance_data.gd:26
+msgid "Work boots"
+msgstr "Bottes de travail"
+
+#: characters/appearance_data.gd:25
+msgid "Work trousers"
+msgstr "Pantalon de travail"
+
+#: characters/rig/character_rig.gd:64
+msgid "Head"
+msgstr "Tête"
+
+#: characters/rig/character_rig.gd:74
+msgid "Hips"
+msgstr "Hanches"
+
+#: characters/rig/character_rig.gd:76
+msgid "Skull"
+msgstr "Crâne"
+
+#: characters/rig/character_rig.gd:74
+msgid "Torso"
+msgstr "Torse"
+
+#: data/items/bread.tres:10
+msgid "Carrot Bread"
+msgstr "Pain à la carotte"
+
+#: data/items/bread.tres:15
+msgid "Carrot bread, fresh from the Bakery."
+msgstr "Pain à la carotte, tout frais sorti de la boulangerie."
+
+#: data/items/brick.tres:10
+msgid "Brick"
+msgstr "Brique"
+
+#: data/items/brick.tres:15
+msgid "Fired in the Kiln from stone and a log."
+msgstr "Cuite au four à briques avec de la pierre et une bûche."
+
+#: data/items/cake.tres:10
+msgid "Cake"
+msgstr "Gâteau"
+
+#: data/items/cake.tres:15
+msgid "Flour, an egg and milk. The best thing the Bakery makes."
+msgstr "De la farine, un œuf et du lait. Le meilleur de la boulangerie."
+
+#: data/items/carrot.tres:10
+msgid "Carrot"
+msgstr "Carotte"
+
+#: data/items/carrot.tres:15
+msgid "The first crop of the farm. Sells cheap, grows fast."
+msgstr "La première culture de la ferme. Se vend peu, pousse vite."
+
+#: data/items/carton.tres:10
+msgid "Egg Carton"
+msgstr "Boîte d'œufs"
+
+#: data/items/carton.tres:15
+msgid "Six eggs, safely packed."
+msgstr "Six œufs bien protégés."
+
+#: data/items/cheese.tres:10
+msgid "Cheese"
+msgstr "Fromage"
+
+#: data/items/cheese.tres:15
+msgid "Two milk turned into a wheel of cheese."
+msgstr "Deux laits transformés en une meule de fromage."
+
+#: data/items/cloth.tres:10
+msgid "Cloth"
+msgstr "Tissu"
+
+#: data/items/cloth.tres:15
+msgid "Three wool woven on the Loom."
+msgstr "Trois laines tissées sur le métier à tisser."
+
+#: data/items/egg.tres:10
+msgid "Egg"
+msgstr "Œuf"
+
+#: data/items/egg.tres:15
+msgid "Laid by happy chickens."
+msgstr "Pondu par des poules heureuses."
+
+#: data/items/flour.tres:10
+msgid "Flour"
+msgstr "Farine"
+
+#: data/items/flour.tres:15
+msgid "Ground wheat. Sold as it is or baked."
+msgstr "Du blé moulu. À vendre tel quel ou à cuire."
+
+#: data/items/hay.tres:10
+msgid "Hay Bale"
+msgstr "Botte de foin"
+
+#: data/items/hay.tres:15
+msgid "Three wheat pressed into a bale. Cows and sheep eat it."
+msgstr "Trois blés pressés en botte. Les vaches et les moutons en raffolent."
+
+#: data/items/jam.tres:10
+msgid "Strawberry Jam"
+msgstr "Confiture de fraises"
+
+#: data/items/jam.tres:15
+msgid "Strawberry jam, the pride of Berry Hill."
+msgstr "Confiture de fraises, la fierté de Berry Hill."
+
+#: data/items/log.tres:15
+msgid "Chopped in the Woodlot. Saw it into planks."
+msgstr "Coupée au bois. À scier en planches."
+
+#: data/items/log.tres:10
+msgid "Log"
+msgstr "Bûche"
+
+#: data/items/milk.tres:15
+msgid "Fresh from the cow."
+msgstr "Tout frais sorti de la vache."
+
+#: data/items/milk.tres:10
+msgid "Milk"
+msgstr "Lait"
+
+#: data/items/pie.tres:10
+msgid "Pumpkin Pie"
+msgstr "Tarte à la citrouille"
+
+#: data/items/pie.tres:15
+msgid "Pumpkin pie. Customers queue for it."
+msgstr "Tarte à la citrouille. Les clients font la queue pour en avoir."
+
+#: data/items/plank.tres:15
+msgid "Building material for coops, barns and repairs."
+msgstr "Matériau pour poulaillers, granges et réparations."
+
+#: data/items/plank.tres:10
+msgid "Plank"
+msgstr "Planche"
+
+#: data/items/pumpkin.tres:15
+msgid "Big, slow and valuable. Goes into pies."
+msgstr "Grosse, lente et précieuse. Finit en tarte."
+
+#: data/items/pumpkin.tres:10
+msgid "Pumpkin"
+msgstr "Citrouille"
+
+#: data/items/sauce.tres:15
+msgid "Three tomatoes in a jar."
+msgstr "Trois tomates dans un bocal."
+
+#: data/items/sauce.tres:10
+msgid "Tomato Sauce"
+msgstr "Sauce tomate"
+
+#: data/items/scraps.tres:15
+msgid "Made by Compost Bins from dumped items. Pig feed. It cannot be sold."
+msgstr "Produits par les composteurs à partir d'objets jetés. Nourriture pour cochons. Ne peut pas être vendu."
+
+#: data/items/stone.tres:15
+msgid "Mined in the Quarry. Used for foundations and bricks."
+msgstr "Extraite de la carrière. Sert aux fondations et aux briques."
+
+#: data/items/stone.tres:10
+msgid "Stone"
+msgstr "Pierre"
+
+#: data/items/strawberry.tres:10
+msgid "Strawberry"
+msgstr "Fraise"
+
+#: data/items/strawberry.tres:15
+msgid "The best-selling raw crop. Makes jam."
+msgstr "La culture brute qui se vend le mieux. Sert à faire de la confiture."
+
+#: data/items/tomato.tres:15
+msgid "Juicy and red. The Sauce Kitchen loves them."
+msgstr "Juteuse et rouge. La cuisine à sauces l'adore."
+
+#: data/items/tomato.tres:10
+msgid "Tomato"
+msgstr "Tomate"
+
+#: data/items/truffle.tres:15
+msgid "Sniffed out by pigs. Very valuable."
+msgstr "Reniflée par les cochons. Très précieuse."
+
+#: data/items/truffle.tres:10
+msgid "Truffle"
+msgstr "Truffe"
+
+#: data/items/water.tres:15
+msgid "Drawn from the Well. Animals need it. It cannot be sold."
+msgstr "Puisée au puits. Les animaux en ont besoin. Ne peut pas être vendue."
+
+#: data/items/wheat.tres:15
+msgid "Golden grain. Mill it into flour or bale it into hay."
+msgstr "Grain doré. À moudre en farine ou à presser en foin."
+
+#: data/items/wheat.tres:10
+msgid "Wheat"
+msgstr "Blé"
+
+#: data/items/wool.tres:15
+msgid "Sheared from the sheep of the meadow."
+msgstr "Tondue sur les moutons du pré."
+
+#: data/items/wool.tres:10
+msgid "Wool"
+msgstr "Laine"
+
+#: menus/credits.gd:15
+msgid "A carry-and-deliver farm game."
+msgstr "Un jeu de ferme où l'on porte et livre."
+
+#: menus/credits.gd:21
+msgid "Close"
+msgstr "Fermer"
+
+#: menus/credits.gd:7
+msgid "Credits"
+msgstr "Crédits"
+
+#: menus/credits.gd:17
+msgid "Font: Baloo 2, by Ek Type, under the SIL Open Font Licence."
+msgstr "Police : Baloo 2, par Ek Type, sous licence SIL Open Font."
+
+#: menus/credits.gd:14
+msgid "Harvest Haul"
+msgstr "Harvest Haul"
+
+#: menus/credits.gd:16
+msgid "Made with Godot Engine (MIT licence)."
+msgstr "Créé avec Godot Engine (licence MIT)."
+
+#: menus/credits.gd:18
+msgid "Models, textures, icons, sounds and music are generated by the project's own scripts."
+msgstr "Les modèles, textures, icônes, sons et musiques sont générés par les propres scripts du projet."
+
+#: menus/farmer_editor.gd:24
+msgid "Body"
+msgstr "Corps"
+
+#: menus/farmer_editor.gd:26
+msgid "Boots"
+msgstr "Bottes"
+
+#: menus/farmer_editor.gd:26
+msgid "Bottom"
+msgstr "Bas"
+
+#: menus/farmer_editor.gd:130
+msgid "Colour"
+msgstr "Couleur"
+
+#: menus/farmer_editor.gd:28
+msgid "Create your farmer"
+msgstr "Crée ton fermier"
+
+#: menus/farmer_editor.gd:35
+msgid "Done"
+msgstr "OK"
+
+#: menus/farmer_editor.gd:92
+msgid "Drag to turn"
+msgstr "Glisse pour tourner"
+
+#: menus/farmer_editor.gd:26
+msgid "Extra"
+msgstr "Extra"
+
+#: menus/farmer_editor.gd:24
+msgid "Face"
+msgstr "Visage"
+
+#: menus/farmer_editor.gd:25
+msgid "Hair"
+msgstr "Cheveux"
+
+#: menus/farmer_editor.gd:25
+msgid "Hat"
+msgstr "Chapeau"
+
+#: menus/farmer_editor.gd:143
+msgid "Randomise"
+msgstr "Hasard"
+
+#: menus/farmer_editor.gd:23
+msgid "Ready-made"
+msgstr "Prêts"
+
+#: menus/farmer_editor.gd:24
+msgid "Skin"
+msgstr "Peau"
+
+#: menus/farmer_editor.gd:25
+msgid "Top"
+msgstr "Haut"
+
+#: menus/farmer_editor.gd:147
+msgid "Undo"
+msgstr "Annuler"
+
+#: menus/farmer_editor.gd:29
+msgid "Your farmer"
+msgstr "Ton fermier"
+
+#: menus/home.gd:44
+msgid "Continue"
+msgstr "Continuer"
+
+#: menus/home.gd:50
+msgid "Play"
+msgstr "Jouer"
+
+#: menus/home.gd:68
+msgid "Quit"
+msgstr "Quitter"
+
+#: menus/home.gd:55
+msgid "Settings"
+msgstr "Réglages"
+
+#: menus/home.gd:114
+msgid "Welcome back"
+msgstr "Content de te revoir"
+
+#: menus/home.gd:116
+msgid "Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer."
+msgstr "Ta ferme est en sécurité dans l'emplacement %d. Touche Changer de tenue dans le menu pause pour créer ton fermier."
+
+#: menus/name_farm.gd:97
+msgid "%s %s Farm"
+msgstr "Ferme %s %s"
+
+#: menus/name_farm.gd:7
+msgid "Acres"
+msgstr "Arpents"
+
+#: menus/name_farm.gd:6
+msgid "Amber"
+msgstr "Ambre"
+
+#: menus/name_farm.gd:51
+msgid "Another name"
+msgstr "Autre nom"
+
+#: menus/name_farm.gd:6
+msgid "Berry"
+msgstr "Baie"
+
+#: menus/name_farm.gd:7
+msgid "Brook"
+msgstr "Ruisseau"
+
+#: menus/name_farm.gd:6
+msgid "Clover"
+msgstr "Trèfle"
+
+#: menus/name_farm.gd:6
+msgid "Cosy"
+msgstr "Douillet"
+
+#: menus/name_farm.gd:7
+msgid "Creek"
+msgstr "Crique"
+
+#: menus/name_farm.gd:6
+msgid "Daisy"
+msgstr "Pâquerette"
+
+#: menus/name_farm.gd:46
+msgid "Farm name"
+msgstr "Nom de la ferme"
+
+#: menus/name_farm.gd:6
+msgid "Golden"
+msgstr "Doré"
+
+#: menus/name_farm.gd:7
+msgid "Grove"
+msgstr "Bosquet"
+
+#: menus/name_farm.gd:6
+msgid "Happy"
+msgstr "Joyeux"
+
+#: menus/name_farm.gd:7
+msgid "Hill"
+msgstr "Colline"
+
+#: menus/name_farm.gd:7
+msgid "Hollow"
+msgstr "Creux"
+
+#: menus/name_farm.gd:6
+msgid "Honey"
+msgstr "Miel"
+
+#: menus/name_farm.gd:6
+msgid "Lucky"
+msgstr "Chanceux"
+
+#: menus/name_farm.gd:6
+msgid "Maple"
+msgstr "Érable"
+
+#: menus/name_farm.gd:7
+msgid "Meadow"
+msgstr "Pré"
+
+#: menus/name_farm.gd:6
+msgid "Misty"
+msgstr "Brumeux"
+
+#: menus/name_farm.gd:6
+msgid "Mossy"
+msgstr "Moussu"
+
+#: menus/name_farm.gd:21
+msgid "Name your farm"
+msgstr "Nomme ta ferme"
+
+#: menus/name_farm.gd:7
+msgid "Patch"
+msgstr "Parcelle"
+
+#: menus/name_farm.gd:7
+msgid "Ridge"
+msgstr "Crête"
+
+#: menus/name_farm.gd:57
+msgid "Start farming"
+msgstr "En route"
+
+#: menus/name_farm.gd:6
+msgid "Sunny"
+msgstr "Ensoleillé"
+
+#: menus/name_farm.gd:100
+msgid "Sunny Hollow Farm"
+msgstr "Ferme du Creux Ensoleillé"
+
+#: menus/name_farm.gd:56
+msgid "Up to %d characters. You can rename the farm later."
+msgstr "%d caractères maximum. Tu pourras renommer la ferme plus tard."
+
+#: menus/name_farm.gd:6
+msgid "Willow"
+msgstr "Saule"
+
+#: menus/name_farm.gd:6
+msgid "Windy"
+msgstr "Venteux"
+
+#: menus/pause.gd:32
+msgid "Change outfit"
+msgstr "Changer de tenue"
+
+#: menus/pause.gd:15
+msgid "Paused"
+msgstr "Pause"
+
+#: menus/pause.gd:26
+msgid "Resume"
+msgstr "Reprendre"
+
+#: menus/pause.gd:35
+msgid "Save and go to home screen"
+msgstr "Sauver et revenir à l'accueil"
+
+#: menus/pause.gd:39
+msgid "The farm also saves by itself every few seconds."
+msgstr "La ferme se sauvegarde aussi toute seule toutes les quelques secondes."
+
+#: menus/save_slots.gd:83
+msgid "+ New farm"
+msgstr "+ Nouvelle ferme"
+
+#: menus/save_slots.gd:59
+msgid "All %d slots are in use. Delete a farm to start a new one."
+msgstr "Les %d emplacements sont pris. Supprime une ferme pour en commencer une nouvelle."
+
+#: menus/save_slots.gd:26
+msgid "Choose a farm"
+msgstr "Choisis une ferme"
+
+#: menus/save_slots.gd:205
+msgid "Delete"
+msgstr "Supprimer"
+
+#: menus/save_slots.gd:232
+msgid "Delete farm?"
+msgstr "Supprimer la ferme ?"
+
+#: menus/save_slots.gd:243
+msgid "Delete forever"
+msgstr "Supprimer pour toujours"
+
+#: menus/save_slots.gd:297
+msgid "Green Valley"
+msgstr "Green Valley"
+
+#: menus/save_slots.gd:240
+msgid "Keep it"
+msgstr "La garder"
+
+#: menus/save_slots.gd:200
+msgid "Rename"
+msgstr "Renommer"
+
+#: menus/save_slots.gd:259
+msgid "Rename farm"
+msgstr "Renommer la ferme"
+
+#: menus/save_slots.gd:275
+msgid "Save"
+msgstr "Sauver"
+
+#: menus/save_slots.gd:93
+msgid "Slot %d"
+msgstr "Emplacement %d"
+
+#: menus/save_slots.gd:239
+msgid "This farm and all its progress will be gone for good. Hold the button for 1 second to delete it."
+msgstr "Cette ferme et toute sa progression disparaîtront pour de bon. Maintiens le bouton 1 seconde pour la supprimer."
+
+#: menus/settings.gd:26
+msgid "Auto"
+msgstr "Auto"
+
+#: menus/settings.gd:28
+msgid "Busy"
+msgstr "Chargé"
+
+#: menus/settings.gd:25
+msgid "Fixed left"
+msgstr "Fixe à gauche"
+
+#: menus/settings.gd:25
+msgid "Fixed right"
+msgstr "Fixe à droite"
+
+#: menus/settings.gd:25
+msgid "Floating"
+msgstr "Flottant"
+
+#: menus/settings.gd:32
+msgid "God mode (test)"
+msgstr "Mode dieu (test)"
+
+#: menus/settings.gd:26
+msgid "Graphics quality"
+msgstr "Qualité graphique"
+
+#: menus/settings.gd:26
+msgid "High"
+msgstr "Haute"
+
+#: menus/settings.gd:25
+msgid "Joystick side"
+msgstr "Côté du joystick"
+
+#: menus/settings.gd:96
+msgid "Language"
+msgstr "Langue"
+
+#: menus/settings.gd:26
+msgid "Low"
+msgstr "Basse"
+
+#: menus/settings.gd:26
+msgid "Medium"
+msgstr "Moyenne"
+
+#: menus/settings.gd:22
+msgid "Music volume"
+msgstr "Volume de la musique"
+
+#: menus/settings.gd:28
+msgid "Normal"
+msgstr "Normal"
+
+#: menus/settings.gd:141
+msgid "Off"
+msgstr "Non"
+
+#: menus/settings.gd:141
+msgid "On"
+msgstr "Oui"
+
+#: menus/settings.gd:28
+msgid "Pace"
+msgstr "Rythme"
+
+#: menus/settings.gd:28
+msgid "Relaxed"
+msgstr "Détendu"
+
+#: menus/settings.gd:30
+msgid "Show FPS"
+msgstr "Afficher les FPS"
+
+#: menus/settings.gd:23
+msgid "Sound effects volume"
+msgstr "Volume des effets"
+
+#: menus/settings.gd:24
+msgid "Vibration"
+msgstr "Vibration"
+
+#: scripts/ai/helper.gd:828
+msgid "%d items"
+msgstr "%d objets"
+
+#: scripts/ai/helper.gd:808
+msgid "%s -> shelf, workshop or storage"
+msgstr "%s -> étagère, atelier ou stockage"
+
+#: scripts/ai/helper.gd:817
+msgid "%s -> workshop, building site or storage"
+msgstr "%s -> atelier, chantier ou stockage"
+
+#: scripts/ai/helper.gd:805
+msgid "%s field -> shelf, workshop or storage"
+msgstr "Champ : %s -> étagère, atelier ou stockage"
+
+#: scripts/ai/helper.gd:825
+msgid "A hired helper. Walk up to a sleeping helper to wake them."
+msgstr "Un aide engagé. Approche-toi d'un aide endormi pour le réveiller."
+
+#: scripts/ai/helper.gd:830
+msgid "Asleep"
+msgstr "Endormi"
+
+#: scripts/ai/helper.gd:830
+msgid "Awake"
+msgstr "Réveillé"
+
+#: scripts/ai/helper.gd:226
+msgid "Builder"
+msgstr "Bâtisseur"
+
+#: scripts/ai/helper.gd:828
+msgid "Carries"
+msgstr "Porte"
+
+#: scripts/ai/helper.gd:223
+msgid "Cashier"
+msgstr "Caissier"
+
+#: scripts/ai/helper.gd:815
+msgid "Feed and water -> %s pen, products -> shelf or workshop"
+msgstr "Nourriture et eau -> enclos : %s, produits -> étagère ou atelier"
+
+#: scripts/ai/helper.gd:224
+msgid "Feeder"
+msgstr "Soigneur"
+
+#: scripts/ai/helper.gd:221
+msgid "Harvester"
+msgstr "Cueilleur"
+
+#: scripts/ai/helper.gd:227
+msgid "Loader"
+msgstr "Chargeur"
+
+#: scripts/ai/helper.gd:225
+msgid "Lumberjack"
+msgstr "Bûcheron"
+
+#: scripts/ai/helper.gd:819
+msgid "Materials -> active restoration site"
+msgstr "Matériaux -> chantier de restauration actif"
+
+#: scripts/ai/helper.gd:225
+msgid "Quarry worker"
+msgstr "Carrier"
+
+#: scripts/ai/helper.gd:827
+msgid "Route"
+msgstr "Trajet"
+
+#: scripts/ai/helper.gd:222
+msgid "Runner"
+msgstr "Coursier"
+
+#: scripts/ai/helper.gd:813
+msgid "Serves the checkout"
+msgstr "Tient la caisse"
+
+#: scripts/ai/helper.gd:830
+msgid "State"
+msgstr "État"
+
+#: scripts/ai/helper.gd:820
+msgid "Stock -> waiting vehicles"
+msgstr "Stock -> véhicules en attente"
+
+#: scripts/ai/helper.gd:81
+msgid "Zzz"
+msgstr "Zzz"
+
+#: scripts/buildings/conveyor.gd:127
+msgid "1 every %s"
+msgstr "1 toutes les %s"
+
+#: scripts/buildings/conveyor.gd:128
+msgid "Riding now"
+msgstr "En transit"
+
+#: scripts/buildings/conveyor.gd:127
+msgid "Speed"
+msgstr "Vitesse"
+
+#: scripts/buildings/processing_building.gd:285
+msgid "Cycle"
+msgstr "Cycle"
+
+#: scripts/buildings/processing_building.gd:293
+msgid "Helpers"
+msgstr "Aides"
+
+#: scripts/buildings/processing_building.gd:271
+msgid "Idle"
+msgstr "Au repos"
+
+#: scripts/buildings/processing_building.gd:289
+msgid "In: "
+msgstr "Entrée : "
+
+#: scripts/buildings/processing_building.gd:270
+msgid "Needs %s"
+msgstr "Besoin : %s"
+
+#: scripts/buildings/processing_building.gd:292
+msgid "Out: "
+msgstr "Sortie : "
+
+#: scripts/buildings/processing_building.gd:266
+msgid "Output full"
+msgstr "Sortie pleine"
+
+#: scripts/buildings/processing_building.gd:280
+msgid "recipe locked"
+msgstr "recette verrouillée"
+
+#: scripts/buildings/processing_building.gd:286
+msgid "Sells for"
+msgstr "Se vend"
+
+#: scripts/buildings/processing_building.gd:275
+msgid "Status"
+msgstr "Statut"
+
+#: scripts/buildings/processing_building.gd:259
+msgid "Working (%s)"
+msgstr "Au travail (%s)"
+
+#: scripts/components/disposal_bin.gd:163
+msgid "%d%% of the price"
+msgstr "%d%% du prix"
+
+#: scripts/components/disposal_bin.gd:162
+msgid "Accepts"
+msgstr "Accepte"
+
+#: scripts/components/disposal_bin.gd:170
+msgid "Compost Bin"
+msgstr "Composteur"
+
+#: scripts/components/disposal_bin.gd:164
+msgid "Dumped so far"
+msgstr "Jeté jusqu'ici"
+
+#: scripts/components/disposal_bin.gd:169
+msgid "once you own pigs"
+msgstr "quand tu auras des cochons"
+
+#: scripts/components/disposal_bin.gd:163
+msgid "Pays back"
+msgstr "Rembourse"
+
+#: scripts/components/disposal_bin.gd:167
+msgid "Scraps"
+msgstr "Épluchures"
+
+#: scripts/components/disposal_bin.gd:171
+msgid "Stand on the pad to dump your stack from the top. Step off to stop. Every %d dumped items become 1 Scraps for the pigs."
+msgstr "Reste sur la plaque pour jeter ta pile en partant du haut. Descends pour arrêter. Chaque tranche de %d objets jetés donne 1 épluchure pour les cochons."
+
+#: scripts/components/storage_container.gd:158
+msgid "Contents"
+msgstr "Contenu"
+
+#: scripts/components/storage_container.gd:150
+msgid "Item types"
+msgstr "Types d'objets"
+
+#: scripts/components/storage_container.gd:150
+msgid "Per type"
+msgstr "Par type"
+
+#: scripts/components/storage_container.gd:160
+msgid "Storage Shed"
+msgstr "Remise de stockage"
+
+#: scripts/components/storage_container.gd:156
+msgid "Take"
+msgstr "Prendre"
+
+#: scripts/components/storage_container.gd:156
+msgid "Too far"
+msgstr "Trop loin"
+
+#: scripts/components/storage_container.gd:150
+msgid "up to %d"
+msgstr "jusqu'à %d"
+
+#: scripts/components/storage_container.gd:161
+msgid "Walk onto the pad to store everything you carry. Accepts any item. Use Take (standing nearby) to fill your stack again."
+msgstr "Marche sur la plaque pour ranger tout ce que tu portes. Accepte tous les objets. Utilise Prendre (à proximité) pour remplir à nouveau ta pile."
+
+#: scripts/components/storage_container.gd:160
+msgid "Warehouse"
+msgstr "Entrepôt"
+
+#: scripts/farm/animal_pen.gd:299
+msgid " or "
+msgstr " ou "
+
+#: scripts/farm/animal_pen.gd:301
+msgid "%s every %s each"
+msgstr "%s toutes les %s chacun"
+
+#: scripts/farm/animal_pen.gd:296
+msgid "%s Pen"
+msgstr "Enclos : %s"
+
+#: scripts/farm/animal_pen.gd:298
+msgid "Animals"
+msgstr "Animaux"
+
+#: scripts/farm/animal_pen.gd:300
+msgid "Drink"
+msgstr "Boit"
+
+#: scripts/farm/animal_pen.gd:299
+msgid "Eat"
+msgstr "Mange"
+
+#: scripts/farm/animal_pen.gd:32
+msgid "Feed"
+msgstr "Nourrir"
+
+#: scripts/farm/animal_pen.gd:306
+msgid "Happiness"
+msgstr "Bonheur"
+
+#: scripts/farm/animal_pen.gd:301
+msgid "Make"
+msgstr "Produit"
+
+#: scripts/farm/animal_pen.gd:33
+msgid "Water"
+msgstr "Eau"
+
+#: scripts/farm/field.gd:615
+msgid " once"
+msgstr " une fois"
+
+#: scripts/farm/field.gd:618
+msgid " Stand on a price peg to till another tile."
+msgstr " Place-toi sur un piquet de prix pour labourer une autre case."
+
+#: scripts/farm/field.gd:617
+msgid "%s Field"
+msgstr "Champ : %s"
+
+#: scripts/farm/field.gd:266
+msgid "%s field complete!"
+msgstr "Champ : %s terminé !"
+
+#: scripts/farm/field.gd:613
+msgid "Also needs "
+msgstr "Il faut aussi "
+
+#: scripts/farm/field.gd:608
+msgid "Field"
+msgstr "Champ"
+
+#: scripts/farm/field.gd:264
+msgid "Field complete! +"
+msgstr "Champ terminé ! +"
+
+#: scripts/farm/field.gd:615
+msgid "Full field pays"
+msgstr "Champ complet :"
+
+#: scripts/farm/field.gd:610
+msgid "Next tile"
+msgstr "Case suivante"
+
+#: scripts/farm/field.gd:605
+msgid "Ripe now"
+msgstr "Mûr"
+
+#: scripts/farm/field.gd:602
+msgid "Tiles"
+msgstr "Cases"
+
+#: scripts/farm/gather_area.gd:202
+msgid "%d %s each"
+msgstr "%d %s chacun"
+
+#: scripts/farm/gather_area.gd:202
+msgid "Gives"
+msgstr "Donne"
+
+#: scripts/farm/gather_area.gd:205
+msgid "Ready now"
+msgstr "Prêt"
+
+#: scripts/farm/gather_area.gd:204
+msgid "Regrows in"
+msgstr "Repousse dans"
+
+#: scripts/market/checkout.gd:69
+msgid " (%s at Stand level %d)"
+msgstr " (%s au niveau d'étal %d)"
+
+#: scripts/market/checkout.gd:78
+msgid "Awning colour"
+msgstr "Couleur du store"
+
+#: scripts/market/checkout.gd:28
+msgid "Building"
+msgstr "Bâtiment"
+
+#: scripts/market/checkout.gd:26
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier."
+msgstr "Les clients paient ici. Mets-toi derrière le comptoir pour les servir, ou engage un caissier."
+
+#: scripts/market/checkout.gd:30
+msgid "Customers served"
+msgstr "Clients servis"
+
+#: scripts/market/checkout.gd:26
+msgid "Farm Stand"
+msgstr "Étal de la ferme"
+
+#: scripts/market/checkout.gd:29
+msgid "Market mood"
+msgstr "Ambiance du marché"
+
+#: scripts/market/checkout.gd:31
+msgid "Tips"
+msgstr "Pourboires"
+
+#: scripts/market/market_mood.gd:70
+msgid "Busy day!"
+msgstr "Journée chargée !"
+
+#: scripts/market/shelf.gd:56
+msgid " star"
+msgstr " étoile"
+
+#: scripts/market/shelf.gd:45
+msgid "%s earned a %s star! +%d%% price"
+msgstr "%s a gagné une étoile %s ! +%d%% de prix"
+
+#: scripts/market/shelf.gd:50
+msgid "%s Shelf"
+msgstr "Étagère : %s"
+
+#: scripts/market/shelf.gd:47
+msgid "%s star"
+msgstr "Étoile %s"
+
+#: scripts/market/shelf.gd:51
+msgid "Customers buy from here. Stand behind the shelf to stock it."
+msgstr "Les clients achètent ici. Mets-toi derrière l'étagère pour la garnir."
+
+#: scripts/market/shelf.gd:56
+msgid "no star yet"
+msgstr "pas encore d'étoile"
+
+#: scripts/market/shelf.gd:55
+msgid "Sold"
+msgstr "Vendus"
+
+#: scripts/market/shelf.gd:57
+msgid "Stock"
+msgstr "Stock"
+
+#: scripts/orders/orders_board.gd:48
+msgid "Every vehicle that visits the farm, what it wants and when the next one arrives. Orders only ask for things you can already make."
+msgstr "Chaque véhicule qui passe à la ferme, ce qu'il veut et quand arrive le suivant. Les commandes ne demandent que des choses que tu sais déjà produire."
+
+#: scripts/orders/orders_board.gd:47
+msgid "none yet"
+msgstr "aucun pour l'instant"
+
+#: scripts/orders/orders_board.gd:12
+msgid "Orders"
+msgstr "Commandes"
+
+#: scripts/orders/orders_board.gd:48
+msgid "Orders Board"
+msgstr "Tableau des commandes"
+
+#: scripts/orders/orders_board.gd:35
+msgid "Orders: %d active"
+msgstr "Commandes : %d en cours"
+
+#: scripts/orders/orders_board.gd:47
+msgid "Vehicles"
+msgstr "Véhicules"
+
+#: scripts/orders/vehicle_bay.gd:334
+msgid "%s + %d hearts"
+msgstr "%s + %d cœurs"
+
+#: scripts/orders/vehicle_bay.gd:321
+msgid "Arriving"
+msgstr "Arrive"
+
+#: scripts/orders/vehicle_bay.gd:335
+msgid "If time runs out"
+msgstr "Si le temps s'écoule"
+
+#: scripts/orders/vehicle_bay.gd:323
+msgid "Leaving"
+msgstr "Part"
+
+#: scripts/orders/vehicle_bay.gd:319
+msgid "Loading, %s left"
+msgstr "Chargement, reste %s"
+
+#: scripts/orders/vehicle_bay.gd:324
+msgid "Next in %s"
+msgstr "Suivant dans %s"
+
+#: scripts/orders/vehicle_bay.gd:338
+msgid "Pays"
+msgstr "Paie"
+
+#: scripts/orders/vehicle_bay.gd:334
+msgid "Reward"
+msgstr "Récompense"
+
+#: scripts/orders/vehicle_bay.gd:335
+msgid "shelf price, no hearts"
+msgstr "prix en étagère, sans cœurs"
+
+#: scripts/orders/vehicle_bay.gd:336
+msgid "Skip order"
+msgstr "Passer"
+
+#: scripts/orders/vehicle_bay.gd:338
+msgid "x%s the shelf price + %d hearts"
+msgstr "x%s le prix en étagère + %d cœurs"
+
+#: scripts/ui/hud.gd:268
+msgid "Achievement: %s  (%s)"
+msgstr "Succès : %s  (%s)"
+
+#: scripts/ui/hud.gd:626
+msgid "Build the Storage Shed first"
+msgstr "Construis d'abord la remise de stockage"
+
+#: scripts/ui/hud.gd:174
+msgid "Farm Journal"
+msgstr "Journal de la ferme"
+
+#: scripts/ui/hud.gd:198
+msgid "Farm overview"
+msgstr "Vue d'ensemble"
+
+#: scripts/ui/hud.gd:144
+msgid "Menu"
+msgstr "Menu"
+
+#: scripts/ui/hud.gd:579
+msgid "Ready! "
+msgstr "Prêt ! "
+
+#: scripts/ui/hud.gd:194
+msgid "Storage"
+msgstr "Stockage"
+
+#: scripts/ui/hud.gd:190
+msgid "Upgrades"
+msgstr "Améliorations"
+
+#: scripts/ui/info_card.gd:205
+msgid "Makes"
+msgstr "Produit"
+
+#: scripts/ui/journal_panel.gd:12
+msgid "Achievements"
+msgstr "Succès"
+
+#: scripts/ui/journal_panel.gd:125
+msgid "Everything in Green Valley is done. Thank you for playing!"
+msgstr "Tout est terminé à Green Valley. Merci d'avoir joué !"
+
+#: scripts/ui/journal_panel.gd:47
+msgid "Farm"
+msgstr "Ferme"
+
+#: scripts/ui/journal_panel.gd:12
+msgid "Progress"
+msgstr "Progrès"
+
+#: scripts/ui/journal_panel.gd:127
+msgid "Still to do"
+msgstr "À faire"
+
+#: scripts/ui/loading_screen.gd:25
+msgid "Carry a tall stack: one long trip beats three short ones."
+msgstr "Porte une grosse pile : un long trajet vaut mieux que trois courts."
+
+#: scripts/ui/loading_screen.gd:26
+msgid "Helpers keep selling while you are away."
+msgstr "Les aides continuent de vendre pendant ton absence."
+
+#: scripts/ui/loading_screen.gd:28
+msgid "New upgrades join the shop when the farm has what they improve."
+msgstr "De nouvelles améliorations arrivent dans la boutique quand la ferme a de quoi les utiliser."
+
+#: scripts/ui/loading_screen.gd:32
+msgid "Restore the old buildings to bring the farm back to life."
+msgstr "Restaure les vieux bâtiments pour redonner vie à la ferme."
+
+#: scripts/ui/loading_screen.gd:27
+msgid "Tap anything on the farm to see what it does."
+msgstr "Touche n'importe quoi dans la ferme pour voir à quoi ça sert."
+
+#: scripts/ui/loading_screen.gd:30
+msgid "The farm saves by itself every few seconds."
+msgstr "La ferme se sauvegarde toute seule toutes les quelques secondes."
+
+#: scripts/ui/loading_screen.gd:29
+msgid "The note under your money always shows a good next step."
+msgstr "La note sous ton argent indique toujours une bonne prochaine étape."
+
+#: scripts/ui/loading_screen.gd:31
+msgid "You can change your outfit any time from the pause menu."
+msgstr "Tu peux changer de tenue à tout moment depuis le menu pause."
+
+#: scripts/ui/orders_panel.gd:71
+msgid "No vehicles visit yet. Unlock the Loading Bay and trucks will come with orders."
+msgstr "Aucun véhicule ne passe encore. Débloque le quai de chargement et les camions viendront avec des commandes."
+
+#: scripts/ui/overview_panel.gd:142
+msgid "%d of %d steps covered"
+msgstr "%d étapes sur %d couvertes"
+
+#: scripts/ui/overview_panel.gd:143
+msgid "%s  ·  %.1f per minute"
+msgstr "%s  ·  %.1f par minute"
+
+#: scripts/ui/overview_panel.gd:97
+msgid "Chains"
+msgstr "Chaînes"
+
+#: scripts/ui/overview_panel.gd:164
+msgid "Go"
+msgstr "Y aller"
+
+#: scripts/ui/overview_panel.gd:87
+msgid "Market mood: %s"
+msgstr "Ambiance du marché : %s"
+
+#: scripts/ui/overview_panel.gd:91
+msgid "Nothing needs you right now."
+msgstr "Rien n'a besoin de toi pour l'instant."
+
+#: scripts/ui/overview_panel.gd:142
+msgid "Runs by itself"
+msgstr "Tourne tout seul"
+
+#: scripts/ui/upgrade_panel.gd:146
+msgid "\nAlso needs "
+msgstr "\nIl faut aussi "
+
+#: scripts/ui/upgrade_panel.gd:86
+msgid " to +{to}"
+msgstr " à +{to}"
+
+#: scripts/ui/upgrade_panel.gd:86
+msgid " to {to%}"
+msgstr " à {to%}"
+
+#: scripts/ui/upgrade_panel.gd:86
+msgid " to {to}"
+msgstr " à {to}"
+
+#: scripts/ui/upgrade_panel.gd:145
+msgid "%d %s (have %d)"
+msgstr "%d %s (tu en as %d)"
+
+#: scripts/ui/upgrade_panel.gd:146
+msgid ", carried or in the Storage Shed"
+msgstr ", portés ou dans la remise de stockage"
+
+#: scripts/ui/upgrade_panel.gd:155
+msgid "Buy\n"
+msgstr "Acheter\n"
+
+#: scripts/ui/upgrade_panel.gd:155
+msgid "Buy  "
+msgstr "Acheter  "
+
+#: scripts/ui/upgrade_panel.gd:8
+msgid "Fields"
+msgstr "Champs"
+
+#: scripts/ui/upgrade_panel.gd:152
+msgid "Full"
+msgstr "Plein"
+
+#: scripts/ui/upgrade_panel.gd:152
+msgid "Full grown"
+msgstr "À maturité"
+
+#: scripts/ui/upgrade_panel.gd:8
+msgid "Player"
+msgstr "Joueur"
+
+#: scripts/ui/welcome_back.gd:45
+msgid "%d min"
+msgstr "%d min"
+
+#: scripts/ui/welcome_back.gd:45
+msgid "%dh %02dm"
+msgstr "%dh %02dm"
+
+#: scripts/ui/welcome_back.gd:29
+msgid "Collect"
+msgstr "Récupérer"
+
+#: scripts/ui/welcome_back.gd:13
+msgid "Welcome back!"
+msgstr "Content de te revoir !"
+
+#: scripts/ui/welcome_back.gd:46
+msgid "Your helpers kept selling for %s"
+msgstr "Tes aides ont continué de vendre pendant %s"
+
+#: scripts/unlock/restoration_site.gd:528
+msgid " restored"
+msgstr " restauré"
+
+#: scripts/unlock/restoration_site.gd:305
+msgid "#hearts"
+msgstr "#cœurs"
+
+#: scripts/unlock/restoration_site.gd:307
+msgid "#money"
+msgstr "#argent"
+
+#: scripts/unlock/restoration_site.gd:502
+msgid "%d of %d"
+msgstr "%d sur %d"
+
+#: scripts/unlock/restoration_site.gd:383
+msgid "%s restored!"
+msgstr "%s restauré !"
+
+#: scripts/unlock/restoration_site.gd:327
+msgid "Clear %d%%"
+msgstr "Déblayé %d%%"
+
+#: scripts/unlock/restoration_site.gd:500
+msgid "Needs first"
+msgstr "Requis avant"
+
+#: scripts/unlock/restoration_site.gd:497
+msgid "Not ready yet"
+msgstr "Pas encore prêt"
+
+#: scripts/unlock/restoration_site.gd:495
+msgid "Restored"
+msgstr "Restauré"
+
+#: scripts/unlock/restoration_site.gd:502
+msgid "Stage"
+msgstr "Étape"
+
+#: scripts/unlock/restoration_site.gd:314
+msgid "Stage %d/%d"
+msgstr "Étape %d/%d"
+
+#: scripts/unlock/restoration_site.gd:504
+msgid "Stand on the pad to clear the rubble"
+msgstr "Reste sur la plaque pour déblayer les gravats"
+
+#: scripts/unlock/restoration_site.gd:504
+msgid "To do"
+msgstr "À faire"
+
+#: scripts/unlock/restoration_site.gd:514
+msgid "When finished"
+msgstr "Une fois fini"
+
+#: scripts/unlock/unlock_pad.gd:288
+msgid " (God mode supplies everything)"
+msgstr " (le mode dieu fournit tout)"
+
+#: scripts/unlock/unlock_pad.gd:284
+msgid "Hearts"
+msgstr "Cœurs"
+
+#: scripts/unlock/unlock_pad.gd:288
+msgid "How"
+msgstr "Comment"
+
+#: scripts/unlock/unlock_pad.gd:98
+msgid "Price"
+msgstr "Prix"
+
+#: scripts/unlock/unlock_pad.gd:288
+msgid "Stand on the pad to pay"
+msgstr "Reste sur la plaque pour payer"
+
+#: scripts/world/chain_tracker.gd:143
+msgid "Chain complete!"
+msgstr "Chaîne complète !"
+
+#: scripts/world/chain_tracker.gd:142
+msgid "Chain complete! %s runs by itself"
+msgstr "Chaîne complète ! %s tourne tout seul"
+
+#: scripts/world/engagement.gd:233
+msgid "Combo x%d"
+msgstr "Combo x%d"
+
+#: scripts/world/engagement.gd:231
+msgid "Double prices %d s"
+msgstr "Prix x2 %d s"
+
+#: scripts/world/engagement.gd:229
+msgid "Double speed %d s"
+msgstr "Vitesse x2 %d s"
+
+#: scripts/world/engagement.gd:198
+msgid "Lucky parcel: %d free %s"
+msgstr "Colis chanceux : %d %s gratuits"
+
+#: scripts/world/engagement.gd:184
+msgid "Lucky parcel: +"
+msgstr "Colis chanceux : +"
+
+#: scripts/world/engagement.gd:205
+msgid "Lucky parcel: double prices for %d s"
+msgstr "Colis chanceux : prix doublés pendant %d s"
+
+#: scripts/world/engagement.gd:202
+msgid "Lucky parcel: double speed for %d s"
+msgstr "Colis chanceux : vitesse doublée pendant %d s"
+
+#: scripts/world/engagement.gd:227
+msgid "Rush hour %d:%02d  +%d%%"
+msgstr "Heure de pointe %d:%02d  +%d%%"
+
+#: scripts/world/engagement.gd:84
+msgid "Rush hour! Customers pay +%d%%"
+msgstr "Heure de pointe ! Les clients paient +%d%%"
+
+#: scripts/world/farm_director.gd:14
+msgid "has nowhere to put %s"
+msgstr "ne sait pas où mettre %s"
+
+#: scripts/world/farm_director.gd:13
+msgid "is full of %s"
+msgstr "est plein de %s"
+
+#: scripts/world/farm_director.gd:13
+msgid "needs %s"
+msgstr "a besoin de %s"
+
+#: scripts/world/farm_director.gd:14
+msgid "order is running out"
+msgstr "la commande va expirer"
+
+#: scripts/world/farm_director.gd:13
+msgid "shelf is empty"
+msgstr "l'étagère est vide"
+
+#: scripts/world/gift_crate.gd:21
+msgid "Logs left"
+msgstr "Bûches restantes"
+
+#: scripts/world/gift_crate.gd:20
+msgid "Logs to start your first restoration project. Take them to the Sawmill shack in the Woodlot."
+msgstr "Des bûches pour lancer ta première restauration. Apporte-les à la cabane de la scierie, au bois."
+
+#: scripts/world/gift_crate.gd:16
+msgid "Welcome gift"
+msgstr "Cadeau de bienvenue"
+
+#: scripts/world/main.gd:238
+msgid "%s unlocked!"
+msgstr "%s débloqué !"
+
+#: scripts/world/main.gd:49
+msgid ": %s paid back"
+msgstr ": %s remboursé"
+
+#: scripts/world/main.gd:43
+msgid "Fields now grow tile by tile: %s paid back"
+msgstr "Les champs grandissent case par case : %s remboursé"
+
+#: scripts/world/main.gd:39
+msgid "Welcome back! A gift is waiting by the stand"
+msgstr "Content de te revoir ! Un cadeau t'attend près de l'étal"
+
+#: scripts/world/main.gd:47
+msgid "Your helpers now carry whole jobs"
+msgstr "Tes aides prennent maintenant des tâches entières"
+
+#: scripts/world/stage_building.gd:99
+msgid "%s built!"
+msgstr "%s construit !"
+
+#: scripts/world/stage_building.gd:432
+msgid "bronze star"
+msgstr "étoile de bronze"
+
+#: scripts/world/stage_building.gd:15
+msgid "Country Store"
+msgstr "Épicerie de campagne"
+
+#: scripts/world/stage_building.gd:15
+msgid "Farm Shop"
+msgstr "Boutique fermière"
+
+#: scripts/world/stage_building.gd:15
+msgid "Farm Stall"
+msgstr "Échoppe fermière"
+
+#: scripts/world/stage_building.gd:59
+msgid "Farmhouse"
+msgstr "Maison de la ferme"
+
+#: scripts/world/stage_building.gd:432
+msgid "gold star"
+msgstr "étoile d'or"
+
+#: scripts/world/stage_building.gd:409
+msgid "Home. It grows as the farm does."
+msgstr "Chez toi. Elle grandit avec la ferme."
+
+#: scripts/world/stage_building.gd:413
+msgid "Next"
+msgstr "Suivant"
+
+#: scripts/world/stage_building.gd:413
+msgid "Restore the Farmhouse first"
+msgstr "Restaure d'abord la maison de la ferme"
+
+#: scripts/world/stage_building.gd:15
+msgid "Roadside Stand"
+msgstr "Étal du bord de route"
+
+#: scripts/world/stage_building.gd:59
+msgid "Ruined cottage"
+msgstr "Chaumière en ruine"
+
+#: scripts/world/stage_building.gd:441
+msgid "Sell products to earn stars"
+msgstr "Vends des produits pour gagner des étoiles"
+
+#: scripts/world/stage_building.gd:432
+msgid "silver star"
+msgstr "étoile d'argent"
+
+#: scripts/world/stage_building.gd:441
+msgid "Trophy wall"
+msgstr "Mur des trophées"
+
+#: scripts/world/tourist_trains.gd:143
+msgid "Big basket"
+msgstr "Gros panier"
+
+#: scripts/world/tourist_trains.gd:76
+msgid "Grand Opening! Green Valley welcomes its visitors."
+msgstr "Grande ouverture ! Green Valley accueille ses visiteurs."
+
+#: scripts/world/tourist_trains.gd:89
+msgid "Tourist trains will now stop at the farm. Thank you for restoring Green Valley!"
+msgstr "Les trains de touristes s'arrêtent désormais à la ferme. Merci d'avoir restauré Green Valley !"
+
+#: scripts/world/travel.gd:199
+msgid "Flow!"
+msgstr "Flow !"
+
+#: worlds/green_valley/data/achievements/00_first_harvest.tres:9
+msgid "First Harvest"
+msgstr "Première récolte"
+
+#: worlds/green_valley/data/achievements/00_first_harvest.tres:8
+msgid "First steps"
+msgstr "Premiers pas"
+
+#: worlds/green_valley/data/achievements/00_first_harvest.tres:10
+msgid "Harvest your first carrot"
+msgstr "Récolte ta première carotte"
+
+#: worlds/green_valley/data/achievements/01_open_for_business.tres:10
+msgid "Make your first sale"
+msgstr "Fais ta première vente"
+
+#: worlds/green_valley/data/achievements/01_open_for_business.tres:9
+msgid "Open for Business"
+msgstr "Ouvert aux affaires"
+
+#: worlds/green_valley/data/achievements/02_green_thumb.tres:10
+msgid "Buy your first field tile"
+msgstr "Achète ta première case de champ"
+
+#: worlds/green_valley/data/achievements/02_green_thumb.tres:9
+msgid "Green Thumb"
+msgstr "Main verte"
+
+#: worlds/green_valley/data/achievements/03_helping_hands.tres:9
+msgid "Helping Hands"
+msgstr "Coup de main"
+
+#: worlds/green_valley/data/achievements/03_helping_hands.tres:10
+msgid "Hire your first helper"
+msgstr "Engage ton premier aide"
+
+#: worlds/green_valley/data/achievements/04_tidy_farmer.tres:9
+msgid "Tidy Farmer"
+msgstr "Fermier bien rangé"
+
+#: worlds/green_valley/data/achievements/04_tidy_farmer.tres:10
+msgid "Use a Compost Bin"
+msgstr "Utilise un composteur"
+
+#: worlds/green_valley/data/achievements/05_golden_acres.tres:9
+msgid "Golden Acres"
+msgstr "Arpents dorés"
+
+#: worlds/green_valley/data/achievements/05_golden_acres.tres:8
+msgid "Growing"
+msgstr "En croissance"
+
+#: worlds/green_valley/data/achievements/05_golden_acres.tres:10
+msgid "Open Zone 2"
+msgstr "Ouvre la zone 2"
+
+#: worlds/green_valley/data/achievements/06_five_crops.tres:9
+msgid "Five Crops"
+msgstr "Cinq cultures"
+
+#: worlds/green_valley/data/achievements/06_five_crops.tres:10
+msgid "Unlock all 5 crops"
+msgstr "Débloque les 5 cultures"
+
+#: worlds/green_valley/data/achievements/07_full_field.tres:10
+msgid "Buy every tile of one field"
+msgstr "Achète toutes les cases d'un champ"
+
+#: worlds/green_valley/data/achievements/07_full_field.tres:9
+msgid "Full Field"
+msgstr "Champ complet"
+
+#: worlds/green_valley/data/achievements/08_every_tile.tres:10
+msgid "Buy every tile of every field"
+msgstr "Achète toutes les cases de tous les champs"
+
+#: worlds/green_valley/data/achievements/08_every_tile.tres:9
+msgid "Every Tile"
+msgstr "Toutes les cases"
+
+#: worlds/green_valley/data/achievements/08_every_tile.tres:17
+msgid "Straw hat with a flower"
+msgstr "Chapeau de paille fleuri"
+
+#: worlds/green_valley/data/achievements/09_lucky_find.tres:10
+msgid "Harvest a golden crop"
+msgstr "Récolte une culture dorée"
+
+#: worlds/green_valley/data/achievements/09_lucky_find.tres:9
+msgid "Lucky Find"
+msgstr "Coup de chance"
+
+#: worlds/green_valley/data/achievements/10_in_the_flow.tres:9
+msgid "In the Flow"
+msgstr "Dans le flow"
+
+#: worlds/green_valley/data/achievements/10_in_the_flow.tres:10
+msgid "Reach a 50 harvest combo"
+msgstr "Atteins un combo de 50 récoltes"
+
+#: worlds/green_valley/data/achievements/11_stand_to_stall.tres:10
+msgid "Build the Farm Stall"
+msgstr "Construis l'échoppe fermière"
+
+#: worlds/green_valley/data/achievements/11_stand_to_stall.tres:8
+msgid "Market"
+msgstr "Marché"
+
+#: worlds/green_valley/data/achievements/11_stand_to_stall.tres:9
+msgid "Stand to Stall"
+msgstr "De l'étal à l'échoppe"
+
+#: worlds/green_valley/data/achievements/12_country_store.tres:10
+msgid "Build the Country Store"
+msgstr "Construis l'épicerie de campagne"
+
+#: worlds/green_valley/data/achievements/12_country_store.tres:17
+msgid "Shop awning colour choice"
+msgstr "Choix de la couleur du store"
+
+#: worlds/green_valley/data/achievements/13_big_basket.tres:9
+msgid "Big Basket"
+msgstr "Gros panier"
+
+#: worlds/green_valley/data/achievements/13_big_basket.tres:10
+msgid "Serve one customer buying 25 items or more"
+msgstr "Sers un client qui achète 25 objets ou plus"
+
+#: worlds/green_valley/data/achievements/14_tip_jar.tres:10
+msgid "Earn 100 tips"
+msgstr "Gagne 100 pourboires"
+
+#: worlds/green_valley/data/achievements/14_tip_jar.tres:9
+msgid "Tip Jar"
+msgstr "Tirelire à pourboires"
+
+#: worlds/green_valley/data/achievements/15_busy_day.tres:9
+msgid "Busy Day"
+msgstr "Journée chargée"
+
+#: worlds/green_valley/data/achievements/15_busy_day.tres:10
+msgid "Reach the busiest market mood of your pace"
+msgstr "Atteins l'ambiance de marché la plus animée de ton rythme"
+
+#: worlds/green_valley/data/achievements/16_first_star.tres:10
+msgid "Earn any bronze product star"
+msgstr "Gagne une étoile de bronze sur un produit"
+
+#: worlds/green_valley/data/achievements/16_first_star.tres:9
+msgid "First Star"
+msgstr "Première étoile"
+
+#: worlds/green_valley/data/achievements/17_gold_standard.tres:10
+msgid "Earn a gold star on any product"
+msgstr "Gagne une étoile d'or sur un produit"
+
+#: worlds/green_valley/data/achievements/17_gold_standard.tres:9
+msgid "Gold Standard"
+msgstr "Étalon d'or"
+
+#: worlds/green_valley/data/achievements/18_prize_produce.tres:17
+msgid "Blue-ribbon rosette for the farmer"
+msgstr "Cocarde bleue pour le fermier"
+
+#: worlds/green_valley/data/achievements/18_prize_produce.tres:10
+msgid "Earn a gold star on every product"
+msgstr "Gagne une étoile d'or sur chaque produit"
+
+#: worlds/green_valley/data/achievements/18_prize_produce.tres:9
+msgid "Prize Produce"
+msgstr "Produits primés"
+
+#: worlds/green_valley/data/achievements/19_cluck_cluck.tres:9
+msgid "Cluck Cluck"
+msgstr "Cot cot"
+
+#: worlds/green_valley/data/achievements/19_cluck_cluck.tres:10
+msgid "Collect your first egg"
+msgstr "Ramasse ton premier œuf"
+
+#: worlds/green_valley/data/achievements/20_full_barnyard.tres:10
+msgid "Fill every pen to its maximum animals"
+msgstr "Remplis chaque enclos au maximum d'animaux"
+
+#: worlds/green_valley/data/achievements/20_full_barnyard.tres:9
+msgid "Full Barnyard"
+msgstr "Basse-cour pleine"
+
+#: worlds/green_valley/data/achievements/21_truffle_hunter.tres:10
+msgid "Collect 100 truffles"
+msgstr "Ramasse 100 truffes"
+
+#: worlds/green_valley/data/achievements/21_truffle_hunter.tres:9
+msgid "Truffle Hunter"
+msgstr "Chasseur de truffes"
+
+#: worlds/green_valley/data/achievements/22_spun_gold.tres:10
+msgid "Make your first cloth"
+msgstr "Fabrique ton premier tissu"
+
+#: worlds/green_valley/data/achievements/22_spun_gold.tres:9
+msgid "Spun Gold"
+msgstr "Or filé"
+
+#: worlds/green_valley/data/achievements/23_fixer_upper.tres:8
+msgid "Builders"
+msgstr "Bâtisseurs"
+
+#: worlds/green_valley/data/achievements/23_fixer_upper.tres:10
+msgid "Finish your first restoration"
+msgstr "Termine ta première restauration"
+
+#: worlds/green_valley/data/achievements/23_fixer_upper.tres:9
+msgid "Fixer-Upper"
+msgstr "À retaper"
+
+#: worlds/green_valley/data/achievements/24_barn_raiser.tres:9
+msgid "Barn Raiser"
+msgstr "Bâtisseur de grange"
+
+#: worlds/green_valley/data/achievements/24_barn_raiser.tres:10
+msgid "Restore the Old Barn"
+msgstr "Restaure la vieille grange"
+
+#: worlds/green_valley/data/achievements/25_wind_in_the_sails.tres:10
+msgid "Restore the Windmill"
+msgstr "Restaure le moulin à vent"
+
+#: worlds/green_valley/data/achievements/25_wind_in_the_sails.tres:9
+msgid "Wind in the Sails"
+msgstr "Vent dans les ailes"
+
+#: worlds/green_valley/data/achievements/26_home_sweet_home.tres:9
+msgid "Home Sweet Home"
+msgstr "Foyer, doux foyer"
+
+#: worlds/green_valley/data/achievements/26_home_sweet_home.tres:10
+msgid "Restore the Farmhouse"
+msgstr "Restaure la maison de la ferme"
+
+#: worlds/green_valley/data/achievements/26_home_sweet_home.tres:17
+msgid "Welcome mat decoration"
+msgstr "Décoration paillasson"
+
+#: worlds/green_valley/data/achievements/27_grand_home.tres:10
+msgid "Build the Grand Farmhouse"
+msgstr "Construis la grande maison de la ferme"
+
+#: worlds/green_valley/data/achievements/27_grand_home.tres:9
+msgid "Grand Home"
+msgstr "Grande demeure"
+
+#: worlds/green_valley/data/achievements/27_grand_home.tres:17
+msgid "Weather vane decoration"
+msgstr "Décoration girouette"
+
+#: worlds/green_valley/data/achievements/28_all_aboard.tres:9
+msgid "All Aboard"
+msgstr "Tout le monde à bord"
+
+#: worlds/green_valley/data/achievements/28_all_aboard.tres:17
+msgid "Conductor's cap"
+msgstr "Casquette de chef de train"
+
+#: worlds/green_valley/data/achievements/28_all_aboard.tres:10
+msgid "Restore the Train Station"
+msgstr "Restaure la gare"
+
+#: worlds/green_valley/data/achievements/29_hands_off.tres:8
+msgid "Automation"
+msgstr "Automatisation"
+
+#: worlds/green_valley/data/achievements/29_hands_off.tres:9
+msgid "Hands Off"
+msgstr "Les mains libres"
+
+#: worlds/green_valley/data/achievements/29_hands_off.tres:10
+msgid "Make your first chain mature"
+msgstr "Fais mûrir ta première chaîne"
+
+#: worlds/green_valley/data/achievements/30_clockwork_farm.tres:9
+msgid "Clockwork Farm"
+msgstr "Ferme bien huilée"
+
+#: worlds/green_valley/data/achievements/30_clockwork_farm.tres:17
+msgid "Golden watering can decoration"
+msgstr "Décoration arrosoir doré"
+
+#: worlds/green_valley/data/achievements/30_clockwork_farm.tres:10
+msgid "Make every chain mature"
+msgstr "Fais mûrir toutes les chaînes"
+
+#: worlds/green_valley/data/achievements/31_first_delivery.tres:10
+msgid "Fill your first vehicle order"
+msgstr "Remplis ta première commande de véhicule"
+
+#: worlds/green_valley/data/achievements/31_first_delivery.tres:9
+msgid "First Delivery"
+msgstr "Première livraison"
+
+#: worlds/green_valley/data/achievements/32_fleet_favourite.tres:10
+msgid "Fill 50 vehicle orders"
+msgstr "Remplis 50 commandes de véhicules"
+
+#: worlds/green_valley/data/achievements/32_fleet_favourite.tres:9
+msgid "Fleet Favourite"
+msgstr "Chouchou des camions"
+
+#: worlds/green_valley/data/achievements/33_coin_collector.tres:9
+msgid "Coin Collector"
+msgstr "Collectionneur de pièces"
+
+#: worlds/green_valley/data/achievements/33_coin_collector.tres:8
+msgid "On the move"
+msgstr "En mouvement"
+
+#: worlds/green_valley/data/achievements/33_coin_collector.tres:10
+msgid "Pick up 500 trail coins"
+msgstr "Ramasse 500 pièces sur le chemin"
+
+#: worlds/green_valley/data/achievements/34_pass_it_on.tres:10
+msgid "Hand over 500 items without stopping"
+msgstr "Passe 500 objets sans t'arrêter"
+
+#: worlds/green_valley/data/achievements/34_pass_it_on.tres:9
+msgid "Pass It On"
+msgstr "Passe-le"
+
+#: worlds/green_valley/data/achievements/35_good_shepherd.tres:9
+msgid "Good Shepherd"
+msgstr "Bon berger"
+
+#: worlds/green_valley/data/achievements/35_good_shepherd.tres:10
+msgid "Send 20 lost animals home"
+msgstr "Ramène 20 animaux perdus chez eux"
+
+#: worlds/green_valley/data/animals/chicken.tres:9
+msgid "Chicken"
+msgstr "Poule"
+
+#: worlds/green_valley/data/animals/chicken.tres:10
+msgid "Chickens eat wheat and lay eggs."
+msgstr "Les poules mangent du blé et pondent des œufs."
+
+#: worlds/green_valley/data/animals/cow.tres:9
+msgid "Cow"
+msgstr "Vache"
+
+#: worlds/green_valley/data/animals/cow.tres:10
+msgid "Cows eat hay and give milk."
+msgstr "Les vaches mangent du foin et donnent du lait."
+
+#: worlds/green_valley/data/animals/pig.tres:9
+msgid "Pig"
+msgstr "Cochon"
+
+#: worlds/green_valley/data/animals/pig.tres:10
+msgid "Pigs eat scraps or carrots and dig up truffles."
+msgstr "Les cochons mangent des épluchures ou des carottes et déterrent des truffes."
+
+#: worlds/green_valley/data/animals/sheep.tres:9
+msgid "Sheep"
+msgstr "Mouton"
+
+#: worlds/green_valley/data/animals/sheep.tres:10
+msgid "Sheep eat hay and grow wool."
+msgstr "Les moutons mangent du foin et font pousser de la laine."
+
+#: worlds/green_valley/data/carriers/0_hands.tres:8
+msgid "Hands"
+msgstr "Mains"
+
+#: worlds/green_valley/data/carriers/1_basket.tres:9
+msgid "Wicker basket"
+msgstr "Panier en osier"
+
+#: worlds/green_valley/data/carriers/2_trolley.tres:9
+msgid "Shopping trolley"
+msgstr "Chariot de courses"
+
+#: worlds/green_valley/data/carriers/3_cart.tres:9
+msgid "Wooden hand cart"
+msgstr "Charrette en bois"
+
+#: worlds/green_valley/data/carriers/4_bike.tres:9
+msgid "Cargo bike"
+msgstr "Vélo cargo"
+
+#: worlds/green_valley/data/chains/00_carrot.tres:8
+msgid "Carrots"
+msgstr "Carottes"
+
+#: worlds/green_valley/data/chains/00_carrot.tres:11
+msgid "Harvest and deliver"
+msgstr "Récolter et livrer"
+
+#: worlds/green_valley/data/chains/01_wheat.tres:11
+msgid "Flour to the shelf"
+msgstr "Farine à l'étagère"
+
+#: worlds/green_valley/data/chains/01_wheat.tres:8
+msgid "Wheat and flour"
+msgstr "Blé et farine"
+
+#: worlds/green_valley/data/chains/02_tomato.tres:11
+msgid "Sauce to the shelf"
+msgstr "Sauce à l'étagère"
+
+#: worlds/green_valley/data/chains/02_tomato.tres:8
+msgid "Tomatoes and sauce"
+msgstr "Tomates et sauce"
+
+#: worlds/green_valley/data/chains/03_pumpkin.tres:11
+msgid "Baking to the shelves"
+msgstr "Pâtisseries aux étagères"
+
+#: worlds/green_valley/data/chains/03_pumpkin.tres:8
+msgid "Pumpkins and the Bakery"
+msgstr "Citrouilles et boulangerie"
+
+#: worlds/green_valley/data/chains/04_strawberry.tres:11
+msgid "Jam to the shelf"
+msgstr "Confiture à l'étagère"
+
+#: worlds/green_valley/data/chains/04_strawberry.tres:8
+msgid "Strawberries and jam"
+msgstr "Fraises et confiture"
+
+#: worlds/green_valley/data/chains/05_wood.tres:11
+msgid "Chop and deliver"
+msgstr "Couper et livrer"
+
+#: worlds/green_valley/data/chains/05_wood.tres:8
+msgid "Logs and planks"
+msgstr "Bûches et planches"
+
+#: worlds/green_valley/data/chains/06_stone.tres:11
+msgid "Mine and deliver"
+msgstr "Extraire et livrer"
+
+#: worlds/green_valley/data/chains/06_stone.tres:8
+msgid "Stone and bricks"
+msgstr "Pierre et briques"
+
+#: worlds/green_valley/data/chains/07_egg.tres:11
+msgid "Cartons to the shelf"
+msgstr "Boîtes à l'étagère"
+
+#: worlds/green_valley/data/chains/07_egg.tres:8
+msgid "Eggs and cartons"
+msgstr "Œufs et boîtes"
+
+#: worlds/green_valley/data/chains/07_egg.tres:11
+msgid "Feed and collect"
+msgstr "Nourrir et ramasser"
+
+#: worlds/green_valley/data/chains/08_milk.tres:11
+msgid "Cheese to the shelf"
+msgstr "Fromage à l'étagère"
+
+#: worlds/green_valley/data/chains/08_milk.tres:8
+msgid "Milk and cheese"
+msgstr "Lait et fromage"
+
+#: worlds/green_valley/data/chains/09_truffle.tres:8
+msgid "Truffles"
+msgstr "Truffes"
+
+#: worlds/green_valley/data/chains/10_wool.tres:11
+msgid "Cloth to the shelf"
+msgstr "Tissu à l'étagère"
+
+#: worlds/green_valley/data/chains/10_wool.tres:8
+msgid "Wool and cloth"
+msgstr "Laine et tissu"
+
+#: worlds/green_valley/data/conveyors/belt_eggs.tres:9
+msgid "Carries eggs from the nest to the Egg Packer."
+msgstr "Amène les œufs du nid à l'emballeuse d'œufs."
+
+#: worlds/green_valley/data/conveyors/belt_eggs.tres:8
+msgid "Egg Conveyor"
+msgstr "Tapis à œufs"
+
+#: worlds/green_valley/data/conveyors/belt_hay.tres:9
+msgid "Carries hay from the Baler to the cows' feed trough."
+msgstr "Amène le foin de la botteleuse à l'auge des vaches."
+
+#: worlds/green_valley/data/conveyors/belt_hay.tres:8
+msgid "Hay Conveyor"
+msgstr "Tapis à foin"
+
+#: worlds/green_valley/data/conveyors/chute_sauce.tres:8
+msgid "Output Chute: Sauce Kitchen"
+msgstr "Goulotte de sortie : cuisine à sauces"
+
+#: worlds/green_valley/data/conveyors/chute_sauce.tres:9
+msgid "Slides jars of sauce straight onto their shelf: this chain needs no runner."
+msgstr "Glisse les bocaux de sauce droit sur leur étagère : cette chaîne n'a pas besoin de coursier."
+
+#: worlds/green_valley/data/crops/carrot.tres:15
+msgid "Carrots regrow quickly. Walk over ripe plants to harvest them."
+msgstr "Les carottes repoussent vite. Marche sur les plants mûrs pour les récolter."
+
+#: worlds/green_valley/data/crops/pumpkin.tres:15
+msgid "Pumpkins are slow to grow and worth the wait."
+msgstr "Les citrouilles poussent lentement, mais ça vaut l'attente."
+
+#: worlds/green_valley/data/crops/strawberry.tres:15
+msgid "Strawberries are the most valuable crop."
+msgstr "Les fraises sont la culture la plus précieuse."
+
+#: worlds/green_valley/data/crops/tomato.tres:15
+msgid "Tomatoes take a little longer and sell for more."
+msgstr "Les tomates mettent un peu plus de temps et se vendent mieux."
+
+#: worlds/green_valley/data/crops/wheat.tres:15
+msgid "Wheat feeds the Stone Mill and the Hay Baler."
+msgstr "Le blé alimente le moulin à meule et la botteleuse."
+
+#: worlds/green_valley/data/goals/00_tiles_CarrotField1.tres:9
+msgid "Buy a carrot tile"
+msgstr "Achète une case de carottes"
+
+#: worlds/green_valley/data/goals/01_tiles_CarrotField1.tres:9
+msgid "Grow the carrot field to 6 tiles"
+msgstr "Agrandis le champ de carottes à 6 cases"
+
+#: worlds/green_valley/data/goals/02_unlock_gate_golden_acres.tres:9
+msgid "Open Golden Acres"
+msgstr "Ouvre les Arpents dorés"
+
+#: worlds/green_valley/data/goals/03_unlock_wheat_shelf.tres:9
+msgid "Set up the wheat shelf"
+msgstr "Installe l'étagère à blé"
+
+#: worlds/green_valley/data/goals/04_unlock_harvester_carrot_1.tres:9
+msgid "Hire a carrot harvester"
+msgstr "Engage un cueilleur de carottes"
+
+#: worlds/green_valley/data/goals/05_unlock_cashier.tres:9
+msgid "Hire a cashier"
+msgstr "Engage un caissier"
+
+#: worlds/green_valley/data/goals/06_upgrade_stand_level.tres:9
+msgid "Raise the Farm Stand to level 3"
+msgstr "Monte l'étal de la ferme au niveau 3"
+
+#: worlds/green_valley/data/goals/08_unlock_stone_mill.tres:9
+msgid "Build the Stone Mill"
+msgstr "Construis le moulin à meule"
+
+#: worlds/green_valley/data/goals/09_unlock_gate_red_rows.tres:9
+msgid "Open Red Rows"
+msgstr "Ouvre les Rangs rouges"
+
+#: worlds/green_valley/data/goals/10_unlock_sauce_kitchen.tres:9
+msgid "Build the Sauce Kitchen"
+msgstr "Construis la cuisine à sauces"
+
+#: worlds/green_valley/data/goals/11_unlock_gate_woodlot.tres:9
+msgid "Open the Woodlot"
+msgstr "Ouvre le bois"
+
+#: worlds/green_valley/data/goals/12_produce_log.tres:9
+msgid "Chop logs"
+msgstr "Coupe des bûches"
+
+#: worlds/green_valley/data/goals/13_restore_sawmill.tres:9
+msgid "Restore the Sawmill shack"
+msgstr "Restaure la cabane de la scierie"
+
+#: worlds/green_valley/data/goals/14_produce_plank.tres:9
+msgid "Saw planks"
+msgstr "Scie des planches"
+
+#: worlds/green_valley/data/goals/15_unlock_loading_bay.tres:9
+msgid "Build the Loading Bay"
+msgstr "Construis le quai de chargement"
+
+#: worlds/green_valley/data/goals/16_order_pickup.tres:9
+msgid "Fill a pickup order"
+msgstr "Remplis une commande de retrait"
+
+#: worlds/green_valley/data/goals/17_unlock_storage_shed.tres:9
+msgid "Build the Storage Shed"
+msgstr "Construis la remise de stockage"
+
+#: worlds/green_valley/data/goals/18_unlock_gate_quarry.tres:9
+msgid "Open the Quarry"
+msgstr "Ouvre la carrière"
+
+#: worlds/green_valley/data/goals/19_restore_kiln.tres:9
+msgid "Restore the Brick Kiln"
+msgstr "Restaure le four à briques"
+
+#: worlds/green_valley/data/goals/20_produce_brick.tres:9
+msgid "Fire bricks"
+msgstr "Cuis des briques"
+
+#: worlds/green_valley/data/goals/21_unlock_gate_pumpkin_hollow.tres:9
+msgid "Open Pumpkin Hollow"
+msgstr "Ouvre le Creux des citrouilles"
+
+#: worlds/green_valley/data/goals/22_unlock_bakery.tres:9
+msgid "Build the Bakery"
+msgstr "Construis la boulangerie"
+
+#: worlds/green_valley/data/goals/24_unlock_chicken_pen.tres:9
+msgid "Build the Chicken Coop"
+msgstr "Construis le poulailler"
+
+#: worlds/green_valley/data/goals/25_produce_egg.tres:9
+msgid "Collect eggs"
+msgstr "Ramasse des œufs"
+
+#: worlds/green_valley/data/goals/26_unlock_hay_baler.tres:9
+msgid "Build the Hay Baler"
+msgstr "Construis la botteleuse"
+
+#: worlds/green_valley/data/goals/27_unlock_cow_pen.tres:9
+msgid "Build the Cow Barn"
+msgstr "Construis l'étable"
+
+#: worlds/green_valley/data/goals/28_produce_milk.tres:9
+msgid "Collect milk"
+msgstr "Récolte du lait"
+
+#: worlds/green_valley/data/goals/29_order_van.tres:9
+msgid "Fill delivery van orders"
+msgstr "Remplis des commandes de camionnette"
+
+#: worlds/green_valley/data/goals/30_restore_river_bridge.tres:9
+msgid "Rebuild the Old Footbridge"
+msgstr "Reconstruis la vieille passerelle"
+
+#: worlds/green_valley/data/goals/31_unlock_pig_pen.tres:9
+msgid "Build the Pig Sty"
+msgstr "Construis la porcherie"
+
+#: worlds/green_valley/data/goals/32_produce_truffle.tres:9
+msgid "Find truffles"
+msgstr "Déniche des truffes"
+
+#: worlds/green_valley/data/goals/33_unlock_sheep_pen.tres:9
+msgid "Build the Sheep Fold"
+msgstr "Construis la bergerie"
+
+#: worlds/green_valley/data/goals/34_unlock_loom.tres:9
+msgid "Build the Loom"
+msgstr "Construis le métier à tisser"
+
+#: worlds/green_valley/data/goals/35_produce_cloth.tres:9
+msgid "Weave cloth"
+msgstr "Tisse du tissu"
+
+#: worlds/green_valley/data/goals/37_unlock_bakery_cake.tres:9
+msgid "Learn the cake recipe"
+msgstr "Apprends la recette du gâteau"
+
+#: worlds/green_valley/data/goals/38_unlock_gate_berry_hill.tres:9
+msgid "Open Berry Hill"
+msgstr "Ouvre Berry Hill"
+
+#: worlds/green_valley/data/goals/39_unlock_jam_cottage.tres:9
+msgid "Build the Jam Cottage"
+msgstr "Construis la maison de la confiture"
+
+#: worlds/green_valley/data/recipes/bread.tres:15
+msgid "Bakes carrot bread."
+msgstr "Cuit du pain à la carotte."
+
+#: worlds/green_valley/data/recipes/brick.tres:15
+msgid "Fires stone into bricks, burning one log per batch."
+msgstr "Cuit la pierre en briques, avec une bûche brûlée par fournée."
+
+#: worlds/green_valley/data/recipes/cake.tres:15
+msgid "Bakes a cake from flour, an egg and milk."
+msgstr "Cuit un gâteau avec de la farine, un œuf et du lait."
+
+#: worlds/green_valley/data/recipes/carton.tres:15
+msgid "Packs six eggs into a carton."
+msgstr "Range six œufs dans une boîte."
+
+#: worlds/green_valley/data/recipes/cheese.tres:15
+msgid "Turns milk into cheese."
+msgstr "Transforme le lait en fromage."
+
+#: worlds/green_valley/data/recipes/cloth.tres:15
+msgid "Weaves wool into cloth."
+msgstr "Tisse la laine en tissu."
+
+#: worlds/green_valley/data/recipes/flour.tres:15
+msgid "Grinds wheat into flour."
+msgstr "Moud le blé en farine."
+
+#: worlds/green_valley/data/recipes/hay.tres:15
+msgid "Presses wheat into hay bales for cows and sheep."
+msgstr "Presse le blé en bottes de foin pour les vaches et les moutons."
+
+#: worlds/green_valley/data/recipes/jam.tres:15
+msgid "Boils strawberries into jam."
+msgstr "Fait bouillir les fraises en confiture."
+
+#: worlds/green_valley/data/recipes/pie.tres:15
+msgid "Bakes pumpkin pie."
+msgstr "Cuit une tarte à la citrouille."
+
+#: worlds/green_valley/data/recipes/plank.tres:15
+msgid "Saws every log into two planks."
+msgstr "Scie chaque bûche en deux planches."
+
+#: worlds/green_valley/data/recipes/sauce.tres:15
+msgid "Cooks tomatoes into sauce."
+msgstr "Cuisine les tomates en sauce."
+
+#: worlds/green_valley/data/recipes/water.tres:15
+msgid "Fills buckets of water all day long."
+msgstr "Remplit des seaux d'eau toute la journée."
+
+#: worlds/green_valley/data/resource_nodes/rock.tres:9
+msgid "Rock"
+msgstr "Rocher"
+
+#: worlds/green_valley/data/resource_nodes/rock.tres:10
+msgid "Stand next to a rock to mine it. It comes back."
+msgstr "Place-toi près d'un rocher pour l'extraire. Il revient."
+
+#: worlds/green_valley/data/resource_nodes/tree.tres:10
+msgid "Stand next to a tree to chop it. It grows back."
+msgstr "Place-toi près d'un arbre pour le couper. Il repousse."
+
+#: worlds/green_valley/data/resource_nodes/tree.tres:9
+msgid "Tree"
+msgstr "Arbre"
+
+#: worlds/green_valley/data/restorations/00_sawmill.tres:9
+msgid "Grandpa's old sawmill. The blade still turns."
+msgstr "La vieille scierie de papi. La lame tourne encore."
+
+#: worlds/green_valley/data/restorations/00_sawmill.tres:14
+msgid "Opens the Sawmill (1 log makes 2 planks)."
+msgstr "Ouvre la scierie (1 bûche donne 2 planches)."
+
+#: worlds/green_valley/data/restorations/00_sawmill.tres:8
+msgid "Sawmill Shack"
+msgstr "Cabane de la scierie"
+
+#: worlds/green_valley/data/restorations/01_kiln.tres:9
+msgid "A crumbling kiln at the edge of the quarry."
+msgstr "Un four en ruine au bord de la carrière."
+
+#: worlds/green_valley/data/restorations/01_kiln.tres:8
+msgid "Brick Kiln"
+msgstr "Four à briques"
+
+#: worlds/green_valley/data/restorations/01_kiln.tres:14
+msgid "Opens the Brick Kiln (2 stone and 1 log make 3 bricks)."
+msgstr "Ouvre le four à briques (2 pierres et 1 bûche donnent 3 briques)."
+
+#: worlds/green_valley/data/restorations/02_old_barn.tres:8
+msgid "Old Barn"
+msgstr "Vieille grange"
+
+#: worlds/green_valley/data/restorations/02_old_barn.tres:14
+msgid "Opens the Barnyard: chickens, cows and pigs."
+msgstr "Ouvre la basse-cour : poules, vaches et cochons."
+
+#: worlds/green_valley/data/restorations/02_old_barn.tres:9
+msgid "The heart of the old family farm."
+msgstr "Le cœur de la vieille ferme familiale."
+
+#: worlds/green_valley/data/restorations/03_river_bridge.tres:8
+msgid "Old Footbridge"
+msgstr "Vieille passerelle"
+
+#: worlds/green_valley/data/restorations/03_river_bridge.tres:14
+msgid "Opens the Sheep Meadow across the river."
+msgstr "Ouvre le pré des moutons, de l'autre côté de la rivière."
+
+#: worlds/green_valley/data/restorations/03_river_bridge.tres:9
+msgid "Washed away years ago. The meadow lies beyond."
+msgstr "Emportée il y a des années. Le pré est juste derrière."
+
+#: worlds/green_valley/data/restorations/04_windmill.tres:9
+msgid "Its sails need new cloth."
+msgstr "Ses ailes ont besoin de tissu neuf."
+
+#: worlds/green_valley/data/restorations/04_windmill.tres:8
+msgid "Old Windmill"
+msgstr "Vieux moulin à vent"
+
+#: worlds/green_valley/data/restorations/04_windmill.tres:14
+msgid "The Stone Mill works twice as fast."
+msgstr "Le moulin à meule va deux fois plus vite."
+
+#: worlds/green_valley/data/restorations/05_farmhouse.tres:9
+msgid "Home. It deserves a new roof."
+msgstr "Chez toi. Elle mérite un nouveau toit."
+
+#: worlds/green_valley/data/restorations/05_farmhouse.tres:14
+msgid "Offline cap +2 h and every price +10%."
+msgstr "Plafond hors ligne +2 h et tous les prix +10%."
+
+#: worlds/green_valley/data/restorations/06_warehouse.tres:9
+msgid "Room for everything the farm makes."
+msgstr "De la place pour tout ce que produit la ferme."
+
+#: worlds/green_valley/data/restorations/06_warehouse.tres:14
+msgid "The Storage Shed becomes a Warehouse: 12 item types, 100 of each."
+msgstr "La remise de stockage devient un entrepôt : 12 types d'objets, 100 de chaque."
+
+#: worlds/green_valley/data/restorations/07_train_station.tres:9
+msgid "The branch line still runs past the farm."
+msgstr "La ligne secondaire passe toujours devant la ferme."
+
+#: worlds/green_valley/data/restorations/07_train_station.tres:14
+msgid "The Grand Opening: tourist trains bring visitors to the store."
+msgstr "La grande ouverture : les trains de touristes amènent des visiteurs à l'épicerie."
+
+#: worlds/green_valley/data/restorations/07_train_station.tres:8
+msgid "Train Station"
+msgstr "Gare"
+
+#: worlds/green_valley/data/unlocks/00_start.tres:8
+msgid "Home Field"
+msgstr "Champ de la maison"
+
+#: worlds/green_valley/data/unlocks/02_wheat_field_1.tres:8
+msgid "Wheat Field"
+msgstr "Champ de blé"
+
+#: worlds/green_valley/data/unlocks/03_wheat_shelf.tres:8
+msgid "Wheat Shelf"
+msgstr "Étagère à blé"
+
+#: worlds/green_valley/data/unlocks/04_helper_hut.tres:8
+msgid "Helper Hut"
+msgstr "Cabane des aides"
+
+#: worlds/green_valley/data/unlocks/05_harvester_carrot_1.tres:8
+msgid "Carrot Harvester"
+msgstr "Cueilleur de carottes"
+
+#: worlds/green_valley/data/unlocks/05_harvester_carrot_1.tres:17
+msgid "Harvests the field and carries each load to its shelf, a workshop that uses it, or the Storage Shed."
+msgstr "Récolte le champ et porte chaque chargement à son étagère, à un atelier qui l'utilise ou à la remise de stockage."
+
+#: worlds/green_valley/data/unlocks/06_cashier.tres:17
+msgid "Serves the checkout so you never have to stand there."
+msgstr "Tient la caisse pour que tu n'aies jamais à y rester."
+
+#: worlds/green_valley/data/unlocks/07_stone_mill.tres:8
+msgid "Stone Mill"
+msgstr "Moulin à meule"
+
+#: worlds/green_valley/data/unlocks/08_flour_shelf.tres:8
+msgid "Flour Shelf"
+msgstr "Étagère à farine"
+
+#: worlds/green_valley/data/unlocks/09_harvester_wheat_1.tres:8
+msgid "Wheat Harvester"
+msgstr "Cueilleur de blé"
+
+#: worlds/green_valley/data/unlocks/10_carrier_flour_shelf.tres:17
+msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to the Storage Shed."
+msgstr "Porte ce que fabrique l'atelier à son étagère, à un atelier qui l'utilise ou à la remise de stockage."
+
+#: worlds/green_valley/data/unlocks/10_carrier_flour_shelf.tres:8
+msgid "Runner: Stone Mill"
+msgstr "Coursier : moulin à meule"
+
+#: worlds/green_valley/data/unlocks/11_gate_red_rows.tres:8
+msgid "Red Rows"
+msgstr "Rangs rouges"
+
+#: worlds/green_valley/data/unlocks/12_tomato_field_1.tres:8
+msgid "Tomato Field"
+msgstr "Champ de tomates"
+
+#: worlds/green_valley/data/unlocks/13_tomato_shelf.tres:8
+msgid "Tomato Shelf"
+msgstr "Étagère à tomates"
+
+#: worlds/green_valley/data/unlocks/14_sauce_kitchen.tres:8
+msgid "Sauce Kitchen"
+msgstr "Cuisine à sauces"
+
+#: worlds/green_valley/data/unlocks/15_sauce_shelf.tres:8
+msgid "Sauce Shelf"
+msgstr "Étagère à sauces"
+
+#: worlds/green_valley/data/unlocks/16_harvester_tomato_1.tres:8
+msgid "Tomato Harvester"
+msgstr "Cueilleur de tomates"
+
+#: worlds/green_valley/data/unlocks/17_carrier_sauce_shelf.tres:8
+msgid "Runner: Sauce Kitchen"
+msgstr "Coursier : cuisine à sauces"
+
+#: worlds/green_valley/data/unlocks/18_gate_pumpkin_hollow.tres:8
+msgid "Pumpkin Hollow"
+msgstr "Creux des citrouilles"
+
+#: worlds/green_valley/data/unlocks/19_pumpkin_field_1.tres:8
+msgid "Pumpkin Patch"
+msgstr "Carré de citrouilles"
+
+#: worlds/green_valley/data/unlocks/20_pumpkin_shelf.tres:8
+msgid "Pumpkin Shelf"
+msgstr "Étagère à citrouilles"
+
+#: worlds/green_valley/data/unlocks/21_bakery.tres:8
+msgid "Bakery"
+msgstr "Boulangerie"
+
+#: worlds/green_valley/data/unlocks/22_bread_shelf.tres:8
+msgid "Bread Shelf"
+msgstr "Étagère à pain"
+
+#: worlds/green_valley/data/unlocks/23_bakery_pie.tres:8
+msgid "Bakery: Pie Recipe"
+msgstr "Boulangerie : recette de tarte"
+
+#: worlds/green_valley/data/unlocks/24_pie_shelf.tres:8
+msgid "Pie Shelf"
+msgstr "Étagère à tartes"
+
+#: worlds/green_valley/data/unlocks/25_harvester_pumpkin_1.tres:8
+msgid "Pumpkin Harvester"
+msgstr "Cueilleur de citrouilles"
+
+#: worlds/green_valley/data/unlocks/26_carrier_bread_shelf.tres:8
+msgid "Runner: Bakery"
+msgstr "Coursier : boulangerie"
+
+#: worlds/green_valley/data/unlocks/27_gate_berry_hill.tres:8
+msgid "Berry Hill"
+msgstr "Berry Hill"
+
+#: worlds/green_valley/data/unlocks/28_strawberry_field_1.tres:8
+msgid "Strawberry Rows"
+msgstr "Rangs de fraises"
+
+#: worlds/green_valley/data/unlocks/29_strawberry_shelf.tres:8
+msgid "Strawberry Shelf"
+msgstr "Étagère à fraises"
+
+#: worlds/green_valley/data/unlocks/30_jam_cottage.tres:8
+msgid "Jam Cottage"
+msgstr "Maison de la confiture"
+
+#: worlds/green_valley/data/unlocks/31_jam_shelf.tres:8
+msgid "Jam Shelf"
+msgstr "Étagère à confiture"
+
+#: worlds/green_valley/data/unlocks/32_harvester_strawberry_1.tres:8
+msgid "Strawberry Harvester"
+msgstr "Cueilleur de fraises"
+
+#: worlds/green_valley/data/unlocks/33_carrier_jam_shelf.tres:8
+msgid "Runner: Jam Cottage"
+msgstr "Coursier : maison de la confiture"
+
+#: worlds/green_valley/data/unlocks/34_stand_stall.tres:17
+msgid "A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale."
+msgstr "Une échoppe en bois avec un store rayé. Place pour 6 étagères, une file de 6, des clients avec paniers, +5% sur chaque vente."
+
+#: worlds/green_valley/data/unlocks/35_stand_shop.tres:17
+msgid "An open-fronted shop with a second till. Room for 10 shelves, customers with trolleys, +10% on every sale."
+msgstr "Une boutique ouverte avec une deuxième caisse. Place pour 10 étagères, des clients avec chariots, +10% sur chaque vente."
+
+#: worlds/green_valley/data/unlocks/36_stand_store.tres:17
+msgid "A brick-and-timber store with a third till. Room for every shelf, hand carts and cargo bikes, 4 more customers, +15% on every sale."
+msgstr "Une épicerie en brique et bois avec une troisième caisse. Place pour toutes les étagères, charrettes et vélos cargo, 4 clients de plus, +15% sur chaque vente."
+
+#: worlds/green_valley/data/unlocks/37_farmhouse_porch.tres:17
+msgid "A porch with a rocking chair and a kitchen garden. Change the farmer's outfit at the porch; Welcome Back earnings x1.25."
+msgstr "Un porche avec un fauteuil à bascule et un potager. Change la tenue du fermier au porche ; gains de bon retour x1.25."
+
+#: worlds/green_valley/data/unlocks/37_farmhouse_porch.tres:8
+msgid "Porch and Garden"
+msgstr "Porche et jardin"
+
+#: worlds/green_valley/data/unlocks/38_farmhouse_kitchen.tres:17
+msgid "A big farmhouse kitchen and a herb patch. Family recipes: +5% on everything the workshops make."
+msgstr "Une grande cuisine de ferme et un coin d'herbes aromatiques. Recettes de famille : +5% sur tout ce que font les ateliers."
+
+#: worlds/green_valley/data/unlocks/38_farmhouse_kitchen.tres:8
+msgid "Kitchen Extension"
+msgstr "Extension cuisine"
+
+#: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:17
+msgid "A second floor, a balcony and a flag. A trophy wall shows the product stars; +5% on every sale."
+msgstr "Un étage, un balcon et un drapeau. Un mur des trophées affiche les étoiles des produits ; +5% sur chaque vente."
+
+#: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:8
+msgid "Grand Farmhouse"
+msgstr "Grande maison de la ferme"
+
+#: worlds/green_valley/data/unlocks/40_gate_woodlot.tres:17
+msgid "Twelve trees to chop for logs, and grandpa's old sawmill."
+msgstr "Douze arbres à couper pour faire des bûches, et la vieille scierie de papi."
+
+#: worlds/green_valley/data/unlocks/40_gate_woodlot.tres:8
+msgid "Woodlot"
+msgstr "Bois"
+
+#: worlds/green_valley/data/unlocks/41_loading_bay.tres:8
+msgid "Loading Bay"
+msgstr "Quai de chargement"
+
+#: worlds/green_valley/data/unlocks/41_loading_bay.tres:17
+msgid "Vehicles park here with orders. Fill one in time for bonus cash and hearts."
+msgstr "Les véhicules se garent ici avec des commandes. Remplis-en une à temps pour gagner de l'argent bonus et des cœurs."
+
+#: worlds/green_valley/data/unlocks/42_storage_shed.tres:17
+msgid "Stores 30 each of 6 item types. Tap it to take items back out."
+msgstr "Stocke 30 de chacun de 6 types d'objets. Touche-la pour reprendre des objets."
+
+#: worlds/green_valley/data/unlocks/43_gate_quarry.tres:17
+msgid "Eight rocks to mine for stone, and a kiln to repair."
+msgstr "Huit rochers à extraire pour avoir de la pierre, et un four à réparer."
+
+#: worlds/green_valley/data/unlocks/43_gate_quarry.tres:8
+msgid "Quarry"
+msgstr "Carrière"
+
+#: worlds/green_valley/data/unlocks/44_lumberjack.tres:17
+msgid "Chops the Woodlot and carries the logs to the Sawmill, the Kiln or a building site."
+msgstr "Coupe le bois et porte les bûches à la scierie, au four à briques ou sur un chantier."
+
+#: worlds/green_valley/data/unlocks/45_delivery_van.tres:17
+msgid "A second parking spot, for bigger mixed orders."
+msgstr "Une deuxième place de parking, pour de plus grosses commandes mixtes."
+
+#: worlds/green_valley/data/unlocks/45_delivery_van.tres:8
+msgid "Delivery Van"
+msgstr "Camionnette de livraison"
+
+#: worlds/green_valley/data/unlocks/46_builder.tres:17
+msgid "Carries materials to the restoration site you are working on."
+msgstr "Porte les matériaux au chantier de restauration où tu travailles."
+
+#: worlds/green_valley/data/unlocks/47_quarry_worker.tres:17
+msgid "Mines the Quarry and carries the stone to the Kiln or a building site."
+msgstr "Exploite la carrière et porte la pierre au four à briques ou sur un chantier."
+
+#: worlds/green_valley/data/unlocks/47_quarry_worker.tres:8
+msgid "Quarry Worker"
+msgstr "Carrier"
+
+#: worlds/green_valley/data/unlocks/48_loader.tres:17
+msgid "Carries stock to waiting vehicles."
+msgstr "Porte le stock aux véhicules en attente."
+
+#: worlds/green_valley/data/unlocks/50_chicken_pen.tres:8
+msgid "Chicken Coop"
+msgstr "Poulailler"
+
+#: worlds/green_valley/data/unlocks/50_chicken_pen.tres:17
+msgid "Three chickens. Give them wheat and water, collect eggs."
+msgstr "Trois poules. Donne-leur du blé et de l'eau, ramasse les œufs."
+
+#: worlds/green_valley/data/unlocks/51_egg_shelf.tres:8
+msgid "Egg Shelf"
+msgstr "Étagère à œufs"
+
+#: worlds/green_valley/data/unlocks/52_chicken_extra_1.tres:17
+msgid "Adds one more chicken to the pen."
+msgstr "Ajoute une poule de plus à l'enclos."
+
+#: worlds/green_valley/data/unlocks/52_chicken_extra_1.tres:8
+msgid "Another Chicken"
+msgstr "Une autre poule"
+
+#: worlds/green_valley/data/unlocks/57_hay_baler.tres:8
+msgid "Hay Baler"
+msgstr "Botteleuse"
+
+#: worlds/green_valley/data/unlocks/57_hay_baler.tres:17
+msgid "Presses 3 wheat into a hay bale."
+msgstr "Presse 3 blés en une botte de foin."
+
+#: worlds/green_valley/data/unlocks/58_feeder_chicken.tres:8
+msgid "Feeder: Chickens"
+msgstr "Soigneur : poules"
+
+#: worlds/green_valley/data/unlocks/58_feeder_chicken.tres:17
+msgid "Keeps the chickens' troughs full and takes the eggs to their shelf or the Egg Packer."
+msgstr "Garde les mangeoires des poules pleines et porte les œufs à leur étagère ou à l'emballeuse d'œufs."
+
+#: worlds/green_valley/data/unlocks/59_egg_packer.tres:8
+msgid "Egg Packer"
+msgstr "Emballeuse d'œufs"
+
+#: worlds/green_valley/data/unlocks/59_egg_packer.tres:17
+msgid "Packs 6 eggs into a carton."
+msgstr "Range 6 œufs dans une boîte."
+
+#: worlds/green_valley/data/unlocks/60_carton_shelf.tres:8
+msgid "Egg Carton Shelf"
+msgstr "Étagère à boîtes d'œufs"
+
+#: worlds/green_valley/data/unlocks/62_runner_egg_packer.tres:8
+msgid "Runner: Egg Packer"
+msgstr "Coursier : emballeuse d'œufs"
+
+#: worlds/green_valley/data/unlocks/63_cow_pen.tres:8
+msgid "Cow Barn"
+msgstr "Étable"
+
+#: worlds/green_valley/data/unlocks/63_cow_pen.tres:17
+msgid "One cow. Give her hay and water, collect milk."
+msgstr "Une vache. Donne-lui du foin et de l'eau, récolte le lait."
+
+#: worlds/green_valley/data/unlocks/64_milk_shelf.tres:8
+msgid "Milk Shelf"
+msgstr "Étagère à lait"
+
+#: worlds/green_valley/data/unlocks/65_cow_extra_1.tres:17
+msgid "Adds one more cow to the pen."
+msgstr "Ajoute une vache de plus à l'enclos."
+
+#: worlds/green_valley/data/unlocks/65_cow_extra_1.tres:8
+msgid "Another Cow"
+msgstr "Une autre vache"
+
+#: worlds/green_valley/data/unlocks/68_feeder_cow.tres:8
+msgid "Feeder: Cows"
+msgstr "Soigneur : vaches"
+
+#: worlds/green_valley/data/unlocks/68_feeder_cow.tres:17
+msgid "Keeps the cows' troughs full and takes the milk to its shelf or the Dairy."
+msgstr "Garde les mangeoires des vaches pleines et porte le lait à son étagère ou à la laiterie."
+
+#: worlds/green_valley/data/unlocks/70_dairy.tres:8
+msgid "Dairy"
+msgstr "Laiterie"
+
+#: worlds/green_valley/data/unlocks/70_dairy.tres:17
+msgid "Turns 2 milk into cheese."
+msgstr "Transforme 2 laits en fromage."
+
+#: worlds/green_valley/data/unlocks/71_cheese_shelf.tres:8
+msgid "Cheese Shelf"
+msgstr "Étagère à fromages"
+
+#: worlds/green_valley/data/unlocks/72_runner_dairy.tres:8
+msgid "Runner: Dairy"
+msgstr "Coursier : laiterie"
+
+#: worlds/green_valley/data/unlocks/73_bakery_cake.tres:8
+msgid "Bakery: Cake Recipe"
+msgstr "Boulangerie : recette de gâteau"
+
+#: worlds/green_valley/data/unlocks/73_bakery_cake.tres:17
+msgid "Flour, an egg and milk make a cake."
+msgstr "De la farine, un œuf et du lait font un gâteau."
+
+#: worlds/green_valley/data/unlocks/74_cake_shelf.tres:8
+msgid "Cake Shelf"
+msgstr "Étagère à gâteaux"
+
+#: worlds/green_valley/data/unlocks/75_pig_pen.tres:17
+msgid "One pig. Feed it scraps or carrots, collect truffles. Compost Bins start making scraps."
+msgstr "Un cochon. Donne-lui des épluchures ou des carottes, ramasse les truffes. Les composteurs se mettent à produire des épluchures."
+
+#: worlds/green_valley/data/unlocks/75_pig_pen.tres:8
+msgid "Pig Sty"
+msgstr "Porcherie"
+
+#: worlds/green_valley/data/unlocks/76_truffle_shelf.tres:8
+msgid "Truffle Shelf"
+msgstr "Étagère à truffes"
+
+#: worlds/green_valley/data/unlocks/77_pig_extra_1.tres:17
+msgid "Adds one more pig to the pen."
+msgstr "Ajoute un cochon de plus à l'enclos."
+
+#: worlds/green_valley/data/unlocks/77_pig_extra_1.tres:8
+msgid "Another Pig"
+msgstr "Un autre cochon"
+
+#: worlds/green_valley/data/unlocks/80_feeder_pig.tres:8
+msgid "Feeder: Pigs"
+msgstr "Soigneur : cochons"
+
+#: worlds/green_valley/data/unlocks/80_feeder_pig.tres:17
+msgid "Keeps the pigs' troughs full and takes the truffles to their shelf."
+msgstr "Garde les auges des cochons pleines et porte les truffes à leur étagère."
+
+#: worlds/green_valley/data/unlocks/81_sheep_pen.tres:8
+msgid "Sheep Fold"
+msgstr "Bergerie"
+
+#: worlds/green_valley/data/unlocks/81_sheep_pen.tres:17
+msgid "Two sheep. Give them hay and water, collect wool."
+msgstr "Deux moutons. Donne-leur du foin et de l'eau, ramasse la laine."
+
+#: worlds/green_valley/data/unlocks/82_wool_shelf.tres:8
+msgid "Wool Shelf"
+msgstr "Étagère à laine"
+
+#: worlds/green_valley/data/unlocks/83_sheep_extra_1.tres:17
+msgid "Adds one more sheep to the pen."
+msgstr "Ajoute un mouton de plus à l'enclos."
+
+#: worlds/green_valley/data/unlocks/83_sheep_extra_1.tres:8
+msgid "Another Sheep"
+msgstr "Un autre mouton"
+
+#: worlds/green_valley/data/unlocks/87_feeder_sheep.tres:8
+msgid "Feeder: Sheep"
+msgstr "Soigneur : moutons"
+
+#: worlds/green_valley/data/unlocks/87_feeder_sheep.tres:17
+msgid "Keeps the sheep's troughs full and takes the wool to the Loom or its shelf."
+msgstr "Garde les mangeoires des moutons pleines et porte la laine au métier à tisser ou à son étagère."
+
+#: worlds/green_valley/data/unlocks/88_loom.tres:8
+msgid "Loom"
+msgstr "Métier à tisser"
+
+#: worlds/green_valley/data/unlocks/88_loom.tres:17
+msgid "Weaves 3 wool into cloth."
+msgstr "Tisse 3 laines en tissu."
+
+#: worlds/green_valley/data/unlocks/89_cloth_shelf.tres:8
+msgid "Cloth Shelf"
+msgstr "Étagère à tissu"
+
+#: worlds/green_valley/data/unlocks/90_runner_loom.tres:8
+msgid "Runner: Loom"
+msgstr "Coursier : métier à tisser"
+
+#: worlds/green_valley/data/upgrades/better_deals.tres:10
+msgid "Better Deals"
+msgstr "Meilleures affaires"
+
+#: worlds/green_valley/data/upgrades/better_deals.tres:19
+msgid "Order bonus {from%} to {to%}"
+msgstr "Bonus de commande {from%} à {to%}"
+
+#: worlds/green_valley/data/upgrades/better_deals.tres:21
+msgid "Vehicle orders pay a bigger bonus."
+msgstr "Les commandes de véhicules paient un plus gros bonus."
+
+#: worlds/green_valley/data/upgrades/big_troughs.tres:10
+msgid "Big Troughs"
+msgstr "Grandes mangeoires"
+
+#: worlds/green_valley/data/upgrades/big_troughs.tres:21
+msgid "Feed and water troughs hold more."
+msgstr "Les mangeoires et abreuvoirs contiennent plus."
+
+#: worlds/green_valley/data/upgrades/big_troughs.tres:19
+msgid "Trough capacity {from} to {to}"
+msgstr "Capacité des mangeoires {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/bigger_basket.tres:10
+msgid "Bigger Basket"
+msgstr "Plus grand panier"
+
+#: worlds/green_valley/data/upgrades/bigger_basket.tres:19
+msgid "Capacity {from} to {to}"
+msgstr "Capacité {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/bigger_basket.tres:21
+msgid "Carry a taller stack."
+msgstr "Porte une pile plus haute."
+
+#: worlds/green_valley/data/upgrades/faster_belts.tres:21
+msgid "Conveyor belts run faster."
+msgstr "Les tapis roulants vont plus vite."
+
+#: worlds/green_valley/data/upgrades/faster_belts.tres:19
+msgid "Conveyors move an item every {from} to {to} s"
+msgstr "Les tapis déplacent un objet toutes les {from} à {to} s"
+
+#: worlds/green_valley/data/upgrades/faster_belts.tres:10
+msgid "Faster Belts"
+msgstr "Tapis plus rapides"
+
+#: worlds/green_valley/data/upgrades/fertiliser.tres:21
+msgid "Crops regrow sooner."
+msgstr "Les cultures repoussent plus vite."
+
+#: worlds/green_valley/data/upgrades/fertiliser.tres:10
+msgid "Fertiliser"
+msgstr "Engrais"
+
+#: worlds/green_valley/data/upgrades/fertiliser.tres:19
+msgid "Grow time {from%} to {to%}"
+msgstr "Temps de pousse {from%} à {to%}"
+
+#: worlds/green_valley/data/upgrades/golden_crops.tres:19
+msgid "Golden crop chance {from%1} to {to%1}"
+msgstr "Chance de culture dorée {from%1} à {to%1}"
+
+#: worlds/green_valley/data/upgrades/golden_crops.tres:10
+msgid "Golden Crops"
+msgstr "Cultures dorées"
+
+#: worlds/green_valley/data/upgrades/golden_crops.tres:21
+msgid "Now and then a crop grows golden, worth ten times as much."
+msgstr "De temps en temps, une culture pousse dorée et vaut dix fois plus."
+
+#: worlds/green_valley/data/upgrades/helper_bags.tres:21
+msgid "Every helper carries more."
+msgstr "Chaque aide porte plus."
+
+#: worlds/green_valley/data/upgrades/helper_bags.tres:10
+msgid "Helper Bags"
+msgstr "Sacs des aides"
+
+#: worlds/green_valley/data/upgrades/helper_bags.tres:19
+msgid "Helper carry +{from} to +{to}"
+msgstr "Charge des aides +{from} à +{to}"
+
+#: worlds/green_valley/data/upgrades/helper_boots.tres:21
+msgid "Every helper walks faster."
+msgstr "Chaque aide marche plus vite."
+
+#: worlds/green_valley/data/upgrades/helper_boots.tres:10
+msgid "Helper Boots"
+msgstr "Bottes des aides"
+
+#: worlds/green_valley/data/upgrades/helper_boots.tres:19
+msgid "Helper speed {from} to {to} m/s"
+msgstr "Vitesse des aides {from} à {to} m/s"
+
+#: worlds/green_valley/data/upgrades/night_shift.tres:21
+msgid "Earn for longer while away."
+msgstr "Gagne plus longtemps pendant ton absence."
+
+#: worlds/green_valley/data/upgrades/night_shift.tres:10
+msgid "Night Shift"
+msgstr "Équipe de nuit"
+
+#: worlds/green_valley/data/upgrades/night_shift.tres:19
+msgid "Offline cap {from} to {to} h"
+msgstr "Plafond hors ligne {from} à {to} h"
+
+#: worlds/green_valley/data/upgrades/piggy_bank.tres:19
+msgid "Cash flies to you from further away, level {from} to {to}"
+msgstr "L'argent vole vers toi de plus loin, niveau {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/piggy_bank.tres:21
+msgid "Cash on the pad flies to you from further and further away."
+msgstr "L'argent sur la plaque vole vers toi de plus en plus loin."
+
+#: worlds/green_valley/data/upgrades/piggy_bank.tres:10
+msgid "Piggy Bank"
+msgstr "Tirelire"
+
+#: worlds/green_valley/data/upgrades/premium_labels.tres:21
+msgid "Everything sells for more."
+msgstr "Tout se vend plus cher."
+
+#: worlds/green_valley/data/upgrades/premium_labels.tres:10
+msgid "Premium Labels"
+msgstr "Étiquettes premium"
+
+#: worlds/green_valley/data/upgrades/premium_labels.tres:19
+msgid "Sale prices {from%} to {to%}"
+msgstr "Prix de vente {from%} à {to%}"
+
+#: worlds/green_valley/data/upgrades/quick_hands.tres:21
+msgid "Pick up and drop items faster."
+msgstr "Ramasse et dépose les objets plus vite."
+
+#: worlds/green_valley/data/upgrades/quick_hands.tres:19
+msgid "Pick-up every {from} to {to} s"
+msgstr "Ramassage toutes les {from} à {to} s"
+
+#: worlds/green_valley/data/upgrades/quick_hands.tres:10
+msgid "Quick Hands"
+msgstr "Mains agiles"
+
+#: worlds/green_valley/data/upgrades/running_shoes.tres:10
+msgid "Running Shoes"
+msgstr "Chaussures de course"
+
+#: worlds/green_valley/data/upgrades/running_shoes.tres:19
+msgid "Speed {from} to {to} m/s"
+msgstr "Vitesse {from} à {to} m/s"
+
+#: worlds/green_valley/data/upgrades/running_shoes.tres:21
+msgid "Walk faster."
+msgstr "Marche plus vite."
+
+#: worlds/green_valley/data/upgrades/sharp_tools.tres:19
+msgid "Chop and mine speed {from%} to {to%}"
+msgstr "Vitesse de coupe et d'extraction {from%} à {to%}"
+
+#: worlds/green_valley/data/upgrades/sharp_tools.tres:10
+msgid "Sharp Tools"
+msgstr "Outils aiguisés"
+
+#: worlds/green_valley/data/upgrades/sharp_tools.tres:21
+msgid "Trees and rocks give up their items faster."
+msgstr "Les arbres et les rochers donnent leurs objets plus vite."
+
+#: worlds/green_valley/data/upgrades/stand_level.tres:21
+msgid "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes."
+msgstr "Plus de clients, plus souvent. Les niveaux élevés amènent des clients avec paniers, chariots, charrettes et vélos cargo."
+
+#: worlds/green_valley/data/upgrades/stand_level.tres:10
+msgid "Stand Level"
+msgstr "Niveau de l'étal"
+
+#: worlds/green_valley/data/upgrades/stand_level.tres:19
+msgid "Stand level {from} to {to}"
+msgstr "Niveau de l'étal {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/team_spirit.tres:21
+msgid "A happy team works faster."
+msgstr "Une équipe heureuse travaille plus vite."
+
+#: worlds/green_valley/data/upgrades/team_spirit.tres:19
+msgid "Helper speed {from%} to {to%}"
+msgstr "Vitesse des aides {from%} à {to%}"
+
+#: worlds/green_valley/data/upgrades/team_spirit.tres:10
+msgid "Team Spirit"
+msgstr "Esprit d'équipe"
+
+#: worlds/green_valley/data/upgrades/water_pump.tres:21
+msgid "Pipes water straight to every pen."
+msgstr "Amène l'eau directement à chaque enclos."
+
+#: worlds/green_valley/data/upgrades/water_pump.tres:10
+msgid "Water Pump"
+msgstr "Pompe à eau"
+
+#: worlds/green_valley/data/upgrades/water_pump.tres:19
+msgid "Water troughs fill themselves"
+msgstr "Les abreuvoirs se remplissent seuls"
+
+#: worlds/green_valley/data/upgrades/wheelbarrow.tres:19
+msgid "Carry 40 more items"
+msgstr "Porte 40 objets de plus"
+
+#: worlds/green_valley/data/upgrades/wheelbarrow.tres:21
+msgid "Push a wheelbarrow: a much bigger load."
+msgstr "Pousse une brouette : une charge bien plus grosse."
+
+#: worlds/green_valley/data/upgrades/wheelbarrow.tres:10
+msgid "Wheelbarrow"
+msgstr "Brouette"
+
+#: worlds/green_valley/data/upgrades/wide_scythe.tres:21
+msgid "Harvest every ripe plant around you at once."
+msgstr "Récolte d'un coup tous les plants mûrs autour de toi."
+
+#: worlds/green_valley/data/upgrades/wide_scythe.tres:19
+msgid "Harvest in a circle, level {from} to {to}"
+msgstr "Récolte en cercle, niveau {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/wide_scythe.tres:10
+msgid "Wide Scythe"
+msgstr "Grande faux"
+
+#: worlds/green_valley/data/upgrades/wide_shelves.tres:19
+msgid "Shelf capacity {from} to {to}"
+msgstr "Capacité des étagères {from} à {to}"
+
+#: worlds/green_valley/data/upgrades/wide_shelves.tres:21
+msgid "Shelves hold more stock."
+msgstr "Les étagères contiennent plus de stock."
+
+#: worlds/green_valley/data/upgrades/wide_shelves.tres:10
+msgid "Wide Shelves"
+msgstr "Grandes étagères"
+
+#: worlds/green_valley/data/vehicles/pickup.tres:9
+msgid "A neighbour with a small order."
+msgstr "Un voisin avec une petite commande."
+
+#: worlds/green_valley/data/vehicles/pickup.tres:8
+msgid "Pickup Truck"
+msgstr "Pick-up"
+
+#: worlds/green_valley/data/vehicles/van.tres:9
+msgid "The grocer's van takes a mixed load."
+msgstr "La camionnette de l'épicier prend un chargement mixte."
+
+#: worlds/green_valley/world.tres:267
+msgid "Rolling fields, a red barn and a river: the farm where it all starts."
+msgstr "Champs vallonnés, grange rouge et rivière : la ferme où tout commence."
+
+msgid "Needs"
+msgstr "Requiert"
