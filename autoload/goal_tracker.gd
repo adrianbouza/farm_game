@@ -102,11 +102,17 @@ func target_position(g: GoalData) -> Variant:
 	var tree := get_tree()
 	match g.kind:
 		&"unlock":
+			var u: UnlockData = GameState.unlocks.get(g.target)
+			# Play-test 3: workers are hired at the Workers Hut (its pad until it stands).
+			if u != null and u.kind == &"worker":
+				var hut := UpgradeStation.hut(tree)
+				if hut != null and hut.is_open():
+					return hut.global_position
+				return target_position(_goal_for(&"helper_hut"))
 			for pad: UnlockPad in tree.get_nodes_in_group("unlock_pads"):
 				if pad.unlock_id == g.target:
 					return pad.global_position
 			# Not purchasable yet: point at the restoration that leads to it.
-			var u: UnlockData = GameState.unlocks.get(g.target)
 			if u != null:
 				for p in u.prerequisites:
 					if String(p).begins_with("restore_") and not GameState.is_unlocked(p):
@@ -126,7 +132,21 @@ func target_position(g: GoalData) -> Variant:
 			for b: VehicleBay in tree.get_nodes_in_group("vehicle_bays"):
 				if b.data.id == g.target:
 					return b.global_position
+		&"upgrade":
+			# Play-test 3: the building that sells it.
+			var up: UpgradeData = GameState.upgrade_defs.get(g.target)
+			var st := UpgradeStation.for_tab(tree, up.tab) if up != null else null
+			if st != null and st.is_open():
+				return st.global_position
 	return null
+
+
+## A stand-in unlock goal (to point at the pad of `id`).
+func _goal_for(id: StringName) -> GoalData:
+	var g := GoalData.new()
+	g.kind = &"unlock"
+	g.target = id
+	return g
 
 
 func _site_position(id: StringName) -> Variant:

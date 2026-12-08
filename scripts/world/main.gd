@@ -48,6 +48,11 @@ func _ready() -> void:
 		if back5 > 0:
 			note += ": %s paid back" % GameState.format_money(back5)
 		(func() -> void: EventBus.banner.emit(note)).call_deferred()
+	if GameState.flags.has("v6_refund"):
+		var back6 := int(GameState.flags["v6_refund"])
+		GameState.flags.erase("v6_refund")
+		var note6 := "Tap a helper to train it" if back6 <= 0 else "Tap a helper to train it. Helper Boots and Bags paid back: %s" % GameState.format_money(back6)
+		(func() -> void: EventBus.banner.emit(note6)).call_deferred()
 	EventBus.pads_changed.emit()
 	rebake_navigation()
 
@@ -226,9 +231,15 @@ func _on_unlocked(id: StringName) -> void:
 		return
 	var node := _target_of(u)
 	var is_zone := u.kind == &"expansion"
+	# Play-test 3: a worker hired at the Workers Hut appears at its door
+	# (beside the farmer) and walks to its job, so the camera stays put.
+	var hut := UpgradeStation.hut(get_tree()) if GameState.hiring_at_hut == id else null
+	var arrives := node is Helper and hut != null and hut.is_open()
+	if arrives:
+		(node as Helper).arrive_from(hut.door_position())
 	if node != null:
 		set_node_active(node, true, true)
-		if node is Node3D:
+		if node is Node3D and not arrives:
 			EventBus.camera_focus.emit((node as Node3D).global_position, is_zone)
 			if not is_zone and u.kind != &"worker":
 				_step_out_of(node as Node3D)

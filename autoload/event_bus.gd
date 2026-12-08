@@ -29,6 +29,7 @@ signal production_recorded(item_id: StringName, count: int)
 # ---- v3
 signal appearance_changed                       # the player's look was edited
 signal helper_hired(helper: Node)
+signal helper_upgraded(helper_name: String, level: int)
 # ---- v4
 signal tile_bought(field: Node, owned: int)
 signal field_completed(field: Node)
@@ -40,3 +41,8 @@ signal rush_changed(active: bool)
 signal star_earned(item_id: StringName, level: int)
 # ---- v5
 signal achievement_earned(id: StringName, reward: String)
+# ---- play-test 3
+## The customer happiness bar moved (points towards the next heart).
+signal happiness_changed(points: int)
+## The happiness bar filled up and gave a heart.
+signal happy_heart

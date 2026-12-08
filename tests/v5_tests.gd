@@ -20,6 +20,11 @@ func run(runner: Node) -> void:
 	await _finale()
 	await _travel()
 	await _languages()
+	await preload("res://tests/playtest2_tests.gd").new().run(t)
+	await preload("res://tests/playtest3_feel_tests.gd").new().run(t)
+	await preload("res://tests/playtest3_upgrades_tests.gd").new().run(t)
+	await preload("res://tests/playtest3_layout_tests.gd").new().run(t)
+	await preload("res://tests/playtest3_horreo_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -42,14 +47,14 @@ func _unit() -> void:
 			print("    crop table mismatch: ", id)
 	t.check(ok, "field table (2.2): start tiles, max tiles, grow time and first tile price per crop")
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0), "shelves start at 6 items")
-	t.check(GameState.starting_money() == 20 and Config.SAVE_VERSION == 5, "a new farm starts with $20; saves are version 5")
+	t.check(GameState.starting_money() == 0 and Config.SAVE_VERSION >= 5, "a new farm starts with $0 (play-test 3); saves are version 5 or later")
 	var gone := 0
 	for id in ["carrier_carrot_shelf", "carrier_wheat_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
 		if GameState.unlocks.has(StringName(id)):
 			gone += 1
 	t.check(gone == 0, "field carriers, second harvesters, crate carriers and conveyors are no longer for sale")
 	t.check(not GameState.upgrade_defs.has(&"faster_belts") and (t._main == null or t._main.get_node_or_null("World/Conveyors") == null), "there are no conveyor belts or output chutes: helpers do that work")
-	t.check(GameState.world_data.vehicles.size() == 2 and not GameState.restoration_order.any(func(r: RestorationData) -> bool: return r.id == &"harbour_dock"), "only the pickup and the van take orders; the Harbour Dock is not a project")
+	t.check(GameState.world_data.vehicles.size() == 3 and not GameState.restoration_order.any(func(r: RestorationData) -> bool: return r.id == &"harbour_dock"), "pickup, van and cargo ship take orders; the old Harbour Dock project is gone")
 
 
 ## Section 2.1: what a new game looks like, item by item.
@@ -79,27 +84,30 @@ func _start_state() -> void:
 	var closest := 999.0
 	for i in all_bins.size():
 		var a := all_bins[i] as Node3D
-		if a.get_node_or_null("TrashIcon") != null:
+		# The trash mark is painted on the bin itself: play-test 3, one flat glyph
+		# on the lid only, nothing on the sides and no floating billboard bubble.
+		var mark := a.find_child("LidIcon", true, false) as Sprite3D
+		var on_model := mark != null and mark.billboard == BaseMaterial3D.BILLBOARD_DISABLED and a.get_node_or_null("TrashIcon") == null
+		if on_model:
 			marked += 1
 		for j in range(i + 1, all_bins.size()):
 			closest = minf(closest, a.global_position.distance_to((all_bins[j] as Node3D).global_position))
-	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash icon, and no two stand together (closest %.1f m)" % closest)
+	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash mark on its lid, and no two stand together (closest %.1f m)" % closest)
 	var far_side := []
 	for site: RestorationSite in t.get_tree().get_nodes_in_group("restoration_sites"):
 		var pad := site.get("_pad") as Node3D
 		if pad != null and pad.global_position.x > 40.5:
 			far_side.append(site.name)
 	t.check(far_side.is_empty(), "every restoration pad is on the farm side of the river %s" % [far_side])
-	var store := t._node("World/Storage/StorageShed") as StorageContainer
-	for id: StringName in [&"carrot", &"carrot", &"carrot", &"wheat", &"flour", &"log"]:
-		store.push(id)
-	store._on_changed()
+	# Play-test 3: a hórreo shows one sign: its item and how many.
+	var store := t._node("World/Storage/Horreo1") as Horreo
+	for i in 3:
+		store.push(&"carrot")
 	var signs := store._icons.get_children()
-	t.check(signs.size() == 2 and (signs[1] as Badge)._label.text == "+3", "the storage shows its top item and one \"+3\" sign, not a sign per item (%d signs)" % signs.size())
-	for id: StringName in [&"carrot", &"carrot", &"carrot", &"wheat", &"flour", &"log"]:
-		store.pop_id(id)
-	store._on_changed()
-	t.check(GameState.money == 20 and GameState.hearts == 0, "$20 and no hearts")
+	t.check(signs.size() == 1 and (signs[0] as Badge)._label.text == "3", "a hórreo shows one sign with its item and count (%d signs)" % signs.size())
+	store.clear()
+	t.check(store._icons.get_child_count() == 0, "an empty hórreo shows no sign")
+	t.check(GameState.money == 0 and GameState.hearts == 0, "$0 and no hearts")
 	var helpers := 0
 	for h: Node3D in t.get_tree().get_nodes_in_group("helpers"):
 		if h.is_visible_in_tree() and h.process_mode != Node.PROCESS_MODE_DISABLED:
@@ -175,7 +183,7 @@ func _migration() -> void:
 		"settings": {}, "saved_at_unix": int(Time.get_unix_time_from_system())}
 	var price := func(id: String) -> int: return int(GameState.items[StringName(id)].base_price)
 	var data := SaveManager.migrate(v4.duplicate(true))
-	t.check(int(data["version"]) == 5, "save version is 5")
+	t.check(int(data["version"]) == Config.SAVE_VERSION, "a v4 save migrates to the current version")
 	# Carrot: 14 owned, 4 came with the field, the new maximum is 9: bought tiles number 5 to 9 come back.
 	var tiles_back := 0
 	for k in range(5, 10):
@@ -191,7 +199,10 @@ func _migration() -> void:
 	t.check(int(data.get("busy_level", 0)) == 2, "the farm starts at Busy level 2")
 	var conts: Dictionary = data["containers"]
 	t.check(not conts.has("World/Fields/CarrotField1/Crate") and not conts.has("World/Gather/Woodlot/Crate"), "baskets and crates are gone")
-	t.check(int(conts["storage_shed"].get("carrot", 0)) == 8 and int(conts["storage_shed"].get("log", 0)) == 30, "their contents are in the Storage Shed (8 carrots, logs up to 30)")
+	t.check(not conts.has("storage_shed") and int((conts.get("horreo_1", {}) as Dictionary).get("log", 0)) == 30 and int((conts.get("horreo_2", {}) as Dictionary).get("carrot", 0)) == 8,
+		"their contents went to the Storage Shed (logs up to 30), and from there one kind per hórreo (30 logs, 8 carrots)")
+	t.check((data["unlocked"] as Array).has("horreo_1") and (data["unlocked"] as Array).has("horreo_2") and not (data["unlocked"] as Array).has("horreo_3")
+		and not (data["unlocked"] as Array).has("storage_shed"), "the Storage Shed became a hórreo for each kind it held")
 	t.check(conts.has("World/FarmStand/ShelfEgg") and not conts.has("World/BarnStall/ShelfEgg"), "barn stall shelves moved into the Farm Stand")
 	t.check(not (data["orders"] as Dictionary).has("train") and not (data["orders"] as Dictionary).has("lumber") and (data["orders"] as Dictionary).has("pickup"), "train and lumber orders are removed, the pickup's is kept")
 	t.check(not (data["restoration"] as Dictionary).has("harbour_dock"), "the Harbour Dock project is removed")
@@ -247,7 +258,7 @@ func _adaptive() -> void:
 	t.check(A.tier_offset() == 1 and A.needs_limit() == 4 and is_equal_approx(A.lever("patience"), 20.0), "level 5: one carrier tier higher, 4 needs, 20 s of patience")
 	var cost: int = (GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost
 	A.force_level(1)
-	t.check((GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost == cost and _field("CarrotField1").next_tile_cost() == 15, "prices of purchases never change with the level")
+	t.check((GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost == cost and _field("CarrotField1").next_tile_cost() == 0, "prices of purchases never change with the level")
 	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
 	A.force_level(4)
 	await t._sim(0.7)
@@ -388,7 +399,7 @@ func _director() -> void:
 	b.born = 1.0
 	t.check(d._before(b, a) and not d._before(a, b), "equal scores: the oldest need goes first")
 	# Held needs keep moving: a farmhand works at 1 item every 6 s.
-	var storage := t._node("World/Storage/StorageShed") as StorageContainer
+	var storage := t._node("World/Storage/Horreo1") as Horreo
 	var hn: FarmDirector.Need = held[0]
 	for i in 12:
 		storage.push(hn.item)
@@ -728,7 +739,7 @@ func _achievements() -> void:
 	await t._sim(0.6)
 	t.check(journal.is_open() and journal.header_text() == "Green Valley %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
 	var rows := JournalPanel.progress_rows()
-	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/8"),
+	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/%d" % G.restoration_order.size()),
 		"the Progress page has one bar per part with its own count (%s)" % str(rows[1]["label"]))
 	var missing := A.missing(200)
 	var with_go := 0
@@ -796,13 +807,13 @@ func _finale() -> void:
 	var G := GameState
 	var trains := TouristTrains.instance()
 	t.check(trains != null and not trains.active() and not trains.has_train(), "no trains before the Train Station is restored")
-	t.check(not G.vehicles.has(&"train") and not G.vehicles.has(&"ship") and not G.vehicles.has(&"lumber"), "there are no train, ship or lumber orders")
+	t.check(not G.vehicles.has(&"train") and not G.vehicles.has(&"ship") and not G.vehicles.has(&"lumber"), "the old train, ship and lumber orders are gone")
 	var last: RestorationData = G.restoration_order[G.restoration_order.size() - 1]
 	t.check(last.id == &"train_station", "the Train Station is the last restoration")
 	var marks := t._node("World/Landmarks") as Landmarks
-	t.check(marks != null and marks.get_node_or_null("Railway") != null and marks.get_node_or_null("Harbour") != null and marks.get_node_or_null("FishingBoat") != null,
-		"the railway and the harbour with its moored fishing boat are scenery")
-	t.check(marks.rail_z < -24.0 and marks.harbour.z > 22.0 and marks.harbour.x > 30.0, "railway along the north edge, harbour at the river mouth in the south-east")
+	t.check(marks != null and marks.get_node_or_null("Railway") != null, "the railway is scenery")
+	# Play-test 2: the rail bed (2 m wide, piers 2.6 m) stays clear of the north fence at z -28.
+	t.check(marks.rail_z + 1.3 < -28.0 - 0.5, "the railway runs north of the farm fence, not under it (rail z %.1f)" % marks.rail_z)
 	var colliders := marks.find_children("*", "CollisionObject3D", true, false)
 	t.check(colliders.is_empty(), "scenery has no colliders")
 	for u in G.unlock_order:
@@ -885,36 +896,25 @@ func _travel() -> void:
 	t._teleport(zone.global_position)
 	await t._sim(1.5)
 	t.check(player.stack.count(&"carrot") == 0 or shelf.total() >= shelf.get_capacity(), "standing still in the zone still hands over everything")
-	var shed_zone: TransferZone = (t._node("World/Storage/StorageShed") as StorageContainer).zone
-	t.check(not shed_zone.pass_through, "walking past the Storage Shed hands over nothing")
-	# ---- 9.3 momentum and paths
-	t._teleport(Vector3(0, 0, 7))
-	await t._sim(0.5)
-	t.check(is_equal_approx(travel.momentum_mult(), 1.0) and is_equal_approx(travel.cash_mult(), 1.0), "standing still: no momentum")
-	travel.moving_s = 4.5
-	var m4 := travel.momentum_mult()
-	travel.moving_s = 10.5
-	t.check(is_equal_approx(m4, 1.1) and is_equal_approx(travel.momentum_mult(), 1.2) and is_equal_approx(travel.cash_mult(), 1.2),
-		"4 s of moving gives +10% speed; 10 s gives +20% and x1.2 on cash picked up")
-	t.check(is_equal_approx(travel.flow(), 1.0), "the flow meter is full at 10 s")
-	await t._sim(0.6)
-	t.check(is_equal_approx(travel.moving_s, 0.0), "stopping resets it")
+	var shed_zone: TransferZone = (t._node("World/Storage/Horreo1") as Horreo).push_zone
+	t.check(not shed_zone.pass_through, "walking past a hórreo hands over nothing")
+	# ---- 9.3 paths (play-test 3: no momentum boost and no flow meter)
+	t.check(not travel.has_method("momentum_mult") and not travel.has_method("cash_mult"), "no momentum: walking longer does not make the farmer faster")
 	var path: Rect2 = travel.path_rects()[1]
 	var on := Vector3(path.get_center().x, 0, path.get_center().y)
-	t.check(travel.on_path(on) and not travel.on_path(Vector3(0, 0, 3.9)), "paths are known from the map (the yard is a path, the carrot field is not)")
+	var field := Vector3(_field("CarrotField1").global_position.x, 0, _field("CarrotField1").global_position.z)
+	t.check(travel.on_path(on) and not travel.on_path(field), "paths are known from the map (the yard is a path, the carrot field is not)")
 	t._teleport(on)
 	await t._sim(0.2)
 	var s_path := travel.speed_mult()
-	t._teleport(Vector3(0, 0, 3.9))
+	t._teleport(field)
 	await t._sim(0.2)
-	t.check(is_equal_approx(s_path, 1.2) and is_equal_approx(travel.speed_mult(), 1.0), "paths give +20% speed, grass the base speed")
-	# The flow meter is shared with the harvest combo.
-	travel.moving_s = 0.0
+	t.check(is_equal_approx(s_path, 1.2 * Travel.CRUISE) and is_equal_approx(travel.speed_mult(), Travel.CRUISE), "paths give +20% speed over grass (and the farmer always walks at the cruise speed)")
+	# Play-test 3: no filling bar beside the farmer, not even during a harvest combo.
 	var e := Engagement.instance()
 	e.combo = 10
 	await t._sim(0.2)
-	var meter := travel.get_node_or_null("FlowMeter") as Node3D
-	t.check(meter != null and meter.visible and travel.flow() > 0.0, "one flow meter beside the farmer shows momentum and the harvest combo")
+	t.check(travel.get_node_or_null("FlowMeter") == null, "no flow meter beside the farmer")
 	e.combo = 0
 	# ---- 9.2 pickups
 	t._teleport(Vector3(0, 0, 7))
@@ -957,11 +957,14 @@ func _travel() -> void:
 	t.check(travel.bush_item() == &"strawberry" and before_berries != &"strawberry", "strawberries once Berry Hill is open (another unlocked crop before)")
 	# Lost animal.
 	var hearts0 := G.hearts
+	t.check(travel.spawn_lost(Vector3(3.0, 0, 8.8)) == null, "no lost animal before the farm keeps any (play-test 3)")
+	G.unlocked["chicken_pen"] = true
 	var lost := travel.spawn_lost(Vector3(3.0, 0, 8.8))
-	t.check(lost != null and travel.lost_animal() == lost, "a lost hen or piglet wanders near a path")
+	t.check(lost != null and travel.lost_animal() == lost, "a lost hen wanders near a path once the Chicken Coop is built")
 	t._teleport(Vector3(3.0, 0, 8.8))
 	await t._sim(0.3)
 	t.check(G.hearts == hearts0 + 1 and travel.lost_animal() == null and int(G.counters.get("lost_animals", 0)) >= 1, "walking into it sends it home: +1 heart")
+	G.unlocked.erase("chicken_pen")
 	# The lucky parcel prefers paths.
 	var on_paths := 0
 	for i in 6:

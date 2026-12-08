@@ -17,4 +17,5 @@ start_tiles = 3
 max_tiles = 9
 first_tile_cost = 15
 tile_growth = 1.22
+free_tiles = 1
 milestone_costs = {6: {"carrot": 4}, 9: {"carrot": 8}}

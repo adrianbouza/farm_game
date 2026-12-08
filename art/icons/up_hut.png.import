@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yao3674vrik5"
-path="res://.godot/imported/restore_warehouse.png-17d1f4c752c6db508c164f3e4d39daab.ctex"
+uid="uid://cjunklwl720w8"
+path="res://.godot/imported/up_hut.png-4f57e60955969cd075ade23a55fd3d84.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/restore_warehouse.png"
-dest_files=["res://.godot/imported/restore_warehouse.png-17d1f4c752c6db508c164f3e4d39daab.ctex"]
+source_file="res://art/icons/up_hut.png"
+dest_files=["res://.godot/imported/up_hut.png-4f57e60955969cd075ade23a55fd3d84.ctex"]
 
 [params]
 

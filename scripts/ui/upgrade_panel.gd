@@ -1,19 +1,34 @@
 extends FitPanel
-## Upgrade panel: a strip of icon tabs fixed under the title (56 tall, scrolls
-## sideways by drag), then one "seed packet" row per upgrade with its icon, the
-## level shown as leaves and a green Buy button on the right (at least
-## 96 x 56). Rows are at least 72 tall. The panel is as tall as the rows of
-## the tab need; a longer list scrolls inside the panel body.
+## Upgrade panel of one building (play-test 3: there is no farm-wide upgrade
+## menu; every building sells its own upgrades, see UpgradeStation). A strip
+## of icon tabs under the title (56 tall, scrolls sideways by drag) when the
+## building sells more than one thing, then one "seed packet" row per upgrade
+## with its icon, the level shown as leaves and a green Buy button on the
+## right (at least 96 x 56). Rows are at least 72 tall. Upgrades that come
+## later are listed greyed out with what brings them.
+##
+## At the Workers Hut the tabs are Hire (the workers whose job is there,
+## with the hut's room "Workers 3/6"), Team (the workers already hired, with
+## their level and a Train button) and the hut's own upgrades.
 
+## Every upgrade category (a station shows some of them).
 const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Animals", "Orders", "Farm"]
+const HIRE := "Hire"
+const TEAM := "Team"
 const MAX_LEAVES := 10
 const ROW_MIN_HEIGHT := 72.0
 const BUY_MIN := Vector2(96, 56)
 
 var _group: String = "Player"
+var _tabs: Array = []
+var _station: UpgradeStation
+var _strip: ScrollContainer
+var _tab_box: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _rows: VBoxContainer
 var _buy_buttons: Dictionary = {}   # upgrade id -> Button
+var _hire_buttons: Dictionary = {}  # unlock id -> Button
+var _train_buttons: Dictionary = {} # helper name -> Button
 
 
 func _init() -> void:
@@ -24,17 +39,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	var strip := UiKit.scroll_list(true)
-	strip.name = "TabStrip"
-	top.add_child(strip)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
-	strip.add_child(tabs)
-	for t: String in TABS:
-		var b := UiKit.tab_button(t, UiKit.icon_rect(_tab_icon(t), UiScale.MIN_BUTTON_ICON))
-		b.pressed.connect(func() -> void: _select_tab(t))
-		tabs.add_child(b)
-		_tab_buttons[t] = b
+	_strip = UiKit.scroll_list(true)
+	_strip.name = "TabStrip"
+	top.add_child(_strip)
+	_tab_box = HBoxContainer.new()
+	_tab_box.add_theme_constant_override("separation", int(UiScale.MIN_GAP))
+	_strip.add_child(_tab_box)
 
 	_rows = VBoxContainer.new()
 	_rows.name = "Rows"
@@ -43,30 +53,94 @@ func _ready() -> void:
 	content.add_child(_rows)
 
 	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_buttons())
+	EventBus.hearts_changed.connect(func(_h: int) -> void: _refresh_buttons())
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _rebuild())
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _rebuild())
+	EventBus.helper_upgraded.connect(func(_n: String, _l: int) -> void: _rebuild())
+	Loc.language_changed.connect(func(_code: String) -> void:
+		_build_tabs()
+		_rebuild())
 	UiScale.layout_changed.connect(func() -> void:
 		if is_open():
 			_rebuild())
 
 
-## A tab shows the icon of the first upgrade in its group.
-static func _tab_icon(tab: String) -> Texture2D:
-	for u in GameState.upgrade_order:
-		if u.tab == tab and u.icon != null:
-			return u.icon
-	return null
+## Opens the panel of one building, on its first tab.
+func open_station(station: UpgradeStation) -> void:
+	_station = station
+	_tabs = station.panel_tabs() if station != null else TABS.duplicate()
+	_group = _tabs[0] if not _tabs.is_empty() else ""
+	set_title(station.title if station != null else "Upgrades")
+	_build_tabs()
+	open()
 
 
 func open() -> void:
-	_rebuild()
+	if _tabs.is_empty():
+		# No building given: the Farmhouse's panel (or, outside a farm, every category).
+		var home := UpgradeStation.for_tab(get_tree(), "Player") if is_inside_tree() else null
+		if home != null:
+			open_station(home)
+			return
+		_tabs = TABS.duplicate()
+		_group = _tabs[0]
+		_build_tabs()
+	_rebuild(true)
 	super.open()
+
+
+## The building whose panel is open (null: every category).
+func station() -> UpgradeStation:
+	return _station
+
+
+func tabs() -> Array:
+	return _tabs
+
+
+func _build_tabs() -> void:
+	if _tab_box == null:
+		return
+	for c in _tab_box.get_children():
+		_tab_box.remove_child(c)
+		c.queue_free()
+	_tab_buttons.clear()
+	for t: String in _tabs:
+		# Translated here, so the tab is measured for the words it shows.
+		var b := UiKit.tab_button(tr(_tab_text(t)), UiKit.icon_rect(_tab_icon(t), UiScale.MIN_BUTTON_ICON))
+		b.pressed.connect(func() -> void: _select_tab(t))
+		_tab_box.add_child(b)
+		_tab_buttons[t] = b
+	# One kind of thing for sale: no tabs.
+	_strip.visible = _tabs.size() > 1
+
+
+func _tab_text(t: String) -> String:
+	match t:
+		HIRE:
+			return "Hire"
+		TEAM:
+			return "Team"
+		"Helpers":
+			return "Hut" if _station != null and _station.hires else "Helpers"
+	return t
+
+
+## A tab shows the icon of the first upgrade in its group (a hire tab, a job badge).
+func _tab_icon(t: String) -> Texture2D:
+	if t == HIRE or t == TEAM:
+		var o := Helper.outfit_for(&"harvester" if t == HIRE else &"carrier")
+		return o.badge_icon if o != null else null
+	for u in GameState.upgrade_order:
+		if u.tab == t and u.icon != null:
+			return u.icon
+	return null
 
 
 func _select_tab(t: String) -> void:
 	_group = t
 	AudioManager.play("click", 1.1)
-	_rebuild()
+	_rebuild(true)
 
 
 static func _num(v: float) -> String:
@@ -92,8 +166,9 @@ static func effect_text(u: UpgradeData, level: int) -> String:
 	return t.replace("{from}", _num(from)).replace("{to}", _num(to))
 
 
-func _rebuild() -> void:
-	if _rows == null:
+## Builds the rows of the current tab (only while open, unless `force`).
+func _rebuild(force: bool = false) -> void:
+	if _rows == null or (not force and not is_open()):
 		return
 	for t in _tab_buttons:
 		var tab := _tab_buttons[t] as Button
@@ -105,17 +180,39 @@ func _rebuild() -> void:
 		_rows.remove_child(c)
 		c.queue_free()
 	_buy_buttons.clear()
-	for u in GameState.upgrade_order:
-		# v4: an upgrade joins the shop when the farm has what it improves.
-		if u.tab == _group and GameState.upgrade_available(u):
-			_rows.add_child(_make_packet(u))
+	_hire_buttons.clear()
+	_train_buttons.clear()
+	match _group:
+		HIRE:
+			_build_hire()
+		TEAM:
+			_build_team()
+		_:
+			_build_upgrades()
 	_refresh_buttons()
 
 
-## Level shown as filled leaves (e.g. 3 of 10).
-func _leaves(level: int, max_level: int, px: float = 22.0) -> HBoxContainer:
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
+func _build_upgrades() -> void:
+	var later: Array = []
+	for u in GameState.upgrade_order:
+		if u.tab != _group:
+			continue
+		# v4: an upgrade joins the shop when the farm has what it improves.
+		if GameState.upgrade_available(u):
+			_rows.add_child(_make_packet(u))
+		else:
+			later.append(u)
+	for u: UpgradeData in later:
+		_rows.add_child(_make_later(u))
+
+
+# ---------------------------------------------------------------- upgrade rows
+## Level shown as filled leaves (e.g. 3 of 10). The count ("3/17") goes to a
+## second line when the row is narrow.
+func _leaves(level: int, max_level: int, px: float = 22.0) -> HFlowContainer:
+	var box := HFlowContainer.new()
+	box.add_theme_constant_override("h_separation", 1)
+	box.add_theme_constant_override("v_separation", 0)
 	var shown := mini(max_level, MAX_LEAVES)
 	var filled := level if max_level <= MAX_LEAVES else int(round(float(level) / max_level * MAX_LEAVES))
 	if level > 0:
@@ -130,70 +227,226 @@ func _leaves(level: int, max_level: int, px: float = 22.0) -> HBoxContainer:
 func _make_packet(u: UpgradeData) -> Control:
 	var lvl := GameState.get_upgrade_level(u.id)
 	var narrow := UiScale.is_phone()
-	var row := UiKit.panel("PacketPanel")
-	row.name = "Packet_" + String(u.id)
-	row.custom_minimum_size.y = ROW_MIN_HEIGHT
-	var name_label := UiKit.label(u.display_name, 20 if narrow else 24, "NumberLabel")
-	name_label.clip_text = true
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_label := _name_label(u.display_name, narrow)
 	var effect := UiKit.wrapped(effect_text(u, lvl), 16 if narrow else 17, "MutedLabel")
-	effect.custom_minimum_size.x = 120.0
+	effect.custom_minimum_size.x = 80.0 if narrow else 120.0
 	if lvl < u.max_level and not u.material_costs.is_empty():
 		var needs: Array = []
 		for key in u.material_costs:
 			needs.append("%d %s (have %d)" % [int(u.material_costs[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))])
-		effect.text += "\nAlso needs " + ", ".join(needs) + ", carried or in the Storage Shed"
+		effect.text += "\nAlso needs " + ", ".join(needs) + ", carried or in the hórreos"
 	# The Buy button: on the right of the row.
-	var buy := UiKit.button("", "green", BUY_MIN if narrow else Vector2(150, 58), 18 if narrow else 22)
+	var buy := _row_button(narrow)
 	buy.name = "Buy"
-	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if lvl >= u.max_level:
 		buy.text = "Full" if narrow else "Full grown"
 		buy.disabled = true
 	else:
-		buy.text = ("Buy\n" if narrow else "Buy  ") + GameState.format_money(GameState.upgrade_cost(u, lvl))
+		# tr(): the price is added after, so the whole text is no key of its own.
+		buy.text = tr("Buy\n" if narrow else "Buy  ") + GameState.format_money(GameState.upgrade_cost(u, lvl))
 		buy.pressed.connect(func() -> void:
 			if GameState.buy_upgrade(u.id):
 				AudioManager.play("kaching", 1.2, -4.0))
 		_buy_buttons[u.id] = buy
+	var row := _row(u.icon, name_label, [_leaves(lvl, u.max_level, 13.0 if narrow else 22.0), effect], buy, narrow)
+	row.name = "Packet_" + String(u.id)
+	return row
+
+
+## An upgrade that comes later: greyed out, with what brings it.
+func _make_later(u: UpgradeData) -> Control:
+	var narrow := UiScale.is_phone()
+	var row := UiKit.panel("RowPanel")
+	row.name = "Later_" + String(u.id)
+	row.modulate = Color(1, 1, 1, 0.62)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	row.add_child(h)
+	h.add_child(UiKit.icon_rect(u.icon, 36 if narrow else 44))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	v.add_child(_name_label(u.display_name, narrow))
+	var why := UiKit.wrapped(_comes_with(u), 15 if narrow else 16, "MutedLabel")
+	why.custom_minimum_size.x = 100.0
+	v.add_child(why)
+	return row
+
+
+## "Comes with the Chicken Coop" (what the upgrade waits for).
+static func _comes_with(u: UpgradeData) -> String:
+	var need := StringName(Config.STATION_REQUIRES.get(u.tab, ""))
+	if need == &"" or GameState.is_unlocked(need):
+		need = u.requires
+	var what := String(need)
+	if what.begins_with("restore_"):
+		var r: RestorationData = GameState.restorations.get(StringName(what.trim_prefix("restore_")))
+		if r != null:
+			what = r.display_name
+	else:
+		var x: UnlockData = GameState.unlocks.get(need)
+		if x != null:
+			what = x.display_name
+	return "Comes with: %s" % what
+
+
+# ---------------------------------------------------------------- Workers Hut
+func _build_hire() -> void:
+	var hired := GameState.workers_hired()
+	var slots := GameState.worker_slots()
+	var head := UiKit.panel("RowPanel")
+	head.name = "HutRoom"
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 2)
+	head.add_child(hv)
+	var room := UiKit.label("Workers %d/%d" % [hired, slots], 22, "NumberLabel")
+	room.name = "Room"
+	hv.add_child(room)
+	var jobs := GameState.open_jobs()
+	var note := ""
+	if hired >= slots:
+		note = "The hut is full. A Bigger Hut makes room for more workers."
+	elif jobs.is_empty():
+		note = "No job is waiting. New fields, workshops and pens bring new jobs."
+	else:
+		note = "New workers walk from here to their job."
+	var nl := UiKit.wrapped(note, 16, "MutedLabel")
+	nl.custom_minimum_size.x = 100.0
+	hv.add_child(nl)
+	_rows.add_child(head)
+	for u in jobs:
+		_rows.add_child(_make_hire(u))
+
+
+func _make_hire(u: UnlockData) -> Control:
+	var narrow := UiScale.is_phone()
+	var h := _helper_of(u)
+	var lines: Array = []
+	var where := UiKit.wrapped("Works at: %s" % (h.workplace() if h != null else "?"), 16 if narrow else 17, "MutedLabel")
+	where.custom_minimum_size.x = 80.0 if narrow else 120.0
+	lines.append(where)
+	if u.description != "" and not narrow:
+		var what := UiKit.wrapped(u.description, 15, "MutedLabel")
+		what.custom_minimum_size.x = 120.0
+		lines.append(what)
+	if u.heart_cost > 0:
+		var hearts := UiKit.wrapped("Also needs %d hearts" % u.heart_cost, 16, "MutedLabel")
+		hearts.custom_minimum_size.x = 80.0
+		lines.append(hearts)
+	var hire := _row_button(narrow)
+	hire.name = "Buy"
+	hire.text = tr("Hire\n" if narrow else "Hire  ") + GameState.format_money(GameState.remaining_cost(u))
+	hire.pressed.connect(func() -> void:
+		if GameState.hire_worker(u.id):
+			AudioManager.play("kaching", 1.2, -4.0))
+	_hire_buttons[u.id] = hire
+	var row := _row(UpgradeStation.job_icon(u), _name_label(u.display_name, narrow), lines, hire, narrow)
+	row.name = "Hire_" + String(u.id)
+	return row
+
+
+func _build_team() -> void:
+	var list := GameState.hired_workers()
+	if list.is_empty():
+		var none := UiKit.wrapped("Nobody works here yet. Hire your first worker on the Hire tab.", 17, "MutedLabel")
+		none.custom_minimum_size.x = 100.0
+		_rows.add_child(none)
+		return
+	for u in list:
+		var h := _helper_of(u)
+		if h != null:
+			_rows.add_child(_make_team(u, h))
+
+
+func _make_team(u: UnlockData, h: Helper) -> Control:
+	var narrow := UiScale.is_phone()
+	var lvl := h.level()
+	var info := UiKit.wrapped("Level %d / %d" % [lvl, Config.HELPER_LEVEL_MAX], 16 if narrow else 17, "MutedLabel")
+	info.custom_minimum_size.x = 80.0
+	var train := _row_button(narrow)
+	train.name = "Buy"
+	if lvl >= Config.HELPER_LEVEL_MAX:
+		train.text = "Full" if narrow else "Full grown"
+		train.disabled = true
+	else:
+		train.text = tr("Train\n" if narrow else "Train  ") + GameState.format_money(GameState.helper_level_cost(String(h.name)))
+		train.pressed.connect(func() -> void: h.train())
+		_train_buttons[String(h.name)] = train
+	var row := _row(UpgradeStation.job_icon(u), _name_label(u.display_name, narrow),
+		[_leaves(lvl, Config.HELPER_LEVEL_MAX, 13.0 if narrow else 22.0), info], train, narrow)
+	row.name = "Team_" + String(h.name)
+	return row
+
+
+func _helper_of(u: UnlockData) -> Helper:
+	var main := GameState.world()
+	return main.get_node_or_null(u.target_node) as Helper if main != null else null
+
+
+# ---------------------------------------------------------------- row layout
+func _name_label(text: String, narrow: bool) -> Label:
+	var name_label := UiKit.label(text, 20 if narrow else 24, "NumberLabel")
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return name_label
+
+
+func _row_button(narrow: bool) -> Button:
+	# Phones: a smaller font, so "Comprar" or "Trainieren" fits beside the text.
+	var b := UiKit.button("", "green", BUY_MIN if narrow else Vector2(150, 58), 16 if narrow else 22)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+## A packet row: icon and name, lines of detail, the button on the right.
+## On a phone the icon and name share the first line; details and button below.
+func _row(icon: Texture2D, name_label: Label, lines: Array, button: Button, narrow: bool) -> Control:
+	var row := UiKit.panel("PacketPanel")
+	row.custom_minimum_size.y = ROW_MIN_HEIGHT
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 0)
 	if narrow:
-		# Phone: icon and name on the first line; level, effect and Buy below.
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 4)
 		row.add_child(v)
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 8)
-		top.add_child(UiKit.icon_rect(u.icon, 40))
-		top.add_child(name_label)
-		v.add_child(top)
+		var top_line := HBoxContainer.new()
+		top_line.add_theme_constant_override("separation", 8)
+		top_line.add_child(UiKit.icon_rect(icon, 40))
+		top_line.add_child(name_label)
+		v.add_child(top_line)
 		var bottom := HBoxContainer.new()
 		bottom.add_theme_constant_override("separation", 8)
 		v.add_child(bottom)
-		info.add_child(_leaves(lvl, u.max_level, 13))
-		info.add_child(effect)
+		for l: Control in lines:
+			info.add_child(l)
 		bottom.add_child(info)
-		bottom.add_child(buy)
+		bottom.add_child(button)
 		return row
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	row.add_child(h)
-	h.add_child(UiKit.icon_rect(u.icon, 64))
+	h.add_child(UiKit.icon_rect(icon, 64))
 	info.add_child(name_label)
-	info.add_child(_leaves(lvl, u.max_level))
-	info.add_child(effect)
+	for l: Control in lines:
+		info.add_child(l)
 	h.add_child(info)
-	h.add_child(buy)
+	h.add_child(button)
 	return row
 
 
 func _refresh_buttons() -> void:
-	if not is_open():
-		return
 	for id in _buy_buttons:
 		var b: Button = _buy_buttons[id]
 		if is_instance_valid(b):
 			b.disabled = not GameState.can_buy_upgrade(GameState.upgrade_defs[id])
+	for id in _hire_buttons:
+		var b: Button = _hire_buttons[id]
+		if is_instance_valid(b):
+			b.disabled = not GameState.can_hire(GameState.unlocks[id])
+	for hname in _train_buttons:
+		var b: Button = _train_buttons[hname]
+		if is_instance_valid(b):
+			b.disabled = not GameState.can_upgrade_helper(hname)

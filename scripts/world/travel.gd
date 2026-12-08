@@ -6,11 +6,12 @@ extends Node3D
 ##   9.1 pass-through: walking within 1.5 m of a shelf, tray, trough or order
 ##       slot hands over up to 3 matching items without stopping.
 ##   9.2 pickups: coin trails along the lanes, wild berry bushes beside long
-##       paths, a lost hen or piglet now and then (the lucky parcel prefers
-##       paths too, see Engagement).
-##   9.3 momentum: paths are 20% faster than grass; 4 s of moving adds 10%,
-##       10 s adds 20% and x1.2 on cash picked up. One "flow" meter beside the
-##       farmer shows this and the harvest combo.
+##       paths, now and then a lost young animal of a kind the farm keeps (the
+##       lucky parcel prefers paths too, see Engagement).
+##   9.3 paths are 20% faster than grass. Play-test 3: the momentum boost and
+##       its "flow" meter beside the farmer are gone (the user found the
+##       filling bar distracting); the farmer always walks a little
+##       faster instead (CRUISE), so speed only depends on the ground.
 ##
 ## Pickups never block a path, never expire and never count as needs.
 
@@ -30,17 +31,20 @@ const BUSH_MIN_PATH_M := 14.0
 const MAX_BUSHES := 3
 const LOST_EVERY_S := Vector2(150.0, 260.0)
 const LOST_REACH_M := 1.2
+# Play-test 3: which animal can get lost, by the pen that must be built
+# first, and how small the young one is next to a grown animal.
+const LOST_KINDS := {"chicken": [&"chicken_pen", 1.0], "pig": [&"pig_pen", 0.6], "cow": [&"cow_pen", 0.55], "sheep": [&"sheep_pen", 0.65]}
+const LOST_SOUNDS := {"chicken": "cluck", "pig": "oink", "cow": "moo", "sheep": "baa"}
 # ---- 9.3
 const PATH_SPEED := 1.2
-const MOMENTUM_STEPS := [[4.0, 1.1], [10.0, 1.2]]
-const MOMENTUM_CASH := 1.2
-const STOP_GRACE_S := 0.25
+## Play-test 3: the flow bar (up to +20% after 10 s of walking) is gone; in its
+## place the farmer always walks a little faster, so the farm does not feel
+## slower without it.
+const CRUISE := 1.1
 
-var moving_s: float = 0.0
 var coins_total: int = 0
 var passed_total: int = 0
 
-var _still: float = 0.0
 var _passed: Dictionary = {}       # TransferZone -> items handed over on this pass
 var _trails: Array = []            # each: Array of coin nodes
 var _trail_in: float = 6.0
@@ -52,9 +56,6 @@ var _lost_in: float = 90.0
 var _lost_t: float = 0.0
 var _lost_dir: Vector3 = Vector3.RIGHT
 var _lost_kind: String = "chicken"
-var _meter: Node3D
-var _meter_fill: MeshInstance3D
-var _meter_label: Label3D
 var _slow: float = 0.0
 
 
@@ -108,89 +109,12 @@ func is_open(pos: Vector3) -> bool:
 	return Vector2(snapped.x - pos.x, snapped.z - pos.z).length() < 0.5
 
 
-# ---------------------------------------------------------------- 9.3 momentum
-## Speed bonus of unbroken movement: x1.1 after 4 s, x1.2 after 10 s.
-func momentum_mult() -> float:
-	var m := 1.0
-	for step: Array in MOMENTUM_STEPS:
-		if moving_s >= float(step[0]):
-			m = float(step[1])
-	return m
-
-
-## Everything this node does to the farmer's speed.
+# ---------------------------------------------------------------- 9.3 paths
+## Everything this node does to the farmer's speed: paths are faster than
+## grass, and the farmer always walks at CRUISE.
 func speed_mult() -> float:
 	var p := GameState.player()
-	var path := PATH_SPEED if p != null and on_path(p.global_position) else 1.0
-	return path * momentum_mult()
-
-
-## x1.2 on cash picked up at full momentum.
-func cash_mult() -> float:
-	return MOMENTUM_CASH if moving_s >= float(MOMENTUM_STEPS[1][0]) else 1.0
-
-
-## 0 to 1: how full the flow meter is (the larger of momentum and combo).
-func flow() -> float:
-	var m := clampf(moving_s / float(MOMENTUM_STEPS[1][0]), 0.0, 1.0)
-	var e := Engagement.instance()
-	var c := 0.0
-	if e != null and e.combo >= 3:
-		var steps: Array = Config.engagement.combo_steps
-		var top := float(steps[steps.size() - 1]) if not steps.is_empty() else 50.0
-		c = clampf(float(e.combo) / top, 0.0, 1.0)
-	return maxf(m, c)
-
-
-func _tick_momentum(delta: float, player: Node3D) -> void:
-	var speed := (player.get("velocity") as Vector3).length()
-	if speed > 0.5:
-		moving_s += delta
-		_still = 0.0
-	else:
-		_still += delta
-		if _still > STOP_GRACE_S:
-			moving_s = 0.0
-	_update_meter(player)
-
-
-func _update_meter(player: Node3D) -> void:
-	if _meter == null:
-		_meter = Node3D.new()
-		_meter.name = "FlowMeter"
-		_meter.top_level = true
-		var back := MeshKit.instance([MeshKit.box(Vector3(0.12, 0.9, 0.04), Vector3(0, 0.45, 0), Color("3a2616"))])
-		back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_meter.add_child(back)
-		_meter_fill = MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.08, 0.86, 0.05)
-		_meter_fill.mesh = mesh
-		_meter_fill.material_override = MeshKit.flat_color(Color("7ccf4a"))
-		_meter_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_meter.add_child(_meter_fill)
-		_meter_label = UiKit.label3d("", 30)
-		_meter_label.position = Vector3(0, 1.1, 0)
-		_meter.add_child(_meter_label)
-		add_child(_meter)
-	var f := flow()
-	var e := Engagement.instance()
-	var combo := e.combo if e != null else 0
-	_meter.visible = moving_s >= 1.0 or combo >= 3
-	if not _meter.visible:
-		return
-	var side := Vector3(0.75, 0, 0).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
-	_meter.global_position = player.global_position + side + Vector3(0, 0.6, 0)
-	_meter.rotation.y = deg_to_rad(Config.CAMERA_YAW_DEG)
-	_meter_fill.scale.y = maxf(f, 0.02)
-	_meter_fill.position.y = 0.02 + 0.43 * maxf(f, 0.02)
-	var col := Color("7ccf4a")
-	if momentum_mult() >= 1.2:
-		col = Color("f2c94c")
-	elif momentum_mult() >= 1.1:
-		col = Color("b6e05a")
-	(_meter_fill.material_override as StandardMaterial3D).albedo_color = col
-	_meter_label.text = "x%d" % combo if combo >= 3 else ("Flow!" if momentum_mult() >= 1.2 else "")
+	return (PATH_SPEED if p != null and on_path(p.global_position) else 1.0) * CRUISE
 
 
 # ---------------------------------------------------------------- 9.1 pass-through
@@ -314,7 +238,7 @@ func _tick_coins(delta: float, player: Node3D) -> void:
 
 
 func _take_coin(coin: Node3D) -> void:
-	var value := int(round(coin_value() * cash_mult()))
+	var value := coin_value()
 	GameState.add_money(value)
 	GameState.bump("trail_coins")
 	coins_total += 1
@@ -423,10 +347,23 @@ func lost_animal() -> Node3D:
 	return _lost
 
 
-## A hen (or a piglet once the farm has pigs) wanders near a path.
+## Play-test 3: the kinds that can get lost, only those whose pen the farm has.
+func lost_kinds() -> Array:
+	var out: Array = []
+	for kind: String in LOST_KINDS:
+		if GameState.is_unlocked(LOST_KINDS[kind][0]):
+			out.append(kind)
+	return out
+
+
+## A young animal of a kind the farm keeps wanders near a path (none before
+## the first pen is built).
 func spawn_lost(at: Variant = null) -> Node3D:
 	if _lost != null:
 		return _lost
+	var kinds := lost_kinds()
+	if kinds.is_empty():
+		return null
 	var pos: Vector3
 	if at != null:
 		pos = at
@@ -435,12 +372,11 @@ func spawn_lost(at: Variant = null) -> Node3D:
 		if pts.is_empty():
 			return null
 		pos = pts[0]
-	_lost_kind = "pig" if GameState.is_unlocked(&"pig_pen") and randf() < 0.5 else "chicken"
+	_lost_kind = kinds[randi() % kinds.size()]
 	_lost = Node3D.new()
 	_lost.name = "LostAnimal"
 	var model := MeshKit.model("animal_" + _lost_kind)
-	if _lost_kind == "pig":
-		model.scale = Vector3.ONE * 0.6          # a piglet
+	model.scale = Vector3.ONE * float(LOST_KINDS[_lost_kind][1])   # a piglet, calf or lamb
 	_lost.add_child(model)
 	var mark := UiKit.label3d("?", 54)
 	mark.position.y = 1.3
@@ -481,7 +417,7 @@ func send_home() -> void:
 		return
 	GameState.add_hearts(1)
 	GameState.bump("lost_animals")
-	AudioManager.play("oink" if _lost_kind == "pig" else "cluck", 1.1, -3.0)
+	AudioManager.play(LOST_SOUNDS.get(_lost_kind, "cluck"), 1.1, -3.0)
 	AudioManager.play("happy", 1.2, -6.0)
 	Fx.float_text("Home you go! +1 heart", _lost.global_position + Vector3(0, 1.4, 0), Color("e2557a"))
 	Fx.sparkle(_lost.global_position + Vector3(0, 0.6, 0))
@@ -498,10 +434,8 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	if not Config.calm_extras:
-		moving_s = 0.0
 		_tick_pass(player)
 		return
-	_tick_momentum(delta, player)
 	_tick_pass(player)
 	_tick_coins(delta, player)
 	_tick_bushes(delta, player)

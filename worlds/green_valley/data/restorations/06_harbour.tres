@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestorationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/restoration_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harbour"
+display_name = "Harbour"
+description = "An old quay where the river meets the sea."
+order = 6
+stages = Array[Dictionary]([{"materials": {"plank": 80}, "piece_count": 10}, {"materials": {"stone": 60, "brick": 50}, "piece_count": 12}, {"hearts": 12, "piece_count": 8}])
+prerequisites = Array[StringName]([&"horreo_3", &"restore_old_barn"])
+effect_id = &"restore_harbour"
+effect_text = "Cargo ships call at the quay for big orders."
+stat_effects = {}
+model = "dock"
+replaced_when_done = false

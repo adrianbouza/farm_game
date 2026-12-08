@@ -15,6 +15,8 @@ const VOLUME_STEP := 5
 const DEFAULT_SETTINGS := {
 	"music_volume": 60, "sfx_volume": 80, "vibration": true, "joystick": "floating",
 	"graphics": "auto", "show_fps": false, "pace": "normal",
+	# Play-test 3: the small info badges over pads, shelves and outputs.
+	"pad_labels": true,
 }
 
 var settings: Dictionary = {}

@@ -3,7 +3,7 @@ extends RefCounted
 ## Builds low-poly meshes from lists of primitive "parts" and merges each model
 ## into a single vertex-coloured ArrayMesh sharing one toon material.
 
-enum { BOX, SPHERE, CYLINDER, CAPSULE, DOME }
+enum { BOX, SPHERE, CYLINDER, CAPSULE, DOME, PRISM }
 
 static var _cache: Dictionary = {}
 static var _materials: Dictionary = {}
@@ -26,6 +26,12 @@ static func dome(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.
 
 static func cyl(r_top: float, r_bottom: float, height: float, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO, sides: int = 12) -> Dictionary:
 	return {"t": CYLINDER, "rt": r_top, "rb": r_bottom, "h": height, "p": pos, "c": col, "r": rot, "sides": sides}
+
+
+## A triangular prism (apex up, the triangle across x, extruded along z), as
+## big as `size`: gable ends and other wedges.
+static func prism(size: Vector3, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO) -> Dictionary:
+	return {"t": PRISM, "size": size, "p": pos, "c": col, "r": rot}
 
 
 static func cap(radius: float, height: float, pos: Vector3, col: Color, rot: Vector3 = Vector3.ZERO) -> Dictionary:
@@ -144,7 +150,7 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 			var n := pn[i]
 			var od: Vector3
 			match t:
-				BOX:
+				BOX, PRISM:
 					od = Vector3(signf(v.x), signf(v.y), signf(v.z))
 				CYLINDER:
 					var radial := Vector3(v.x, 0.0, v.z)
@@ -184,6 +190,10 @@ static func _primitive(part: Dictionary) -> PrimitiveMesh:
 			var b := BoxMesh.new()
 			b.size = part["size"]
 			return b
+		PRISM:
+			var pr := PrismMesh.new()
+			pr.size = part["size"]
+			return pr
 		SPHERE, DOME:
 			var s := SphereMesh.new()
 			s.radius = part["radius"]

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_hut.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bigger_hut"
+tab = "Helpers"
+display_name = "Bigger Hut"
+icon = ExtResource("2")
+order = 3
+max_level = 6
+base_cost = 300
+growth = 2.7
+stat_key = "worker_slots"
+effect_per_level = 3
+extra_effects = {}
+effect_text = "Workers {from} to {to}"
+material_costs = {}
+description = "Bunks for three more workers. The hut grows with every level."
+early_costs = PackedInt32Array(60, 120, 300)
+requires = &"helper_hut"

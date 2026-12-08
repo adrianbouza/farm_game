@@ -148,6 +148,7 @@ func build_save() -> Dictionary:
 		"partial_payments": GameState.partial_payments,
 		"material_progress": GameState.material_progress,
 		"upgrades": GameState.upgrades,
+		"helper_levels": GameState.helper_levels,
 		"containers": GameState.collect_containers(),
 		"cash_pad_value": GameState.cash_pad_value,
 		"income_history": GameState.income_history,
@@ -168,6 +169,8 @@ func build_save() -> Dictionary:
 		# ---- v4
 		"fields": GameState.fields,
 		"sold_total": GameState.sold_total,
+		# ---- play-test 3 (optional: older saves load with an empty bar)
+		"happiness": GameState.happiness,
 	}
 
 
@@ -428,6 +431,15 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 5:
 		_migrate_v5(data)
 		version = 5
+	if version < 6:
+		_migrate_v6(data)
+		version = 6
+	if version < 7:
+		_migrate_v7(data)
+		version = 7
+	if version < 8:
+		_migrate_v8(data)
+		version = 8
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
@@ -485,14 +497,7 @@ func _migrate_v5(data: Dictionary) -> void:
 		hearts += int(p_hearts.get(key, 0))
 		p_hearts.erase(key)
 	# Upgrades that no longer exist (Faster Belts): what was paid comes back.
-	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
-	for old_id in w.removed_upgrades:
-		var level := int(ups.get(String(old_id), 0))
-		var paid: Array = w.removed_upgrades[old_id]
-		if level > 0 and not paid.is_empty():
-			refund += int(paid[mini(level, paid.size()) - 1])
-		ups.erase(String(old_id))
-	data["upgrades"] = ups
+	refund += _refund_removed_upgrades(data)
 	# Fields: the layout changed, so a field remembers how many tiles it owns.
 	var fields: Dictionary = data.get("fields", {}) if typeof(data.get("fields")) == TYPE_DICTIONARY else {}
 	for crop in w.crops:
@@ -616,6 +621,166 @@ func _migrate_v5(data: Dictionary) -> void:
 	data["flags"] = flags
 
 
+## Pays back upgrades that no longer exist and removes them from the save.
+static func _refund_removed_upgrades(data: Dictionary) -> int:
+	var w := GameState.world_data
+	var refund := 0
+	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
+	for old_id in w.removed_upgrades:
+		var level := int(ups.get(String(old_id), 0))
+		var paid: Array = w.removed_upgrades[old_id]
+		if level > 0 and not paid.is_empty():
+			refund += int(paid[mini(level, paid.size()) - 1])
+		ups.erase(String(old_id))
+	data["upgrades"] = ups
+	return refund
+
+
+## v5 -> v6 (play-test 2): helpers level up one by one. The farm-wide Helper
+## Boots and Helper Bags are paid back, and every helper already hired starts
+## at the level that matches the old pace, so nobody slows down.
+func _migrate_v6(data: Dictionary) -> void:
+	var w := GameState.world_data
+	if w == null:
+		return
+	var refund := _refund_removed_upgrades(data)
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var levels: Dictionary = data.get("helper_levels", {}) if typeof(data.get("helper_levels")) == TYPE_DICTIONARY else {}
+	for u in w.unlock_table:
+		if u.kind == &"worker" and owned.has(String(u.id)):
+			var hname := String(u.target_node).get_file()
+			levels[hname] = maxi(int(levels.get(hname, 1)), Config.HELPER_LEVEL_MIGRATED)
+	data["helper_levels"] = levels
+	data["money"] = int(data.get("money", 0)) + refund
+	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
+	flags["v6_refund"] = refund
+	data["flags"] = flags
+
+
+## v6 -> v7 (play-test 3): upgrades are bought at buildings and workers are
+## hired at the Workers Hut, which has room for a few workers per level. Every
+## upgrade and worker is kept; the hut gets the Bigger Hut levels it needs for
+## the workers already hired, free. Money paid into a worker's pad still counts
+## (the hut asks only for the rest).
+func _migrate_v7(data: Dictionary) -> void:
+	var w := GameState.world_data
+	if w == null:
+		return
+	var hired := 0
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	for u in w.unlock_table:
+		if u.kind == &"worker" and owned.has(String(u.id)):
+			hired += 1
+	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
+	var base := float(Config.BASE_STATS.get("worker_slots", 3.0))
+	var per := 3.0
+	var max_level := 0
+	for u in w.upgrades:
+		if u.id == &"bigger_hut":
+			per = u.effect_per_level
+			max_level = u.max_level
+	var need := 0
+	while base + per * need < hired and need < max_level:
+		need += 1
+	ups["bigger_hut"] = maxi(int(ups.get("bigger_hut", 0)), need)
+	data["upgrades"] = ups
+
+
+## v7 -> v8 (play-test 3): hórreos replace the Storage Shed and the Warehouse.
+## Nothing is lost:
+## - a farm with the Storage Shed gets one hórreo for every kind of item it
+##   held (at least one); a farm with the Warehouse gets every hórreo;
+## - the stored items move into those hórreos, one kind each; what does not
+##   fit is paid at its base price;
+## - money, hearts and materials paid into an unfinished Warehouse come back,
+##   and money paid into the Storage Shed's pad goes to the first hórreo's.
+func _migrate_v8(data: Dictionary) -> void:
+	var w := GameState.world_data
+	if w == null:
+		return
+	var price := {}
+	for item_id in GameState.items:
+		price[String(item_id)] = int(GameState.items[item_id].base_price)
+	var horreos: Array[String] = []
+	for u in w.unlock_table:
+		if String(u.id).begins_with("horreo_"):
+			horreos.append(String(u.id))
+	horreos.sort()
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var had_shed := owned.has("storage_shed")
+	var had_warehouse := owned.has("restore_warehouse")
+	owned.erase("storage_shed")
+	owned.erase("restore_warehouse")
+	var refund := 0
+	var hearts := 0
+	# The Warehouse project: what was paid into an unfinished one comes back.
+	var rest: Dictionary = data.get("restoration", {}) if typeof(data.get("restoration")) == TYPE_DICTIONARY else {}
+	if typeof(rest.get("warehouse")) == TYPE_DICTIONARY and not had_warehouse:
+		var cur: Dictionary = rest["warehouse"]
+		refund += int(cur.get("money", 0))
+		hearts += int(cur.get("hearts", 0))
+		if typeof(cur.get("mats")) == TYPE_DICTIONARY:
+			for m in cur["mats"]:
+				refund += int(cur["mats"][m]) * int(price.get(String(m), 0))
+	rest.erase("warehouse")
+	data["restoration"] = rest
+	# The shed's contents, most plentiful first, one kind per hórreo.
+	var conts: Dictionary = data.get("containers", {}) if typeof(data.get("containers")) == TYPE_DICTIONARY else {}
+	var stored: Dictionary = conts.get("storage_shed", {}) if typeof(conts.get("storage_shed")) == TYPE_DICTIONARY else {}
+	conts.erase("storage_shed")
+	var kinds: Array = []
+	for item in stored:
+		if int(stored[item]) > 0:
+			kinds.append(String(item))
+	kinds.sort_custom(func(a: String, b: String) -> bool:
+		return int(stored[a]) > int(stored[b]) or (int(stored[a]) == int(stored[b]) and a < b))
+	var grant := 0
+	if had_warehouse:
+		grant = horreos.size()
+	elif had_shed:
+		grant = clampi(kinds.size(), 1, horreos.size())
+	for i in grant:
+		owned[horreos[i]] = true
+	var cap := Config.HORREO_CAPACITY
+	var slot := 0
+	for item: String in kinds:
+		var left := int(stored[item])
+		while left > 0 and slot < grant:
+			var n := mini(left, cap)
+			conts[horreos[slot]] = {item: n}
+			left -= n
+			slot += 1
+		refund += left * int(price.get(item, 0))
+	data["containers"] = conts
+	# Money paid into the Storage Shed's pad counts for the first hórreo.
+	var partial: Dictionary = data.get("partial_payments", {}) if typeof(data.get("partial_payments")) == TYPE_DICTIONARY else {}
+	if partial.has("storage_shed"):
+		if not owned.has(horreos[0]):
+			partial[horreos[0]] = int(partial.get(horreos[0], 0)) + int(partial["storage_shed"])
+		else:
+			refund += int(partial["storage_shed"])
+		partial.erase("storage_shed")
+	data["partial_payments"] = partial
+	# The journal goal changed its target.
+	var goals: Array = data.get("goals_done", []) if typeof(data.get("goals_done")) == TYPE_ARRAY else []
+	if goals.has("unlock_storage_shed"):
+		goals.erase("unlock_storage_shed")
+		goals.append("unlock_horreo_1")
+	data["goals_done"] = goals
+	data["unlocked"] = owned.keys()
+	data["money"] = int(data.get("money", 0)) + refund
+	data["hearts"] = int(data.get("hearts", 0)) + hearts
+	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
+	flags["v8_refund"] = refund
+	data["flags"] = flags
+
+
 ## v3 -> v4 (Section 9.2). Nothing the player owned is lost:
 ## - a field owned in v3 is a fully bought field (no tiles left to buy);
 ## - "Field 2" purchases no longer exist: their v3 price is paid back;
@@ -706,6 +871,7 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	for id in mats:
 		GameState.material_progress[String(id)] = _int_dict(mats[id])
 	GameState.upgrades = _int_dict(data.get("upgrades", {}))
+	GameState.helper_levels = _int_dict(data.get("helper_levels", {}))
 	var conts: Dictionary = data.get("containers", {})
 	for id in conts:
 		GameState.saved_containers[String(id)] = _int_dict(conts[id])
@@ -729,6 +895,7 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 		GameState.settings.erase("unlimited_money")
 	# ---- v2 (all optional so older and newer saves both load)
 	GameState.hearts = int(data.get("hearts", 0))
+	GameState.happiness = clampi(int(data.get("happiness", 0)), 0, Config.HAPPY_BAR_POINTS - 1)
 	GameState.busy_level = clampi(int(data.get("busy_level", 2)), 1, 5)
 	Adaptive.reset()
 	GameState.partial_hearts = _int_dict(data.get("partial_hearts", {}))

@@ -29,10 +29,10 @@ func _unit() -> void:
 			print("    crop table mismatch: ", id)
 	t.check(ok, "field table: start tiles, max tiles and first price per crop")
 	t.check(is_equal_approx(Config.BASE_STATS["player_capacity"], 10.0) and is_equal_approx(Config.BASE_STATS["player_speed"], 5.0)
-		and is_equal_approx(Config.CASH_PICKUP_RADIUS, 2.5) and GameState.starting_money() == 20, "start: capacity 10, speed 5.0, cash radius 2.5 m, $20 (v5)")
+		and is_equal_approx(Config.CASH_PICKUP_RADIUS, 2.5) and GameState.starting_money() == 0, "start: capacity 10, speed 5.0, cash radius 2.5 m, $0 (play-test 3)")
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0) and is_equal_approx(Config.STAT_LIMITS["shelf_capacity"][1], 48.0)
 		and is_equal_approx(Config.CUSTOMER_PATIENCE, 30.0) and Config.QUEUE_MAX == 6 and is_equal_approx(Config.CUSTOMER_TAKE_INTERVAL, 0.1), "shelves 6 to 48 (v5), patience 30 s, queue of 6, 0.1 s per item")
-	t.check(is_equal_approx(Checkout.serve_time(0), 0.5) and is_equal_approx(Checkout.serve_time(30), 0.5 + 0.9), "checkout: 0.5 s + 0.03 s per item")
+	t.check(is_equal_approx(Checkout.serve_time(0), Config.SERVE_TIME) and is_equal_approx(Checkout.serve_time(30), Config.SERVE_TIME + 30 * Config.SERVE_TIME_PER_ITEM) and Config.SERVE_TIME_PER_ITEM > 0.03, "checkout: a packing beat plus a hop per item (play-test 3: slower)")
 	t.check(CashPad.bundles_for(3) == [3, 0] and CashPad.bundles_for(10) == [10, 0] and CashPad.bundles_for(25) == [5, 2] and CashPad.bundles_for(30) == [0, 3],
 		"cash: one bundle per item up to 10, then gold bundles worth 10 items")
 	t.check(is_equal_approx(TransferZone.speed_up(0), 1.0) and is_equal_approx(TransferZone.speed_up(1), 0.9) and is_equal_approx(TransferZone.speed_up(40), 0.25),
@@ -89,17 +89,32 @@ func _tiles() -> void:
 	await t._fresh(1.0)
 	var f := _field("CarrotField1")
 	t.check(f.tiles_owned() == 3 and f.max_tiles() == 9 and f.ripe_count() == 3, "a new carrot field has 3 of 9 tiles, all ripe")
-	t.check(f.peg_tiles().size() == 2 and f.next_tile_cost() == 15, "the next 2 tiles show a peg; the first costs $15")
+	# Play-test 3: a farm starts with $0, so the first extra carrot tile is free.
+	t.check(f.peg_tiles().size() == 2 and f.next_tile_cost() == 0, "the next 2 tiles show a peg; the first one is free")
+	GameState.money = 0
+	# The journal pays only for a goal it has shown while unmet (it checks every
+	# 0.4 s); the free tile flips the moment the farmer arrives, so wait for that.
+	for i in 10:
+		if GoalTracker._armed == GameState.goals[0].id:
+			break
+		await t._sim(0.3)
+	t._teleport(f.peg_position(f.peg_tiles()[0]))
+	await t._sim(1.5)
+	for i in 10:          # the journal's reward can land a moment after the tile flips
+		if GameState.money == GameState.goals[0].reward_money:
+			break
+		await t._sim(0.3)
+	t.check(f.tiles_owned() == 4 and GameState.money == GameState.goals[0].reward_money, "with $0 the free tile is tilled, and the Farm Journal pays for it (%d tiles, $%d, goal pays %d)" % [f.tiles_owned(), GameState.money, GameState.goals[0].reward_money])
+	t.check(f.next_tile_cost() == 15, "the tile after it costs $15")
 	var peg := f.peg_tiles()[1]
 	# Not enough money: standing pays in what there is, nothing is tilled.
 	GameState.money = 10
 	t._teleport(f.peg_position(peg))
 	await t._sim(1.5)
-	t.check(GameState.money == 0 and f.tiles_owned() == 3 and f.tile_money_left() == 5, "$10 paid towards a $15 tile, $5 left on the peg")
+	t.check(GameState.money == 0 and f.tiles_owned() == 4 and f.tile_money_left() == 5, "$10 paid towards a $15 tile, $5 left on the peg")
 	GameState.money = 20
 	await t._sim(1.5)
-	# $20 - $5, plus what the Farm Journal pays for the 4th tile.
-	t.check(f.tiles_owned() == 4 and f.owns(peg) and GameState.money == 15 + GameState.goals[0].reward_money, "the rest is paid and the tile flips (either peg can be bought)")
+	t.check(f.tiles_owned() == 5 and f.owns(peg) and GameState.money == 15, "the rest is paid and the tile flips (either peg can be bought)")
 	t.check(t._player.stack.count(&"carrot") >= 1, "the new tile is ripe at once (the farmer standing on it harvested it)")
 	t.check(f.next_tile_cost() == 18 and f.peg_tiles().size() >= 1, "the next tile costs $18 and new pegs appear")
 	# Walking across a peg buys nothing.
@@ -109,7 +124,7 @@ func _tiles() -> void:
 	t._player.auto_move = across + Vector3(2.5, 0, 0)
 	await t._sim(1.2)
 	t._player.auto_move = null
-	t.check(f.tiles_owned() == 4 and GameState.money == 500, "walking across a peg spends nothing")
+	t.check(f.tiles_owned() == 5 and GameState.money == 500, "walking across a peg spends nothing")
 	# Milestone: the 6th tile also needs carrots.
 	while f.tiles_owned() < 5:
 		f.buy_tile(f.peg_tiles()[0])
@@ -226,10 +241,10 @@ func _customers() -> void:
 	await t._sim(0.6)
 	t.check(stand.cash_pad.plain_bundles() == 5 + 4 and stand.cash_pad.gold_bundles() == 2 and GameState.cash_pad_value == 550, "a 5-item sale drops 5 bundles; a 24-item sale 2 gold and 4 plain")
 	var pad_pos := stand.cash_pad.global_position
-	t._teleport(pad_pos + Vector3(CashPad.HALF.x + 3.2, 0, 0))
+	t._teleport(pad_pos - Vector3(0, 0, CashPad.HALF.y + 3.2))      # north, out through the hall door
 	await t._sim(0.5)
 	t.check(GameState.cash_pad_value == 550, "3.2 m away: the cash stays")
-	t._teleport(pad_pos + Vector3(CashPad.HALF.x + 2.2, 0, 0))
+	t._teleport(pad_pos - Vector3(0, 0, CashPad.HALF.y + 2.2))
 	await t._sim(1.5)
 	t.check(GameState.cash_pad_value == 0 and GameState.money == value + tip + 550, "inside 2.5 m it flies to the farmer")
 	# Piggy bank.
@@ -267,12 +282,11 @@ func _engagement() -> void:
 	t._teleport(t.AWAY)
 	# Harvest combo.
 	var price := GameState.price_of(&"carrot")
-	var speed0: float = GameState.boost("combo_speed")
 	for i in 9:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(fun.combo == 9 and GameState.money == 0 and is_equal_approx(speed0, 1.0), "9 harvests in a row: combo 9, no bonus yet")
+	t.check(fun.combo == 9 and GameState.money == 0, "9 harvests in a row: combo 9, no bonus yet")
 	fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price and is_equal_approx(GameState.boost("combo_speed"), 1.2) and GameState.boost_left("combo_speed") > 4.5, "combo 10: bonus coins (1x price) and +20% speed for 5 s")
+	t.check(GameState.money == price and is_equal_approx(GameState.boost("speed"), 1.0), "combo 10: bonus coins (1x price), no speed boost (play-test 3)")
 	for i in 15:
 		fun.harvested(&"carrot", Vector3.ZERO)
 	t.check(GameState.money == price * 4, "combo 25 pays 3x the price")
@@ -354,8 +368,12 @@ func _engagement() -> void:
 	t.check(pad.ring.mood() == "glow", "and glows at 100%")
 	var goal := GoalTracker.current()
 	t.check(goal != null and goal.kind == &"tiles" and GoalTracker.is_ready(goal), "the goal note can say Ready! when the goal is affordable")
+	# (Play-test 3: the first carrot tile is free, so it is always affordable; take it first.)
+	var goal_field: Field = GoalTracker.call("_field", goal.target)
+	if goal_field.next_tile_cost() == 0:
+		goal_field.buy_tile(goal_field.peg_tiles()[0])
 	GameState.money = 0
-	t.check(not GoalTracker.is_ready(goal), "and not when it is not")
+	t.check(goal_field.next_tile_cost() > 0 and not GoalTracker.is_ready(goal), "and not when it is not")
 
 
 func _migration() -> void:

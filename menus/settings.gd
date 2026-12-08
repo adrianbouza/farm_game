@@ -26,6 +26,9 @@ func _ready() -> void:
 	_choice("graphics", "Graphics quality", [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]])
 	# v5 (4.2): how busy the farm may get. Relaxed keeps the Busy level at 1 to 3, Busy at 3 to 5.
 	_choice("pace", "Pace", [["relaxed", "Relaxed"], ["normal", "Normal"], ["busy", "Busy"]])
+	# Play-test 3: hide the badges over pads and shelves for a clean map (they
+	# still show beside the farmer, and tapping a pad opens its card).
+	_toggle("pad_labels", "Pad labels")
 	_language()
 	_toggle("show_fps", "Show FPS")
 	if Config.test_options_enabled and SceneRouter.in_game():

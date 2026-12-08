@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"unlock_harvester_carrot_1"
 order = 4
-text = "Hire a carrot harvester"
+text = "Hire a carrot harvester at the Workers Hut"
 kind = &"unlock"
 target = &"harvester_carrot_1"
 count = 1

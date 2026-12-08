@@ -10,6 +10,7 @@ var unlocked: Dictionary = {}            # id (String) -> true
 var partial_payments: Dictionary = {}    # id -> dollars already paid
 var material_progress: Dictionary = {}   # id -> {item_id: count delivered}
 var upgrades: Dictionary = {}            # id -> level
+var helper_levels: Dictionary = {}       # helper node name -> level (1 when missing)
 var cash_pad_value: int = 0
 var income_history: Array = []           # automated income per INCOME_BUCKET
 var settings: Dictionary = {}
@@ -31,6 +32,8 @@ var flags: Dictionary = {}               # one-time events ("welcome_gift", ...)
 # ---- v4
 var fields: Dictionary = {}              # Field node name -> {"tiles": [tile index], "paid": dollars, "mats": {item: n}}
 var sold_total: Dictionary = {}          # item id -> lifetime units sold (product stars)
+# ---- play-test 3
+var happiness: int = 0                   # points on the happiness bar (0 .. Config.HAPPY_BAR_POINTS - 1)
 
 # ---------------------------------------------------------------- runtime
 var joystick_vector: Vector2 = Vector2.ZERO
@@ -39,7 +42,7 @@ var pending_offline_seconds: float = 0.0
 ## Seconds since the save was written (uncapped); consumed by vehicle cooldowns.
 var offline_elapsed: float = 0.0
 ## Temporary boosts (lucky parcel, harvest combo): multiplier and seconds left.
-var boosts: Dictionary = {}              # "price" | "speed" | "combo_speed" -> {"mult": float, "left": float}
+var boosts: Dictionary = {}              # "price" | "speed" -> {"mult": float, "left": float}
 ## Seconds of rush hour left (0 = none). Set by RushHour.
 var rush_left: float = 0.0
 
@@ -75,6 +78,7 @@ func _ready() -> void:
 	for r in _load_dir("res://data/items"):
 		items[r.id] = r
 	load_world()
+	EventBus.customer_left.connect(customer_mood)
 
 
 ## Loads the data tables of the game's one world, Green Valley (crops,
@@ -170,10 +174,12 @@ func reset_state() -> void:
 	partial_payments = {}
 	material_progress = {}
 	upgrades = {}
+	helper_levels = {}
 	cash_pad_value = 0
 	income_history = []
 	saved_containers = {}
 	hearts = 0
+	happiness = 0
 	partial_hearts = {}
 	restoration = {}
 	pens = {}
@@ -282,6 +288,26 @@ func add_hearts(amount: int) -> void:
 	if is_god_mode() and hearts < Config.GOD_MODE_HEARTS:
 		hearts = Config.GOD_MODE_HEARTS
 	EventBus.hearts_changed.emit(hearts)
+
+
+## Play-test 3: a customer left the market; happy ones fill the happiness
+## bar, sad ones take a little away. A full bar is a heart.
+func customer_mood(happy: bool) -> void:
+	if happy:
+		happiness += 1
+		if happiness >= Config.HAPPY_BAR_POINTS:
+			happiness = 0
+			bump("happy_hearts")
+			add_hearts(1)
+			EventBus.happy_heart.emit()
+	else:
+		happiness = maxi(0, happiness - Config.SAD_POINTS)
+	EventBus.happiness_changed.emit(happiness)
+
+
+## 0 to 1: how full the happiness bar is.
+func happiness_fill() -> float:
+	return clampf(float(happiness) / Config.HAPPY_BAR_POINTS, 0.0, 1.0)
 
 
 # ---------------------------------------------------------------- test option
@@ -470,15 +496,25 @@ func unlock(id: StringName) -> void:
 
 
 func prerequisites_met(u: UnlockData) -> bool:
+	if not job_open(u):
+		return false
+	# v5 (8.3): the Farm Stand's stage sets how many shelves it has room for.
+	if u.kind == &"shelf" and shelves_owned() >= int(get_stat("shelf_slots")):
+		return false
+	# Play-test 3: the Workers Hut's size sets how many workers can be hired.
+	if u.kind == &"worker" and not hut_has_room():
+		return false
+	return true
+
+
+## Everything an unlock asks for is owned (shelf and hut room aside).
+func job_open(u: UnlockData) -> bool:
 	for p in u.prerequisites:
 		if not is_unlocked(p):
 			return false
 	for up in u.requires_upgrade:
 		if get_upgrade_level(StringName(up)) < int(u.requires_upgrade[up]):
 			return false
-	# v5 (8.3): the Farm Stand's stage sets how many shelves it has room for.
-	if u.kind == &"shelf" and shelves_owned() >= int(get_stat("shelf_slots")):
-		return false
 	return true
 
 
@@ -530,7 +566,8 @@ func visible_pad_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	var shown := {}
 	for u in unlock_order:
-		if is_unlocked(u.id) or not prerequisites_met(u):
+		# Play-test 3: workers are hired at the Workers Hut, not on pads.
+		if u.kind == &"worker" or is_unlocked(u.id) or not prerequisites_met(u):
 			continue
 		var n := int(shown.get(u.track, 0))
 		if n >= int(Config.TRACK_CAPS.get(String(u.track), 9999)):
@@ -544,6 +581,66 @@ func all_unlocked() -> bool:
 	for u in unlock_order:
 		if not is_unlocked(u.id):
 			return false
+	return true
+
+
+# ---------------------------------------------------------------- workers (play-test 3)
+## The worker being hired at the Workers Hut right now (while its unlock runs).
+var hiring_at_hut: StringName = &""
+
+## Workers hired so far.
+func workers_hired() -> int:
+	var n := 0
+	for u in unlock_order:
+		if u.kind == &"worker" and is_unlocked(u.id):
+			n += 1
+	return n
+
+
+## How many workers the Workers Hut has room for (each Bigger Hut level adds more).
+func worker_slots() -> int:
+	return int(get_stat("worker_slots"))
+
+
+func hut_has_room() -> bool:
+	return workers_hired() < worker_slots()
+
+
+## Workers whose job is there (their field, workshop or pen is built) and who
+## are not hired yet, in the guided order. The hut's room is not checked here.
+func open_jobs() -> Array[UnlockData]:
+	var out: Array[UnlockData] = []
+	for u in unlock_order:
+		if u.kind == &"worker" and not is_unlocked(u.id) and job_open(u):
+			out.append(u)
+	return out
+
+
+## Workers already hired, in the guided order.
+func hired_workers() -> Array[UnlockData]:
+	var out: Array[UnlockData] = []
+	for u in unlock_order:
+		if u.kind == &"worker" and is_unlocked(u.id):
+			out.append(u)
+	return out
+
+
+func can_hire(u: UnlockData) -> bool:
+	return u != null and u.kind == &"worker" and not is_unlocked(u.id) and prerequisites_met(u) \
+		and money >= remaining_cost(u) and hearts >= remaining_hearts(u)
+
+
+## Hires a worker at the Workers Hut: the whole price (and hearts) at once.
+func hire_worker(id: StringName) -> bool:
+	var u: UnlockData = unlocks.get(id)
+	if not can_hire(u):
+		return false
+	pay_into(u, remaining_cost(u))
+	pay_hearts_into(u, remaining_hearts(u))
+	# The world sees this flag: the new hire walks out of the hut to its job.
+	hiring_at_hut = id
+	unlock(id)
+	hiring_at_hut = &""
 	return true
 
 
@@ -561,9 +658,11 @@ func upgrade_cost(u: UpgradeData, level: int) -> int:
 	return round_sig(u.early_costs[early - 1] * pow(u.growth, level - early + 1), 2)
 
 
-## v4: upgrades join the shop as the farm grows.
+## v4: upgrades join the shop as the farm grows. Play-test 3: what an
+## upgrade waits for always needs the building that sells it first (checked
+## by tools/gen_project.py), so it is never offered before its building.
 func upgrade_available(u: UpgradeData) -> bool:
-	return u.requires == &"" or is_unlocked(u.requires) or is_god_mode()
+	return is_god_mode() or u.requires == &"" or is_unlocked(u.requires)
 
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
@@ -578,7 +677,7 @@ func can_buy_upgrade(u: UpgradeData) -> bool:
 	return true
 
 
-## Items of one type the player can pay with: carried + in Storage Sheds.
+## Items of one type the player can pay with: carried + in the hórreos.
 func count_materials(item_id: StringName) -> int:
 	var n := 0
 	var p := player()
@@ -626,6 +725,48 @@ func buy_upgrade(id: StringName) -> bool:
 	EventBus.pads_changed.emit()
 	if lvl + 1 >= u.max_level and player() != null:
 		EventBus.level_up.emit(player().global_position, "%s: full grown!" % u.display_name)
+	SaveManager.save_game()
+	return true
+
+
+# ---------------------------------------------------------------- helper levels (play-test 2)
+## Every helper levels up on its own, from its info card.
+func helper_level(helper_name: String) -> int:
+	return clampi(int(helper_levels.get(helper_name, 1)), 1, Config.HELPER_LEVEL_MAX)
+
+
+## Speed and work-rate multiplier of a helper at its current level.
+func helper_mult(helper_name: String) -> float:
+	return float(Config.HELPER_LEVEL_MULT[helper_level(helper_name) - 1])
+
+
+## The price of the next level (0 at the top): a share of what hiring that
+## helper cost, growing with every level.
+func helper_level_cost(helper_name: String) -> int:
+	var lvl := helper_level(helper_name)
+	if lvl >= Config.HELPER_LEVEL_MAX:
+		return 0
+	var hire := 0
+	for u in unlock_order:
+		if u.kind == &"worker" and String(u.target_node).get_file() == helper_name:
+			hire = u.money_cost
+			break
+	# The floor applies to the first level only, so every level still costs more than the last.
+	var first := maxf(float(Config.HELPER_LEVEL_MIN_COST), float(maxi(hire, 1)) * Config.HELPER_LEVEL_COST)
+	return round_sig(first * pow(Config.HELPER_LEVEL_GROWTH, lvl - 1), 2)
+
+
+func can_upgrade_helper(helper_name: String) -> bool:
+	return helper_level(helper_name) < Config.HELPER_LEVEL_MAX and money >= helper_level_cost(helper_name)
+
+
+func upgrade_helper(helper_name: String) -> bool:
+	if not can_upgrade_helper(helper_name):
+		return false
+	add_money(-helper_level_cost(helper_name))
+	var lvl := helper_level(helper_name) + 1
+	helper_levels[helper_name] = lvl
+	EventBus.helper_upgraded.emit(helper_name, lvl)
 	SaveManager.save_game()
 	return true
 
@@ -783,7 +924,7 @@ func forget_containers() -> void:
 
 
 # ---------------------------------------------------------------- item lookup (v2)
-## A visible container that currently holds `item_id` (Storage Sheds first,
+## A visible container that currently holds `item_id` (hórreos first,
 ## then the nearest crate / output pad). Shelves are never used as a source.
 func find_source(item_id: StringName, near: Vector3, exclude: Node = null) -> ItemContainer:
 	var best: ItemContainer = null

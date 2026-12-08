@@ -2,12 +2,18 @@ class_name Checkout
 extends Node3D
 ## Counter with a register. Customers are only served while the player (or a
 ## hired cashier) stands in the checkout zone.
+## Play-test 3: serving is visible packing. The customer's items hop one by
+## one from their carrier onto the counter into a paper bag (small baskets) or
+## a cardboard box (big ones); it is closed, paid for and handed over, and the
+## customer leaves carrying it. Walking away pauses the packing (nothing is
+## lost); it goes on when someone serves again.
 
 ## The spot behind the counter where the player serves (local X, Z size).
 ## v4: wide, so the whole middle of the stand's corridor serves.
 const ZONE := Vector2(4.2, 1.5)
 
 var cashier_present: bool = false
+var cashier_mult: float = 1.0      # play-test 2: the cashier serves at its own level
 var served_total: int = 0
 var tips_total: int = 0
 var cash_pad: CashPad
@@ -15,15 +21,18 @@ var queue: Array[Customer] = []
 
 var _zone: Area3D
 var _marker: MeshInstance3D
-var _serve_timer: float = 0.0
+var _serve_timer: float = 0.0     # seconds of serving done for the front customer (at rate 1)
 var _pulse: float = 0.0
+var _packing: Customer             # whose purchase is on the counter
+var _pack: PackBox
+var _moved: int = 0                # items already taken from the customer's carrier
 
 
 func _ready() -> void:
 	add_child(MeshKit.model("checkout"))
 	# v5 (4.4): the Farm Stand's card names the market mood, never a number.
 	Tappable.attach(self, Vector3(1.95, 1.4, 0.95), func() -> Dictionary:
-		return {"title": "Farm Stand", "description": "Customers pay here. Stand behind the counter to serve them, or hire a Cashier.",
+		return {"title": "Farm Stand", "description": "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut.",
 			"rows": [
 				Tappable.row("Building", _stage_text()),
 				Tappable.row("Market mood", Adaptive.mood()),
@@ -112,9 +121,20 @@ func serve_position() -> Vector3:
 	return to_global(Vector3(0, 0, -1.25))
 
 
-## Seconds to serve a customer with `items` in the basket.
+## Seconds to serve a customer with `items` in the basket: one hop per item,
+## then the packing beat (closing the bag or box and handing it over).
 static func serve_time(items: int) -> float:
 	return Config.SERVE_TIME + Config.SERVE_TIME_PER_ITEM * items
+
+
+## Where the bag or box stands on the counter (world space).
+func pack_position() -> Vector3:
+	return to_global(Vector3(0.3, 1.0, 0.05))
+
+
+## The bag or box being packed (null between customers).
+func current_pack() -> PackBox:
+	return _pack
 
 
 func cashier_position() -> Vector3:
@@ -137,18 +157,29 @@ func _physics_process(delta: float) -> void:
 	if waiting and not attended:
 		a = 0.4 + 0.25 * sin(_pulse)
 	(_marker.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, a)
+	if _packing != null and (not is_instance_valid(_packing) or queue.is_empty() or queue[0] != _packing):
+		_drop_pack()
 	if not (waiting and attended):
-		_serve_timer = 0.0
 		return
-	_serve_timer += delta
+	if _packing == null:
+		_start_packing(queue[0])
 	# v5 (8.3): the Farm Shop and Country Store add tills, so the queue moves faster.
-	if _serve_timer >= serve_time(queue[0].basket_size()) / maxf(GameState.get_stat("tills"), 1.0):
-		_serve_timer = 0.0
+	var rate := maxf(GameState.get_stat("tills"), 1.0) * (1.0 if player_present() else cashier_mult)
+	_serve_timer += delta * rate
+	var front: Customer = queue[0]
+	var items_total := front.basket_size()
+	var due := mini(items_total, int(_serve_timer / Config.SERVE_TIME_PER_ITEM))
+	while _moved < due:
+		_hop_item(front)
+	if _moved >= items_total and not _pack.closed:
+		_pack.close(Config.SERVE_TIME * 0.6 / rate)
+	if _serve_timer >= serve_time(items_total):
 		var customer: Customer = queue.pop_front()
 		var items := customer.basket_size()
 		var filled := customer.order_filled()
 		var rush := 1.0 + (Config.engagement.rush_pay_bonus if GameState.rush_left > 0.0 else 0.0)
 		var paid := customer.complete_purchase(rush)
+		_hand_over(customer)
 		served_total += 1
 		if items >= 25:
 			GameState.bump("big_basket")
@@ -164,3 +195,60 @@ func _physics_process(delta: float) -> void:
 			Fx.float_text("Tip +" + GameState.format_money(tip), register_position() + Vector3(0, 0.9, 0), Color("b8860b"))
 			AudioManager.play("pop", 1.5, -6.0)
 		AudioManager.play("kaching", 1.0, -3.0)
+
+
+# ---------------------------------------------------------------- packing
+func _start_packing(c: Customer) -> void:
+	_packing = c
+	_moved = 0
+	_serve_timer = 0.0
+	_pack = PackBox.for_items(c.basket_size())
+	add_child(_pack)
+	_pack.global_position = pack_position()
+	_pack.rotation.y = deg_to_rad(Config.CAMERA_YAW_DEG) - global_rotation.y
+	_pack.scale = Vector3.ONE * 0.2
+	create_tween().tween_property(_pack, "scale", Vector3.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## One item hops from the customer's carrier into the bag. The basket itself
+## (what is paid for) stays with the customer until the purchase completes.
+func _hop_item(c: Customer) -> void:
+	_moved += 1
+	var from := c.global_position + Vector3(0, 1.0, 0)
+	var id: StringName = c.basket[mini(_moved - 1, c.basket.size() - 1)][0] if not c.basket.is_empty() else &"carrot"
+	if c.hands.total() > 0:
+		id = c.hands.pop_matching(func(_x: StringName) -> bool: return true)
+		from = c.hands.last_pop_position
+	var pack := _pack
+	Fx.fly_item(id, from, pack.drop_position(), func() -> void:
+		if is_instance_valid(pack):
+			pack.add_item(), Config.ITEM_FLY_TIME * 0.8)
+	AudioManager.play("pop", 1.1 + 0.03 * mini(_moved, 12), -12.0)
+
+
+## The closed bag or box goes to the customer, who leaves carrying it.
+func _hand_over(c: Customer) -> void:
+	var pack := _pack
+	_pack = null
+	_packing = null
+	_moved = 0
+	_serve_timer = 0.0
+	if pack == null or not is_instance_valid(pack):
+		return
+	pack.close(0.0)
+	var at := pack.global_transform
+	remove_child(pack)
+	c.carry_parcel(pack)
+	pack.global_transform = at
+	var tw := pack.create_tween()
+	tw.tween_property(pack, "position", c.parcel_offset(pack.is_box), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pack, "rotation", Vector3.ZERO, 0.22)
+
+
+func _drop_pack() -> void:
+	if _pack != null and is_instance_valid(_pack):
+		_pack.queue_free()
+	_pack = null
+	_packing = null
+	_moved = 0
+	_serve_timer = 0.0

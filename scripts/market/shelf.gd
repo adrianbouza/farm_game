@@ -4,6 +4,9 @@ extends PileContainer
 ## customers take from the other side.
 
 @export var item: ItemData
+## Play-test 3: the furniture it is shown on (Furniture.DISPLAY_KIND: crates for
+## vegetables, sacks for flour, a chill cabinet for milk...). Empty = by product.
+@export var display: String = ""
 
 const STAR_NAMES := ["bronze", "silver", "gold"]
 const STAR_COLORS := [Color("c8803c"), Color("cfd4da"), Color("ffd24a")]
@@ -17,10 +20,12 @@ func _ready() -> void:
 	capacity_stat = "shelf_capacity"
 	grid = Vector2i(4, 2)
 	spacing = Vector2(0.44, 0.4)
-	base_height = 0.6
+	if display == "":
+		display = Furniture.display_kind(item.id)
+	base_height = Furniture.top(display)
 	set_item_type(item.id)
 	access_offset = Vector3(0, 0, -1.05)
-	add_child(MeshKit.model("shelf"))
+	add_child(MeshKit.instance(Furniture.parts(display), "display_" + display))
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -34,7 +39,7 @@ func _ready() -> void:
 	add_child(zone)
 	_badge = Badge.new()
 	_badge.set_icon(item.icon)
-	_badge.position.y = 2.0
+	_badge.position.y = 1.6          # play-test 3: a small badge just over the shelf
 	add_child(_badge)
 	EventBus.upgrade_bought.connect(func(_id: StringName, _lvl: int) -> void: _on_changed())
 	EventBus.star_earned.connect(func(id: StringName, level: int) -> void:

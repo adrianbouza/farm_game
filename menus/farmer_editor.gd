@@ -147,9 +147,11 @@ func _ready() -> void:
 	_undo.tooltip_text = "Undo"
 	_undo.pressed.connect(_on_undo)
 	_buttons.add_child(_undo)
-	var ok := UiKit.button(done_text, "green", Vector2(110, 60), 24)
+	var ok := UiKit.button(done_text, "green", Vector2(96, 60), 24)
 	ok.name = "Done"
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A long word ("Siguiente") must not make the panel wider than a phone.
+	UiKit.wrap_words(ok)
 	ok.pressed.connect(func() -> void:
 		AudioManager.play("click")
 		done.emit(look.to_dict()))

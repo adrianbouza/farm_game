@@ -58,7 +58,7 @@ msgstr ""
 msgid "Unlock the %s"
 msgstr ""
 
-#: autoload/achievements.gd:378
+#: autoload/achievements.gd:380
 msgid "Upgrade %s to level %d"
 msgstr ""
 
@@ -118,7 +118,7 @@ msgstr ""
 msgid "waiting %d%%, hauling %d%%"
 msgstr ""
 
-#: autoload/game_state.gd:625
+#: autoload/game_state.gd:727
 msgid "%s: full grown!"
 msgstr ""
 
@@ -126,11 +126,11 @@ msgstr ""
 msgid "%s: stage %d/%d"
 msgstr ""
 
-#: autoload/goal_tracker.gd:161
+#: autoload/goal_tracker.gd:181
 msgid "Goal done! +%s"
 msgstr ""
 
-#: autoload/save_manager.gd:345
+#: autoload/save_manager.gd:348
 msgid "%d h %02d min"
 msgstr ""
 
@@ -614,7 +614,7 @@ msgstr ""
 msgid "Your farm is safe in slot %d. Tap Change outfit in the pause menu to create your farmer."
 msgstr ""
 
-#: menus/name_farm.gd:97
+#: menus/name_farm.gd:99
 msgid "%s %s Farm"
 msgstr ""
 
@@ -722,7 +722,7 @@ msgstr ""
 msgid "Sunny"
 msgstr ""
 
-#: menus/name_farm.gd:100
+#: menus/name_farm.gd:102
 msgid "Sunny Hollow Farm"
 msgstr ""
 
@@ -738,7 +738,7 @@ msgstr ""
 msgid "Windy"
 msgstr ""
 
-#: menus/pause.gd:32
+#: menus/pause.gd:33
 msgid "Change outfit"
 msgstr ""
 
@@ -746,67 +746,67 @@ msgstr ""
 msgid "Paused"
 msgstr ""
 
-#: menus/pause.gd:26
+#: menus/pause.gd:27
 msgid "Resume"
 msgstr ""
 
-#: menus/pause.gd:35
+#: menus/pause.gd:36
 msgid "Save and go to home screen"
 msgstr ""
 
-#: menus/pause.gd:39
+#: menus/pause.gd:40
 msgid "The farm also saves by itself every few seconds."
 msgstr ""
 
-#: menus/save_slots.gd:83
+#: menus/save_slots.gd:93
 msgid "+ New farm"
 msgstr ""
 
-#: menus/save_slots.gd:59
+#: menus/save_slots.gd:61
 msgid "All %d slots are in use. Delete a farm to start a new one."
 msgstr ""
 
-#: menus/save_slots.gd:26
+#: menus/save_slots.gd:28
 msgid "Choose a farm"
 msgstr ""
 
-#: menus/save_slots.gd:205
+#: menus/save_slots.gd:227
 msgid "Delete"
 msgstr ""
 
-#: menus/save_slots.gd:232
+#: menus/save_slots.gd:269
 msgid "Delete farm?"
 msgstr ""
 
-#: menus/save_slots.gd:243
+#: menus/save_slots.gd:281
 msgid "Delete forever"
 msgstr ""
 
-#: menus/save_slots.gd:297
+#: menus/save_slots.gd:335
 msgid "Green Valley"
 msgstr ""
 
-#: menus/save_slots.gd:240
+#: menus/save_slots.gd:278
 msgid "Keep it"
 msgstr ""
 
-#: menus/save_slots.gd:200
+#: menus/save_slots.gd:221
 msgid "Rename"
 msgstr ""
 
-#: menus/save_slots.gd:259
+#: menus/save_slots.gd:297
 msgid "Rename farm"
 msgstr ""
 
-#: menus/save_slots.gd:275
+#: menus/save_slots.gd:313
 msgid "Save"
 msgstr ""
 
-#: menus/save_slots.gd:93
+#: menus/save_slots.gd:103
 msgid "Slot %d"
 msgstr ""
 
-#: menus/save_slots.gd:239
+#: menus/save_slots.gd:277
 msgid "This farm and all its progress will be gone for good. Hold the button for 1 second to delete it."
 msgstr ""
 
@@ -830,7 +830,7 @@ msgstr ""
 msgid "Floating"
 msgstr ""
 
-#: menus/settings.gd:32
+#: menus/settings.gd:35
 msgid "God mode (test)"
 msgstr ""
 
@@ -846,7 +846,7 @@ msgstr ""
 msgid "Joystick side"
 msgstr ""
 
-#: menus/settings.gd:96
+#: menus/settings.gd:99
 msgid "Language"
 msgstr ""
 
@@ -866,11 +866,11 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
-#: menus/settings.gd:141
+#: menus/settings.gd:144
 msgid "Off"
 msgstr ""
 
-#: menus/settings.gd:141
+#: menus/settings.gd:144
 msgid "On"
 msgstr ""
 
@@ -878,11 +878,15 @@ msgstr ""
 msgid "Pace"
 msgstr ""
 
+#: menus/settings.gd:31
+msgid "Pad labels"
+msgstr ""
+
 #: menus/settings.gd:28
 msgid "Relaxed"
 msgstr ""
 
-#: menus/settings.gd:30
+#: menus/settings.gd:33
 msgid "Show FPS"
 msgstr ""
 
@@ -894,208 +898,232 @@ msgstr ""
 msgid "Vibration"
 msgstr ""
 
-#: scripts/ai/helper.gd:828
+#: scripts/ai/helper.gd:902
 msgid "%d items"
 msgstr ""
 
-#: scripts/ai/helper.gd:808
+#: scripts/ai/helper.gd:883
 msgid "%s -> shelf, workshop or storage"
 msgstr ""
 
-#: scripts/ai/helper.gd:817
+#: scripts/ai/helper.gd:892
 msgid "%s -> workshop, building site or storage"
 msgstr ""
 
-#: scripts/ai/helper.gd:805
+#: scripts/ai/helper.gd:275
+msgid "%s Field"
+msgstr ""
+
+#: scripts/ai/helper.gd:880
 msgid "%s field -> shelf, workshop or storage"
 msgstr ""
 
-#: scripts/ai/helper.gd:825
-msgid "A hired helper. Walk up to a sleeping helper to wake them."
+#: scripts/ai/helper.gd:282
+msgid "%s Pen"
 msgstr ""
 
-#: scripts/ai/helper.gd:830
+#: scripts/ai/helper.gd:914
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr ""
+
+#: scripts/ai/helper.gd:904
 msgid "Asleep"
 msgstr ""
 
-#: scripts/ai/helper.gd:830
+#: scripts/ai/helper.gd:904
 msgid "Awake"
 msgstr ""
 
-#: scripts/ai/helper.gd:226
+#: scripts/ai/helper.gd:297
 msgid "Builder"
 msgstr ""
 
-#: scripts/ai/helper.gd:828
+#: scripts/ai/helper.gd:286
+msgid "Building sites"
+msgstr ""
+
+#: scripts/ai/helper.gd:902
 msgid "Carries"
 msgstr ""
 
-#: scripts/ai/helper.gd:223
+#: scripts/ai/helper.gd:294
 msgid "Cashier"
 msgstr ""
 
-#: scripts/ai/helper.gd:815
+#: scripts/ai/helper.gd:280
+msgid "Farm Stand"
+msgstr ""
+
+#: scripts/ai/helper.gd:890
 msgid "Feed and water -> %s pen, products -> shelf or workshop"
 msgstr ""
 
-#: scripts/ai/helper.gd:224
+#: scripts/ai/helper.gd:295
 msgid "Feeder"
 msgstr ""
 
-#: scripts/ai/helper.gd:221
+#: scripts/ai/helper.gd:292
 msgid "Harvester"
 msgstr ""
 
-#: scripts/ai/helper.gd:227
+#: scripts/ai/helper.gd:908
+msgid "Level"
+msgstr ""
+
+#: scripts/ai/helper.gd:925
+msgid "Level %d"
+msgstr ""
+
+#: scripts/ai/helper.gd:298
 msgid "Loader"
 msgstr ""
 
-#: scripts/ai/helper.gd:225
+#: scripts/ai/helper.gd:287
+msgid "Loading Bay"
+msgstr ""
+
+#: scripts/ai/helper.gd:296
 msgid "Lumberjack"
 msgstr ""
 
-#: scripts/ai/helper.gd:819
+#: scripts/ai/helper.gd:894
 msgid "Materials -> active restoration site"
 msgstr ""
 
-#: scripts/ai/helper.gd:225
+#: scripts/ai/helper.gd:296
 msgid "Quarry worker"
 msgstr ""
 
-#: scripts/ai/helper.gd:827
+#: scripts/ai/helper.gd:901
 msgid "Route"
 msgstr ""
 
-#: scripts/ai/helper.gd:222
+#: scripts/ai/helper.gd:293
 msgid "Runner"
 msgstr ""
 
-#: scripts/ai/helper.gd:813
+#: scripts/ai/helper.gd:888
 msgid "Serves the checkout"
 msgstr ""
 
-#: scripts/ai/helper.gd:830
+#: scripts/ai/helper.gd:904
 msgid "State"
 msgstr ""
 
-#: scripts/ai/helper.gd:820
+#: scripts/ai/helper.gd:895
 msgid "Stock -> waiting vehicles"
 msgstr ""
 
-#: scripts/ai/helper.gd:81
+#: scripts/ai/helper.gd:911
+msgid "Train %s"
+msgstr ""
+
+#: scripts/ai/helper.gd:84
 msgid "Zzz"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:285
+#: scripts/buildings/processing_building.gd:287
 msgid "Cycle"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:293
+#: scripts/buildings/processing_building.gd:295
 msgid "Helpers"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:271
+#: scripts/buildings/processing_building.gd:273
 msgid "Idle"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:289
+#: scripts/buildings/processing_building.gd:291
 msgid "In: "
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:270
+#: scripts/buildings/processing_building.gd:272
 msgid "Needs %s"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:292
+#: scripts/buildings/processing_building.gd:294
 msgid "Out: "
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:266
+#: scripts/buildings/processing_building.gd:268
 msgid "Output full"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:280
+#: scripts/buildings/processing_building.gd:282
 msgid "recipe locked"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:286
+#: scripts/buildings/processing_building.gd:288
 msgid "Sells for"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:275
+#: scripts/buildings/processing_building.gd:277
 msgid "Status"
 msgstr ""
 
-#: scripts/buildings/processing_building.gd:259
+#: scripts/buildings/processing_building.gd:261
 msgid "Working (%s)"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:171
+#: scripts/components/disposal_bin.gd:184
 msgid "%d%% of the price"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:170
+#: scripts/components/disposal_bin.gd:183
 msgid "Accepts"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:178
+#: scripts/components/disposal_bin.gd:191
 msgid "Compost Bin"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:172
+#: scripts/components/disposal_bin.gd:185
 msgid "Dumped so far"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:177
+#: scripts/components/disposal_bin.gd:190
 msgid "once you own pigs"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:171
+#: scripts/components/disposal_bin.gd:184
 msgid "Pays back"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:175
+#: scripts/components/disposal_bin.gd:188
 msgid "Scraps"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:179
+#: scripts/components/disposal_bin.gd:192
 msgid "Stand on the pad to dump your stack from the top. Step off to stop. Every %d dumped items become 1 Scraps for the pigs."
 msgstr ""
 
-#: scripts/components/storage_container.gd:169
+#: scripts/components/horreo.gd:136
 msgid "Contents"
 msgstr ""
 
-#: scripts/components/storage_container.gd:161
-msgid "Item types"
+#: scripts/components/horreo.gd:157
+msgid "Each hórreo holds one kind of item. Push items in at the east end, pull them out at the west end."
 msgstr ""
 
-#: scripts/components/storage_container.gd:161
-msgid "Per type"
+#: scripts/components/horreo.gd:136
+msgid "empty: takes any item"
 msgstr ""
 
-#: scripts/components/storage_container.gd:171
-msgid "Storage Shed"
+#: scripts/components/horreo.gd:141
+msgid "Holds one kind of item, up to %d. Push items in at the east end, pull them out at the west end. Once empty it takes anything."
 msgstr ""
 
-#: scripts/components/storage_container.gd:167
-msgid "Take"
+#: scripts/components/horreo.gd:140
+msgid "Hórreo"
 msgstr ""
 
-#: scripts/components/storage_container.gd:167
-msgid "Too far"
+#: scripts/components/horreo.gd:152
+msgid "Hórreo %d"
 msgstr ""
 
-#: scripts/components/storage_container.gd:161
-msgid "up to %d"
-msgstr ""
-
-#: scripts/components/storage_container.gd:172
-msgid "Walk onto the pad to store everything you carry. Accepts any item. Use Take (standing nearby) to fill your stack again."
-msgstr ""
-
-#: scripts/components/storage_container.gd:171
-msgid "Warehouse"
+#: scripts/components/horreo.gd:156
+msgid "Hórreos"
 msgstr ""
 
 #: scripts/farm/animal_pen.gd:299
@@ -1104,10 +1132,6 @@ msgstr ""
 
 #: scripts/farm/animal_pen.gd:301
 msgid "%s every %s each"
-msgstr ""
-
-#: scripts/farm/animal_pen.gd:296
-msgid "%s Pen"
 msgstr ""
 
 #: scripts/farm/animal_pen.gd:298
@@ -1138,47 +1162,47 @@ msgstr ""
 msgid "Water"
 msgstr ""
 
-#: scripts/farm/field.gd:615
+#: scripts/farm/field.gd:618
 msgid " once"
 msgstr ""
 
-#: scripts/farm/field.gd:618
+#: scripts/farm/field.gd:621
 msgid " Stand on a price peg to till another tile."
 msgstr ""
 
-#: scripts/farm/field.gd:617
-msgid "%s Field"
-msgstr ""
-
-#: scripts/farm/field.gd:266
+#: scripts/farm/field.gd:269
 msgid "%s field complete!"
 msgstr ""
 
-#: scripts/farm/field.gd:613
+#: scripts/farm/field.gd:616
 msgid "Also needs "
 msgstr ""
 
-#: scripts/farm/field.gd:608
+#: scripts/farm/field.gd:611
 msgid "Field"
 msgstr ""
 
-#: scripts/farm/field.gd:264
+#: scripts/farm/field.gd:267
 msgid "Field complete! +"
 msgstr ""
 
-#: scripts/farm/field.gd:615
+#: scripts/farm/field.gd:373
+msgid "Free"
+msgstr ""
+
+#: scripts/farm/field.gd:618
 msgid "Full field pays"
 msgstr ""
 
-#: scripts/farm/field.gd:610
+#: scripts/farm/field.gd:613
 msgid "Next tile"
 msgstr ""
 
-#: scripts/farm/field.gd:605
+#: scripts/farm/field.gd:608
 msgid "Ripe now"
 msgstr ""
 
-#: scripts/farm/field.gd:602
+#: scripts/farm/field.gd:605
 msgid "Tiles"
 msgstr ""
 
@@ -1198,35 +1222,31 @@ msgstr ""
 msgid "Regrows in"
 msgstr ""
 
-#: scripts/market/checkout.gd:69
+#: scripts/market/checkout.gd:78
 msgid " (%s at Stand level %d)"
 msgstr ""
 
-#: scripts/market/checkout.gd:78
+#: scripts/market/checkout.gd:87
 msgid "Awning colour"
 msgstr ""
 
-#: scripts/market/checkout.gd:28
+#: scripts/market/checkout.gd:37
 msgid "Building"
 msgstr ""
 
-#: scripts/market/checkout.gd:26
-msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier."
+#: scripts/market/checkout.gd:35
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut."
 msgstr ""
 
-#: scripts/market/checkout.gd:30
+#: scripts/market/checkout.gd:39
 msgid "Customers served"
 msgstr ""
 
-#: scripts/market/checkout.gd:26
-msgid "Farm Stand"
-msgstr ""
-
-#: scripts/market/checkout.gd:29
+#: scripts/market/checkout.gd:38
 msgid "Market mood"
 msgstr ""
 
-#: scripts/market/checkout.gd:31
+#: scripts/market/checkout.gd:40
 msgid "Tips"
 msgstr ""
 
@@ -1234,35 +1254,35 @@ msgstr ""
 msgid "Busy day!"
 msgstr ""
 
-#: scripts/market/shelf.gd:56
+#: scripts/market/shelf.gd:61
 msgid " star"
 msgstr ""
 
-#: scripts/market/shelf.gd:45
+#: scripts/market/shelf.gd:50
 msgid "%s earned a %s star! +%d%% price"
 msgstr ""
 
-#: scripts/market/shelf.gd:50
+#: scripts/market/shelf.gd:55
 msgid "%s Shelf"
 msgstr ""
 
-#: scripts/market/shelf.gd:47
+#: scripts/market/shelf.gd:52
 msgid "%s star"
 msgstr ""
 
-#: scripts/market/shelf.gd:51
+#: scripts/market/shelf.gd:56
 msgid "Customers buy from here. Stand behind the shelf to stock it."
 msgstr ""
 
-#: scripts/market/shelf.gd:56
+#: scripts/market/shelf.gd:61
 msgid "no star yet"
 msgstr ""
 
-#: scripts/market/shelf.gd:55
+#: scripts/market/shelf.gd:60
 msgid "Sold"
 msgstr ""
 
-#: scripts/market/shelf.gd:57
+#: scripts/market/shelf.gd:62
 msgid "Stock"
 msgstr ""
 
@@ -1334,40 +1354,40 @@ msgstr ""
 msgid "x%s the shelf price + %d hearts"
 msgstr ""
 
-#: scripts/ui/hud.gd:268
+#: scripts/ui/hud.gd:277
 msgid "Achievement: %s  (%s)"
 msgstr ""
 
-#: scripts/ui/hud.gd:637
-msgid "Build the Storage Shed first"
+#: scripts/ui/hud.gd:676
+msgid "Build a hórreo first"
 msgstr ""
 
-#: scripts/ui/hud.gd:174
+#: scripts/ui/hud.gd:186
 msgid "Farm Journal"
 msgstr ""
 
-#: scripts/ui/hud.gd:198
+#: scripts/ui/hud.gd:208
 msgid "Farm overview"
 msgstr ""
 
-#: scripts/ui/hud.gd:144
+#: scripts/ui/hud.gd:156
 msgid "Menu"
 msgstr ""
 
-#: scripts/ui/hud.gd:590
+#: scripts/ui/hud.gd:633
 msgid "Ready! "
 msgstr ""
 
-#: scripts/ui/hud.gd:194
+#: scripts/ui/hud.gd:204
 msgid "Storage"
 msgstr ""
 
-#: scripts/ui/hud.gd:190
-msgid "Upgrades"
+#: scripts/ui/info_card.gd:212
+msgid "Makes"
 msgstr ""
 
-#: scripts/ui/info_card.gd:205
-msgid "Makes"
+#: scripts/ui/info_card.gd:155
+msgid "Upgrades"
 msgstr ""
 
 #: scripts/ui/journal_panel.gd:12
@@ -1394,15 +1414,15 @@ msgstr ""
 msgid "Carry a tall stack: one long trip beats three short ones."
 msgstr ""
 
+#: scripts/ui/loading_screen.gd:28
+msgid "Every building sells its own upgrades: stand on the mat at its door."
+msgstr ""
+
 #: scripts/ui/loading_screen.gd:26
 msgid "Helpers keep selling while you are away."
 msgstr ""
 
-#: scripts/ui/loading_screen.gd:28
-msgid "New upgrades join the shop when the farm has what they improve."
-msgstr ""
-
-#: scripts/ui/loading_screen.gd:32
+#: scripts/ui/loading_screen.gd:33
 msgid "Restore the old buildings to bring the farm back to life."
 msgstr ""
 
@@ -1410,15 +1430,19 @@ msgstr ""
 msgid "Tap anything on the farm to see what it does."
 msgstr ""
 
-#: scripts/ui/loading_screen.gd:30
+#: scripts/ui/loading_screen.gd:31
 msgid "The farm saves by itself every few seconds."
 msgstr ""
 
-#: scripts/ui/loading_screen.gd:29
+#: scripts/ui/loading_screen.gd:30
 msgid "The note under your money always shows a good next step."
 msgstr ""
 
-#: scripts/ui/loading_screen.gd:31
+#: scripts/ui/loading_screen.gd:29
+msgid "Workers are hired at the Workers Hut. A Bigger Hut makes room for more."
+msgstr ""
+
+#: scripts/ui/loading_screen.gd:32
 msgid "You can change your outfit any time from the pause menu."
 msgstr ""
 
@@ -1426,19 +1450,19 @@ msgstr ""
 msgid "No vehicles visit yet. Unlock the Loading Bay and trucks will come with orders."
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:142
+#: scripts/ui/overview_panel.gd:153
 msgid "%d of %d steps covered"
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:143
+#: scripts/ui/overview_panel.gd:154
 msgid "%s  ·  %.1f per minute"
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:97
+#: scripts/ui/overview_panel.gd:99
 msgid "Chains"
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:164
+#: scripts/ui/overview_panel.gd:177
 msgid "Go"
 msgstr ""
 
@@ -1446,60 +1470,124 @@ msgstr ""
 msgid "Market mood: %s"
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:91
+#: scripts/ui/overview_panel.gd:93
 msgid "Nothing needs you right now."
 msgstr ""
 
-#: scripts/ui/overview_panel.gd:142
+#: scripts/ui/overview_panel.gd:153
 msgid "Runs by itself"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:146
+#: scripts/ui/upgrade_panel.gd:237
 msgid "\nAlso needs "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:86
+#: scripts/ui/upgrade_panel.gd:160
 msgid " to +{to}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:86
+#: scripts/ui/upgrade_panel.gd:160
 msgid " to {to%}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:86
+#: scripts/ui/upgrade_panel.gd:160
 msgid " to {to}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:145
+#: scripts/ui/upgrade_panel.gd:236
 msgid "%d %s (have %d)"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:146
-msgid ", carried or in the Storage Shed"
+#: scripts/ui/upgrade_panel.gd:237
+msgid ", carried or in the hórreos"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:155
+#: scripts/ui/upgrade_panel.gd:334
+msgid "Also needs %d hearts"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:246
 msgid "Buy\n"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:155
+#: scripts/ui/upgrade_panel.gd:246
 msgid "Buy  "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:8
+#: scripts/ui/upgrade_panel.gd:291
+msgid "Comes with: %s"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:15
 msgid "Fields"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:152
+#: scripts/ui/upgrade_panel.gd:242
 msgid "Full"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:152
+#: scripts/ui/upgrade_panel.gd:242
 msgid "Full grown"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:8
+#: scripts/ui/upgrade_panel.gd:16
+msgid "Hire"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:339
+msgid "Hire\n"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:339
+msgid "Hire  "
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:125
+msgid "Hut"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:365
+msgid "Level %d / %d"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:313
+msgid "New workers walk from here to their job."
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:311
+msgid "No job is waiting. New fields, workshops and pens bring new jobs."
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:352
+msgid "Nobody works here yet. Hire your first worker on the Hire tab."
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:15
 msgid "Player"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:17
+msgid "Team"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:309
+msgid "The hut is full. A Bigger Hut makes room for more workers."
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:373
+msgid "Train\n"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:373
+msgid "Train  "
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:303
+msgid "Workers %d/%d"
+msgstr ""
+
+#: scripts/ui/upgrade_panel.gd:326
+msgid "Works at: %s"
 msgstr ""
 
 #: scripts/ui/welcome_back.gd:45
@@ -1522,83 +1610,83 @@ msgstr ""
 msgid "Your helpers kept selling for %s"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:528
+#: scripts/unlock/restoration_site.gd:560
 msgid " restored"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:305
+#: scripts/unlock/restoration_site.gd:326
 msgid "#hearts"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:307
+#: scripts/unlock/restoration_site.gd:328
 msgid "#money"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:502
+#: scripts/unlock/restoration_site.gd:534
 msgid "%d of %d"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:383
+#: scripts/unlock/restoration_site.gd:406
 msgid "%s restored!"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:327
+#: scripts/unlock/restoration_site.gd:350
 msgid "Clear %d%%"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:500
+#: scripts/unlock/restoration_site.gd:532
 msgid "Needs first"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:497
+#: scripts/unlock/restoration_site.gd:529
 msgid "Not ready yet"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:495
+#: scripts/unlock/restoration_site.gd:527
 msgid "Restored"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:502
+#: scripts/unlock/restoration_site.gd:534
 msgid "Stage"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:314
+#: scripts/unlock/restoration_site.gd:335
 msgid "Stage %d/%d"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:504
+#: scripts/unlock/restoration_site.gd:536
 msgid "Stand on the pad to clear the rubble"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:504
+#: scripts/unlock/restoration_site.gd:536
 msgid "To do"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:514
+#: scripts/unlock/restoration_site.gd:546
 msgid "When finished"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:316
+#: scripts/unlock/unlock_pad.gd:306
 msgid " (God mode supplies everything)"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:309
+#: scripts/unlock/unlock_pad.gd:299
 msgid "Hearts"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:316
+#: scripts/unlock/unlock_pad.gd:306
 msgid "How"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:194
+#: scripts/unlock/unlock_pad.gd:305
 msgid "Needs"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:101
+#: scripts/unlock/unlock_pad.gd:297
 msgid "Price"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:316
+#: scripts/unlock/unlock_pad.gd:306
 msgid "Stand on the pad to pay"
 msgstr ""
 
@@ -1678,7 +1766,7 @@ msgstr ""
 msgid "Welcome gift"
 msgstr ""
 
-#: scripts/world/main.gd:238
+#: scripts/world/main.gd:249
 msgid "%s unlocked!"
 msgstr ""
 
@@ -1690,6 +1778,14 @@ msgstr ""
 msgid "Fields now grow tile by tile: %s paid back"
 msgstr ""
 
+#: scripts/world/main.gd:54
+msgid "Tap a helper to train it"
+msgstr ""
+
+#: scripts/world/main.gd:54
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr ""
+
 #: scripts/world/main.gd:39
 msgid "Welcome back! A gift is waiting by the stand"
 msgstr ""
@@ -1698,63 +1794,63 @@ msgstr ""
 msgid "Your helpers now carry whole jobs"
 msgstr ""
 
-#: scripts/world/stage_building.gd:99
+#: scripts/world/stage_building.gd:108
 msgid "%s built!"
 msgstr ""
 
-#: scripts/world/stage_building.gd:432
+#: scripts/world/stage_building.gd:674
 msgid "bronze star"
 msgstr ""
 
-#: scripts/world/stage_building.gd:15
+#: scripts/world/stage_building.gd:64
+msgid "Cottage"
+msgstr ""
+
+#: scripts/world/stage_building.gd:16
 msgid "Country Store"
 msgstr ""
 
-#: scripts/world/stage_building.gd:15
+#: scripts/world/stage_building.gd:16
 msgid "Farm Shop"
 msgstr ""
 
-#: scripts/world/stage_building.gd:15
+#: scripts/world/stage_building.gd:16
 msgid "Farm Stall"
 msgstr ""
 
-#: scripts/world/stage_building.gd:59
+#: scripts/world/stage_building.gd:64
 msgid "Farmhouse"
 msgstr ""
 
-#: scripts/world/stage_building.gd:432
+#: scripts/world/stage_building.gd:674
 msgid "gold star"
 msgstr ""
 
-#: scripts/world/stage_building.gd:409
+#: scripts/world/stage_building.gd:651
 msgid "Home. It grows as the farm does."
 msgstr ""
 
-#: scripts/world/stage_building.gd:413
+#: scripts/world/stage_building.gd:655
 msgid "Next"
 msgstr ""
 
-#: scripts/world/stage_building.gd:413
+#: scripts/world/stage_building.gd:655
 msgid "Restore the Farmhouse first"
 msgstr ""
 
-#: scripts/world/stage_building.gd:15
+#: scripts/world/stage_building.gd:16
 msgid "Roadside Stand"
 msgstr ""
 
-#: scripts/world/stage_building.gd:59
-msgid "Ruined cottage"
-msgstr ""
-
-#: scripts/world/stage_building.gd:441
+#: scripts/world/stage_building.gd:683
 msgid "Sell products to earn stars"
 msgstr ""
 
-#: scripts/world/stage_building.gd:432
+#: scripts/world/stage_building.gd:674
 msgid "silver star"
 msgstr ""
 
-#: scripts/world/stage_building.gd:441
+#: scripts/world/stage_building.gd:683
 msgid "Trophy wall"
 msgstr ""
 
@@ -1768,10 +1864,6 @@ msgstr ""
 
 #: scripts/world/tourist_trains.gd:89
 msgid "Tourist trains will now stop at the farm. Thank you for restoring Green Valley!"
-msgstr ""
-
-#: scripts/world/travel.gd:193
-msgid "Flow!"
 msgstr ""
 
 #: worlds/green_valley/data/achievements/00_first_harvest.tres:9
@@ -2287,11 +2379,11 @@ msgid "Set up the wheat shelf"
 msgstr ""
 
 #: worlds/green_valley/data/goals/04_unlock_harvester_carrot_1.tres:9
-msgid "Hire a carrot harvester"
+msgid "Hire a carrot harvester at the Workers Hut"
 msgstr ""
 
 #: worlds/green_valley/data/goals/05_unlock_cashier.tres:9
-msgid "Hire a cashier"
+msgid "Hire a cashier at the Workers Hut"
 msgstr ""
 
 #: worlds/green_valley/data/goals/06_upgrade_stand_level.tres:9
@@ -2334,8 +2426,8 @@ msgstr ""
 msgid "Fill a pickup order"
 msgstr ""
 
-#: worlds/green_valley/data/goals/17_unlock_storage_shed.tres:9
-msgid "Build the Storage Shed"
+#: worlds/green_valley/data/goals/17_unlock_horreo_1.tres:9
+msgid "Build a hórreo"
 msgstr ""
 
 #: worlds/green_valley/data/goals/18_unlock_gate_quarry.tres:9
@@ -2554,12 +2646,16 @@ msgstr ""
 msgid "Offline cap +2 h and every price +10%."
 msgstr ""
 
-#: worlds/green_valley/data/restorations/06_warehouse.tres:9
-msgid "Room for everything the farm makes."
+#: worlds/green_valley/data/restorations/06_harbour.tres:9
+msgid "An old quay where the river meets the sea."
 msgstr ""
 
-#: worlds/green_valley/data/restorations/06_warehouse.tres:14
-msgid "The Storage Shed becomes a Warehouse: 12 item types, 100 of each."
+#: worlds/green_valley/data/restorations/06_harbour.tres:14
+msgid "Cargo ships call at the quay for big orders."
+msgstr ""
+
+#: worlds/green_valley/data/restorations/06_harbour.tres:8
+msgid "Harbour"
 msgstr ""
 
 #: worlds/green_valley/data/restorations/07_train_station.tres:9
@@ -2586,8 +2682,12 @@ msgstr ""
 msgid "Wheat Shelf"
 msgstr ""
 
+#: worlds/green_valley/data/unlocks/04_helper_hut.tres:17
+msgid "Workers are hired here. Stand on its door mat to hire, train and make room for more."
+msgstr ""
+
 #: worlds/green_valley/data/unlocks/04_helper_hut.tres:8
-msgid "Helper Hut"
+msgid "Workers Hut"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/05_harvester_carrot_1.tres:8
@@ -2595,7 +2695,7 @@ msgid "Carrot Harvester"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/05_harvester_carrot_1.tres:17
-msgid "Harvests the field and carries each load to its shelf, a workshop that uses it, or the Storage Shed."
+msgid "Harvests the field and carries each load to its shelf, a workshop that uses it, or a hórreo."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/06_cashier.tres:17
@@ -2615,7 +2715,7 @@ msgid "Wheat Harvester"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/10_carrier_flour_shelf.tres:17
-msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to the Storage Shed."
+msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/10_carrier_flour_shelf.tres:8
@@ -2758,16 +2858,12 @@ msgstr ""
 msgid "Woodlot"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/41_loading_bay.tres:8
-msgid "Loading Bay"
-msgstr ""
-
 #: worlds/green_valley/data/unlocks/41_loading_bay.tres:17
 msgid "Vehicles park here with orders. Fill one in time for bonus cash and hearts."
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/42_storage_shed.tres:17
-msgid "Stores 30 each of 6 item types. Tap it to take items back out."
+#: worlds/green_valley/data/unlocks/42_horreo_1.tres:17
+msgid "A Galician granary for one kind of item, up to 80. Push items in at the east end, pull them out at the west end."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/43_gate_quarry.tres:17
@@ -3022,6 +3118,18 @@ msgstr ""
 msgid "Carry a taller stack."
 msgstr ""
 
+#: worlds/green_valley/data/upgrades/bigger_hut.tres:10
+msgid "Bigger Hut"
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/bigger_hut.tres:21
+msgid "Bunks for three more workers. The hut grows with every level."
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/bigger_hut.tres:19
+msgid "Workers {from} to {to}"
+msgstr ""
+
 #: worlds/green_valley/data/upgrades/fertiliser.tres:21
 msgid "Crops regrow sooner."
 msgstr ""
@@ -3044,30 +3152,6 @@ msgstr ""
 
 #: worlds/green_valley/data/upgrades/golden_crops.tres:21
 msgid "Now and then a crop grows golden, worth ten times as much."
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_bags.tres:21
-msgid "Every helper carries more."
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_bags.tres:10
-msgid "Helper Bags"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_bags.tres:19
-msgid "Helper carry +{from} to +{to}"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_boots.tres:21
-msgid "Every helper walks faster."
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_boots.tres:10
-msgid "Helper Boots"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/helper_boots.tres:19
-msgid "Helper speed {from} to {to} m/s"
 msgstr ""
 
 #: worlds/green_valley/data/upgrades/night_shift.tres:21
@@ -3214,6 +3298,14 @@ msgstr ""
 msgid "Wide Shelves"
 msgstr ""
 
+#: worlds/green_valley/data/vehicles/cargo_ship.tres:8
+msgid "Cargo Ship"
+msgstr ""
+
+#: worlds/green_valley/data/vehicles/cargo_ship.tres:9
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr ""
+
 #: worlds/green_valley/data/vehicles/pickup.tres:9
 msgid "A neighbour with a small order."
 msgstr ""
@@ -3226,7 +3318,7 @@ msgstr ""
 msgid "The grocer's van takes a mixed load."
 msgstr ""
 
-#: worlds/green_valley/world.tres:259
+#: worlds/green_valley/world.tres:264
 msgid "Rolling fields, a red barn and a river: the farm where it all starts."
 msgstr ""
 

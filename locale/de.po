@@ -1752,8 +1752,8 @@ msgid "Roadside Stand"
 msgstr "Straßenstand"
 
 #: scripts/world/stage_building.gd:59
-msgid "Ruined cottage"
-msgstr "Ruinenhäuschen"
+msgid "Cottage"
+msgstr "Häuschen"
 
 #: scripts/world/stage_building.gd:441
 msgid "Sell products to earn stars"
@@ -3277,3 +3277,163 @@ msgstr "Sanfte Felder, eine rote Scheune und ein Fluss: die Farm, wo alles begin
 
 msgid "Needs"
 msgstr "Benötigt"
+
+msgid "Level"
+msgstr "Stufe"
+
+msgid "Train %s"
+msgstr "Trainieren %s"
+
+msgid "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them."
+msgstr "Ein angestellter Helfer. Trainiere ihn, damit er schneller läuft und arbeitet und mehr trägt. Geh zu einem schlafenden Helfer, um ihn zu wecken."
+
+msgid "Level %d"
+msgstr "Stufe %d"
+
+msgid "Tap a helper to train it"
+msgstr "Tippe auf einen Helfer, um ihn zu trainieren"
+
+msgid "Tap a helper to train it. Helper Boots and Bags paid back: %s"
+msgstr "Tippe auf einen Helfer, um ihn zu trainieren. Helferstiefel und Helfertaschen erstattet: %s"
+
+msgid "Harbour"
+msgstr "Hafen"
+
+msgid "An old quay where the river meets the sea."
+msgstr "Ein alter Kai, wo der Fluss ins Meer mündet."
+
+msgid "Cargo ships call at the quay for big orders."
+msgstr "Frachtschiffe legen für große Aufträge am Kai an."
+
+msgid "Cargo Ship"
+msgstr "Frachtschiff"
+
+msgid "Four containers of farm goods, loaded at the harbour quay."
+msgstr "Vier Container mit Hofwaren, am Hafenkai verladen."
+
+# play-test 3 (feel)
+msgid "Free"
+msgstr "Gratis"
+
+msgid "Pad labels"
+msgstr "Schilder auf der Karte"
+# Play-test 3: upgrades at the buildings, workers at the Workers Hut
+msgid "Also needs %d hearts"
+msgstr "Braucht auch %d Herzen"
+
+msgid "Bigger Hut"
+msgstr "Größere Hütte"
+
+msgid "Building sites"
+msgstr "Baustellen"
+
+msgid "Bunks for three more workers. The hut grows with every level."
+msgstr "Betten für drei weitere Arbeiter. Die Hütte wächst mit jeder Stufe."
+
+msgid "Comes with: %s"
+msgstr "Kommt mit: %s"
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut."
+msgstr "Hier zahlen die Kunden. Stell dich hinter den Tresen, um sie zu bedienen, oder heuere in der Arbeiterhütte einen Kassierer an."
+
+msgid "Every building sells its own upgrades: stand on the mat at its door."
+msgstr "Jedes Gebäude verkauft seine eigenen Upgrades: Stell dich auf die Matte vor seiner Tür."
+
+msgid "Hire  "
+msgstr "Anheuern  "
+
+msgid "Hire\n"
+msgstr "Anheuern\n"
+
+msgid "Hire"
+msgstr "Anheuern"
+
+msgid "Hire a carrot harvester at the Workers Hut"
+msgstr "Heuere in der Arbeiterhütte einen Karottenernter an"
+
+msgid "Hire a cashier at the Workers Hut"
+msgstr "Heuere in der Arbeiterhütte einen Kassierer an"
+
+msgid "Hut"
+msgstr "Hütte"
+
+msgid "Level %d / %d"
+msgstr "Stufe %d / %d"
+
+msgid "New workers walk from here to their job."
+msgstr "Neue Arbeiter gehen von hier zu ihrer Arbeit."
+
+msgid "No job is waiting. New fields, workshops and pens bring new jobs."
+msgstr "Gerade wartet keine Arbeit. Neue Felder, Werkstätten und Gehege bringen neue Arbeit."
+
+msgid "Nobody works here yet. Hire your first worker on the Hire tab."
+msgstr "Noch arbeitet hier niemand. Heuere deinen ersten Arbeiter im Reiter Anheuern an."
+
+msgid "Seed Shed"
+msgstr "Saatgutschuppen"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "The hut is full. A Bigger Hut makes room for more workers."
+msgstr "Die Hütte ist voll. Eine Größere Hütte hat Platz für mehr Arbeiter."
+
+msgid "Train  "
+msgstr "Trainieren  "
+
+msgid "Train\n"
+msgstr "Trainieren\n"
+
+msgid "Workers {from} to {to}"
+msgstr "Arbeiter {from} auf {to}"
+
+msgid "Workers %d/%d"
+msgstr "Arbeiter %d/%d"
+
+msgid "Workers are hired at the Workers Hut. A Bigger Hut makes room for more."
+msgstr "Arbeiter heuerst du in der Arbeiterhütte an. Eine Größere Hütte hat Platz für mehr."
+
+msgid "Workers are hired here. Stand on its door mat to hire, train and make room for more."
+msgstr "Hier heuerst du Arbeiter an. Stell dich auf die Fußmatte, um anzuheuern, zu trainieren und Platz für mehr zu schaffen."
+
+msgid "Workers Hut"
+msgstr "Arbeiterhütte"
+
+msgid "Works at: %s"
+msgstr "Arbeitet bei: %s"
+
+msgid "empty: takes any item"
+msgstr "leer: nimmt alles"
+
+msgid "Hórreo"
+msgstr "Hórreo"
+
+msgid "Holds one kind of item, up to %d. Push items in at the east end, pull them out at the west end. Once empty it takes anything."
+msgstr "Fasst nur eine Warenart, bis zu %d. Am Ostende hineinlegen, am Westende herausnehmen. Wenn er leer ist, nimmt er alles."
+
+msgid "Hórreo %d"
+msgstr "Hórreo %d"
+
+msgid "Hórreos"
+msgstr "Hórreos"
+
+msgid "Each hórreo holds one kind of item. Push items in at the east end, pull them out at the west end."
+msgstr "Jeder Hórreo fasst nur eine Warenart. Am Ostende hineinlegen, am Westende herausnehmen."
+
+msgid "Build a hórreo first"
+msgstr "Baue zuerst einen Hórreo"
+
+msgid ", carried or in the hórreos"
+msgstr ", getragen oder in den Hórreos"
+
+msgid "Build a hórreo"
+msgstr "Baue einen Hórreo"
+
+msgid "Harvests the field and carries each load to its shelf, a workshop that uses it, or a hórreo."
+msgstr "Erntet das Feld und bringt jede Ladung zu ihrem Regal, einer Werkstatt, die sie braucht, oder zu einem Hórreo."
+
+msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
+msgstr "Bringt, was die Werkstatt herstellt, zu ihrem Regal, zu einer Werkstatt, die es braucht, oder zu einem Hórreo."
+
+msgid "A Galician granary for one kind of item, up to 80. Push items in at the east end, pull them out at the west end."
+msgstr "Ein galicischer Kornspeicher für eine Warenart, bis zu 80. Am Ostende hineinlegen, am Westende herausnehmen."

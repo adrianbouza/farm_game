@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 5
+const SAVE_VERSION := 8
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -36,12 +36,16 @@ const FARM_NAME_MAX := 20
 const AUTOSAVE_INTERVAL := 10.0
 
 # ---------------------------------------------------------------- economy
-const STARTING_MONEY := 20
+const STARTING_MONEY := 0   # play-test 3: a new farm starts with $0 (the first carrot tile is free)
 const GOD_MODE_MONEY := 1_000_000_000_000   # wallet level kept by the "God mode" test option
 const MAX_VISIBLE_PADS := 3
 ## Unlock pads shown at once per UnlockData.track (missing = no cap).
 const TRACK_CAPS := {"main": 3, "v2": 3}
 const GOD_MODE_HEARTS := 9999
+## Play-test 3: every upgrade category is sold at one building (an upgrade
+## station). A category whose building is not there yet is not offered:
+## UpgradeData.tab -> the unlock id that builds the station ("" = from the start).
+const STATION_REQUIRES := {"Helpers": "helper_hut", "Animals": "restore_old_barn", "Orders": "loading_bay"}
 ## God mode: pads and restoration sites supply their own materials at this rate (s per item).
 const GOD_MODE_DROP_INTERVAL := 0.02
 const WELCOME_GIFT_MONEY := 500
@@ -84,7 +88,6 @@ const BASE_STATS := {
 	"order_reward_mult": 1.0,
 	"wheelbarrow": 0.0,
 	"mill_speed_mult": 1.0,
-	"storage_tier": 0.0,
 	# ---- v4
 	"stand_level": 0.0,
 	"helper_speed_mult": 1.0,
@@ -96,6 +99,8 @@ const BASE_STATS := {
 	"carrier_tier_max": 0.0,
 	"offline_mult": 1.0,
 	"processed_price_mult": 1.0,
+	# ---- play-test 3: workers the Workers Hut has room for (Bigger Hut adds more)
+	"worker_slots": 3.0,
 }
 ## [min, max] clamp applied after upgrades.
 const STAT_LIMITS := {
@@ -126,8 +131,7 @@ const BIN_DUMP_INTERVAL := 0.04
 const BIN_REFUND_RATE := 0.2
 const BIN_ITEMS_PER_SCRAP := 2
 const BIN_SCRAP_CAP := 30
-const STORAGE_TIERS := [[6, 30], [12, 100]]      # [item types, items per type]
-const STORAGE_TAKE_RADIUS := 6.0
+const HORREO_CAPACITY := 80                      # items of the one kind a hórreo holds
 const TAP_MAX_TIME := 0.2
 const TAP_MAX_MOVE := 12.0
 const GOLDEN_VALUE_MULT := 10
@@ -143,6 +147,11 @@ const HAPPINESS_BUCKET := 10.0
 const HAPPY_THRESHOLD := 0.8
 const HAPPY_SPEED_BONUS := 1.25
 const HEART_INTERVAL := 300.0
+## Play-test 3: the happiness bar. Each customer who leaves happy adds a
+## point, one who leaves sad takes SAD_POINTS away (never below 0); a full bar
+## (HAPPY_BAR_POINTS) gives a heart and starts over.
+const HAPPY_BAR_POINTS := 80
+const SAD_POINTS := 2
 const HEART_PENS_MAX := 3
 const CLEAR_RUBBLE_TIME := 3.0
 const CLEAR_REWARD := {"log": 3, "stone": 3}
@@ -178,6 +187,15 @@ const ROUTE_LINE_TIME := 5.0
 const HARVESTER_CARRY := 4
 const CARRIER_CARRY := 5
 const HELPER_ACTION_INTERVAL := 0.15
+## Play-test 2: every helper has its own level. A new hire is slow; each level
+## makes that one helper walk and work faster and carry two more items.
+const HELPER_LEVEL_MAX := 6
+const HELPER_LEVEL_MULT := [0.55, 0.75, 0.95, 1.15, 1.4, 1.65]   # x helper speed and work rate
+const HELPER_LEVEL_CARRY := 2        # extra items carried per level above 1
+const HELPER_LEVEL_COST := 0.25      # level 2 costs this share of the hiring price...
+const HELPER_LEVEL_GROWTH := 1.6     # ...and every level after costs this much more
+const HELPER_LEVEL_MIN_COST := 10
+const HELPER_LEVEL_MIGRATED := 4     # helpers of an older save keep their old pace
 const CARRIER_WAIT_FOR_MORE := 1.0
 const DOZE_MIN := 60.0
 const DOZE_MAX := 120.0
@@ -194,8 +212,10 @@ const CUSTOMER_PATIENCE := 30.0
 const CUSTOMER_TAKE_INTERVAL := 0.1
 const QUEUE_MAX := 6
 ## Checkout: SERVE_TIME + SERVE_TIME_PER_ITEM for each item in the basket.
-const SERVE_TIME := 0.5
-const SERVE_TIME_PER_ITEM := 0.03
+## Play-test 3: slower, because it is visible packing: each item hops into a
+## bag or box (per item), then it is closed and handed over (the beat).
+const SERVE_TIME := 0.7
+const SERVE_TIME_PER_ITEM := 0.08
 ## Metres kept between a spawn / exit point and anything a camera can show.
 const SPAWN_MARGIN := 10.0
 

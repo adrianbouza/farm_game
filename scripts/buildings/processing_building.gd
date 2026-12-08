@@ -65,11 +65,13 @@ func _ready() -> void:
 		var col := i / 3
 		var in_col := mini(input_ids.size() - col * 3, 3)
 		_add_tray(input_ids[i], cap, Vector3(-2.9 - col * 2.0, 0, (i % 3 - (in_col - 1) * 0.5) * 1.75))
+	# Play-test 3: columns of three like the trays (the Bakery's three products
+	# stand in one row behind it instead of sticking out in a second column).
 	for j in recipes.size():
 		@warning_ignore("integer_division")
-		var col := j / 2
-		var in_col := mini(recipes.size() - col * 2, 2)
-		_add_output(recipes[j], Vector3(3.1 + col * 2.3, 0, (j % 2 - (in_col - 1) * 0.5) * 1.9))
+		var col := j / 3
+		var in_col := mini(recipes.size() - col * 3, 3)
+		_add_output(recipes[j], Vector3(3.1 + col * 2.3, 0, (j % 3 - (in_col - 1) * 0.5) * 1.9))
 	_status = StatusIcon.attach(self, 3.6)
 	Tappable.attach(self, Vector3(3.0, 2.6, 2.6), _info)
 
@@ -109,12 +111,12 @@ func _add_output(recipe: RecipeData, pos: Vector3) -> void:
 	pad.capacity = recipe.output_cap
 	pad.grid = Vector2i(3, 2)
 	pad.spacing = Vector2(0.52, 0.5)
-	pad.base_height = 0.06
 	pad.set_item_type(id)
 	pad.position = pos
 	pad.access_offset = Vector3(1.35, 0, 0)
 	add_child(pad)
-	pad.add_child(MeshKit.model("output_pad"))
+	# Play-test 3: on furniture that suits the product (a pallet of planks, a table of bread...).
+	Furniture.dress_output(pad, id)
 	pad.add_child(TransferZone.create(pad, TransferZone.Mode.TAKE, Vector3(2.1, 2.0, 1.8)))
 	_attach_badge(pad, id, 1.5)
 	outputs[id] = pad

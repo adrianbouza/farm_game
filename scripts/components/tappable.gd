@@ -6,6 +6,9 @@ extends Area3D
 const LAYER := 16     # physics layer 5 "tappable"
 
 var provider: Callable
+## Play-test 3: a tap runs this instead of opening the info card (the door
+## mat and the building of an upgrade station open its panel).
+var on_tap: Callable
 
 
 static func attach(to: Node3D, size: Vector3, p_provider: Callable, offset: Vector3 = Vector3.ZERO) -> Tappable:

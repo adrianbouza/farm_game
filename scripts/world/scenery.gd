@@ -9,6 +9,8 @@ extends Node3D
 @export var inner_rect: Rect2 = Rect2(-38, 0, 76, 71)
 @export var road_rect: Rect2 = Rect2(-130, 19, 260, 5)
 @export var water_rects: Array[Rect2] = []
+## Other ground that stays clear (the harbour yard, the railway).
+@export var clear_rects: Array[Rect2] = []
 ## Width of the scenery ring around the playable area.
 @export var ring: float = 78.0
 @export var seed_value: int = 20260
@@ -24,6 +26,8 @@ func _ready() -> void:
 	var keep: Array[Rect2] = [inner_rect.grow(2.5), road_rect.grow(1.5)]
 	for w in water_rects:
 		keep.append(w.grow(1.5))
+	for c in clear_rects:
+		keep.append(c.grow(1.5))
 	var flat: Array = []
 	var solid: Array = []
 	# Distant fields: big soft rectangles of another green or of ripe grain.

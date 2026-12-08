@@ -12,6 +12,13 @@ extends Node3D
 @export var water_rects: Array[Rect2] = []
 ## v5: extra invisible walls that stop the farmer only (the road over the bridge).
 @export var player_walls: Array[Rect2] = []
+## Play-test 3: the fenced farmland (packed-earth farm tracks) and the plots'
+## beds on it (dark soil with a low board edging, drawn under the fields).
+@export var farmland_rect: Rect2 = Rect2()
+@export var bed_rects: Array[Rect2] = []
+## Play-test 3: ground kept free for the upgrade stations (Seed Shed and the
+## mats in front of doors). Nothing is drawn; the world check keeps them clear.
+@export var reserved_rects: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -32,6 +39,18 @@ func _ready() -> void:
 				parts.append(_slab(Rect2(r.position.x + i * 4.0, r.position.y, minf(4.0, r.size.x - i * 4.0), r.size.y), 0.004, col_ground.lerp(col_ground_2, 0.22)))
 	for r in path_rects:
 		parts.append(_slab(r, 0.012, col_path))
+	if farmland_rect.has_area():
+		parts.append(_slab(farmland_rect, 0.014, Color("d9b47a")))
+	for r in bed_rects:
+		parts.append(_slab(r, 0.016, Color("9a6b43")))
+		# Furrows across the bed and a low board edging around it (no collider: it is walked over).
+		var fz := r.position.y + 0.35
+		while fz < r.end.y - 0.2:
+			parts.append(_slab(Rect2(r.position.x + 0.2, fz, r.size.x - 0.4, 0.12), 0.018, Color("85593a")))
+			fz += 0.5
+		for e: Rect2 in [Rect2(r.position.x - 0.08, r.position.y - 0.08, r.size.x + 0.16, 0.1), Rect2(r.position.x - 0.08, r.end.y - 0.02, r.size.x + 0.16, 0.1),
+				Rect2(r.position.x - 0.08, r.position.y, 0.1, r.size.y), Rect2(r.end.x - 0.02, r.position.y, 0.1, r.size.y)]:
+			parts.append(MeshKit.box(Vector3(e.size.x, 0.08, e.size.y), Vector3(e.get_center().x, 0.04, e.get_center().y), Config.COL_WOOD))
 	for r in water_rects:
 		parts.append(_slab(r.grow(0.5), 0.014, Color("e9d9a6")))      # sandy banks
 		parts.append(_slab(r, 0.02, col_water))

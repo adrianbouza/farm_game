@@ -16,6 +16,8 @@ var carrier: CarrierData
 ## Items the order asked for when the customer arrived.
 var order_total: int = 0
 var prop: Node3D
+## Play-test 3: the packed bag or box this customer carries home.
+var parcel: PackBox
 
 var _shelf: Shelf
 var _current_id: StringName
@@ -169,7 +171,8 @@ func _physics_process(delta: float) -> void:
 			if walk(delta):
 				queue_free()
 	var pushing := prop != null and carrier.tier >= 2
-	model.animate(delta, velocity.length() / speed, CharacterRig.Carry.FRONT if hands.total() > 0 or pushing else CharacterRig.Carry.NONE)
+	var holding := hands.total() > 0 or (parcel != null and not pushing)
+	model.animate(delta, velocity.length() / speed, CharacterRig.Carry.FRONT if holding or pushing else CharacterRig.Carry.NONE)
 
 
 func _tick_shelf(delta: float) -> void:
@@ -208,6 +211,19 @@ func _tick_shelf(delta: float) -> void:
 
 func basket_size() -> int:
 	return basket.size()
+
+
+## Play-test 3: takes the packed purchase from the checkout.
+func carry_parcel(p: PackBox) -> void:
+	parcel = p
+	add_child(p)
+
+
+## Where the parcel rides: in the arms, or in the trolley, cart or bike.
+func parcel_offset(box: bool) -> Vector3:
+	if carrier != null and carrier.tier >= 2:
+		return carrier.load_offset + Vector3(0, 0.02, 0)
+	return Vector3(0, 0.62 if box else 0.72, 0.42)
 
 
 ## True when the customer got everything the order asked for.

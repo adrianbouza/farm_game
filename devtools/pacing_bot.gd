@@ -6,8 +6,10 @@ extends Node
 ##
 ## Rule: if anything can be paid for right now, buy the cheapest such thing;
 ## otherwise work (stock shelves, feed buildings, serve, harvest). It only
-## steers the farmer and presses "buy" in the upgrade shop: every rule of the
-## game applies. Exit code 1 when a pacing target is missed by more than 25%
+## steers the farmer and presses "buy" in the upgrade panels: every rule of the
+## game applies. Play-test 3: upgrades are bought on the door mat of the
+## building that sells them and workers are hired at the Workers Hut, so the
+## bot walks there first (training a helper is still a tap on it). Exit code 1 when a pacing target is missed by more than 25%
 ## or the gap rule is broken. The log is written to docs/pacing/pacing_log.csv.
 
 const TARGETS := [
@@ -39,6 +41,8 @@ const SHORT_GAP := [[300.0, 20.0], [1800.0, 35.0]]
 ## Shelf fill (2.5): no shelf full more than 30% of the time or empty more than 50%.
 const SHELF_FULL_MAX := 0.30
 const SHELF_EMPTY_MAX := 0.50
+## How close to a station's mat the farmer has to be to buy there.
+const STATION_REACH := 0.9
 const CASUAL_CYCLE_S := 30.0
 const CASUAL_PAUSE_S := 6.0
 
@@ -125,6 +129,7 @@ func _ready() -> void:
 		_last_money = m)
 	EventBus.tile_bought.connect(func(f: Node, owned: int) -> void: _bought("tile", String(f.name), owned))
 	EventBus.upgrade_bought.connect(func(id: StringName, level: int) -> void: _bought("upgrade", String(id), level))
+	EventBus.helper_upgraded.connect(func(hname: String, level: int) -> void: _bought("train", hname, level))
 	EventBus.nav_rebaked.connect(func() -> void: _reach.clear())
 	EventBus.restoration_finished.connect(func(id: StringName) -> void: _bought("restore", String(id), 0))
 	# Godot scales the physics step with time_scale; more ticks per second keep
@@ -203,15 +208,31 @@ func _candidates(affordable_only: bool) -> Array:
 		out.append({"kind": "site", "node": s, "left": s.money_left(), "mats": mats, "pos": s.to_global(s.pad_offset), "id": String(s.data.id)})
 	for u in GameState.upgrade_order:
 		var level := GameState.get_upgrade_level(u.id)
+		# A bigger Workers Hut only when a worker is waiting for room.
+		if u.id == &"bigger_hut" and (GameState.hut_has_room() or GameState.open_jobs().is_empty()):
+			continue
 		if level < u.max_level and _upgrade_open(u):
-			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_cost(u, level), "mats": {}, "pos": null, "id": String(u.id)})
+			var st := UpgradeStation.for_tab(get_tree(), u.tab)
+			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_cost(u, level), "mats": {}, "pos": st.global_position if st != null else null, "id": String(u.id)})
+	# Workers: hired at the Workers Hut while it has room.
+	var hut := UpgradeStation.hut(get_tree())
+	if hut != null and hut.is_open():
+		for w in GameState.open_jobs():
+			if GameState.prerequisites_met(w) and GameState.remaining_hearts(w) <= GameState.hearts:
+				out.append({"kind": "hire", "node": w, "left": GameState.remaining_cost(w), "mats": {}, "pos": hut.global_position, "id": String(w.id)})
+	# Play-test 2: training a helper is a tap on it (no walking), like the shop.
+	for h: Helper in get_tree().get_nodes_in_group("helpers"):
+		if h.is_visible_in_tree() and h.level() < Config.HELPER_LEVEL_MAX:
+			out.append({"kind": "upgrade", "node": h, "left": GameState.helper_level_cost(String(h.name)), "mats": {}, "pos": null, "id": "train_" + String(h.name)})
 	if not affordable_only:
 		return out
 	return out.filter(func(c: Dictionary) -> bool:
 		if int(c["left"]) > GameState.money:
 			return false
 		if c["kind"] == "upgrade":
-			return GameState.can_buy_upgrade(c["node"])
+			return GameState.can_upgrade_helper(String((c["node"] as Helper).name)) if c["node"] is Helper else GameState.can_buy_upgrade(c["node"])
+		if c["kind"] == "hire":
+			return GameState.can_hire(c["node"])
 		for item in c["mats"]:
 			if not _can_get(item):
 				return false
@@ -348,6 +369,7 @@ func _plan() -> void:
 		_doing = "pause"       # looking around, 20% of the time
 		return
 	var can := _candidates(true)
+	var every := can
 	if _profile == "casual":
 		can = can.filter(_casual_wants)
 	# Cheapest first. Materials count at what they would sell for, so a
@@ -360,25 +382,35 @@ func _plan() -> void:
 			if pad.is_visible_in_tree() and pad.value() >= 5:
 				_walk(pad.global_position, "collect")
 				return
+	# Play-test 3: a worker the Farm Journal asks for is saved up for (money
+	# used to drop into its pad bit by bit; the hut takes the whole price).
+	var hire := _journal_hire()
+	if hire != null:
+		for c: Dictionary in every:
+			if c["kind"] == "hire" and c["node"] == hire and _go_buy(c):
+				return
+		_work()
+		return
 	# Once on the way to a purchase, finish it (for up to 25 s) before
 	# looking at the list again; otherwise two far-apart choices can swap
 	# places for ever.
 	if time_s < _commit_until:
 		for c: Dictionary in can:
-			if c["kind"] == "upgrade":
-				# Shop upgrades need no walking: they never wait.
-				GameState.buy_upgrade((c["node"] as UpgradeData).id)
+			if c["kind"] == "upgrade" and c["pos"] == null:
+				# Training needs no walking: it never waits.
+				_buy_now(c)
 				return
 			if c["id"] == _commit_id and _go_buy(c):
 				return
 	# A player who reads the journal buys the upgrade level it asks for first.
 	var goal := GoalTracker.current()
 	if goal != null and goal.kind == &"upgrade" and GoalTracker.is_ready(goal):
-		GameState.buy_upgrade(goal.target)
-		return
+		for c: Dictionary in every:
+			if c["kind"] == "upgrade" and c["id"] == String(goal.target) and _go_buy(c):
+				return
 	for c: Dictionary in can:
-		if c["kind"] == "upgrade":
-			GameState.buy_upgrade((c["node"] as UpgradeData).id)
+		if c["kind"] == "upgrade" and c["pos"] == null:
+			_buy_now(c)
 			return
 		if _go_buy(c):
 			if c["id"] != _commit_id or time_s >= _commit_until + 5.0:
@@ -388,11 +420,41 @@ func _plan() -> void:
 	_work()
 
 
+## The worker the Farm Journal asks for, when the hut has a place for it now.
+func _journal_hire() -> UnlockData:
+	var g := GoalTracker.current()
+	if g == null or g.kind != &"unlock":
+		return null
+	var w: UnlockData = GameState.unlocks.get(g.target)
+	var hut := UpgradeStation.hut(get_tree())
+	if w == null or w.kind != &"worker" or hut == null or not hut.is_open() or not GameState.prerequisites_met(w):
+		return null
+	return w if GameState.remaining_hearts(w) <= GameState.hearts else null
+
+
+## Helper training (and an upgrade with no station): bought on the spot.
+func _buy_now(c: Dictionary) -> void:
+	if c["node"] is Helper:
+		(c["node"] as Helper).train()
+	elif c["node"] is UnlockData:
+		GameState.hire_worker((c["node"] as UnlockData).id)
+	else:
+		# (Only this one: buying everything else there too was tried and kept
+		# the bot from saving up for the next zone.)
+		GameState.buy_upgrade((c["node"] as UpgradeData).id)
+	# The station's panel opened when the farmer stopped on the mat: done.
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("upgrade_panel"):
+		var panel: FitPanel = hud.call("upgrade_panel")
+		if panel.is_open():
+			panel.close()
+
+
 ## Casual: what the Farm Journal points at, or anything the wallet covers twice.
 func _casual_wants(c: Dictionary) -> bool:
 	var g := GoalTracker.current()
 	if g != null:
-		if g.kind == &"unlock" and c["kind"] == "pad" and c["id"] == String(g.target):
+		if g.kind == &"unlock" and (c["kind"] == "pad" or c["kind"] == "hire") and c["id"] == String(g.target):
 			return true
 		if g.kind == &"tiles" and c["kind"] == "tile" and c["id"] == String(g.target):
 			return true
@@ -418,8 +480,15 @@ func _fetching(c: Dictionary) -> bool:
 	return false
 
 
-## Walks to a pad / peg / site, fetching its materials first.
+## Walks to a pad / peg / site, fetching its materials first. Upgrades and
+## workers: walks to the station's door mat and buys there.
 func _go_buy(c: Dictionary) -> bool:
+	if c["kind"] == "upgrade" or c["kind"] == "hire":
+		var at: Vector3 = c["pos"]
+		if Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length() < STATION_REACH:
+			_buy_now(c)
+			return true
+		return _walk(at, "buy %s" % c["id"])
 	var mats: Dictionary = c["mats"]
 	for item: StringName in mats:
 		var have := player.stack.count(item)
@@ -720,6 +789,8 @@ func _finish() -> void:
 	lines.append("asked / stocked (rate now): " + ", ".join(asked))
 	lines.append("demand %.2f/s, governor x%.2f" % [stand.demand_rate, stand.demand_governor()])
 	lines.append("customers: %d served, %d left with nothing" % [stand.checkout.served_total, _unhappy])
+	# Play-test 3: hearts from the happiness bar (one per Config.HAPPY_BAR_POINTS happy customers).
+	lines.append("hearts: %d now, %d from the happiness bar (a heart every %d happy customers)" % [GameState.hearts, int(GameState.counters.get("happy_hearts", 0)), Config.HAPPY_BAR_POINTS])
 	# Adaptive level (4.4).
 	lines.append("")
 	var shares: Array = []

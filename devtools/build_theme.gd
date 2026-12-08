@@ -54,10 +54,8 @@ func _paint_all() -> void:
 	await _paint("tab_wood_active", Vector2i(96, 56), func(c: CanvasItem) -> void: _plank(c, Rect2(3, 3, 90, 50), 16, LEAF, LEAF_D, 3))
 	await _paint("card_paper", Vector2i(144, 144), func(c: CanvasItem) -> void: _paper(c, Rect2(10, 8, 124, 124), 22, true, true))
 	await _paint("row_paper", Vector2i(96, 96), func(c: CanvasItem) -> void: _paper(c, Rect2(3, 3, 90, 90), 14, false, false, Color("f6e9cb")))
-	await _paint("tag_paper", Vector2i(96, 60), func(c: CanvasItem) -> void:
-		_paper(c, Rect2(3, 3, 90, 54), 12, false, false)
-		c.draw_circle(Vector2(14, 30), 4.5, INK)
-		c.draw_circle(Vector2(14, 30), 2.5, WOOD_L))
+	# Play-test 3: no punched hole; stretched by the 9-slice it read as a stray dash.
+	await _paint("tag_paper", Vector2i(96, 60), func(c: CanvasItem) -> void: _paper(c, Rect2(3, 3, 90, 54), 12, false, false))
 	await _paint("note_paper", Vector2i(128, 80), func(c: CanvasItem) -> void:
 		_box(c, Rect2(8, 10, 114, 66), 6, Color(0, 0, 0, 0.18), Color.TRANSPARENT, 0)
 		_box(c, Rect2(5, 5, 114, 66), 6, Color("fff1b8"), INK, 2)
@@ -449,7 +447,7 @@ func _build_theme() -> void:
 	# Panels.
 	t.set_stylebox("panel", "PanelContainer", _tex("card_paper", Vector4(44, 42, 44, 52), Vector4(22, 20, 22, 30)))
 	for pair: Array in [["PlankPanel", "plank", Vector4(40, 24, 40, 30), Vector4(26, 8, 26, 16)],
-			["TagPanel", "tag_paper", Vector4(26, 18, 18, 18), Vector4(26, 4, 12, 4)],
+			["TagPanel", "tag_paper", Vector4(18, 18, 18, 18), Vector4(14, 4, 12, 4)],
 			["NotePanel", "note_paper", Vector4(24, 20, 30, 28), Vector4(18, 12, 20, 16)],
 			["RowPanel", "row_paper", Vector4(20, 20, 20, 20), Vector4(12, 8, 12, 8)],
 			["PacketPanel", "packet", Vector4(20, 34, 20, 20), Vector4(14, 32, 14, 16)],

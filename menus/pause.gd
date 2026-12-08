@@ -22,6 +22,7 @@ func _ready() -> void:
 	_farm = UiKit.header("", 28)
 	_farm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_farm.clip_text = true
+	_farm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	content.add_child(_farm)
 	var resume := UiKit.button("Resume", "green", Vector2(0, 64), 26)
 	resume.pressed.connect(close)

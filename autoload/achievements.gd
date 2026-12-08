@@ -375,7 +375,9 @@ func missing(limit: int = 12) -> Array:
 				out.append({"text": "Automate the chain: %s" % c.display_name, "position": tracker.place_of(c)})
 	for u in GameState.upgrade_order:
 		if GameState.get_upgrade_level(u.id) < u.max_level:
-			out.append({"text": "Upgrade %s to level %d" % [u.display_name, u.max_level], "position": null})
+			# Play-test 3: points at the building that sells it.
+			var st := UpgradeStation.for_tab(get_tree(), u.tab)
+			out.append({"text": "Upgrade %s to level %d" % [u.display_name, u.max_level], "position": st.global_position if st != null and st.is_open() else null})
 	for a in list:
 		if not is_earned(a.id):
 			out.append({"text": "%s: %s" % [a.display_name, a.condition], "position": null})

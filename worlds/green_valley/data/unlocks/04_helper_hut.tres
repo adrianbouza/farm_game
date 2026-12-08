@@ -5,16 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"helper_hut"
-display_name = "Helper Hut"
+display_name = "Workers Hut"
 kind = &"building"
 order = 4
-money_cost = 30
+money_cost = 40
 material_costs = {}
 prerequisites = Array[StringName]([&"wheat_field_1"])
 target_node = NodePath("World/Buildings/HelperHut")
 heart_cost = 0
 track = &"main"
-description = ""
+description = "Workers are hired here. Stand on its door mat to hire, train and make room for more."
 stat_effects = {}
 requires_upgrade = {}
 stage_group = &""
