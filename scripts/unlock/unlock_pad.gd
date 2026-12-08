@@ -10,15 +10,17 @@ extends Node3D
 @export var site_style: bool = false
 
 const ROPE := Color("e6c98f")
-## Where the signpost stands, behind the spot the player stands on.
+## Where the info badges float, behind the spot the player stands on.
+## Play-test 3: no signpost any more, only small badges (see Badge).
 const SIGNPOST := Vector3(0.0, 0.0, -1.05)
 
 var data: UnlockData
 
 var _root: Node3D
 var _area: Area3D
-var _price: Label3D
+var _price: Badge
 var _tag: Node3D
+var _title: Label3D
 var _badges: Dictionary = {}     # item_id -> Badge
 var _heart_badge: Badge
 var _heart_timer: float = 0.0
@@ -34,7 +36,6 @@ var ring: ProgressRing
 var _mat_streak: int = 0
 ## Shown, but waiting for an upgrade level (GameState.waiting_for): it takes nothing yet.
 var _locked: bool = false
-var _caption: Label3D
 
 
 func _ready() -> void:
@@ -63,15 +64,12 @@ func _build() -> void:
 		var mound := MeshKit.model("build_site")
 		mound.position = Vector3(-1.0, 0, -0.9)
 		_root.add_child(mound)
-	# Where to stand, and the wooden signpost that carries the price tag.
+	# Where to stand.
 	_root.add_child(MeshKit.model("pad_mat"))
 	ring = ProgressRing.new()
 	ring.radius = 0.95
 	ring.progress = -1.0
 	_root.add_child(ring)
-	var post := MeshKit.model("pad_signpost")
-	post.position = SIGNPOST
-	_root.add_child(post)
 
 	# "unlock" hint lying on the ground.
 	var hint := Label3D.new()
@@ -86,49 +84,39 @@ func _build() -> void:
 	hint.shaded = false
 	_root.add_child(hint)
 
-	# Name + price tag above the button. Everything shares one anchor and is
-	# laid out with screen-space pixel offsets so it stacks cleanly at any angle.
+	# Name and small badges (price, hearts, materials) stacked over the pad.
+	# Everything shares one anchor and is laid out with screen-space pixel
+	# offsets so it stacks cleanly at any angle.
 	_tag = Node3D.new()
-	_tag.position = SIGNPOST + Vector3(0, 1.62, 0)
+	_tag.position = SIGNPOST + Vector3(0, 1.3, 0)
 	_root.add_child(_tag)
 	var rows := 0.0     # height used so far, in label pixels
 	if data.money_cost > 0:
-		# Paper price tag hanging from the signpost by a string.
-		var paper := UiKit.sprite3d(UiKit.tex("price_tag"), 1.15, 2)
-		if paper.texture != null:
-			paper.offset = Vector2(0, 8)
-		_tag.add_child(paper)
-		var caption := UiKit.ink_label3d("Price", 34)
-		caption.modulate = UiKit.MUTED
-		caption.offset = Vector2(0, 28)
-		_tag.add_child(caption)
-		_caption = caption
-		var icon := UiKit.sprite3d(UiKit.item_icon(&"cash"), 0.38, 3)
-		if icon.texture != null:
-			icon.offset = Vector2(-0.5 / icon.pixel_size, -0.2 / icon.pixel_size)
-		_tag.add_child(icon)
-		_price = UiKit.ink_label3d("", 56)
-		_price.offset = Vector2(28, -32)
+		_price = Badge.new()
+		_price.name = "Price"
+		_price.set_icon(UiKit.item_icon(&"cash"))
 		_tag.add_child(_price)
-		rows = 128.0
+		rows = 58.0
 	if data.heart_cost > 0:
 		_heart_badge = Badge.new()
 		_heart_badge.set_icon(UiKit.item_icon(&"heart"))
-		_heart_badge.set_pixel_offset(Vector2(0, rows + 34.0))
+		_heart_badge.set_pixel_offset(Vector2(0, rows))
 		_tag.add_child(_heart_badge)
-		rows += 112.0
+		rows += 58.0
 	# One badge per required material.
 	var ids: Array = data.material_costs.keys()
 	for i in ids.size():
 		var badge := Badge.new()
 		badge.set_icon(UiKit.item_icon(StringName(ids[i])))
-		badge.set_pixel_offset(Vector2(0, rows + 34.0))
+		badge.set_pixel_offset(Vector2(0, rows))
 		_tag.add_child(badge)
 		_badges[StringName(ids[i])] = badge
-		rows += 112.0
-	var title := UiKit.label3d(data.display_name, 46)
-	title.offset = Vector2(0, rows + 6.0)
-	_tag.add_child(title)
+		rows += 58.0
+	_title = UiKit.label3d(data.display_name, 34)
+	_title.name = "Title"
+	# Just above the top badge (badges sit Badge.LIFT lower than their anchor).
+	_title.offset = Vector2(0, rows - 58.0 + 25.0 + Badge.LIFT / 0.006 + 23.0)
+	_tag.add_child(_title)
 
 	_area = Area3D.new()
 	_area.collision_layer = 0
@@ -190,17 +178,11 @@ func _refresh_labels() -> void:
 		var wait := GameState.waiting_for(data)
 		if wait != "":
 			# Locked: say what it waits for instead of the price.
-			if _caption != null:
-				_caption.text = "Needs"
-			_price.text = wait
-			_price.font_size = 36
-			_price.modulate = Color("b0554f")
+			_price.set_text(wait)
+			_price.set_ink(Color("b0554f"))
 		else:
-			if _caption != null:
-				_caption.text = "Price"
-			_price.text = GameState.format_money(remaining)
-			_price.font_size = 56
-			_price.modulate = UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else Color("b0554f")
+			_price.set_text(GameState.format_money(remaining))
+			_price.set_ink(UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else Color("b0554f"))
 	if _heart_badge != null:
 		_heart_badge.set_text("%d/%d" % [data.heart_cost - GameState.remaining_hearts(data), data.heart_cost])
 	for id in _badges:
@@ -244,6 +226,14 @@ func _refresh_visibility() -> void:
 	else:
 		_tween.tween_property(_root, "scale", Vector3.ONE * 0.01, 0.2)
 		_tween.tween_callback(func() -> void: _root.visible = false)
+
+
+## Play-test 3: with "Pad labels" off the name shows only while the farmer is near
+## (the badges do the same on their own).
+func _process(_delta: float) -> void:
+	if _title == null or not _shown:
+		return
+	_title.visible = Badge.label_shown(global_position)
 
 
 func _physics_process(delta: float) -> void:

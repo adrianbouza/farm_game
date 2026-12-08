@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-id = &"unlock_storage_shed"
+id = &"unlock_horreo_1"
 order = 17
-text = "Build the Storage Shed"
+text = "Build a hórreo"
 kind = &"unlock"
-target = &"storage_shed"
+target = &"horreo_1"
 count = 1
 reward_money = 150

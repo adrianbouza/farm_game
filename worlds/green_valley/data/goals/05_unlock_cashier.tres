@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"unlock_cashier"
 order = 5
-text = "Hire a cashier"
+text = "Hire a cashier at the Workers Hut"
 kind = &"unlock"
 target = &"cashier"
 count = 1

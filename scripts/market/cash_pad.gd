@@ -26,7 +26,9 @@ var _float_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("cash_pads")
-	add_child(MeshKit.model("cash_pad"))
+	# Play-test 3: the bills pile up on a small till table, not on the floor.
+	set_meta("furniture", "cash_table")
+	add_child(MeshKit.instance(Furniture.parts("cash_table"), "furniture_cash_table"))
 	_mm = _layer(MeshKit.build(Models.parts("item_cash"), "model_item_cash"))
 	_mm_gold = _layer(MeshKit.build([
 		MeshKit.box(Vector3(0.38, 0.14, 0.22), Vector3(0, 0.07, 0), COL_GOLD),
@@ -66,7 +68,7 @@ func bundle_position(i: int) -> Vector3:
 	var cx := r % 5
 	@warning_ignore("integer_division")
 	var cz := r / 5
-	return Vector3((cx - 2) * 0.42, 0.06 + layer * 0.1, (cz - 1.5) * 0.4)
+	return Vector3((cx - 2) * 0.34, Furniture.top("cash_table") + 0.06 + layer * 0.1, (cz - 1.5) * 0.26)
 
 
 ## [plain, gold] bundles a sale of `items` items drops.
@@ -178,9 +180,7 @@ func _physics_process(delta: float) -> void:
 		var n := maxi(_plain + _gold, 1)
 		var chunk := int(ceil(float(value()) / n))
 		set_value(value() - chunk)
-		# v5 (9.3): x1.2 on cash picked up at full momentum.
-		var travel := Travel.instance()
-		GameState.add_money(int(round(chunk * (travel.cash_mult() if travel != null else 1.0))))
+		GameState.add_money(chunk)
 		if _plain > 0:
 			_plain -= 1
 		elif _gold > 0:

@@ -197,6 +197,11 @@ static func tab_button(text: String, icon: Control = null, min_width: float = 56
 		row.add_child(l)
 		width += font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 8.0
 	b.add_child(row)
+	# Play-test 3: the caption is translated, so the button follows the row's
+	# real width in every language (the guess above is only the English one).
+	var fit := func() -> void:
+		b.custom_minimum_size.x = maxf(min_width, row.get_combined_minimum_size().x + 18.0)
+	row.minimum_size_changed.connect(fit)
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, width)
 	return b
 

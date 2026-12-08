@@ -45,8 +45,8 @@ func harvested(item_id: StringName, at: Vector3) -> void:
 	if idx == -1:
 		return
 	var coins := GameState.price_of(item_id) * cfg.combo_coin_mult[mini(idx, cfg.combo_coin_mult.size() - 1)]
+	# Play-test 3: coins only, no speed boost (the user asked for no "walk faster" bar).
 	GameState.add_money(coins)
-	GameState.set_boost("combo_speed", 1.0 + cfg.combo_speed_bonus, cfg.combo_speed_time_s)
 	Fx.float_text("Combo x%d! +%s" % [combo, GameState.format_money(coins)], at + Vector3(0, 1.6, 0), Color("b8860b"))
 	Fx.sparkle(at + Vector3(0, 0.8, 0))
 	# The pitch climbs with each step.

@@ -60,6 +60,10 @@ func _ready() -> void:
 		await _ui()
 		get_tree().quit()
 		return
+	if "--stations" in OS.get_cmdline_user_args():
+		await _stations()
+		get_tree().quit()
+		return
 	var bot := FarmBot.new()
 	bot.main = _main
 	bot.player = _main.get_node("Player")
@@ -303,7 +307,7 @@ func _v2(bot: FarmBot) -> void:
 	var hud := _main.get_node("HUD")
 	# Early v2: Woodlot open, sawmill half rebuilt, loading bay with an order.
 	GameState.add_money(3000)
-	for id: StringName in [&"helper_hut", &"gate_golden_acres", &"wheat_field_1", &"gate_woodlot", &"loading_bay", &"storage_shed"]:
+	for id: StringName in [&"helper_hut", &"gate_golden_acres", &"wheat_field_1", &"gate_woodlot", &"loading_bay", &"horreo_1"]:
 		GameState.unlock(id)
 	var site: RestorationSite = _main.get_node("World/Sites/SiteSawmill")
 	site.finish_stage()
@@ -362,6 +366,46 @@ func _notch_overlay(m: Vector4) -> void:
 		c.position = r.position
 		c.size = r.size
 		layer.add_child(c)
+
+
+## Play-test 3: the Workers Hut and its panel (Hire, Team, Hut), the farmer on a
+## door mat, and the Seed Shed.
+func _stations() -> void:
+	var hud := _main.get_node("HUD")
+	await _wait(1.0)
+	for id in [&"gate_golden_acres", &"wheat_field_1", &"wheat_shelf", &"helper_hut", &"stone_mill"]:
+		GameState.unlock(id)
+	GameState.add_money(400)
+	await _wait(1.0)
+	var hut := UpgradeStation.hut(get_tree())
+	var player := _main.get_node("Player") as Node3D
+	player.global_position = hut.global_position + Vector3(0, 0, 1.6)
+	await _wait(1.0)
+	await _shot("s01_workers_hut")
+	player.global_position = hut.global_position
+	await _wait(1.0)
+	await _shot("s02_hut_hire")
+	GameState.hire_worker(&"harvester_carrot_1")
+	await _wait(0.4)
+	await _shot("s03_hired_walks_out")
+	var panel: FitPanel = hud.call("upgrade_panel")
+	panel.call("_select_tab", "Team")
+	await _wait(0.4)
+	await _shot("s04_hut_team")
+	panel.call("_select_tab", "Helpers")
+	await _wait(0.4)
+	await _shot("s05_hut_upgrades")
+	panel.close()
+	await _wait(3.0)
+	await _shot("s06_hired_on_the_way")
+	var shed := UpgradeStation.for_tab(get_tree(), "Fields")
+	player.global_position = shed.global_position + Vector3(0, 0, 1.8)
+	await _wait(1.2)
+	await _shot("s07_seed_shed")
+	player.global_position = shed.global_position
+	await _wait(1.0)
+	await _shot("s08_seed_shed_panel")
+	panel.close()
 
 
 func _wait(seconds: float) -> void:

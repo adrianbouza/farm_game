@@ -53,6 +53,16 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 ## Unlocks the next pad; with no pad left, completes a stage of the active
 ## restoration project instead.
 static func unlock_next() -> bool:
+	# Play-test 3: workers are hired at the Workers Hut (no pads); a full hut
+	# gets bigger first.
+	var jobs := GameState.open_jobs()
+	if not jobs.is_empty():
+		if not GameState.hut_has_room():
+			GameState.upgrades["bigger_hut"] = GameState.get_upgrade_level(&"bigger_hut") + 1
+			GameState.set("_stat_cache", {})
+			EventBus.upgrade_bought.emit(&"bigger_hut", GameState.get_upgrade_level(&"bigger_hut"))
+		GameState.unlock(jobs[0].id)
+		return true
 	var ids := GameState.visible_pad_ids()
 	if ids.is_empty():
 		if finish_stage():
@@ -92,14 +102,14 @@ static func finish_stage() -> bool:
 	return false
 
 
-## Puts 30 of every building material into the Storage Shed (if owned).
+## Tops up the building materials (log, plank, stone, brick) in the built
+## hórreos: each material fills the hórreo that holds it, or an empty one.
 static func fill_storage() -> void:
-	for s: StorageContainer in Engine.get_main_loop().get_nodes_in_group("storage"):
-		if not s.is_visible_in_tree():
-			continue
-		for id: StringName in [&"log", &"plank", &"stone", &"brick"]:
-			while s.has_space_for(id) and s.count(id) < 30:
-				s.push(id)
+	var tree := Engine.get_main_loop() as SceneTree
+	for id: StringName in [&"log", &"plank", &"stone", &"brick"]:
+		var h := Horreo.best_for(tree, id)
+		while h != null and h.has_space_for(id):
+			h.push(id)
 
 
 func _process(_delta: float) -> void:

@@ -12,10 +12,16 @@ extends Node3D
 @export var pad_offset: Vector3 = Vector3(0, 0, 3.0)
 ## False for things the player walks on or through (the bridge).
 @export var solid: bool = true
+## Play-test 3: a model that stands here from the start instead of a grey ruin
+## (the Farmhouse starts as a small lived-in cottage). The restoration builds
+## around it; it goes once the building is finished. Stage 0 then clears a
+## tidy pile of old boards and stones beside it.
+@export var start_model: String = ""
 
 var sink: SinkContainer
 
 var _ruin: Node3D
+var _start: Node3D
 var _built: Node3D            # finished stages + pieces of the current one
 var _pieces: Array = []       # per stage: Array of part lists
 var _shown: int = 0
@@ -41,7 +47,11 @@ func _ready() -> void:
 	_split_pieces()
 	_built = Node3D.new()
 	add_child(_built)
-	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model)
+	if start_model != "":
+		_start = MeshKit.model(start_model)
+		_start.name = "StartLook"
+		add_child(_start)
+	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model + ("_tidy" if start_model != "" else ""))
 	add_child(_ruin)
 	var aabb := MeshKit.build(Models.parts(data.model), "model_" + data.model).get_aabb()
 	_body = StaticBody3D.new()
@@ -161,7 +171,16 @@ func _split_pieces() -> void:
 
 
 ## Grey, broken version of the building: its lowest parts plus some rubble.
+## With a start model: only a neat pile of old boards and stones beside it.
 func _ruin_parts() -> Array:
+	if start_model != "":
+		var tidy: Array = []
+		for i in 4:
+			tidy.append(MeshKit.box(Vector3(1.3, 0.1, 0.24), Vector3(2.45, 0.06 + i * 0.1, 1.85 + (i % 2) * 0.05), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
+		for i in 3:
+			tidy.append(MeshKit.box(Vector3(0.36, 0.26, 0.3), Vector3(2.2 + i * 0.4, 0.13, 2.35), Models.GREY if i % 2 == 0 else Models.GREY_L))
+		tidy.append(MeshKit.box(Vector3(0.34, 0.24, 0.3), Vector3(2.4, 0.38, 2.35), Models.GREY_L))
+		return tidy
 	var src: Array = Models.parts(data.model)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(data.id))
@@ -198,6 +217,8 @@ func _rebuild_visuals() -> void:
 	for c in _built.get_children():
 		c.queue_free()
 	_shown = 0
+	if _start != null:
+		_start.visible = not _done
 	if _done:
 		_ruin.visible = false
 		if data.replaced_when_done:
@@ -308,11 +329,13 @@ func _rebuild_badges() -> void:
 	for i in entries.size():
 		var badge := Badge.new()
 		badge.set_icon(entries[i][1])
-		badge.set_pixel_offset(Vector2(0, i * 100.0))
+		badge.set_pixel_offset(Vector2(0, i * 58.0))
 		_tag.add_child(badge)
 		_badges[entries[i][0]] = badge
-	var title := UiKit.label3d("Stage %d/%d" % [stage() + 1, total_stages()], 40)
-	title.offset = Vector2(0, entries.size() * 100.0 + 4.0)
+	var title := UiKit.label3d("Stage %d/%d" % [stage() + 1, total_stages()], 34)
+	title.name = "StageTitle"
+	# Just above the top badge (play-test 3: small badges, see Badge).
+	title.offset = Vector2(0, entries.size() * 58.0 - 58.0 + 25.0 + Badge.LIFT / 0.006 + 23.0)
 	_tag.add_child(title)
 
 
@@ -406,6 +429,15 @@ func finish_stage() -> void:
 		st["mats"] = (c.get("materials", {}) as Dictionary).duplicate()
 	_advance()
 	_refresh()
+
+
+## Play-test 3: with "Pad labels" off the stage title shows only near the farmer.
+func _process(_delta: float) -> void:
+	if _tag == null:
+		return
+	var title := _tag.get_node_or_null("StageTitle") as Label3D
+	if title != null:
+		title.visible = Badge.label_shown(_tag.global_position)
 
 
 func _physics_process(delta: float) -> void:

@@ -10,8 +10,6 @@ extends Resource
 ## Counter values that pay out, and the bonus coins at each (x crop price).
 @export var combo_steps: PackedInt32Array = PackedInt32Array([10, 25, 50])
 @export var combo_coin_mult: PackedInt32Array = PackedInt32Array([1, 3, 8])
-@export var combo_speed_bonus: float = 0.2
-@export var combo_speed_time_s: float = 5.0
 
 @export_group("Rush hour")
 @export var rush_enabled: bool = true

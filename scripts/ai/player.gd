@@ -188,8 +188,9 @@ func is_moving() -> bool:
 func _physics_process(delta: float) -> void:
 	var input := _input_vector()
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
-	var speed: float = GameState.get_stat("player_speed") * GameState.boost("speed") * GameState.boost("combo_speed")
-	# v5 (9.3): paths and unbroken movement are faster.
+	var speed: float = GameState.get_stat("player_speed") * GameState.boost("speed")
+	# v5 (9.3): paths are faster (play-test 3: no combo or momentum boost any
+	# more, a steady cruise speed instead).
 	var travel := Travel.instance()
 	if travel != null:
 		speed *= travel.speed_mult()

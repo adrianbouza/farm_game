@@ -18,8 +18,8 @@ file is the Baloo 2 font (SIL Open Font License, see `fonts/OFL.txt`).
 | Quick tap / click on an object | Info card: what it does, what it needs, how full it is (never moves the player) |
 | Tap the Farm Journal note (under the money plank) | Camera pans to the current goal and an arrow leads there. The note folds into a notebook badge after 5 s; tap the badge to unfold it |
 | Barn badge (top right) | Pause menu: Resume, Settings, Change outfit, Save and return to home screen |
-| Toolbar (bottom right: a row in landscape, a column in portrait) | Hammer = Upgrades, truck = Orders (active orders and timers), crate = Storage Shed contents (read-only) |
-| F1 (three-finger tap on touch) | Debug overlay: money, hearts, time x1/x5/x20, unlock next/all, finish a restoration stage, fill storage, save now, FPS, navmesh |
+| Toolbar (bottom right: a row in landscape, a column in portrait) | Hammer = Upgrades, truck = Orders (active orders and timers), crate = the hórreos and what each holds (read-only) |
+| F1 (three-finger tap on touch) | Debug overlay: money, hearts, time x1/x5/x20, unlock next/all, finish a restoration stage, fill the hórreos with materials, save now, FPS, navmesh |
 
 **God mode (test)** in Settings (debug builds only) lets you unlock everything without
 grinding: money and hearts stay full, unlock pads and restoration sites supply the
@@ -116,7 +116,7 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
 
 - **Railway:** the line runs at z = -31, clear of the farm's north fence (z = -28). The
   scenery keeps the rail strip free of trees (`Scenery.clear_rects`).
-- **The Harbour is a project again** (restoration `harbour`, after the Warehouse: 80 planks,
+- **The Harbour is a project again** (restoration `harbour`, after the third hórreo: 80 planks,
   then 60 stone and 50 bricks, then 12 hearts). Its yard is south of the road at the river
   mouth: leave the farm by the yard gate, walk east along the road and go through the gate
   in the south fence. Once built, a **Cargo Ship** (`cargo_ship`) sails up the river for
@@ -139,6 +139,93 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   that helper's hiring price, x1.6 for each level after. The farm-wide Helper Boots and
   Helper Bags upgrades are gone. A v5 save (save version 6) gets back what it paid for
   them, and the helpers it already has start at level 4 (the old pace).
+
+### Changes after the third play-test
+
+- **One farmland.** The crop plots sit side by side in one fenced block (`FARMLAND`), west
+  to east: Pumpkin, Wheat, Carrot, Tomato, Strawberry. The carrot plot is in the middle,
+  straight north of the till, and the farm grows out from it. Each locked plot keeps its
+  zone's gate, order and price. The workshops stand in a row behind their plots, and the
+  Old Windmill stands next to the Stone Mill.
+- **Fences and gates:**
+  - Fences skip a post where another fence or a gate already has one.
+  - Gates open as two half leaves, which swing to the side where they cross no fence.
+- **The market hall** is 24.8 x 12.1 m. Its displays are 3.4 m apart, and each product has
+  furniture that fits it (`scripts/art/furniture.gd`):
+  - crates, punnets and sacks
+  - a bread rack and a bakery table
+  - a dresser, a deli case and a chill cabinet
+  - a fabric table
+
+  The Shop and the Store have real roofs, which fade away while the farmer is inside.
+- **Output furniture:** piles stand on furniture that fits what they hold:
+  - pallets for building materials
+  - crates for vegetables
+  - tables for baked goods and jars
+  - a cooler for milk
+  - baskets for wool
+  - a till table for the cash
+- **The Farmhouse** starts as a small lived-in cottage; its restoration stages extend it.
+- **Upgrades are bought at buildings.** The Upgrades menu is gone. Stand on a building's door
+  mat, or tap the building, to open its upgrades (`scripts/world/upgrade_station.gd`):
+
+  | Building | Upgrades |
+  |---|---|
+  | Farmhouse | Player and Farm |
+  | Workers Hut | Helpers |
+  | Seed Shed (new) | Fields |
+  | Old Barn | Animals |
+  | Farm Stand (mat by the hall's east door) | Farm Stand |
+  | Loading Bay | Orders |
+- **Workers are hired at the Workers Hut**, which has no pads on the map any more:
+  - Its panel lists the open jobs, the team with each worker's level, and the hut itself.
+  - The hut holds 3 workers, plus 3 for each **Bigger Hut** level, and grows with it.
+  - Saves are version 7 (8 after the hórreos, below). A v6 farm keeps everything, and gets enough hut levels for the
+    workers it already has.
+- **Economy and feel:**
+  - A new farm starts with $0, and the first extra carrot tile is free.
+  - At the checkout the items hop into a paper bag (up to 5) or a box, which is closed and
+    handed over. Each sale takes 0.7 s, plus 0.08 s per item.
+  - Every sale price of $5 or more went up 20%, to make up for the longer walks.
+  - A happiness bar in the hearts tag fills by 1 for every happy customer and loses 2 for a
+    sad one. At 80 it gives a heart.
+  - The momentum and combo speed boost and its bar are gone. Walking is a steady 10% faster
+    instead.
+  - Lost animals only appear for kinds whose pen the farm has.
+- **Hórreos replace the Storage Shed and the Warehouse** (`scripts/components/horreo.gd`,
+  model `horreo`). A hórreo is a small Galician granary:
+  - two pairs of granite pillars with round rat stones on top;
+  - a slatted chamber with a terracotta roof;
+  - a cross on one gable and a finial on the other.
+- **Where they stand:** up to six, in two columns of three east of the Workers Hut
+  (`HORREOS` and `HORREO_POS` in `tools/gen_project.py`).
+  - Each one is turned 45 degrees so its long side faces the camera. A pad north or west
+    of a building would be hidden behind it.
+  - The first costs what the Storage Shed did. Each later one needs the one before it,
+    and they also cost stone, planks and bricks.
+- **How they work:**
+  - Each hórreo holds one kind of item, up to 80 (`Config.HORREO_CAPACITY`).
+  - An empty hórreo takes any kind: the first item that arrives sets it.
+  - Walk onto the pad at the **east** end (right on screen) to push in what you carry.
+    Walking past hands over nothing.
+  - Walk onto the pad at the **west** end (left on screen) to pull the items onto your
+    stack. There are no Take buttons any more.
+  - The arrows on the pads show the way items flow.
+- **Helpers and farmhands** store a kind in the hórreo that already holds it. When that one
+  is full, they use the nearest empty hórreo.
+- **The Storage badge** lists every hórreo and what it holds.
+- **The Warehouse project is gone.** The Harbour now needs the third hórreo and the Old Barn.
+- **Saves are version 8.** Nothing is lost:
+  - A Storage Shed becomes one hórreo for each kind it held (at least one).
+  - A restored Warehouse becomes all six hórreos.
+  - The items move in one kind per hórreo; what does not fit is paid at base price.
+  - Money paid into an unfinished Warehouse comes back.
+- **Map labels:** pad signs are small pills with an icon and a number. Settings > **Pad labels**
+  hides them; a hidden label still shows when the farmer is near.
+- **Art:**
+  - Tomatoes grow as tall staked vines. Strawberries grow as low rosettes with white flowers.
+  - The trash bin shows its icon on the lid only.
+  - The stray mark on the money and hearts tags is gone.
 
 ## v5: platform fixes (M24.5)
 
@@ -512,7 +599,7 @@ the old file is kept as `save_v2_backup.json` and its sound settings go to the p
 - Journal: when the note is folded, tapping the notebook badge unfolds it; tapping the
   unfolded note pans to the goal (v2 behaviour kept).
 - The Storage badge opens the first Storage Shed/Warehouse you own; before you own one it
-  shows "Build the Storage Shed first".
+  shows "Build the Storage Shed first". (Play-test 3: it lists the hórreos instead.)
 - Heads lean back slightly in the farm view so faces read from the high camera.
 - "Graphics quality: Auto" picks Low in mobile browsers, Medium in desktop browsers and on
   phones, High on desktop.
@@ -568,7 +655,7 @@ scenes/          player/, helpers/, customers/, farm/, buildings/, market/, unlo
                  items/, world/, ui/ (fit_panel.tscn, loading_screen.tscn and the in-game panels)
 scripts/
   components/    ItemContainer, PileContainer, ItemStack, TransferZone, Item, Tappable,
-                 StatusIcon, SinkContainer, StorageContainer, DisposalBin
+                 StatusIcon, SinkContainer, Horreo, DisposalBin
   ai/            player.gd, npc.gd, helper.gd, customer.gd
   farm/ market/ buildings/ unlock/ orders/ world/
   ui/            hud.gd, ui_kit.gd, fit_panel.gd, fade_scroll.gd, loading_screen.gd, wood_badge.gd, ui_icons.gd, info_card.gd, ...
@@ -715,7 +802,7 @@ godot --headless --path . res://tests/test_runner.tscn -- --test
 Runs the acceptance criteria (first loop within 30 s, stack limits, mixed deliveries,
 checkout rules, partial payments, build sites, upgrade costs, the full unlock sequence at
 x20, 10 unattended minutes of helpers, save/load and offline earnings) and the v2 ones
-(compost bin, storage and Take, info cards, gathering, restoration stages with a save in the
+(compost bin, the hórreos' push and pull pads, info cards, gathering, restoration stages with a save in the
 middle, animals and happiness, vehicle orders, the v1 save migration) and the v3 ones (fresh
 install, five slots and the refused sixth, delete by holding, nothing on disk before Start
 farming, v2 save into slot 1, the single world, appearance and outfits) and the layout,

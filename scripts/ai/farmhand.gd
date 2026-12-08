@@ -151,8 +151,4 @@ func _delivery(id: StringName, from: ItemContainer) -> ItemContainer:
 		var pb := b as ProcessingBuilding
 		if pb != null and pb.is_visible_in_tree() and pb.trays.has(id) and pb.trays[id] != from and (pb.trays[id] as ItemContainer).is_visible_in_tree() and (pb.trays[id] as ItemContainer).has_space_for(id):
 			return pb.trays[id]
-	for c in get_tree().get_nodes_in_group("storage"):
-		var store := c as ItemContainer
-		if store != null and store.is_visible_in_tree() and store.has_space_for(id):
-			return store
-	return null
+	return Horreo.best_for(get_tree(), id, global_position)

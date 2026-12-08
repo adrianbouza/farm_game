@@ -186,7 +186,7 @@ func _touch_drag(pos: Vector2, rel: Vector2) -> void:
 
 
 func _report(problems: Array, what: String) -> void:
-	for i in mini(problems.size(), 14):
+	for i in mini(problems.size(), 400):
 		print("      ", problems[i])
 	check(problems.is_empty(), what)
 
@@ -752,7 +752,12 @@ func _behaviour() -> void:
 	_mouse(start, false)
 	await _frames(2)
 	check(GameState.money < money, "upgrade list: a plain tap on Buy still buys")
+	# Play-test 3: the Workers Hut's panel has the most tabs (Hire, Team, Hut).
+	upgrades.close()
+	upgrades.call("open_station", UpgradeStation.hut(_hud.get_tree()))
+	await _frames(5)
 	var strip := upgrades.find_child("TabStrip", true, false) as ScrollContainer
+	var overflow := (strip.get_child(0) as Control).size.x - strip.size.x
 	start = strip.get_global_rect().get_center()
 	_mouse(start, true)
 	pos = start
@@ -762,7 +767,7 @@ func _behaviour() -> void:
 		await _frames(1)
 	_mouse(pos, false)
 	await _frames(2)
-	check(strip.scroll_horizontal > 40, "upgrade tabs: the strip scrolls sideways with a finger drag (%d)" % strip.scroll_horizontal)
+	check(strip.scroll_horizontal > mini(40, int(overflow) - 2), "upgrade tabs: the strip scrolls sideways with a finger drag when the tabs are wider than the panel (%d, %d wider)" % [strip.scroll_horizontal, int(overflow)])
 	Input.emulate_touch_from_mouse = false
 	upgrades.close()
 	await _frames(3)
@@ -1041,16 +1046,85 @@ func _phone_panel(card: FitPanel, what: String, failures: Array) -> void:
 	await _frames(4)
 	for p in _phone_fit(card):
 		failures.append("%s: %s" % [what, p])
+	if card != null and card.is_open():
+		for p in _button_text_problems(card):
+			failures.append("%s: %s" % [what, p])
+
+
+## The text a Label or Button shows (translated unless it opts out).
+static func _shown_text(c: Control, text: String) -> String:
+	return text if c.auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED else c.atr(text)
+
+
+## Width of the widest line of the text as shown.
+static func _text_width(c: Control, text: String) -> float:
+	var widest := 0.0
+	for line in _shown_text(c, text).split("\n"):
+		widest = maxf(widest, c.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x)
+	return widest
+
+
+## Play-test 3: every button's text fits its button, in every language. No
+## button text is wider than the room inside the button (clipped or cut with
+## "..."), no caption inside a button sticks out of it or is cut, and no
+## button is cut off sideways by the panel or list around it.
+func _button_text_problems(root: Node) -> Array:
+	var problems: Array = []
+	var buttons := root.find_children("*", "BaseButton", true, false)
+	if root is BaseButton:
+		buttons.append(root)
+	for n in buttons:
+		var b := n as BaseButton
+		if not b.is_visible_in_tree():
+			continue
+		var br := b.get_global_rect()
+		if br.size.x < 1.0 or br.size.y < 1.0:
+			continue
+		if b is Button and (b as Button).text != "":
+			var btn := b as Button
+			var room := br.size.x - btn.get_theme_stylebox("normal").get_minimum_size().x
+			if btn.icon != null:
+				room -= btn.icon.get_width() + btn.get_theme_constant("h_separation")
+			var w := _text_width(btn, btn.text)
+			if btn.autowrap_mode == TextServer.AUTOWRAP_OFF and w > room + 1.0:
+				problems.append("button text wider than its button: %s '%s' (%.0f in %.0f)" % [btn.get_path(), _shown_text(btn, btn.text), w, room])
+		for l in b.find_children("*", "Label", true, false):
+			var lab := l as Label
+			if not lab.is_visible_in_tree() or lab.text == "":
+				continue
+			var lr := lab.get_global_rect()
+			if not br.grow(1.0).encloses(lr):
+				problems.append("text sticks out of its button: %s '%s' %s in %s" % [lab.get_path(), _shown_text(lab, lab.text), lr, br])
+			elif lab.autowrap_mode == TextServer.AUTOWRAP_OFF and _text_width(lab, lab.text) > lr.size.x + 1.0:
+				problems.append("button text is cut: %s '%s' (%.0f in %.0f)" % [lab.get_path(), _shown_text(lab, lab.text), _text_width(lab, lab.text), lr.size.x])
+		# Not cut off sideways by a clipping parent (a list scrolls up and down
+		# only; a strip that scrolls sideways may hide part of a button).
+		var p := b.get_parent()
+		while p is Control:
+			var pc := p as Control
+			if pc is ScrollContainer and (pc as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				break
+			if pc.clip_contents or pc is ScrollContainer:
+				var cr := pc.get_global_rect()
+				if br.position.x < cr.position.x - 1.0 or br.end.x > cr.end.x + 1.0:
+					problems.append("button cut off sideways: %s %s in %s" % [b.get_path(), br, cr])
+				break
+			p = p.get_parent()
+	return problems
 
 
 func _phones_every_language() -> void:
-	print("\n[mobile] every panel and menu fits a phone in every language")
-	for size: Vector2i in [Vector2i(360, 640), Vector2i(640, 360)]:
+	print("\n[mobile] every panel and menu fits a phone in every language, and every button's text fits its button")
+	# Play-test 3: and on a desktop window, where the button text checks run too.
+	for size: Vector2i in [Vector2i(360, 640), Vector2i(640, 360), Vector2i(1280, 720)]:
 		await _resize(size)
-		Config.fake_safe_margins = PHONE_NOTCH
+		Config.fake_safe_margins = PHONE_NOTCH if size.x < 1000 else Vector4.ZERO
 		await _frames(3)
 		await _load_main()
 		GameState.add_money(123456)
+		# Play-test 3: a Workers Hut with workers to hire and a team to train.
+		for id in [&"gate_golden_acres", &"wheat_field_1", &"wheat_shelf", &"helper_hut", &"harvester_carrot_1"]:
+			GameState.unlock(id)
 		await _wait(0.3)
 		for l: Array in Loc.LANGUAGES:
 			var code: String = l[0]
@@ -1059,12 +1133,15 @@ func _phones_every_language() -> void:
 			var tag := "%s %s" % [_name(size), code]
 			var failures: Array = []
 			# In game.
+			# Play-test 3: the upgrade panel of every building, every tab
+			# (the Workers Hut: Hire, Team and its own upgrades).
 			var upgrades: FitPanel = _hud.get("_upgrade_panel")
-			upgrades.open()
-			for tab: String in (upgrades.get_script() as GDScript).get_script_constant_map()["TABS"]:
-				upgrades.call("_select_tab", tab)
-				await _phone_panel(upgrades, "upgrades " + tab, failures)
-			upgrades.close()
+			for st: UpgradeStation in _hud.get_tree().get_nodes_in_group("upgrade_stations"):
+				upgrades.call("open_station", st)
+				for tab: String in upgrades.call("tabs"):
+					upgrades.call("_select_tab", tab)
+					await _phone_panel(upgrades, "%s %s" % [st.name, tab], failures)
+				upgrades.close()
 			for key in ["_orders", "_journal", "_overview"]:
 				var p: FitPanel = _hud.get(key)
 				p.open()
@@ -1091,6 +1168,8 @@ func _phones_every_language() -> void:
 			welcome.call("show_earnings", 12345, 5400.0)
 			await _phone_panel(welcome, "welcome back", failures)
 			welcome.close()
+			for p in _button_text_problems(_hud):
+				failures.append("HUD: %s" % p)
 			var info: InfoCard = _hud.call("info_card")
 			for t in _main.find_children("*", "Area3D", true, false):
 				if t is Tappable and (t as Tappable).is_visible_in_tree() and (t as Tappable).collision_layer != 0:
@@ -1100,6 +1179,9 @@ func _phones_every_language() -> void:
 					await _frames(1)
 			# Front end.
 			var home := await _open_screen(MENUS["home"])
+			await _frames(2)
+			for p in _button_text_problems(home):
+				failures.append("home: %s" % p)
 			for overlay in ["settings", "credits"]:
 				home.call("open_overlay", overlay)
 				await _frames(2)
@@ -1113,6 +1195,8 @@ func _phones_every_language() -> void:
 				SaveManager.close_slot()
 			var slots := await _open_screen(MENUS["save slots"])
 			await _phone_panel((slots as MenuScreen).panel(), "save slots", failures)
+			for p in _button_text_problems(slots):
+				failures.append("save slots: %s" % p)
 			await _phone_panel(slots.call("ask_delete", 2), "delete farm", failures)
 			(slots.get("_confirm") as FitPanel).close()
 			slots.call("_ask_rename", 1, "Sunny Hollow Farm 1")
@@ -1132,9 +1216,11 @@ func _phones_every_language() -> void:
 				failures.append("name farm: back %s, title %s or card %s outside the safe area" % [back.get_global_rect(), title.get_global_rect(), name_card.get_global_rect()])
 			if title.get_global_rect().intersects(back.get_global_rect()) or name_card.get_global_rect().intersects(back.get_global_rect().merge(title.get_global_rect())):
 				failures.append("name farm: back %s, title %s and card %s overlap" % [back.get_global_rect(), title.get_global_rect(), name_card.get_global_rect()])
+			for p in _button_text_problems(name_screen):
+				failures.append("name farm: %s" % p)
 			await _close_screen()
 			SceneRouter.draft = {}
-			_report(failures, "%s: every panel and its close button, and every menu's back button, are inside the safe area" % tag)
+			_report(failures, "%s: every panel and its close button, and every menu's back button, are inside the safe area; every button's text fits" % tag)
 	Loc.set_language("en", false)
 	await _free_main()
 	await _frames(2)

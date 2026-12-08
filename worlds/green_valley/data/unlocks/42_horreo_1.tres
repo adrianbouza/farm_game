@@ -4,17 +4,17 @@
 
 [resource]
 script = ExtResource("1")
-id = &"storage_shed"
-display_name = "Storage Shed"
+id = &"horreo_1"
+display_name = "Hórreo"
 kind = &"building"
 order = 42
 money_cost = 220
 material_costs = {}
 prerequisites = Array[StringName]([&"gate_woodlot"])
-target_node = NodePath("World/Storage/StorageShed")
+target_node = NodePath("World/Storage/Horreo1")
 heart_cost = 0
 track = &"v2"
-description = "Stores 30 each of 6 item types. Tap it to take items back out."
+description = "A Galician granary for one kind of item, up to 80. Push items in at the east end, pull them out at the west end."
 stat_effects = {}
 requires_upgrade = {}
 stage_group = &""

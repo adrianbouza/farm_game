@@ -6,8 +6,10 @@ extends CanvasLayer
 ##   top-right    the Menu badge (barn): pause menu with settings
 ##   under plank  the Farm Journal note: one line, at most 60% of the screen
 ##                wide; folds into a 56 x 56 notebook badge after 5 s
-##   bottom-right toolbar (Upgrades, Orders, Storage): a column up the right
-##                edge in portrait, a row in landscape
+##   bottom-right toolbar (Orders, Storage, Overview, Journal): a column up
+##                the right edge in portrait, a row in landscape. Play-test 3:
+##                upgrades are bought at the buildings (UpgradeStation), so
+##                there is no Upgrades badge any more.
 ##   top centre   banners, toasts and "+$" tickets (banner_box), placed so they
 ##                never cover the plank, the Menu badge or the journal note
 ## Everything lives inside a SafeAreaContainer and is laid out again whenever
@@ -44,9 +46,11 @@ var _shown_money: float = 0.0
 var _money_tween: Tween
 var _pulse_tween: Tween
 var _hearts_label: Label
+var _hearts_tag: PanelContainer
+var _hearts_icon: Control
+var _happy_bar: HappyBar           # play-test 3: happy customers fill it, a full bar is a heart
 var _menu_btn: WoodBadge
 var _toolbar: BoxContainer
-var _upgrade_btn: WoodBadge
 var _orders_btn: WoodBadge
 var _overview_btn: WoodBadge
 var _wardrobe: bool = false
@@ -55,6 +59,9 @@ var _journal: JournalPanel
 var _overview: OverviewPanel
 var _need_arrows: NeedArrows
 var _storage_btn: WoodBadge
+## Play-test 3: feeds the info card with every hórreo (it has no shape, so it
+## is never tapped in the world).
+var _storage_tap: Tappable
 var _note: PanelContainer
 var _note_label: Label
 var _note_icon: TextureRect
@@ -130,10 +137,15 @@ func _ready() -> void:
 	_money_tag = _tag(tags, IconView.new("sack", 30.0))
 	_money_label = UiKit.label("", 24, "NumberLabel")
 	_money_tag.get_child(0).add_child(_money_label)
-	var hearts_tag := _tag(tags, UiKit.icon_rect(UiKit.item_icon(&"heart"), 28.0))
+	_hearts_icon = UiKit.icon_rect(UiKit.item_icon(&"heart"), 28.0)
+	var hearts_tag := _tag(tags, _hearts_icon)
+	_hearts_tag = hearts_tag
 	_hearts_label = UiKit.label("", 24, "NumberLabel")
 	_hearts_label.add_theme_color_override("font_color", Color("b83b29"))
 	hearts_tag.get_child(0).add_child(_hearts_label)
+	_happy_bar = HappyBar.new()
+	_happy_bar.name = "HappyBar"
+	hearts_tag.get_child(0).add_child(_happy_bar)
 	_area.add_child(_plank)
 	_shown_money = GameState.money
 	_set_money_text(_shown_money)
@@ -186,8 +198,6 @@ func _ready() -> void:
 	_toolbar = BoxContainer.new()
 	_toolbar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_toolbar.add_theme_constant_override("separation", int(BADGE_GAP))
-	_upgrade_btn = WoodBadge.new("hammer", BADGE)
-	_upgrade_btn.tooltip_text = "Upgrades"
 	_orders_btn = WoodBadge.new("truck", BADGE)
 	_orders_btn.tooltip_text = "Orders"
 	_storage_btn = WoodBadge.new("crate", BADGE)
@@ -196,7 +206,7 @@ func _ready() -> void:
 	_overview_btn = WoodBadge.new("clipboard", BADGE)
 	_overview_btn.name = "OverviewBadge"
 	_overview_btn.tooltip_text = "Farm overview"
-	for b: WoodBadge in [_upgrade_btn, _orders_btn, _storage_btn, _overview_btn, _journal_btn]:
+	for b: WoodBadge in [_orders_btn, _storage_btn, _overview_btn, _journal_btn]:
 		_toolbar.add_child(b)
 	_area.add_child(_toolbar)
 
@@ -258,7 +268,6 @@ func _ready() -> void:
 	_root.add_child(_pause)
 	_settings = SETTINGS.instantiate()
 	_root.add_child(_settings)
-	_upgrade_btn.pressed.connect(func() -> void: _upgrade_panel.open())
 	_orders_btn.pressed.connect(func() -> void: _orders.open())
 	_overview_btn.pressed.connect(func() -> void: _overview.open())
 	_journal_btn.pressed.connect(func() -> void: _journal.open())
@@ -283,6 +292,7 @@ func _ready() -> void:
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _refresh_dots())
 	EventBus.banner.connect(show_banner)
 	EventBus.hearts_changed.connect(_on_hearts_changed)
+	EventBus.happy_heart.connect(_on_happy_heart)
 	EventBus.goal_changed.connect(_refresh_goal)
 	EventBus.order_changed.connect(func(_id: StringName) -> void: _refresh_dots())
 	EventBus.show_info.connect(func(t: Node) -> void: _card.open(t as Tappable))
@@ -562,9 +572,9 @@ func _on_money_changed(amount: int) -> void:
 	_refresh_dots()
 
 
-## Red berry dots: an upgrade can be bought, a vehicle is waiting.
+## Red berry dots: a vehicle is waiting, the farm needs a hand. (Upgrades
+## show their own sign over the building that sells them.)
 func _refresh_dots() -> void:
-	_upgrade_btn.set_dot(GameState.any_upgrade_affordable())
 	_orders_btn.set_dot(OrdersPanel.any_waiting(get_tree()))
 	var director := FarmDirector.instance()
 	_overview_btn.set_dot(director != null and not director.visible_needs().is_empty())
@@ -573,6 +583,39 @@ func _refresh_dots() -> void:
 func _on_hearts_changed(amount: int) -> void:
 	_hearts_label.text = str(amount)
 	_layout.call_deferred()
+
+
+func happy_bar() -> HappyBar:
+	return _happy_bar
+
+
+## Play-test 3: the happiness bar is full. A heart pops out of it, hops into
+## the hearts counter and the tag gives a little pulse.
+func _on_happy_heart() -> void:
+	AudioManager.play("happy", 1.3, -4.0)
+	if not _happy_bar.is_visible_in_tree():
+		return
+	var heart := UiKit.icon_rect(UiKit.item_icon(&"heart"), 30.0)
+	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heart.size = Vector2(30, 30)
+	heart.pivot_offset = Vector2(15, 15)
+	_root.add_child(heart)
+	heart.global_position = _happy_bar.get_global_rect().get_center() - Vector2(15, 15)
+	heart.scale = Vector2(0.3, 0.3)
+	var target := _hearts_icon.get_global_rect().get_center() - Vector2(15, 15)
+	var tw := heart.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(heart, "scale", Vector2(1.5, 1.5), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(heart, "global_position", heart.global_position + Vector2(0, 26), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(heart, "global_position", target, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(heart, "scale", Vector2.ONE, 0.3)
+	tw.tween_callback(func() -> void:
+		heart.queue_free()
+		_hearts_tag.pivot_offset = _hearts_tag.size * 0.5
+		var pulse := _hearts_tag.create_tween()
+		pulse.set_ignore_time_scale(true)
+		pulse.tween_property(_hearts_tag, "scale", Vector2(1.18, 1.18), 0.09)
+		pulse.tween_property(_hearts_tag, "scale", Vector2.ONE, 0.16))
 
 
 # ---------------------------------------------------------------- journal
@@ -625,16 +668,35 @@ func _on_goal_tapped() -> void:
 
 
 # ---------------------------------------------------------------- toolbar
-## The Storage Shed card from anywhere: it only shows what is inside; taking
-## items out still needs a walk to the shed.
+## The hórreos from anywhere: what each one holds. Taking items out still
+## needs a walk to a hórreo's pull pad.
 func open_storage() -> void:
-	for shed in get_tree().get_nodes_in_group("storage"):
-		var tap := (shed as Node).get_node_or_null("Tappable") as Tappable
-		if (shed as Node3D).is_visible_in_tree() and tap != null:
-			_card.open(tap, true)
-			return
-	AudioManager.play("unhappy", 1.0, -8.0)
-	show_banner("Build the Storage Shed first")
+	if Horreo.built(get_tree()).is_empty():
+		AudioManager.play("unhappy", 1.0, -8.0)
+		show_banner("Build a hórreo first")
+		return
+	if _storage_tap == null:
+		_storage_tap = Tappable.new()
+		_storage_tap.name = "HorreoOverview"
+		_storage_tap.provider = Horreo.overview_info
+		_storage_tap.collision_layer = 0
+		_storage_tap.monitoring = false
+		add_child(_storage_tap)
+	_card.open(_storage_tap, true)
+
+
+# ---------------------------------------------------------------- upgrade stations (play-test 3)
+## The upgrade panel of one building: its own upgrades only (and at the
+## Workers Hut, hiring and training).
+func open_station(station: Node) -> void:
+	if _upgrade_panel.is_open() or _pause.is_open() or _sub_screen:
+		return
+	_card.close()
+	_upgrade_panel.call("open_station", station)
+
+
+func upgrade_panel() -> FitPanel:
+	return _upgrade_panel
 
 
 # ---------------------------------------------------------------- pause menu
@@ -809,7 +871,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Opens the card of whatever is under `screen_pos`; tapping empty ground closes it.
 func tap(screen_pos: Vector2) -> Tappable:
 	var hit := pick(screen_pos)
-	if hit != null:
+	if hit != null and hit.on_tap.is_valid():
+		_card.close()
+		hit.on_tap.call()
+	elif hit != null:
 		_card.open(hit)
 	else:
 		_card.close()

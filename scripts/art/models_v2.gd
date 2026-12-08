@@ -33,6 +33,13 @@ const FLOWERS := [Color("e23b32"), Color("f2c94c"), Color("e58ad0"), Color("fbfb
 const BIN_GREEN := Color("4f9a4f")
 const BIN_GREEN_D := Color("3d7d40")
 const BIN_LID := Color("5cae55")
+# The hórreo: warm granite, weathered wood and terracotta tiles.
+const HORREO_GRANITE := Color("c9c1b2")
+const HORREO_GRANITE_D := Color("a59d8f")
+const HORREO_WOOD := Color("8c5a36")
+const HORREO_SHADOW := Color("3d2b20")
+const HORREO_TILE := Color("c8643c")
+const HORREO_TILE_D := Color("a64c2c")
 
 ## Where loaded crates appear on each vehicle (local positions).
 const CARGO := {
@@ -334,16 +341,16 @@ static func parts(id: String) -> Array:
 			]
 		# ------------------------------------------------------------ quality of life
 		"compost_bin":
-			# A green wheelie bin: ribbed body, wheels and a handle at the back,
-			# a cream plate on every side for the trash mark (see DisposalBin).
+			# A green wheelie bin: ribbed body, wheels and a handle at the back.
+			# Play-test 3: plain sides; the trash mark sits on the lid only (see DisposalBin).
 			var p: Array = [K.box(v(1.04, 0.1, 0.94), v(0, 0.05, 0), BIN_GREEN_D)]
 			p.append(K.box(v(1.1, 0.84, 1.0), v(0, 0.52, 0), BIN_GREEN))
 			p.append(K.box(v(1.2, 0.09, 1.1), v(0, 0.94, 0), BIN_GREEN_D))
 			for c: Array in [[-0.55, -0.5], [0.55, -0.5], [-0.55, 0.5], [0.55, 0.5]]:
 				p.append(K.box(v(0.09, 0.84, 0.09), v(c[0], 0.52, c[1]), BIN_GREEN_D))
+			# A moulded rib round the middle, so the plain sides still read as a bin.
+			p.append(K.box(v(1.14, 0.07, 1.04), v(0, 0.6, 0), BIN_GREEN_D))
 			for s: float in [-1.0, 1.0]:
-				p.append(K.box(v(0.7, 0.62, 0.03), v(0, 0.44, s * 0.51), Models.CREAM))
-				p.append(K.box(v(0.03, 0.62, 0.64), v(s * 0.56, 0.44, 0), Models.CREAM))
 				p.append(K.cyl(0.15, 0.15, 0.1, v(s * 0.42, 0.15, -0.56), Models.DARK, v(0, 0, 90), 10))
 				p.append(K.cyl(0.06, 0.06, 0.12, v(s * 0.42, 0.15, -0.56), Models.GREY_L, v(0, 0, 90), 8))
 				p.append(K.box(v(0.06, 0.18, 0.12), v(s * 0.3, 0.86, -0.58), Models.GREY_D))
@@ -363,20 +370,53 @@ static func parts(id: String) -> Array:
 			tc.append(K.cyl(0.2, 0.3, 0.06, v(0, 0.72, 0), Models.GREY_D, v(0, 0, 0), 16))
 			tc.append(K.box(v(0.2, 0.06, 0.07), v(0, 0.8, 0), Models.DARK))
 			return tc
-		"storage_shed":
-			var p: Array = walls(2.8, 2.2, 1.7, Models.WOOD_L, Models.WOOD, 4)
-			p.append_array(roof(2.8, 2.2, 1.7, ROOF_BLUE, Color("3f6aab"), 3))
-			p.append(K.box(v(1.1, 1.3, 0.1), v(0, 0.65, 1.1), Models.WOOD_D))
-			p.append(K.box(v(0.6, 0.5, 0.6), v(1.75, 0.25, 0.7), Models.WOOD)); p.append(K.box(v(0.5, 0.45, 0.5), v(1.7, 0.72, 0.65), Models.WOOD_L))
-			p.append(K.box(v(0.6, 0.5, 0.6), v(-1.75, 0.25, 0.7), Models.WOOD_L))
-			return p
-		"warehouse", "warehouse_annex":
-			var p: Array = walls(3.0, 2.3, 2.3, Models.BRICK, BRICK_D, 5)
-			p.append_array(roof(3.0, 2.3, 2.3, ROOF_BLUE, Color("3f6aab"), 4))
-			p.append(K.box(v(1.4, 1.6, 0.1), v(0, 0.8, 1.16), Models.WOOD_D))
-			p.append(K.box(v(0.5, 0.4, 0.08), v(0.95, 1.6, 1.16), Color("bfe3f5"))); p.append(K.box(v(0.5, 0.4, 0.08), v(-0.95, 1.6, 1.16), Color("bfe3f5")))
-			for i in 3:
-				p.append(K.box(v(0.6, 0.5, 0.6), v(1.9, 0.25 + i * 0.5, 0.6 - i * 0.05), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
+		"horreo":
+			# A small Galician hórreo, long axis along z: two pairs of granite
+			# pillars ("pés") under round rat stones ("tornarratos"), a granite
+			# sole, a chamber of wooden slats between granite posts, granite
+			# gable ends with a small door, a terracotta roof, a cross on the
+			# -z gable (the push end) and a finial ("pináculo") on the +z one.
+			var p: Array = []
+			var L := 2.3           # chamber length (z)
+			var W := 1.24          # chamber width (x)
+			var y0 := 0.98         # chamber floor
+			var H := 1.1           # chamber height
+			for z: float in [-0.8, 0.8]:
+				for x: float in [-0.45, 0.45]:
+					p.append(K.box(v(0.22, 0.68, 0.22), v(x, 0.34, z), HORREO_GRANITE_D))
+					p.append(K.box(v(0.16, 0.08, 0.16), v(x, 0.72, z), HORREO_GRANITE))
+					p.append(K.cyl(0.25, 0.23, 0.08, v(x, 0.8, z), HORREO_GRANITE, Vector3.ZERO, 14))
+			p.append(K.box(v(W + 0.16, 0.12, L + 0.16), v(0, 0.9, 0), HORREO_GRANITE))
+			# Chamber: a dark core behind the slats, granite posts at the corners
+			# and in the middle, a granite beam along each top edge.
+			p.append(K.box(v(W - 0.2, H - 0.04, L - 0.2), v(0, y0 + H * 0.5, 0), HORREO_SHADOW))
+			for z: float in [-L * 0.5 + 0.08, 0.0, L * 0.5 - 0.08]:
+				for x: float in [-W * 0.5 + 0.08, W * 0.5 - 0.08]:
+					p.append(K.box(v(0.16, H, 0.16), v(x, y0 + H * 0.5, z), HORREO_GRANITE))
+			for x: float in [-W * 0.5 + 0.08, W * 0.5 - 0.08]:
+				p.append(K.box(v(0.2, 0.12, L + 0.04), v(x, y0 + H + 0.02, 0), HORREO_GRANITE_D))
+				p.append(K.box(v(0.18, 0.1, L - 0.1), v(x, y0 + 0.05, 0), HORREO_GRANITE_D))
+			# Vertical slats on both long sides, with gaps for the air.
+			var n := 5
+			for half: float in [-1.0, 1.0]:
+				for i in n:
+					var z := half * (0.12 + (L * 0.5 - 0.26) * (float(i) + 0.5) / n)
+					for x: float in [-W * 0.5 + 0.06, W * 0.5 - 0.06]:
+						p.append(K.box(v(0.06, H - 0.18, 0.13), v(x, y0 + H * 0.5, z), Models.WOOD if i % 2 == 0 else HORREO_WOOD))
+			# Gable ends: granite walls and triangles, a small door in each.
+			for e: float in [-1.0, 1.0]:
+				p.append(K.box(v(W - 0.3, H, 0.1), v(0, y0 + H * 0.5, e * (L * 0.5 - 0.06)), HORREO_GRANITE))
+				p.append(prism(0.12, W + 0.1, 0.55, v(0, y0 + H + 0.08, e * (L * 0.5 - 0.06)), HORREO_GRANITE, true))
+				p.append(K.box(v(0.46, 0.72, 0.06), v(0, y0 + 0.46, e * L * 0.5), Models.WOOD_D))
+				p.append(K.box(v(0.06, 0.06, 0.07), v(0.14, y0 + 0.46, e * (L * 0.5 + 0.02)), Models.DARK))
+			p.append_array(gable_roof(L + 0.4, W * 0.5 + 0.28, y0 + H + 0.12, 0.55, Vector3.ZERO, HORREO_TILE, HORREO_TILE_D, true, 3))
+			# The cross over the -z gable, the finial over the +z one.
+			var top := y0 + H + 0.12 + 0.55 + 0.18
+			p.append(K.box(v(0.08, 0.5, 0.08), v(0, top + 0.22, -L * 0.5 - 0.18), HORREO_GRANITE))
+			p.append(K.box(v(0.3, 0.08, 0.08), v(0, top + 0.32, -L * 0.5 - 0.18), HORREO_GRANITE))
+			p.append(K.box(v(0.14, 0.12, 0.14), v(0, top + 0.03, L * 0.5 + 0.18), HORREO_GRANITE))
+			p.append(K.cyl(0.0, 0.08, 0.36, v(0, top + 0.27, L * 0.5 + 0.18), HORREO_GRANITE, Vector3.ZERO, 6))
+			p.append(K.sph(0.05, v(0, top + 0.47, L * 0.5 + 0.18), HORREO_GRANITE))
 			return p
 		"orders_board":
 			return [
@@ -488,6 +528,34 @@ static func parts(id: String) -> Array:
 			for z: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:
 				p.append(K.box(v(0.14, 0.8, 0.14), v(-1.6, 0.45, z), Models.WOOD_D)); p.append(K.box(v(0.14, 0.8, 0.14), v(1.6, 0.45, z), Models.WOOD_D))
 			p.append(K.box(v(0.1, 0.1, 6.2), v(-1.6, 0.8, 0), Models.WOOD)); p.append(K.box(v(0.1, 0.1, 6.2), v(1.6, 0.8, 0), Models.WOOD))
+			return p
+		"cottage":
+			# Play-test 3: the Farmhouse before its restoration, a small tidy
+			# cottage the family lives in (door on +z). It fits inside the
+			# farmhouse's walls (x -2..2, z -1.6..1.6, roof below 3.6 m), so the
+			# restoration grows the house around it.
+			var p: Array = [K.box(v(3.2, 0.18, 2.4), v(0, 0.09, 0), STONE_D)]
+			p.append_array(walls(3.0, 2.2, 1.55, CREAM, WALL_2, 4, 0.18))
+			for cx: float in [-1.5, 1.5]:
+				for cz: float in [-1.1, 1.1]:
+					p.append(K.box(v(0.16, 1.55, 0.16), v(cx, 0.96, cz), Models.WHITE))
+			p.append(prism(2.96, 2.2, 0.95, v(0, 1.73, 0), WALL_2))
+			p.append_array(gable_roof(3.4, 1.32, 1.62, 1.12, Vector3.ZERO, ROOF_RED, ROOF_RED_D, false, 2))
+			# Door with a lantern, a window with a flower box, a chimney.
+			p.append(K.box(v(0.66, 1.2, 0.08), v(-0.6, 0.78, 1.11), SHUTTER))
+			p.append(K.box(v(0.46, 0.36, 0.04), v(-0.6, 0.6, 1.16), SHUTTER_D))
+			p.append(K.sph(0.04, v(-0.38, 0.8, 1.17), Models.GOLD))
+			p.append(K.box(v(0.8, 0.1, 0.3), v(-0.6, 0.23, 1.25), STONE))
+			p.append(K.box(v(0.14, 0.2, 0.14), v(-0.1, 1.5, 1.18), LAMP))
+			p.append_array(window(v(0.65, 1.05, 1.1), 0.62, 0.5, false, 1.0, SHUTTER, true))
+			p.append_array(window(v(1.5, 1.05, 0.0), 0.5, 0.46, true, 1.0, SHUTTER, false))
+			p.append(K.box(v(0.36, 1.0, 0.36), v(0.8, 2.4, -0.45), Models.BRICK))
+			p.append(K.box(v(0.44, 0.1, 0.44), v(0.8, 2.92, -0.45), BRICK_D))
+			# A water butt and a log pile by the side wall.
+			p.append(K.cyl(0.24, 0.22, 0.6, v(-1.72, 0.3, 0.7), Models.WOOD, Vector3.ZERO, 10))
+			p.append(K.cyl(0.25, 0.25, 0.05, v(-1.72, 0.6, 0.7), Models.WOOD_D, Vector3.ZERO, 10))
+			for i in 3:
+				p.append(K.cyl(0.11, 0.11, 0.8, v(-1.7, 0.12 + i * 0.2, -0.45 + (i % 2) * 0.1), Models.WOOD_D if i % 2 == 0 else Models.WOOD, v(90, 0, 0), 8))
 			return p
 		"farmhouse":
 			# A one-storey farmhouse, door on +z: cream boards on a stone plinth,
@@ -634,7 +702,67 @@ static func parts(id: String) -> Array:
 		"pad_mat":
 			return [K.cyl(0.72, 0.76, 0.05, v(0, 0.025, 0), Models.STRAW, v(0, 0, 0), 16), K.cyl(0.52, 0.52, 0.055, v(0, 0.03, 0), Models.WOOD_L, v(0, 0, 0), 16),
 				K.cyl(0.3, 0.3, 0.06, v(0, 0.035, 0), Models.STRAW, v(0, 0, 0), 12)]
+		# ------------------------------------------------------------ play-test 3: upgrade stations
+		"door_mat":
+			# A coir door mat with a green "grow" arrow: stand on it to see what the building sells.
+			var dm: Array = [K.box(v(1.6, 0.04, 1.0), v(0, 0.02, 0), Color("8a6a3e")), K.box(v(1.42, 0.05, 0.82), v(0, 0.025, 0), Models.STRAW)]
+			for i in 5:
+				dm.append(K.box(v(1.42, 0.052, 0.035), v(0, 0.027, -0.33 + i * 0.165), Color("d8b45a")))
+			dm.append_array([K.box(v(0.16, 0.06, 0.36), v(0, 0.03, 0.08), Models.GREEN_D), K.prism(v(0.46, 0.26, 0.06), v(0, 0.03, -0.2), Models.GREEN_D, v(-90, 0, 0))])
+			return dm
+		"seed_shed":
+			# The Seed Shed: a small potting shed with a green gable roof, seed
+			# packets on a shelf by the door, a watering can and a seedling sign.
+			var green := Color("5c9e52")
+			var green_d := Color("467f3f")
+			var ss: Array = walls(2.0, 1.6, 1.3, Models.WOOD_L, Color("d9a865"), 4)
+			ss.append_array(gable_roof(2.3, 1.05, 1.3, 0.55, v(0, 0, 0), green, green_d))
+			ss.append(prism(1.96, 1.6, 0.5, v(0, 1.3, 0), Models.WOOD_L))
+			ss.append_array([
+				K.box(v(0.6, 1.05, 0.06), v(-0.35, 0.53, 0.81), Models.WOOD_D), K.sph(0.04, v(-0.12, 0.55, 0.85), Models.GOLD),
+				K.box(v(0.62, 0.06, 0.24), v(0.5, 0.75, 0.9), Models.WOOD_D),
+			])
+			for i in 3:
+				ss.append(K.box(v(0.13, 0.2, 0.03), v(0.32 + i * 0.18, 0.88, 0.92), [Models.RED, Models.GOLD, Color("e58ad0")][i]))
+			ss.append_array([
+				K.cyl(0.13, 0.15, 0.22, v(0.75, 0.11, 1.05), Color("6aa9e0"), v(0, 0, 0), 10), K.cyl(0.03, 0.03, 0.26, v(0.56, 0.2, 1.05), Color("6aa9e0"), v(0, 0, 55), 6),
+				K.box(v(0.05, 0.75, 0.05), v(-0.95, 0.38, 1.0), Models.WOOD_D), K.box(v(0.46, 0.3, 0.05), v(-0.95, 0.85, 1.02), Models.CREAM),
+				K.cyl(0.02, 0.02, 0.16, v(-0.95, 0.85, 1.06), Models.GREEN_D, v(0, 0, 0), 6),
+				K.sph(0.06, v(-1.0, 0.92, 1.06), Models.GREEN_L, v(1.3, 0.6, 0.5)), K.sph(0.06, v(-0.9, 0.92, 1.06), Models.GREEN_L, v(1.3, 0.6, 0.5)),
+			])
+			ss.append_array(window(v(1.01, 0.8, 0.0), 0.5, 0.4, true, 1.0, green))
+			return ss
+		# Pieces the Workers Hut gains with each Bigger Hut level (see WorkersHut).
+		"hut_lean_to", "hut_lean_to_e":
+			# A lean-to with a log pile against the hut's west (or east) wall; its open side looks south.
+			var side := 1.0 if id == "hut_lean_to" else -1.0
+			var lt: Array = [K.box(v(0.95, 1.05, 0.1), v(0, 0.53, -0.8), Models.WOOD), K.box(v(0.1, 1.05, 1.7), v(-0.42 * side, 0.53, 0), Models.WOOD_D),
+				K.box(v(1.15, 0.1, 1.9), v(0, 1.12, 0), ROOF_BLUE, v(0, 0, 14 * side)), K.box(v(0.08, 1.0, 0.08), v(-0.4 * side, 0.5, 0.78), Models.WOOD_D)]
+			for i in 3:
+				for j in 2:
+					lt.append(K.cyl(0.11, 0.11, 0.85, v(-0.12 + j * 0.24, 0.12 + i * 0.2, 0.1), Color("9c6a3a") if (i + j) % 2 == 0 else Color("b07a44"), v(90, 0, 0), 8))
+			return lt
+		"hut_bunk":
+			# A bunk room behind the hut: boards, a small window and its own roof.
+			var bk: Array = walls(2.0, 1.0, 1.15, Models.WOOD_L, Color("d9a865"), 3)
+			bk.append(K.box(v(2.3, 0.12, 1.3), v(0, 1.22, 0), ROOF_BLUE, v(-10, 0, 0)))
+			bk.append_array(window(v(1.0, 0.7, 0.0), 0.36, 0.3, true, 1.0, SHUTTER))
+			return bk
+		"hut_chimney":
+			return [K.box(v(0.34, 0.8, 0.34), v(0, 0.4, 0), BRICK_D), K.box(v(0.42, 0.1, 0.42), v(0, 0.82, 0), STONE_D)]
+		"hut_lantern":
+			return [K.box(v(0.06, 0.06, 0.3), v(0, 0, 0.15), Models.DARK), K.box(v(0.18, 0.24, 0.18), v(0, -0.12, 0.3), LAMP), K.box(v(0.22, 0.05, 0.22), v(0, 0.02, 0.3), Models.DARK),
+				K.box(v(0.5, 0.2, 0.22), v(0.7, -0.55, 0.12), Models.WOOD_D), K.sph(0.08, v(0.58, -0.4, 0.14), Models.RED), K.sph(0.08, v(0.82, -0.4, 0.14), Models.GOLD)]
+		"hut_flag":
+			return [K.cyl(0.03, 0.03, 1.1, v(0, 0.55, 0), Models.WOOD_D, v(0, 0, 0), 6), K.box(v(0.5, 0.3, 0.03), v(0.26, 0.92, 0), Models.GOLD),
+				K.box(v(0.18, 0.18, 0.035), v(0.22, 0.92, 0), Models.RED, v(0, 0, 45))]
 		# ------------------------------------------------------------ upgrade icons
+		"up_hut":
+			# Bigger Hut: the hut with a lean-to and a gold plus.
+			var uh: Array = Models.parts("helper_hut").duplicate()
+			uh.append_array([K.box(v(0.8, 0.9, 1.6), v(-1.5, 0.45, 0), Models.WOOD), K.box(v(1.0, 0.1, 1.8), v(-1.5, 0.95, 0), ROOF_BLUE, v(0, 0, 14)),
+				K.box(v(0.8, 0.24, 0.24), v(1.1, 2.9, 0.6), Models.GOLD, v(0, 35, 0)), K.box(v(0.24, 0.8, 0.24), v(1.1, 2.9, 0.6), Models.GOLD, v(0, 35, 0))])
+			return uh
 		"up_scythe":
 			return [K.box(v(0.07, 0.95, 0.07), v(0, 0.48, 0), Models.WOOD_D, v(0, 0, -18)), K.box(v(0.55, 0.12, 0.04), v(-0.12, 0.92, 0), Models.GREY_L, v(0, 0, 12)), K.box(v(0.2, 0.08, 0.04), v(-0.42, 0.82, 0), Models.GREY_L, v(0, 0, 50))]
 		"up_golden":

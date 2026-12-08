@@ -1752,8 +1752,8 @@ msgid "Roadside Stand"
 msgstr "Banco sul ciglio della strada"
 
 #: scripts/world/stage_building.gd:59
-msgid "Ruined cottage"
-msgstr "Casetta in rovina"
+msgid "Cottage"
+msgstr "Casetta"
 
 #: scripts/world/stage_building.gd:441
 msgid "Sell products to earn stars"
@@ -3310,3 +3310,130 @@ msgstr "Nave cargo"
 
 msgid "Four containers of farm goods, loaded at the harbour quay."
 msgstr "Quattro container di prodotti della fattoria, caricati al molo del porto."
+
+# play-test 3 (feel)
+msgid "Free"
+msgstr "Gratis"
+
+msgid "Pad labels"
+msgstr "Etichette sulla mappa"
+# Play-test 3: upgrades at the buildings, workers at the Workers Hut
+msgid "Also needs %d hearts"
+msgstr "Servono anche %d cuori"
+
+msgid "Bigger Hut"
+msgstr "Capanna più grande"
+
+msgid "Building sites"
+msgstr "Cantieri"
+
+msgid "Bunks for three more workers. The hut grows with every level."
+msgstr "Brande per altri tre lavoratori. La capanna cresce a ogni livello."
+
+msgid "Comes with: %s"
+msgstr "Arriva con: %s"
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut."
+msgstr "I clienti pagano qui. Stai dietro il bancone per servirli, oppure assumi un Cassiere alla Capanna dei lavoratori."
+
+msgid "Every building sells its own upgrades: stand on the mat at its door."
+msgstr "Ogni edificio vende i suoi potenziamenti: mettiti sullo zerbino davanti alla porta."
+
+msgid "Hire  "
+msgstr "Assumi  "
+
+msgid "Hire\n"
+msgstr "Assumi\n"
+
+msgid "Hire"
+msgstr "Assumi"
+
+msgid "Hire a carrot harvester at the Workers Hut"
+msgstr "Assumi un raccoglitore di carote alla Capanna dei lavoratori"
+
+msgid "Hire a cashier at the Workers Hut"
+msgstr "Assumi un cassiere alla Capanna dei lavoratori"
+
+msgid "Hut"
+msgstr "Capanna"
+
+msgid "Level %d / %d"
+msgstr "Livello %d / %d"
+
+msgid "New workers walk from here to their job."
+msgstr "I nuovi lavoratori partono da qui verso il loro lavoro."
+
+msgid "No job is waiting. New fields, workshops and pens bring new jobs."
+msgstr "Nessun lavoro in attesa. Nuovi campi, laboratori e recinti portano nuovi lavori."
+
+msgid "Nobody works here yet. Hire your first worker on the Hire tab."
+msgstr "Qui non lavora ancora nessuno. Assumi il tuo primo lavoratore nella scheda Assumi."
+
+msgid "Seed Shed"
+msgstr "Casotto dei semi"
+
+msgid "Team"
+msgstr "Squadra"
+
+msgid "The hut is full. A Bigger Hut makes room for more workers."
+msgstr "La capanna è piena. Una Capanna più grande fa spazio a più lavoratori."
+
+msgid "Train  "
+msgstr "Allena  "
+
+msgid "Train\n"
+msgstr "Allena\n"
+
+msgid "Workers {from} to {to}"
+msgstr "Lavoratori da {from} a {to}"
+
+msgid "Workers %d/%d"
+msgstr "Lavoratori %d/%d"
+
+msgid "Workers are hired at the Workers Hut. A Bigger Hut makes room for more."
+msgstr "I lavoratori si assumono alla Capanna dei lavoratori. Una Capanna più grande fa spazio ad altri."
+
+msgid "Workers are hired here. Stand on its door mat to hire, train and make room for more."
+msgstr "Qui si assumono i lavoratori. Mettiti sullo zerbino per assumere, allenare e fare spazio ad altri."
+
+msgid "Workers Hut"
+msgstr "Capanna dei lavoratori"
+
+msgid "Works at: %s"
+msgstr "Lavora a: %s"
+
+msgid "empty: takes any item"
+msgstr "vuoto: accetta di tutto"
+
+msgid "Hórreo"
+msgstr "Hórreo"
+
+msgid "Holds one kind of item, up to %d. Push items in at the east end, pull them out at the west end. Once empty it takes anything."
+msgstr "Contiene un solo tipo di articolo, fino a %d. Metti gli articoli dal lato est e riprendili dal lato ovest. Quando è vuoto accetta di tutto."
+
+msgid "Hórreo %d"
+msgstr "Hórreo %d"
+
+msgid "Hórreos"
+msgstr "Hórreos"
+
+msgid "Each hórreo holds one kind of item. Push items in at the east end, pull them out at the west end."
+msgstr "Ogni hórreo contiene un solo tipo di articolo. Metti gli articoli dal lato est e riprendili dal lato ovest."
+
+msgid "Build a hórreo first"
+msgstr "Prima costruisci un hórreo"
+
+msgid ", carried or in the hórreos"
+msgstr ", in mano o negli hórreos"
+
+msgid "Build a hórreo"
+msgstr "Costruisci un hórreo"
+
+msgid "Harvests the field and carries each load to its shelf, a workshop that uses it, or a hórreo."
+msgstr "Raccoglie il campo e porta ogni carico al suo scaffale, a un laboratorio che lo usa o a un hórreo."
+
+msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
+msgstr "Porta ciò che produce il laboratorio al suo scaffale, a un laboratorio che lo usa o a un hórreo."
+
+msgid "A Galician granary for one kind of item, up to 80. Push items in at the east end, pull them out at the west end."
+msgstr "Un granaio galiziano per un solo tipo di articolo, fino a 80. Metti gli articoli dal lato est e riprendili dal lato ovest."

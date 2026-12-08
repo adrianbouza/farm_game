@@ -6,8 +6,9 @@ extends Node3D
 ## draws them: scaffolding while one is being paid, the pieces dropping in one
 ## by one when it is done, and a short celebration.
 ##
-## The stand keeps every look open: thin posts and rafters, floors and signs,
-## so no roof ever hides a shelf from the camera.
+## Play-test 3: from the Farm Shop on, the hall has a real tiled roof. It
+## fades away while the farmer is inside, so the shelves are always in view
+## when they matter.
 
 @export var group: StringName = &"stand"
 
@@ -19,6 +20,9 @@ var _scaffold: Node3D
 var _bodies: Node3D
 var _shown_level: int = -1
 var _slow: float = 0.0
+var _roof: MeshInstance3D
+var _roof_hidden: bool = false
+var _roof_tween: Tween
 
 
 func _ready() -> void:
@@ -56,7 +60,8 @@ func stage_name() -> String:
 	var lv := level()
 	if lv > 0:
 		return (stages()[lv - 1] as UnlockData).display_name
-	return "Farmhouse" if GameState.restoration_done(&"farmhouse") else "Ruined cottage"
+	# Play-test 3: before its restoration the Farmhouse is a small lived-in cottage.
+	return "Farmhouse" if GameState.restoration_done(&"farmhouse") else "Cottage"
 
 
 ## The stage that comes next (null when everything is built).
@@ -78,6 +83,10 @@ func is_building() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _roof != null and is_instance_valid(_roof):
+		var inside := farmer_inside()
+		if inside != _roof_hidden:
+			_set_roof_hidden(inside)
 	_slow += delta
 	if _slow < 0.5:
 		return
@@ -119,17 +128,32 @@ func _show(lv: int, animate: bool) -> void:
 	if lv == _shown_level:
 		return
 	_shown_level = lv
+	# Out of the tree at once, so the new look can take the old names ("Roof").
 	for c in _holder.get_children():
+		_holder.remove_child(c)
 		c.queue_free()
 	for c in _bodies.get_children():
+		_bodies.remove_child(c)
 		c.queue_free()
 	var old: Array = []
 	var fresh: Array = []
+	_roof = null
+	_roof_hidden = false
 	if group == &"stand":
 		fresh = stand_parts(lv)
 		_add_stand_bodies(lv)
-		if lv >= 3:
-			_holder.add_child(glass_roof())
+		if lv >= 2:
+			_roof = MeshKit.instance(roof_parts(lv), "hall_roof_%d_%d" % [lv, int(GameState.settings.get("awning", 0))])
+			_roof.name = "Roof"
+			_holder.add_child(_roof)
+			if animate:
+				# The roof goes on last, once the walls have dropped in.
+				_roof.visible = false
+				_roof.position.y = 1.6
+				var rt := _roof.create_tween()
+				rt.tween_interval(0.09 * PIECES)
+				rt.tween_callback(func() -> void: _roof.visible = not _roof_hidden)
+				rt.tween_property(_roof, "position:y", 0.0, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	else:
 		for i in range(1, lv):
 			old.append_array(house_parts(i))
@@ -236,7 +260,7 @@ func _add_bodies(lv: int) -> void:
 
 
 func _scaffold_parts() -> Array:
-	var half := Vector2(11.1, 5.0) if group == &"stand" else Vector2(2.7, 2.3)
+	var half := Vector2(HALL_X + 0.3, (HALL_S - HALL_N) * 0.5 + 0.3) if group == &"stand" else Vector2(2.7, 2.3)
 	var top := 3.0 if group == &"stand" else 4.4
 	var parts: Array = []
 	var pole := Color("b8894f")
@@ -250,15 +274,17 @@ func _scaffold_parts() -> Array:
 
 
 # ---------------------------------------------------------------- the Farm Stand
-## Play-test 2: the stand grows into a market hall (stand space: x -10.8 to
-## 10.8, z -4.8 to 4.7; three rows of shelves face the south door). The walls
-## on the camera side (south and east) stay low and there is no ceiling (the
-## Country Store has a glass roof), so the farmer is always in view inside.
-const HALL_X := 10.8
-const HALL_N := -5.0
-const HALL_S := 4.7
+## Play-test 2: the stand grows into a market hall; play-test 3 made it bigger
+## (stand space: x -12.4 to 12.4, z -6.1 to 6.0) so the displays have room
+## around them. Three rows of six face the south door. The walls on the camera
+## side (south and east) stay low; from the Farm Shop on a roof sits on posts
+## above them and fades away while the farmer is inside.
+const HALL_X := 12.4
+const HALL_N := -6.1
+const HALL_S := 6.0
 ## Door openings: [side, from, to] along the wall (x for north/south, z for west/east).
-const DOORS := [["s", -2.0, 2.0], ["n", -1.2, 1.2], ["w", 0.4, 2.2], ["e", 0.4, 2.2]]
+## The three north doors face the farmland's three gaps.
+const DOORS := [["s", -2.0, 2.0], ["n", -9.3, -6.9], ["n", -1.2, 1.2], ["n", 6.9, 9.3], ["w", 0.4, 2.2], ["e", 0.4, 2.2]]
 const WALL_T := 0.22
 
 
@@ -301,7 +327,8 @@ static func stand_parts(lv: int) -> Array:
 	# The sign over the south door, where customers come in.
 	var sign_y := [2.3, 2.6, 2.9, 3.3][lv] as float
 	var sign_w := [2.2, 3.0, 3.6, 4.6][lv] as float
-	var door_z := HALL_S
+	# Under a roof the sign stands on two posts just in front of the eaves.
+	var door_z := HALL_S + (0.75 if lv >= 2 else 0.0)
 	for x: float in [-2.1, 2.1]:
 		p.append(K.cyl(0.08, 0.09, sign_y, Vector3(x, sign_y * 0.5, door_z), Models.WOOD_D if lv < 3 else ModelsV2.BRICK_D, Vector3.ZERO, 8))
 	p.append(K.box(Vector3(sign_w, 0.62, 0.1), Vector3(0, sign_y + 0.2, door_z), sign_col, Vector3(0, 0, -2.0 if lv == 0 else 0.0)))
@@ -309,10 +336,10 @@ static func stand_parts(lv: int) -> Array:
 	p.append(K.box(Vector3(sign_w * 0.5, 0.08, 0.12), Vector3(0, sign_y + 0.08, door_z), Models.GREEN_D if lv < 3 else Models.CREAM))
 	p.append(K.box(Vector3(4.4, 0.12, 0.14), Vector3(0, sign_y - 0.15, door_z), Models.WOOD))
 	if lv == 0:
-		# A roadside table: crates by the first two shelves.
-		for x: float in [-4.3, 4.3]:
-			p.append(K.box(Vector3(0.6, 0.45, 0.5), Vector3(x, 0.23, -2.8), Models.WOOD))
-			p.append(K.box(Vector3(0.5, 0.4, 0.45), Vector3(x * 0.98, 0.65, -2.8), Models.WOOD_L, Vector3(0, 14, 0)))
+		# A roadside table: crates by the ends of the first row.
+		for x: float in [-11.6, 11.6]:
+			p.append(K.box(Vector3(0.6, 0.45, 0.5), Vector3(x, 0.23, -3.4), Models.WOOD))
+			p.append(K.box(Vector3(0.5, 0.4, 0.45), Vector3(x * 0.98, 0.65, -3.4), Models.WOOD_L, Vector3(0, 14, 0)))
 		return p
 	# A floor, so the hall reads as inside.
 	var floor_col := [Models.WOOD_L, Color("d9b98a"), Color("e9dcc0"), Color("e9dcc0")][lv] as Color
@@ -394,18 +421,19 @@ static func stand_parts(lv: int) -> Array:
 		for cz: float in [HALL_N, HALL_S]:
 			var ph := high if (cz == HALL_N or cx == -HALL_X) else low + 0.3
 			p.append(K.box(Vector3(0.4, ph + 0.1, 0.4), Vector3(cx, (ph + 0.1) * 0.5, cz), trim))
+	# Posts carry the roof over the low walls, with a beam along the eaves.
+	var post_col := Models.WOOD_D if lv == 2 else ModelsV2.BRICK_D
+	for px: float in [-HALL_X, -7.5, -2.15, 2.15, 7.5, HALL_X]:
+		p.append(K.box(Vector3(0.2, high, 0.2), Vector3(px, high * 0.5, HALL_S), post_col))
+	for i in 3:
+		var pz := HALL_N + (HALL_S - HALL_N) * (i + 1) / 4.0
+		p.append(K.box(Vector3(0.2, high, 0.2), Vector3(HALL_X, high * 0.5, pz), post_col))
+	p.append(K.box(Vector3(HALL_X * 2.0 + 0.2, 0.2, 0.24), Vector3(0, high - 0.1, HALL_S), post_col))
+	p.append(K.box(Vector3(0.24, 0.2, HALL_S - HALL_N + 0.2), Vector3(HALL_X, high - 0.1, (HALL_S + HALL_N) * 0.5), post_col))
 	if lv == 2:
 		return p
-	# Country Store: a glass roof on a light frame (the glass is its own mesh),
-	# section signs over the rows and a bell by the door.
+	# Country Store: section signs over the rows and a bell by the door.
 	var roof_y := high + 0.4
-	for x: float in [-HALL_X, -HALL_X * 0.5, 0.0, HALL_X * 0.5, HALL_X]:
-		p.append(K.box(Vector3(0.12, 0.12, HALL_S - HALL_N), Vector3(x, roof_y, (HALL_S + HALL_N) * 0.5), ModelsV2.STEEL))
-	for z: float in [HALL_N, (HALL_S + HALL_N) * 0.5, HALL_S]:
-		p.append(K.box(Vector3(HALL_X * 2.0, 0.12, 0.12), Vector3(0, roof_y, z), ModelsV2.STEEL))
-	for cx2: float in [-HALL_X, HALL_X]:
-		p.append(K.box(Vector3(0.12, roof_y - low, 0.12), Vector3(cx2, low + (roof_y - low) * 0.5, HALL_S), ModelsV2.STEEL))
-	p.append(K.box(Vector3(0.12, roof_y - low, 0.12), Vector3(HALL_X, low + (roof_y - low) * 0.5, HALL_N), ModelsV2.STEEL))
 	for s: Array in STORE_SECTIONS:
 		var pos: Vector3 = s[1]
 		p.append(K.box(Vector3(1.9, 0.4, 0.06), Vector3(pos.x, roof_y - 0.5, pos.z), s[2]))
@@ -417,13 +445,54 @@ static func stand_parts(lv: int) -> Array:
 	return p
 
 
-## The Country Store's glass roof: see-through, so the hall stays in view.
-static func glass_roof() -> MeshInstance3D:
-	var mi := MeshKit.instance([MeshKit.box(Vector3(HALL_X * 2.0, 0.04, HALL_S - HALL_N), Vector3(0, 3.42, (HALL_S + HALL_N) * 0.5), Color.WHITE)])
-	mi.name = "GlassRoof"
-	mi.material_override = MeshKit.flat_color(Color(0.78, 0.92, 1.0, 0.16))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+## Play-test 3: the hall's roof (Farm Shop: red tiles, Country Store: slate
+## with a ridge in the awning colour). A gable roof along the hall with its
+## eaves on the walls (high at the back, on posts at the front).
+static func roof_parts(lv: int) -> Array:
+	var K := MeshKit
+	var high := 2.6 if lv == 2 else 3.0
+	var rise := 2.0 if lv == 2 else 2.3
+	var mid := (HALL_S + HALL_N) * 0.5
+	var half := (HALL_S - HALL_N) * 0.5
+	var col := ModelsV2.ROOF_RED if lv == 2 else Color("5d6b78")
+	var col2 := ModelsV2.ROOF_RED_D if lv == 2 else awning_colour().darkened(0.15)
+	var p: Array = ModelsV2.gable_roof(HALL_X * 2.0 + 0.7, half + 0.35, high - 0.08, rise * (half + 0.35) / half, Vector3(0, 0, mid), col, col2, false, 4)
+	var gable := Color("efe2bf") if lv == 2 else Models.BRICK
+	for x: float in [-HALL_X, HALL_X]:
+		p.append(ModelsV2.prism(WALL_T, half * 2.0, rise, Vector3(x, high, mid), gable))
+		# A round vent in each gable end.
+		p.append(K.cyl(0.32, 0.32, 0.06, Vector3(x + signf(x) * 0.13, high + rise * 0.4, mid), Models.WHITE, Vector3(0, 0, 90), 12))
+		p.append(K.cyl(0.24, 0.24, 0.07, Vector3(x + signf(x) * 0.14, high + rise * 0.4, mid), Models.DARK, Vector3(0, 0, 90), 12))
+	return p
+
+
+## True while the farmer is inside the hall (the roof is faded out then).
+func farmer_inside() -> bool:
+	var p := GameState.player()
+	if p == null or not p.is_inside_tree():
+		return false
+	var local := to_local(p.global_position)
+	return absf(local.x) < HALL_X + 0.3 and local.z > HALL_N - 0.3 and local.z < HALL_S + 0.3
+
+
+func roof_hidden() -> bool:
+	return _roof_hidden
+
+
+func _set_roof_hidden(on: bool) -> void:
+	_roof_hidden = on
+	if _roof_tween != null and _roof_tween.is_valid():
+		_roof_tween.kill()
+	if not is_inside_tree():
+		_roof.visible = not on
+		return
+	_roof_tween = _roof.create_tween()
+	if on:
+		_roof_tween.tween_property(_roof, "transparency", 1.0, 0.25)
+		_roof_tween.tween_callback(func() -> void: _roof.visible = false)
+	else:
+		_roof.visible = true
+		_roof_tween.tween_property(_roof, "transparency", 0.0, 0.3)
 
 
 ## The hall's walls block the way (doors are open), from the Farm Stall on.
@@ -444,10 +513,10 @@ func _add_stand_bodies(lv: int) -> void:
 
 ## Stage 4 sections: name, where its sign hangs (stand space), colour.
 const STORE_SECTIONS := [
-	["Produce", Vector3(-4.05, 0, -2.8), Color("4fae3c")],
-	["Bakery", Vector3(-2.7, 0, -0.1), Color("d9a62e")],
-	["Dairy", Vector3(-6.75, 0, 2.6), Color("4f7fc9")],
-	["Preserves", Vector3(6.75, 0, -0.1), Color("c94f43")],
+	["Produce", Vector3(-6.3, 0, -3.4), Color("4fae3c")],
+	["Bakery", Vector3(-6.3, 0, 0.0), Color("d9a62e")],
+	["Dairy", Vector3(6.3, 0, 3.4), Color("4f7fc9")],
+	["Preserves", Vector3(6.3, 0, 0.0), Color("c94f43")],
 ]
 
 

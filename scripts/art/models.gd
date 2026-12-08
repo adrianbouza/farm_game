@@ -151,15 +151,33 @@ static func parts(id: String) -> Array:
 				K.sph(0.06, v(0.1, 0.2, 0.1), GOLD_D, v(0.5, 2.0, 0.5), v(20, 0, -30)),
 			]
 		"crop_tomato":
-			return [
-				K.cyl(0.025, 0.03, 1.0, v(0, 0.5, 0), WOOD_D, v(0, 0, 0), 5),
-				K.sph(0.26, v(0, 0.4, 0), GREEN, v(1, 1.15, 1)),
-				K.sph(0.16, v(0.04, 0.72, 0.02), GREEN_D),
-				K.sph(0.1, v(0.2, 0.5, 0.14), RED),
-				K.sph(0.1, v(-0.05, 0.34, 0.26), RED),
-				K.sph(0.09, v(0.24, 0.3, -0.08), RED),
-				K.sph(0.085, v(0.1, 0.78, 0.13), RED),
+			# Play-test 3: a tall vine tied to a cane, leaves up the stem and
+			# round red tomatoes hanging in small trusses. Narrow and tall, so it
+			# never reads like the low, wide strawberry rosette.
+			var tp: Array = [
+				K.cyl(0.022, 0.028, 1.12, v(0, 0.56, 0), WOOD_D, v(0, 0, 0), 6),
+				K.cyl(0.03, 0.03, 0.025, v(0, 0.98, 0), STRAW, v(0, 0, 0), 6),
+				K.cyl(0.03, 0.03, 0.025, v(0, 0.6, 0), STRAW, v(0, 0, 0), 6),
 			]
+			# The stem winds up beside the cane.
+			for seg: Array in [[0.0, 0.2, 0.05, 6], [0.2, 0.45, -0.04, -6], [0.45, 0.72, 0.05, 6], [0.72, 0.96, -0.03, -5]]:
+				tp.append(K.cyl(0.02, 0.026, seg[1] - seg[0] + 0.04, v(seg[2], (seg[0] + seg[1]) * 0.5, 0.05), GREEN_D, v(0, 0, seg[3]), 5))
+			# Leaves in pairs going up, alternating sides, smaller near the top.
+			for leaf: Array in [[0.18, 1.0, 0.2], [0.36, -1.0, 0.19], [0.55, 1.0, 0.17], [0.74, -1.0, 0.15], [0.92, 1.0, 0.12]]:
+				var y: float = leaf[0]
+				var s: float = leaf[1]
+				var r: float = leaf[2]
+				tp.append(K.sph(r * 0.62, v(s * r * 0.85, y, 0.02), GREEN, v(1.5, 0.42, 0.95), v(0, 25.0 * s, -18.0 * s)))
+				tp.append(K.sph(r * 0.5, v(-s * r * 0.55, y + 0.05, -0.06), GREEN_L, v(1.4, 0.4, 0.9), v(0, -30.0 * s, 16.0 * s)))
+				tp.append(K.sph(r * 0.42, v(s * 0.05, y + 0.03, r * 0.7), GREEN, v(0.9, 0.4, 1.4)))
+			tp.append(K.sph(0.08, v(0.0, 1.06, 0.03), GREEN_L, v(1.2, 0.7, 1.2)))
+			# Trusses of round tomatoes on the camera side, each with a green star on top.
+			for fruit: Array in [[0.13, 0.28, 0.13, 0.085], [0.2, 0.36, 0.05, 0.075], [-0.12, 0.47, 0.14, 0.08], [-0.05, 0.4, 0.2, 0.07], [0.12, 0.66, 0.13, 0.072], [-0.1, 0.82, 0.1, 0.06]]:
+				var fp := v(fruit[0], fruit[1], fruit[2])
+				var fr: float = fruit[3]
+				tp.append(K.sph(fr, fp, RED, v(1, 0.9, 1)))
+				tp.append(K.cyl(fr * 0.55, fr * 0.55, 0.012, fp + v(0, fr * 0.88, 0), GREEN_D, v(0, 0, 0), 5))
+			return tp
 		"crop_pumpkin":
 			return [
 				K.sph(0.33, v(0, 0.25, 0), PUMPKIN, v(1, 0.76, 1)),
@@ -169,15 +187,55 @@ static func parts(id: String) -> Array:
 				K.sph(0.15, v(0.32, 0.04, 0.22), GREEN, v(1, 0.2, 0.8)),
 			]
 		"crop_strawberry":
+			# Play-test 3: a low, wide rosette of three-part leaves, small
+			# heart-shaped berries (pointed tip down, green cap) lying at its edge
+			# and white flowers with yellow middles on top. Never taller than a hand.
+			var sp: Array = [K.sph(0.13, v(0, 0.06, 0), GREEN_D, v(1.4, 0.45, 1.4))]
+			for i in 6:
+				var a := deg_to_rad(i * 60.0 + 15.0)
+				var dir := v(cos(a), 0, sin(a))
+				var yaw := -rad_to_deg(a)
+				# A stalk and three round leaflets fanning out at its tip.
+				sp.append(K.cyl(0.012, 0.014, 0.2, dir * 0.1 + v(0, 0.1, 0), GREEN_D, v(0, yaw, -55.0), 4))
+				for k: float in [-1.0, 0.0, 1.0]:
+					var la := a + k * 0.5
+					var lp := dir * 0.2 + v(cos(la), 0, sin(la)) * 0.075 + v(0, 0.15 - absf(k) * 0.02, 0)
+					sp.append(K.sph(0.075, lp, GREEN if (i + int(k)) % 2 == 0 else GREEN_L, v(1.25, 0.32, 1.0), v(0, -rad_to_deg(la), 0)))
+			# Berries: a cone, wide at the cap, with a rounded top and a leafy green cap.
+			# On the camera side, resting on the leaves so they show.
+			for b: Array in [[0.27, 0.17, 0.17, 20.0], [0.08, 0.17, 0.31, -15.0], [0.31, 0.16, -0.06, 10.0], [-0.15, 0.16, 0.27, -25.0], [0.18, 0.2, 0.05, 5.0]]:
+				var bp := v(b[0], b[1], b[2])
+				var tilt: float = b[3]
+				sp.append(K.cyl(0.066, 0.014, 0.13, bp, RED, v(tilt, 0, tilt * 0.5), 7))
+				sp.append(K.sph(0.065, bp + v(0, 0.05, 0), RED, v(1, 0.55, 1)))
+				sp.append(K.cyl(0.045, 0.058, 0.016, bp + v(0, 0.083, 0), GREEN_D, v(tilt, 0, tilt * 0.5), 6))
+				sp.append(K.sph(0.009, bp + v(0.035, 0.01, 0.05), GOLD))
+				sp.append(K.sph(0.009, bp + v(-0.025, -0.025, 0.045), GOLD))
+			# Two white flowers with yellow middles.
+			for f: Array in [[-0.05, 0.22, 0.06], [0.14, 0.2, -0.16]]:
+				var fp := v(f[0], f[1], f[2])
+				for p in 5:
+					var pa := deg_to_rad(p * 72.0)
+					sp.append(K.sph(0.032, fp + v(cos(pa), 0, sin(pa)) * 0.035, WHITE, v(1, 0.35, 1)))
+				sp.append(K.sph(0.022, fp + v(0, 0.012, 0), GOLD, v(1, 0.6, 1)))
+			return sp
+		"crop_sprout_tomato":
+			# Play-test 3: a seedling already tied to its cane.
 			return [
-				K.sph(0.3, v(0, 0.2, 0), GREEN, v(1, 0.72, 1)),
-				K.sph(0.17, v(-0.08, 0.36, -0.06), GREEN_D, v(1, 0.8, 1)),
-				K.sph(0.075, v(0.24, 0.2, 0.12), RED, v(0.9, 1.15, 0.9)),
-				K.sph(0.075, v(0.05, 0.16, 0.29), RED, v(0.9, 1.15, 0.9)),
-				K.sph(0.07, v(0.12, 0.38, 0.12), RED, v(0.9, 1.15, 0.9)),
-				K.sph(0.07, v(-0.2, 0.2, 0.22), RED, v(0.9, 1.15, 0.9)),
-				K.sph(0.07, v(0.27, 0.22, -0.12), RED, v(0.9, 1.15, 0.9)),
+				K.cyl(0.014, 0.018, 0.5, v(-0.06, 0.25, -0.02), WOOD_D, v(0, 0, 0), 5),
+				K.cyl(0.013, 0.018, 0.2, v(0, 0.1, 0), GREEN, v(0, 0, 0), 5),
+				K.sph(0.06, v(0.07, 0.18, 0.01), GREEN_L, v(1.5, 0.4, 0.8), v(0, 0, 25)),
+				K.sph(0.06, v(-0.07, 0.15, 0.02), GREEN_L, v(1.5, 0.4, 0.8), v(0, 0, -25)),
+				K.sph(0.045, v(0.02, 0.22, 0.05), GREEN, v(1.2, 0.5, 1.2)),
 			]
+		"crop_sprout_strawberry":
+			# Play-test 3: a tiny flat rosette of round leaves, low on the soil.
+			var ss: Array = []
+			for i in 4:
+				var a := deg_to_rad(i * 90.0 + 30.0)
+				ss.append(K.sph(0.06, v(cos(a) * 0.08, 0.05, sin(a) * 0.08), GREEN_L if i % 2 == 0 else GREEN, v(1.2, 0.35, 1.0), v(0, -rad_to_deg(a), 0)))
+			ss.append(K.sph(0.03, v(0, 0.07, 0), GREEN_D))
+			return ss
 		# ------------------------------------------------------------ buildings
 		"mill":
 			return [
@@ -300,18 +358,21 @@ static func parts(id: String) -> Array:
 				K.box(v(2.4, 0.04, 2.0), v(0, 0.02, 0), Color("d99a52")),
 				K.box(v(2.2, 0.06, 1.8), v(0, 0.03, 0), Color("efc188")),
 			]
+		# Play-test 3: the posts stand where the fence ends (1.75 m out, the
+		# fences leave their own post out there) and two half leaves swing a
+		# right angle to one side, so an open gate never crosses a fence.
 		"gate_posts":
 			return [
-				K.box(v(0.24, 1.3, 0.24), v(1.62, 0.65, 0), WOOD_D),
-				K.box(v(0.24, 1.3, 0.24), v(-1.62, 0.65, 0), WOOD_D),
+				K.box(v(0.24, 1.3, 0.24), v(1.75, 0.65, 0), WOOD_D), K.box(v(0.3, 0.08, 0.3), v(1.75, 1.33, 0), WOOD),
+				K.box(v(0.24, 1.3, 0.24), v(-1.75, 0.65, 0), WOOD_D), K.box(v(0.3, 0.08, 0.3), v(-1.75, 1.33, 0), WOOD),
 			]
-		"gate_leaf":
+		"gate_leaf_half":
 			return [
-				K.box(v(3.0, 0.14, 0.1), v(1.5, 0.92, 0), WOOD),
-				K.box(v(3.0, 0.14, 0.1), v(1.5, 0.42, 0), WOOD),
-				K.box(v(3.1, 0.12, 0.08), v(1.5, 0.67, 0), WOOD_L, v(0, 0, 9.5)),
-				K.box(v(0.12, 0.7, 0.11), v(0.1, 0.67, 0), WOOD),
-				K.box(v(0.12, 0.7, 0.11), v(2.9, 0.67, 0), WOOD),
+				K.box(v(1.56, 0.14, 0.1), v(0.8, 0.92, 0), WOOD),
+				K.box(v(1.56, 0.14, 0.1), v(0.8, 0.42, 0), WOOD),
+				K.box(v(1.62, 0.12, 0.08), v(0.8, 0.67, 0), WOOD_L, v(0, 0, 17.0)),
+				K.box(v(0.12, 0.7, 0.11), v(0.08, 0.67, 0), WOOD),
+				K.box(v(0.12, 0.7, 0.11), v(1.52, 0.67, 0), WOOD),
 			]
 		"pad_button":
 			return [

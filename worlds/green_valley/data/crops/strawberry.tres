@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/items/strawberry.tres" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_strawberry.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_sprout.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_sprout_strawberry.tscn" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -17,4 +17,5 @@ start_tiles = 2
 max_tiles = 6
 first_tile_cost = 1500
 tile_growth = 1.22
+free_tiles = 0
 milestone_costs = {4: {"bread": 6}, 6: {"bread": 10}}

@@ -183,7 +183,10 @@ static func tile_price(first_cost: int, growth: float, bought: int) -> int:
 
 ## Money price of the next tile.
 func next_tile_cost() -> int:
-	return tile_price(crop.first_tile_cost, crop.tile_growth, tiles_owned() - start_tiles())
+	var bought := tiles_owned() - start_tiles()
+	if bought < crop.free_tiles:
+		return 0
+	return tile_price(crop.first_tile_cost, crop.tile_growth, bought - crop.free_tiles)
 
 
 ## Materials the next tile needs (milestones only): item id (String) -> count.
@@ -334,24 +337,21 @@ func _refresh_pegs() -> void:
 
 
 func _make_peg(i: int) -> Node3D:
+	# Play-test 3: no wooden peg any more, only the ring and a small price badge.
 	var peg := Node3D.new()
 	peg.position = tile_position(i)
-	var K := MeshKit
-	peg.add_child(K.instance([
-		K.cyl(0.05, 0.07, 0.5, Vector3(0.3, 0.25, -0.3), Config.COL_WOOD_DARK, Vector3.ZERO, 8),
-		K.box(Vector3(0.5, 0.3, 0.05), Vector3(0.3, 0.55, -0.3), Config.COL_WOOD, Vector3(0, -Config.CAMERA_YAW_DEG, 0)),
-	], "tile_peg"))
 	var ring := ProgressRing.new()
 	ring.radius = 0.5
 	ring.name = "Ring"
 	peg.add_child(ring)
-	var price := UiKit.label3d("", 40)
+	var price := Badge.new()
 	price.name = "Price"
-	price.position = Vector3(0.3, 1.0, -0.3)
+	price.set_icon(UiKit.item_icon(&"cash"))
+	price.position = Vector3(0, 0.9, 0)
 	peg.add_child(price)
 	var badge := Badge.new()
 	badge.name = "Mats"
-	badge.position = Vector3(0.3, 1.55, -0.3)
+	badge.position = Vector3(0, 1.25, 0)
 	badge.visible = false
 	peg.add_child(badge)
 	add_child(peg)
@@ -364,14 +364,17 @@ func _refresh_peg_labels() -> void:
 	var left := tile_money_left()
 	var mats := next_tile_materials()
 	var progress := tile_progress()
+	# Play-test 3: the pegs share one price, so only the first carries the badges.
+	var lead: int = peg_tiles()[0]
 	for i in _pegs:
 		var peg: Node3D = _pegs[i]
-		var price: Label3D = peg.get_node("Price")
-		price.text = GameState.format_money(left) if left > 0 else "OK"
-		price.modulate = Color.WHITE if progress >= 1.0 else Color("ffd0c0")
+		var price: Badge = peg.get_node("Price")
+		price.visible = i == lead
+		price.set_text(GameState.format_money(left) if left > 0 else ("Free" if next_tile_cost() == 0 else "OK"))
+		price.set_ink(UiKit.TEXT_DARK if progress >= 1.0 else Color("b0554f"))
 		(peg.get_node("Ring") as ProgressRing).set_progress(progress if Config.engagement.progress_rings else -1.0)
 		var badge: Badge = peg.get_node("Mats")
-		badge.visible = not mats.is_empty()
+		badge.visible = not mats.is_empty() and i == lead
 		if not mats.is_empty():
 			var key: String = mats.keys()[0]
 			var need := int(mats[key])

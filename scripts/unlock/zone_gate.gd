@@ -18,10 +18,17 @@ func view_rect() -> Rect2:
 ## v4: fences of the locked plot (a Node3D of Fence scenes). They are taken
 ## away together with the gate when the zone opens, so the field is open ground.
 @export var plot_fences: NodePath
+## Play-test 3: the side the two leaves open to (1 = local +Z, -1 = local -Z).
+## The generator picks the side where open leaves cross no fence.
+@export var swing: float = 1.0
+
+## Inner faces of the posts, where the leaves hang (the posts stand at +-1.75 m).
+const HINGE := 1.62
+const LEAF := 1.56
 
 var is_open: bool = false
 
-var _pivot: Node3D
+var _pivots: Array[Node3D] = []
 var _body: StaticBody3D
 var _veil: MeshInstance3D
 var _label: Label3D
@@ -30,10 +37,13 @@ var _label: Label3D
 func _ready() -> void:
 	add_to_group("zone_gates")
 	add_child(MeshKit.model("gate_posts"))
-	_pivot = Node3D.new()
-	_pivot.position.x = -1.5
-	_pivot.add_child(MeshKit.model("gate_leaf"))
-	add_child(_pivot)
+	for side: float in [-1.0, 1.0]:
+		var pivot := Node3D.new()
+		pivot.position.x = side * HINGE
+		pivot.rotation.y = 0.0 if side < 0.0 else PI
+		pivot.add_child(MeshKit.model("gate_leaf_half"))
+		add_child(pivot)
+		_pivots.append(pivot)
 	_body = StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -68,18 +78,37 @@ func set_unlocked(on: bool, animate: bool) -> void:
 			gone.tween_callback(func() -> void: _hide_gate())
 		elif on:
 			_hide_gate()
-	var angle := -1.9 if on else 0.0
 	if animate and is_inside_tree():
 		var tw := create_tween()
-		tw.tween_property(_pivot, "rotation:y", angle, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for i in _pivots.size():
+			tw.parallel().tween_property(_pivots[i], "rotation:y", _leaf_angle(i, on), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		var mat := _veil.material_override as StandardMaterial3D
 		tw.parallel().tween_property(mat, "albedo_color:a", 0.0 if on else 0.42, 0.8)
 		tw.tween_callback(func() -> void: _veil.visible = not on)
 		Fx.dust(global_position + Vector3(0, 0.3, 0))
 		Fx.confetti(global_position + Vector3(0, 0.5, 0))
 	else:
-		_pivot.rotation.y = angle
+		for i in _pivots.size():
+			_pivots[i].rotation.y = _leaf_angle(i, on)
 		_veil.visible = not on
+
+
+## Leaf 0 hangs on the -X post and points +X when shut, leaf 1 the other way.
+## Open, both stand at right angles to the fence on the `swing` side (TRANS_BACK
+## overshoots a little while swinging, then settles square).
+func _leaf_angle(i: int, on: bool) -> float:
+	var shut := 0.0 if i == 0 else PI
+	if not on:
+		return shut
+	return shut - PI * 0.5 * swing if i == 0 else shut + PI * 0.5 * swing
+
+
+## Hinge and tip of each leaf in world space (for the layout tests).
+func leaf_segments() -> Array:
+	var out: Array = []
+	for p in _pivots:
+		out.append([p.global_position, p.to_global(Vector3(LEAF, 0, 0))])
+	return out
 
 
 func _hide_gate() -> void:

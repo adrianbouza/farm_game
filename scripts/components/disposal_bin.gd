@@ -35,20 +35,12 @@ func _ready() -> void:
 	lid_mesh.position = Vector3(0, 0, 0.55)
 	_lid.add_child(lid_mesh)
 	add_child(_lid)
-	# The trash mark is part of the bin: a dustbin glyph on the cream plate of
-	# every side (two always face the camera) and on the lid.
-	var mark := Node3D.new()
-	mark.name = "TrashIcon"
-	for side: Array in [[Vector3(0, 0.44, 0.535), 0.0], [Vector3(0, 0.44, -0.535), 180.0], [Vector3(0.585, 0.44, 0), 90.0], [Vector3(-0.585, 0.44, 0), -90.0]]:
-		var decal := _decal(0.54)
-		decal.position = side[0]
-		decal.rotation_degrees.y = side[1]
-		mark.add_child(decal)
-	add_child(mark)
-	# Flat on the lid, turned so it stands upright for the fixed camera.
+	# The trash mark is part of the bin: one dustbin glyph flat on the lid
+	# (play-test 3: only on top, the sides stay plain green).
 	var lid_mark := _decal(0.72)
 	lid_mark.name = "LidIcon"
 	lid_mark.position = Vector3(0, 0.125, 0)
+	# Turned so it stands upright for the fixed camera.
 	lid_mark.rotation_degrees = Vector3(-90.0, Config.CAMERA_YAW_DEG - global_rotation_degrees.y, 0.0)
 	lid_mesh.add_child(lid_mark)
 	var body := StaticBody3D.new()
@@ -79,12 +71,11 @@ func _ready() -> void:
 	scraps.capacity = Config.BIN_SCRAP_CAP
 	scraps.grid = Vector2i(3, 2)
 	scraps.spacing = Vector2(0.5, 0.48)
-	scraps.base_height = 0.06
 	scraps.set_item_type(&"scraps")
 	scraps.position = Vector3(2.0, 0, 0)
 	scraps.access_offset = Vector3(1.35, 0, 0)
 	add_child(scraps)
-	scraps.add_child(MeshKit.model("output_pad"))
+	Furniture.dress_output(scraps, &"scraps")
 	scraps.add_child(TransferZone.create(scraps, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.8)))
 	var badge := Badge.new()
 	badge.set_icon(UiKit.item_icon(&"scraps"))

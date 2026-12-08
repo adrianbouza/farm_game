@@ -596,9 +596,9 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 17, "17 upgrades loaded (Faster Belts, Helper Boots and Helper Bags are gone) (%d)" % GameState.upgrade_order.size())
-	check(GameState.restoration_order.size() == 9 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
-		"9 restoration projects (the Harbour is back), 3 vehicles and 4 animals loaded")
+	check(GameState.upgrade_order.size() == 18, "18 upgrades loaded (Faster Belts, Helper Boots and Helper Bags are gone; play-test 3 adds the Bigger Hut) (%d)" % GameState.upgrade_order.size())
+	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
+		"8 restoration projects (the Harbour is back, the Warehouse became hórreos), 3 vehicles and 4 animals loaded")
 
 	# Every upgrade: cost follows base x growth^level (2 s.f.) and the stat moves at once.
 	var all_ok := true
@@ -836,9 +836,10 @@ func _test_full_sequence_and_helpers() -> void:
 	check(hidden.is_empty(), "every gated object appeared (hidden: %s)" % str(hidden))
 	GameState.add_hearts(50)
 	# Stock for the dynamic helpers that have no automatic supply line.
-	for id: StringName in [&"log", &"plank", &"stone", &"brick"]:
+	for k in 4:
+		var id: StringName = [&"log", &"plank", &"stone", &"brick"][k]
 		for i in 30:
-			(_node("World/Storage/StorageShed") as StorageContainer).push(id)
+			(_node("World/Storage/Horreo%d" % (k + 1)) as Horreo).push(id)
 	GameState.add_money(123456)
 	for i in 3:
 		GameState.buy_upgrade(&"wide_shelves")
@@ -876,7 +877,10 @@ func _test_full_sequence_and_helpers() -> void:
 		# The builder has nothing left to build once everything is restored.
 		# The Loom's runner waits for cloth: sheep share the baler's hay with the cows
 		# and usually need the player's help (see the pens check below).
-		if h.loops_done == 0 and h.job != Helper.Job.BUILDER and h.name != &"RunnerLoom":
+		# Play-test 3: the Dairy's runner has the same wait when the cows got no hay
+		# (the Dairy made no cheese at all): that is the hay supply, not the runner.
+		var no_cheese := h.name == &"RunnerDairy" and int(GameState.produced_total.get("cheese", 0)) == 0
+		if h.loops_done == 0 and h.job != Helper.Job.BUILDER and h.name != &"RunnerLoom" and not no_cheese:
 			idle.append(h.name)
 		by_job[h.job] += h.loops_done
 	check(by_job[3] > 0 and by_job[4] > 0 and by_job[6] > 0, "v2 helpers worked unattended: feeders (%d loops), gatherers (%d), loader (%d)" % [by_job[3], by_job[4], by_job[6]])
@@ -1075,34 +1079,53 @@ func _test_v2_bin_storage_cards() -> void:
 	await _sim(1.5)
 	check(bin.scraps.count(&"scraps") == 3, "with pigs, every 2 dumped items make 1 Scraps (%d)" % bin.scraps.count(&"scraps"))
 
-	GameState.unlock(&"storage_shed")
+	# Play-test 3: hórreos. One kind of item each; push in at the north pad,
+	# pull out at the south pad; an empty one takes anything.
+	GameState.unlock(&"horreo_1")
 	await _sim(0.3)
-	var shed: StorageContainer = _node("World/Storage/StorageShed")
+	var hor: Horreo = _node("World/Storage/Horreo1")
+	check(hor.is_visible_in_tree() and not (_node("World/Storage/Horreo2") as Node3D).is_visible_in_tree(), "the first hórreo is built, the second is not")
 	_teleport(AWAY)
 	await _sim(0.3)
+	for i in 3:
+		_player.stack.push(&"carrot")
 	for i in 5:
 		_player.stack.push(&"wheat")
-	_teleport(shed.zone.global_position)
+	_teleport(hor.push_zone.global_position)
 	await _sim(1.5)
-	check(shed.count(&"wheat") == 5 and _player.stack.total() == 0, "walking onto the deposit zone stores the stack")
-	var take_button: Dictionary = {}
-	for row: Dictionary in (shed.get_node("Tappable") as Tappable).info()["rows"]:
-		if row.has("button") and String(row.get("label", "")).contains("Wheat"):
-			take_button = row["button"]
-	check(not take_button.is_empty(), "the shed's info card has a Take button for wheat")
-	if not take_button.is_empty():
-		(take_button["action"] as Callable).call()
-	check(_player.stack.count(&"wheat") == 5 and shed.count(&"wheat") == 0, "Take moves the items back onto the stack")
-	for i in 40:
-		if shed.has_space_for(&"carrot"):
-			shed.push(&"carrot")
-	check(shed.count(&"carrot") == 30, "a slot holds 30 of one type")
-	for id: StringName in [&"wheat", &"tomato", &"pumpkin", &"strawberry", &"flour", &"sauce"]:
-		if shed.has_space_for(id):
-			shed.push(id)
-	check(shed.counts().size() == 6 and not shed.has_space_for(&"sauce"), "the shed takes 6 item types, the 7th is refused")
-	GameState.complete_restoration(&"warehouse")
-	check(shed.has_space_for(&"sauce") and shed.per_type() == 100, "the Warehouse holds 12 types x 100")
+	check(hor.count(&"wheat") == 5 and hor.item_id() == &"wheat", "the push pad stores the top item's kind (wheat)")
+	check(_player.stack.count(&"carrot") == 3 and hor.count(&"carrot") == 0, "a hórreo holding wheat refuses carrots")
+	_teleport(AWAY)
+	await _sim(0.3)
+	_player.stack.clear()
+	_teleport(hor.pull_zone.global_position)
+	await _sim(2.0)
+	check(_player.stack.count(&"wheat") == 5 and hor.total() == 0, "the pull pad moves the items onto the stack")
+	_teleport(AWAY)
+	await _sim(0.3)
+	check(hor.item_id() == &"" and hor.has_space_for(&"carrot"), "an empty hórreo takes anything again")
+	_player.stack.clear()
+	for i in 3:
+		_player.stack.push(&"carrot")
+	_teleport(hor.pull_zone.global_position)
+	await _sim(1.0)
+	check(_player.stack.count(&"carrot") == 3 and hor.total() == 0, "the pull pad never stores anything")
+	_teleport(AWAY)
+	await _sim(0.3)
+	_player.stack.clear()
+	for i in Config.HORREO_CAPACITY + 10:
+		if hor.has_space_for(&"carrot"):
+			hor.push(&"carrot")
+	check(hor.count(&"carrot") == Config.HORREO_CAPACITY and not hor.has_space_for(&"carrot"), "a hórreo holds %d of its item" % Config.HORREO_CAPACITY)
+	check(Horreo.best_for(get_tree(), &"carrot") == null, "with the only hórreo full, carrots have nowhere to go")
+	GameState.unlock(&"horreo_2")
+	await _sim(0.3)
+	var hor2: Horreo = _node("World/Storage/Horreo2")
+	check(Horreo.best_for(get_tree(), &"carrot") == hor2, "carrots overflow into the empty second hórreo")
+	hor2.push(&"stone")
+	check(Horreo.best_for(get_tree(), &"stone") == hor2 and Horreo.best_for(get_tree(), &"brick") == null, "materials go to the hórreo that holds them; no room for a third kind")
+	hor.clear()
+	hor2.clear()
 	# Material-cost upgrade: needs the planks (carried or stored).
 	GameState.money = 50000
 	var barrow: UpgradeData = GameState.upgrade_defs[&"wheelbarrow"]
@@ -1110,9 +1133,9 @@ func _test_v2_bin_storage_cards() -> void:
 		GameState.unlocked[String(barrow.requires)] = true     # v4: in the shop once this is owned
 	check(not GameState.buy_upgrade(&"wheelbarrow"), "Wheelbarrow cannot be bought without 30 planks")
 	for i in 30:
-		shed.push(&"plank")
+		hor.push(&"plank")
 	var cap_before := GameState.get_stat("player_capacity")
-	check(GameState.buy_upgrade(&"wheelbarrow") and shed.count(&"plank") == 0 and GameState.get_stat("player_capacity") == cap_before + 40.0,
+	check(GameState.buy_upgrade(&"wheelbarrow") and hor.count(&"plank") == 0 and GameState.get_stat("player_capacity") == cap_before + 40.0,
 		"Wheelbarrow takes 30 planks from storage and adds 40 capacity")
 
 	# Info cards.
@@ -1215,18 +1238,18 @@ func _test_v2_gather_and_restore() -> void:
 	GameState.unlock(&"helper_hut")
 	GameState.unlock(&"gate_golden_acres")
 	GameState.unlock(&"gate_quarry")
-	GameState.unlock(&"storage_shed")
+	GameState.unlock(&"horreo_1")
 	GameState.unlock(&"builder")
 	var bridge: RestorationSite = _node("World/Sites/SiteRiverBridge")
 	bridge.finish_stage()
 	var kiln: RestorationSite = _node("World/Sites/SiteKiln")
 	kiln.finish_stage()
 	await _sim(0.3)
-	# v5: there are no crates; the builder takes materials from the Storage Shed.
+	# v5: there are no crates; the builder takes materials from storage (a hórreo).
 	for i in 12:
-		(_node("World/Storage/StorageShed") as StorageContainer).push(&"stone")
+		(_node("World/Storage/Horreo1") as Horreo).push(&"stone")
 	Engine.time_scale = 10.0
-	await _sim(200.0)      # v5: the Storage Shed is a long walk from the kiln
+	await _sim(200.0)      # v5: storage is a long walk from the kiln
 	Engine.time_scale = 1.0
 	var hauled := int(kiln.state()["mats"].get("stone", 0))
 	check(hauled >= 8 or kiln.stage() >= 2, "the builder hauled stone to the kiln site (%d delivered, stage %d)" % [hauled, kiln.stage() + 1])

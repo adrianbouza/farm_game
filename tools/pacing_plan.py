@@ -58,7 +58,7 @@ PLAN = [
     ("gate_quarry", 1020),               # v5: early enough for the bricks of the Farm Shop (8.3, about minute 25)
     ("loading_bay", 1090),
     ("carrier_sauce_shelf", 1150),       # Runner: Sauce Kitchen
-    ("storage_shed", 1230),
+    ("horreo_1", 1230),
     ("lumberjack", 1310),
     ("builder", 1400),
     ("gate_pumpkin_hollow", 1500),       # Zone 4 at 25:00
@@ -89,12 +89,21 @@ UPGRADE_REQUIRES = {
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
     "golden_crops": "gate_red_rows", "wide_scythe": "gate_red_rows", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot",
     "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",
+    # Play-test 3: sold at the Workers Hut once it stands.
+    "bigger_hut": "helper_hut",
 }
+# Play-test 3: upgrades whose first levels are priced by hand. Bigger Hut makes
+# room for 3 more workers; its first levels are cheap next to what the farm
+# earns when the 4th, 7th and 10th worker are due (minutes 8, 14 and 32), so a
+# full hut never holds a worker back for long.
+HAND_PRICED = {"bigger_hut": [60, 120, 300]}
+# Workers the Workers Hut has room for: base + per Bigger Hut level (Config.BASE_STATS "worker_slots").
+WORKER_SLOTS = (3, 3)
 # Seconds of income the first three levels of an upgrade cost (4.3: gaps of 15 to 30 s).
 EARLY_LEVEL_SECONDS = (14, 20, 28)
 # The four upgrades on offer from the first second are priced by hand: there
 # is no income yet to measure them against.
-# v5: all cost more than the $20 a farm starts with, so the first purchase is the $15 carrot tile.
+# v5: all cost more than the $20 a farm started with, so the first paid purchase is the $15 carrot tile.
 START_UPGRADES = {"bigger_basket": [24, 40, 65], "running_shoes": [28, 48, 80], "quick_hands": [38, 55, 90], "stand_level": [26, 45, 75]}
 
 _TIMES = dict(PLAN)
@@ -142,8 +151,11 @@ def pad_cost(uid, fallback):
 #     price = income saved up by then - everything cheaper bought before it
 #
 # which is the "income x gap" rule of 4.3 with the gap worked out, not guessed.
-# v5: a new farm starts with this much (2.1).
-START_MONEY = 20
+# v5: a new farm starts with this much (2.1). Play-test 3: $0, and the first
+# extra carrot tile is free (gen_project.FREE_TILES). Kept out of the solver's
+# cache key on purpose: the prices it solved with $20 stay as they are.
+START_MONEY = 0
+FREE_TILES = {"carrot": 1}
 TRACK_CAP = 3
 STEP = 0.5
 
@@ -177,6 +189,8 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
             shown = {}
             slots = 2 + sum(n for uid, n in SHELF_SLOTS.items() if uid in owned)
             shelves = 1 + sum(1 for p in pads if p["kind"] == "shelf" and p["id"] in owned)
+            hut_room = WORKER_SLOTS[0] + WORKER_SLOTS[1] * levels.get("bigger_hut", 0)
+            hired = sum(1 for p in pads if p["kind"] == "worker" and p["id"] in owned)
             for p in pads:
                 if p["id"] in owned or p["kind"] == "preplaced":
                     continue
@@ -185,6 +199,13 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
                 if any(levels.get(k, 0) < v for k, v in p.get("requires_upgrade", {}).items()):
                     continue
                 if p["kind"] == "shelf" and shelves >= slots:
+                    continue
+                # Play-test 3: workers are hired at the Workers Hut (no pad, no
+                # track slot), while it has room.
+                if p["kind"] == "worker":
+                    if hired >= hut_room or p["mats"] or p["hearts"]:
+                        continue
+                    offers.append((p["cost"], "pad", p["id"]))
                     continue
                 n = shown.get(p["track"], 0)
                 if n >= TRACK_CAP:
@@ -201,9 +222,17 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
                 need = c["milestones"].get(c["start"] + done + 1, {})
                 if any(m not in makeable for m in need):
                     continue
-                offers.append((round(c["first"] * (tile_growth ** done)), "tile", c["id"]))
+                free = FREE_TILES.get(c["id"], 0)
+                price = 0 if done < free else round(c["first"] * (tile_growth ** (done - free)))
+                offers.append((price, "tile", c["id"]))
+            waiting = hired >= hut_room and any(
+                p["kind"] == "worker" and p["id"] not in owned and not p["mats"] and not p["hearts"]
+                and all(q in owned for q in p["prereqs"]) for p in pads)
             for u in upgrades:
                 if levels[u["id"]] >= u["max"] or u["mats"]:
+                    continue
+                # A bigger Workers Hut only when a worker is waiting for room.
+                if u["id"] == "bigger_hut" and not waiting:
                     continue
                 if u["requires"] and u["requires"] not in owned:
                     continue
@@ -244,7 +273,7 @@ def solve(pads, crops, upgrades, tile_growth):
     by_id = {p["id"]: p for p in pads}
     key = hashlib.sha1(json.dumps([INCOME, PLAN, TRACK_CAP, tile_growth, crops, upgrades,
                                    [(p["id"], p["prereqs"], p["track"], bool(p["mats"]), p["hearts"], p["kind"], p.get("requires_upgrade")) for p in pads],
-                                   OWNED_AT, SHELF_SLOTS, STAGE_MONEY],
+                                   OWNED_AT, SHELF_SLOTS, STAGE_MONEY, WORKER_SLOTS],
                                   sort_keys=True, default=str).encode()).hexdigest()
     cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pacing_prices.json")
     if os.path.exists(cache_path):
@@ -306,6 +335,8 @@ def early_costs(uid, fallback):
     """The three cheap first levels of an upgrade."""
     if uid in START_UPGRADES:
         return START_UPGRADES[uid]
+    if uid in HAND_PRICED:
+        return HAND_PRICED[uid]
     req = UPGRADE_REQUIRES.get(uid, "")
     if not fallback or req not in _TIMES:
         return fallback

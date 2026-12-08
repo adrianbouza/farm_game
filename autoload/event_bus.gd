@@ -41,3 +41,8 @@ signal rush_changed(active: bool)
 signal star_earned(item_id: StringName, level: int)
 # ---- v5
 signal achievement_earned(id: StringName, reward: String)
+# ---- play-test 3
+## The customer happiness bar moved (points towards the next heart).
+signal happiness_changed(points: int)
+## The happiness bar filled up and gave a heart.
+signal happy_heart

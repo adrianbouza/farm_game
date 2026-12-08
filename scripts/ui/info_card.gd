@@ -148,7 +148,13 @@ func _refresh(force: bool) -> void:
 			_refresh(true)
 	for row: Dictionary in d.get("rows", []):
 		_rows.add_child(make_row(row, _read_only, after))
-	var buttons: Array = [] if _read_only else d.get("buttons", [])
+	var buttons: Array = [] if _read_only else d.get("buttons", []).duplicate()
+	# Play-test 3: a building that sells upgrades opens them from its card.
+	var station := UpgradeStation.for_building(_target.get_parent()) if not _read_only else null
+	if station != null and station.is_open():
+		buttons.append({"text": "Upgrades", "action": func() -> void:
+			close()
+			station.open_panel()})
 	for b: Dictionary in buttons:
 		_paper.footer.add_child(make_button(b, true, after))
 

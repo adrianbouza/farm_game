@@ -17,7 +17,7 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy"]:
+			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model

@@ -20,17 +20,20 @@ const FRONT := 1.5              # clear walkable ground in front of everything
 const OUTER_SHELF_TO_TILL := 11.0
 const INNER_SHELF_X := 5.0
 ## The hub is the stand (play-test 2: a market hall): distances "to the hub" start at its walls.
-const HUB_HALF := Vector2(10.8, 4.85)
+## Play-test 3: the hall is bigger (StageBuilding.HALL_X, HALL_N, HALL_S).
+const HUB_HALF := Vector2(12.4, 6.05)
 ## v5 (8.2): the areas of the master map. name: [node path under Main, column
 ## (west to east within its row), row (north to south)].
+## Play-test 3: the crops lie side by side in one farmland (row 3), each with
+## its workshop right behind it (row 2), the Windmill next to the Stone Mill.
 const MAP_AREAS := {
 	"Woodlot": ["World/Gather/Woodlot", 1, 1], "Sawmill": ["World/Sites/SiteSawmill", 2, 1], "Quarry": ["World/Gather/Quarry", 3, 1],
-	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Windmill": ["World/Sites/SiteWindmill", 5, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
-	"Barnyard": ["World/Pens/CowPen", 1, 2], "Golden Acres": ["World/Fields/WheatField1", 2, 2], "Stone Mill": ["World/Buildings/StoneMill", 3, 2],
-	"Pumpkin Hollow": ["World/Fields/PumpkinField1", 4, 2], "Berry Hill": ["World/Fields/StrawberryField1", 5, 2],
+	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
+	"Barnyard": ["World/Pens/CowPen", 1, 2], "Bakery": ["World/Buildings/Bakery", 2, 2], "Stone Mill": ["World/Buildings/StoneMill", 3, 2],
+	"Windmill": ["World/Sites/SiteWindmill", 4, 2], "Sauce Kitchen": ["World/Buildings/SauceKitchen", 5, 2],
 	"Jam Cottage": ["World/Buildings/JamCottage", 6, 2], "Sheep Meadow": ["World/Pens/SheepPen", 7, 2],
-	"Home Field": ["World/Fields/CarrotField1", 2, 3], "Red Rows": ["World/Fields/TomatoField1", 3, 3],
-	"Sauce Kitchen": ["World/Buildings/SauceKitchen", 4, 3], "Bakery": ["World/Buildings/Bakery", 5, 3], "Storage Shed": ["World/Storage/StorageShed", 6, 3],
+	"Pumpkin Hollow": ["World/Fields/PumpkinField1", 1, 3], "Golden Acres": ["World/Fields/WheatField1", 2, 3], "Home Field": ["World/Fields/CarrotField1", 3, 3],
+	"Red Rows": ["World/Fields/TomatoField1", 4, 3], "Berry Hill": ["World/Fields/StrawberryField1", 5, 3], "Hórreos": ["World/Storage/Horreo1", 6, 3],
 	"Farmhouse": ["World/Sites/SiteFarmhouse", 1, 4], "Farm Stand": ["World/FarmStand", 2, 4], "Loading Bay": ["World/Orders/PickupBay", 3, 4],
 }
 
@@ -64,6 +67,7 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	_check_bins()
 	_check_layout()
 	_check_fronts()
+	_check_reserved()
 	_check_spawns("everything open")
 	return _lines
 
@@ -335,7 +339,9 @@ func _check_fronts() -> void:
 	for z: Node3D in zones:
 		if not z.is_visible_in_tree():
 			continue
-		var owner_node := z.get_parent() as Node3D
+		# A cash pad is its own zone (walk up to it from any side), not a zone in
+		# front of its parent: the hall's centre is not its back.
+		var owner_node := (z if z is CashPad else z.get_parent()) as Node3D
 		var centre := z.global_position
 		centre.y = 0.0
 		var why := ""
@@ -353,11 +359,42 @@ func _check_fronts() -> void:
 				var front := from + dir.normalized() * FRONT
 				var snap := NavigationServer3D.map_get_closest_point(_map, front)
 				if Vector2(snap.x - front.x, snap.z - front.z).length() > 0.6:
-					why = "no clear ground %.1f m in front" % FRONT
+					why = "no clear ground %.1f m in front (at %.1f, %.1f)" % [FRONT, front.x, front.z]
 		if why != "":
 			bad += 1
 			_add(false, "%s: %s" % [_main.get_path_to(z), why])
 	_add(bad == 0, "every interactable faces walkable ground (%d checked, %d wrong)" % [zones.size(), bad])
+
+
+## Play-test 3: the spots kept for the upgrade stations (the Seed Shed and the
+## mats in front of doors, Ground.reserved_rects) hold nothing solid, no pad,
+## no interaction zone and no decoration, with everything built.
+func _check_reserved() -> void:
+	var ground := _main.get_node("World/Ground") as Ground
+	var space := _main.get_world_3d().direct_space_state
+	var bad: Array = []
+	for r: Rect2 in ground.reserved_rects:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(r.size.x, 1.0, r.size.y)
+		q.shape = box
+		q.transform = Transform3D(Basis(), Vector3(r.get_center().x, 0.6, r.get_center().y))
+		q.collision_mask = 1
+		for hit: Dictionary in space.intersect_shape(q, 8):
+			var at := String(_main.get_path_to(hit["collider"] as Node))
+			if at.begins_with("World/Buildings/SeedShed/"):
+				continue      # the Seed Shed now stands on the spot kept for it
+			bad.append("%s in %s" % [at, r])
+		var things: Array = []
+		_collect(_main, things)
+		things.append_array(_main.get_node("World/Decor").get_children())
+		for n: Node3D in things:
+			var p := n.global_position
+			if r.has_point(Vector2(p.x, p.z)):
+				bad.append("%s in %s" % [_main.get_path_to(n), r])
+	for b: String in bad:
+		_add(false, "kept-free spot: " + b)
+	_add(bad.is_empty() and ground.reserved_rects.size() >= 6, "the %d spots kept for upgrade stations are free" % ground.reserved_rects.size())
 
 
 func _collect(node: Node, out: Array) -> void:
@@ -378,9 +415,11 @@ func _check_spawns(label: String) -> void:
 	for p: Vector3 in stand.spawn_points():
 		var d := SpawnPlanner.worst_distance_outside(p, bounds)
 		_add(d >= Config.SPAWN_MARGIN - 0.01, "%s: customer point x=%.0f is %.1f m out of sight (>= %.0f)" % [label, p.x, d, Config.SPAWN_MARGIN])
-	_add(stand.spawn_points().size() >= 1, "%s: customers have a hidden point to appear at" % label)
+	_add(stand.spawn_points().size() >= 1, "%s: customers have a hidden point to appear at (camera bounds %s)" % [label, bounds])
 	for bay: Node3D in tree.get_nodes_in_group("vehicle_bays"):
 		for side: float in [-1.0, 1.0]:
-			var p := bay.to_global(Vector3(side * float(bay.get("drive_distance")), 0, 0))
+			# Unscaled: a bay that has just appeared is still popping in (main.gd's
+			# elastic scale tween), which made this line pass or fail by timing.
+			var p := bay.global_position + bay.global_basis.orthonormalized() * Vector3(side * float(bay.get("drive_distance")), 0, 0)
 			var d := SpawnPlanner.worst_distance_outside(p, bounds)
 			_add(d >= Config.SPAWN_MARGIN - 0.01, "%s: %s end x=%.0f is %.1f m out of sight (>= %.0f)" % [label, bay.name, p.x, d, Config.SPAWN_MARGIN])

@@ -17,4 +17,5 @@ start_tiles = 2
 max_tiles = 4
 first_tile_cost = 500
 tile_growth = 1.22
+free_tiles = 0
 milestone_costs = {4: {"sauce": 6}}

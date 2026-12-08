@@ -36,12 +36,12 @@ func _ready() -> void:
 	product.capacity = Config.PEN_OUTPUT_CAP
 	product.grid = Vector2i(3, 2)
 	product.spacing = Vector2(0.46, 0.44)
-	product.base_height = 0.1
 	product.set_item_type(data.product.id)
 	product.position = Vector3(3.6, 0, hz + 0.85)
 	product.access_offset = Vector3(0, 0, 1.2)
 	add_child(product)
-	product.add_child(MeshKit.model("pen_spot"))
+	# Play-test 3: eggs in a crate, milk in a cooler, wool in a basket.
+	Furniture.dress_output(product, data.product.id)
 	var zone := TransferZone.create(product, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.9))
 	zone.position = Vector3(0, 0, 0.3)
 	product.add_child(zone)

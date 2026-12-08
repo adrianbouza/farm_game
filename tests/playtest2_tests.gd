@@ -34,7 +34,7 @@ func _harbour() -> void:
 	for x in G.restoration_order:
 		if x.id == &"harbour":
 			r = x
-	t.check(r != null and r.prerequisites.has(&"restore_warehouse"), "the Harbour is a restoration project again (after the Warehouse)")
+	t.check(r != null and r.prerequisites.has(&"horreo_3"), "the Harbour is a restoration project again (after the third hórreo)")
 	t.check(G.vehicles.has(&"cargo_ship"), "a cargo ship takes orders")
 	var site := t._node("World/Sites/SiteHarbour") as Node3D
 	var bay := t._node("World/Orders/ShipBay") as Node3D
@@ -92,13 +92,13 @@ func _market_hall() -> void:
 		G.buy_upgrade(&"stand_level")
 	G.unlock(&"stand_stall")
 	await t._sim(0.4)
-	t.check(walls.call() == StageBuilding.wall_segments().size() and StageBuilding.wall_segments().size() == 8, "the Farm Stall is walled in, with a door in each wall (%d wall pieces)" % walls.call())
+	# Play-test 3: three doors on the farm side (one per gap in the farmland's fence), so 10 pieces.
+	t.check(walls.call() == StageBuilding.wall_segments().size() and StageBuilding.wall_segments().size() == 10, "the Farm Stall is walled in, with a door in each wall (%d wall pieces)" % walls.call())
 	G.unlock(&"stand_shop")
 	G.unlock(&"stand_store")
 	await t._sim(0.4)
-	var glass := look.find_child("GlassRoof", true, false) as MeshInstance3D
-	var mat := glass.material_override as StandardMaterial3D if glass != null else null
-	t.check(mat != null and mat.albedo_color.a < 0.3 and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "the Country Store's roof is see-through glass")
+	# Play-test 3: a real roof instead of glass; it fades while the farmer is inside (playtest3_layout_tests).
+	t.check(look.find_child("Roof", true, false) != null and look.find_child("GlassRoof", true, false) == null, "the Country Store has a roof")
 	# Customers come in through the door and buy from the back row too.
 	for u in G.unlock_order:
 		if u.kind != &"worker":
@@ -176,7 +176,7 @@ func _migration() -> void:
 		"upgrades": {"helper_boots": 3, "helper_bags": 1, "bigger_basket": 2}, "settings": {},
 		"saved_at_unix": int(Time.get_unix_time_from_system())}
 	var data := SaveManager.migrate(v5.duplicate(true))
-	t.check(int(data["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION == 6, "saves are version 6")
+	t.check(int(data["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION >= 6, "saves are version 6 or later")
 	t.check(int(data["money"]) == 100 + 90 + 70, "Helper Boots (3 levels, $90) and Helper Bags (1 level, $70) are paid back ($%d)" % (int(data["money"]) - 100))
 	var ups: Dictionary = data["upgrades"]
 	t.check(not ups.has("helper_boots") and not ups.has("helper_bags") and int(ups.get("bigger_basket", 0)) == 2, "the old helper upgrades are gone, others kept")
