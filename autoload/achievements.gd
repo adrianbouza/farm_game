@@ -97,7 +97,7 @@ func progress(a: AchievementData) -> Array:
 		&"crops":
 			now = 1
 			for c in GameState.crops:
-				if GameState.is_unlocked(StringName(String(c) + "_field_1")):
+				if GameState.is_unlocked(StringName("seeds_" + String(c))):
 					now += 1
 			target = GameState.crops.size()
 		&"fields_full":
@@ -233,26 +233,23 @@ func _report(a: AchievementData) -> void:
 
 # ---------------------------------------------------------------- completion
 ## [done, total] of every field's tiles being bought.
+## Play-test 4: [farm blocks with every cell planted, all ten blocks].
 func fields_done() -> Array:
 	var done := 0
 	var total := 0
-	for c: StringName in GameState.crops:
-		var crop: CropData = GameState.crops[c]
-		total += 1
-		var st: Dictionary = GameState.fields.get(_field_name(c), {})
-		var owned := int(st.get("count", (st.get("tiles", []) as Array).size() + crop.start_tiles if st.has("tiles") else crop.start_tiles))
-		for f in get_tree().get_nodes_in_group("fields"):
-			var field := f as Field
-			if field != null and field.item_id() == c:
-				owned = field.tiles_owned()
-		var has := c == &"carrot" or GameState.is_unlocked(StringName(String(c) + "_field_1"))
-		if has and owned >= crop.max_tiles:
+	for u in GameState.unlock_order:
+		if String(u.id).begins_with("block_"):
+			total += 1
+	total += 1      # Block1, owned from the start
+	for f in get_tree().get_nodes_in_group("fields"):
+		var field := f as Field
+		if field != null and field.is_visible_in_tree() and field.count_state(Field.GROWING) + field.count_state(Field.RIPE) == field.cell_count():
 			done += 1
+	if get_tree().get_nodes_in_group("fields").is_empty():
+		done = int(GameState.flags.get("blocks_full", 0))
+	else:
+		GameState.flags["blocks_full"] = done
 	return [done, total]
-
-
-func _field_name(crop: StringName) -> String:
-	return String(crop).capitalize().replace(" ", "") + "Field1"
 
 
 func chains_done() -> Array:
@@ -366,8 +363,8 @@ func missing(limit: int = 12) -> Array:
 			out.append({"text": "Unlock the %s" % u.display_name, "position": _pad(u.id)})
 	for f in get_tree().get_nodes_in_group("fields"):
 		var field := f as Field
-		if field != null and field.is_visible_in_tree() and not field.is_full():
-			out.append({"text": "Buy every tile of the %s field" % String(field.item_id()), "position": field.global_position})
+		if field != null and field.is_visible_in_tree() and field.count_state(Field.GROWING) + field.count_state(Field.RIPE) < field.cell_count():
+			out.append({"text": "Plant every cell of Farm Block %d" % field.block, "position": field.global_position})
 	var tracker := ChainTracker.instance()
 	if tracker != null and main != null:
 		for c: ChainData in tracker.chains:

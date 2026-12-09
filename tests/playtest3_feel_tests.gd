@@ -27,16 +27,11 @@ func _start_money() -> void:
 	print("\n[play-test 3] a farm starts with $0")
 	await t._fresh(1.0, true)
 	var G := GameState
-	var f := t._node("World/Fields/CarrotField1") as Field
-	t.check(G.money == 0 and G.starting_money() == 0, "a new farm starts with $0 ($%d)" % G.money)
-	t.check(f.next_tile_cost() == 0 and f.crop.free_tiles == 1, "the first extra carrot tile is free")
-	var peg: Node3D = f.get("_pegs").values()[0]
-	t.check((peg.get_node("Price") as Badge)._label.text == "Free", "its peg says Free")
-	t.check(f.ripe_count() == 3, "the three starting carrots are ripe, so the first sale can come at once")
-	t._teleport(f.peg_position(f.peg_tiles()[0]))
-	await t._sim(1.5)
-	t.check(f.tiles_owned() == 4 and G.money >= 0, "with $0 the farmer can still buy the first tile")
-	t.check(f.next_tile_cost() == 15, "the ladder goes on from $15 after it")
+	var f := t._node("World/Fields/Block1") as Field
+	# Play-test 8: it starts with exactly Block 1's price instead (no carrots).
+	var b1_price := (G.unlocks[&"block_1"] as UnlockData).money_cost
+	t.check(G.money == b1_price and G.starting_money() == b1_price, "a new farm starts with only the price of Block 1 ($%d)" % G.money)
+	t.check(f.ripe_count(&"carrot") == 6, "six carrots are ripe at the start, so the first sale can come at once")
 
 
 # ---------------------------------------------------------------- 2
@@ -248,14 +243,15 @@ func _badges() -> void:
 	print("\n[play-test 3] small pad badges, and a setting to hide them")
 	await t._fresh(1.0)
 	var G := GameState
-	G.unlock(&"gate_golden_acres")
+	G.unlock(&"block_2")
+	G.unlock(&"seeds_wheat")          # (play-test 8: Block 3 grows wheat and waits for its seeds)
 	await t._sim(0.5)
 	var shelf := t._node("World/FarmStand/ShelfCarrot") as Shelf
 	var badge: Badge = shelf.get("_badge")
 	t.check(badge != null and badge.find_children("*", "Sprite3D", true, false).all(func(s: Sprite3D) -> bool:
 		return s.texture == null or not s.texture.resource_path.ends_with("sign_badge.png")), "a shelf's count is a small paper badge, not a board on a stick")
 	t.check(Badge.PILL_HEIGHT <= 0.35 and badge.width() < 0.9, "the badge is compact (%.2f x %.2f m)" % [badge.width(), Badge.PILL_HEIGHT])
-	var pad := t._node("World/Pads/Pad_wheat_field_1") as UnlockPad
+	var pad := t._node("World/Pads/Pad_block_3") as UnlockPad
 	var tags := pad.find_children("*", "Sprite3D", true, false).filter(func(s: Sprite3D) -> bool:
 		return s.texture != null and s.texture.resource_path.ends_with("price_tag.png"))
 	var price := pad.get("_price") as Badge

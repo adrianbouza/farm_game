@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"runner_loom"
+display_name = "Runner: Loom"
+kind = &"worker"
+order = 94
+money_cost = 12000
+material_costs = {}
+prerequisites = Array[StringName]([&"cloth_shelf", &"feeder_sheep", &"helper_hut"])
+target_node = NodePath("World/Helpers/RunnerLoom")
+heart_cost = 0
+track = &"v2"
+description = "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

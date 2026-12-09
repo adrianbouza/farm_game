@@ -10,5 +10,5 @@ items = Array[StringName]([&"carrot"])
 requires = &""
 step_names = PackedStringArray("Harvest and deliver")
 step_covers = PackedStringArray("harvester_carrot_1")
-nodes = Array[NodePath]([NodePath("World/Fields/CarrotField1"), NodePath("World/FarmStand/ShelfCarrot")])
-place = NodePath("World/Fields/CarrotField1")
+nodes = Array[NodePath]([NodePath("World/Fields/Block1"), NodePath("World/FarmStand/ShelfCarrot")])
+place = NodePath("World/Fields/Block1")

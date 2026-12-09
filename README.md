@@ -70,8 +70,8 @@ special code.
 
 ### Pacing logs
 
-`docs/pacing/focused` and `docs/pacing/casual` hold one 55-minute bot run each
-(`devtools/pacing_bot.tscn -- --test --minutes=55 --profile=focused|casual --out=DIR`).
+`docs/pacing/focused` and `docs/pacing/casual` hold one bot run each (47 minutes since
+play-test 5: `devtools/pacing_bot.tscn -- --test --minutes=47 --profile=focused|casual --out=DIR`).
 Customers are random, so two runs of the same build differ: in three focused runs of this
 build, two met every target within 20% and one reached Zone 3 32% early. The casual profile
 is only held to the gap rule (no wait over 3 minutes in the first 30). Early prices sit on a
@@ -226,6 +226,341 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   - Tomatoes grow as tall staked vines. Strawberries grow as low rosettes with white flowers.
   - The trash bin shows its icon on the lid only.
   - The stray mark on the money and hearts tags is gone.
+
+### Changes after the fourth play-test
+
+- **A new way to farm** (`scripts/farm/field.gd`). The farmland is ten blocks of 3 x 3 cells
+  in two rows of five (`World/Fields/Block1` to `Block10`). Block 1 is open from the start;
+  the others are bought on their pads. Every cell takes any crop. A cell goes:
+  1. wild: stand on it to **dig** it;
+  2. dug: walk over it carrying **scraps** to compost it;
+  3. composted: walk over it carrying a **seed packet** to plant it;
+  4. growing, then ripe: it gives `Config.CELL_HARVESTS` harvests (4; **Hardy Seeds** adds
+     more), then it goes wild again and remembers its crop.
+- **The Seed Shed has an inside** (`scripts/world/interior_building.gd`, style
+  `seed_shed`). Its roof fades while the farmer is inside, where there is:
+  - one counter per crop (`scripts/farm/seed_stall.gd`). Stand on its mat to buy packets
+    onto the stack, one by one.
+  - the pads that unlock new seeds (`seeds_wheat`, `seeds_tomato`, ...), in front of
+    their counters.
+  - the Seed Shed's upgrade pad (Fields tab: Hardy Seeds, Seed Deals, ...).
+
+  Carrot packets are free when the farm cannot pay for them, so a farm never gets stuck.
+- **Scraps** come from the green bins. A bin turns two binned items into one scrap, and it
+  also makes one on its own every `Config.BIN_SCRAPS_EVERY` seconds. The farmer only picks
+  up as many scraps as the wild and dug cells can use (`TransferZone.take_limit`).
+  Animals make scraps too: every `Config.PEN_SCRAPS_EVERY` products, a pen sends one to
+  the nearest bin.
+- **Bins** stand at the corners of the farmland and beside the workshops and the Barn.
+  They are never in the middle of a road or close to another bin.
+- **Two kinds of worker on the fields:**
+  - Harvesters pick their crop on every block.
+  - The **Gardener** (Workers Hut) digs worn-out cells, adds scraps and plants the same
+    crop again, paying for the packets.
+
+  The hut shows every worker's face, not their tool.
+- **The Barn** replaces the Old Barn and its pens. It is restored in the same place and
+  has an inside:
+  - a stall each for the chickens, the cows and the pigs;
+  - a hay loft (`scripts/components/hay_loft.gd`): drop hay on the left mat, take it from
+    the right one. Feeders fetch hay there.
+  - the Barn's upgrade pad.
+
+  Double doors open onto one fenced yard behind the Barn, where all the animals roam
+  together. The sheep keep their meadow.
+- **Workshops are slower** (recipes take x1.75, `RECIPE_SLOW`). Each workshop has its own
+  upgrade pad by its door with a **Faster ...** upgrade: five levels, +25% speed each
+  (`WORKSHOP_SPEED` in `tools/gen_project.py`).
+- **Upgrade pads** are round glowing mats; no icon floats over the building's entrance any
+  more.
+- **Output tables** show their goods again after a save is loaded (sauce, jam, bread, ...).
+- **Vehicles** park at the dock beside the Farmhouse (`scripts/world/vehicle_dock.gd`). Both
+  are bought at the Farmhouse. Step on a vehicle's spot to take it; step on it again to
+  park it. A vehicle is parked only when the stack fits in the farmer's arms.
+  - **Wheelbarrow:** carries 40 more items.
+  - **Bicycle:** 1.6x faster, hops over wooden fences (not stone walls), and has a basket
+    for 12 items.
+
+  The farmer uses one vehicle at a time.
+- **Hórreos** now stand square to the map like the other buildings. Their pads are on the
+  long sides: push in on the east side, pull out on the west side.
+- **The property's limits are Galician dry-stone walls** of granite with capstones
+  (`scripts/world/stone_wall.gd`, `STONE_FENCES`). The fences inside the farm stay wooden.
+- **The Farmhouse is a Galician stone house:**
+  - two storeys of granite with light corner stones;
+  - a low terracotta roof;
+  - an outside stone stair up to a wooden balcony with geraniums;
+  - wooden shutters and a granite chimney.
+
+  Its stages add a terrace under a vine pergola, a granite kitchen wing (the house becomes
+  an L), then a glazed galería and a store behind.
+- **Tips** (`scripts/ui/tip_card.gd`): a paper card at the bottom-left explains each new
+  mechanic the first time it shows up. It covers:
+  - digging, scraps and seeds;
+  - regrowth;
+  - new blocks and new seeds;
+  - the Gardener and the Barn;
+  - animal scraps;
+  - workshop speed;
+  - the wheelbarrow and the bicycle.
+
+  A tap closes it. Each tip is shown once per farm (`GameState.flags["tip_<id>"]`).
+- **Saves are version 9.** Old saves are migrated:
+  - The old crop fields become blocks with the same crops planted.
+  - Money paid towards a field tile or a crop zone comes back.
+  - A farm that owned the wheelbarrow starts with it in hand.
+
+### Changes after the fifth play-test
+
+- **One crop per block** (`scripts/farm/field.gd`). The first packet planted in a block sets
+  its crop (`block_crop()`); other seeds are refused there until no cell of the block grows
+  anything. A stake at the block's corner shows its crop. The farmer plants the block's
+  seed from anywhere in the stack (`Player.seed_for`).
+- **Tall grass** grows where the Bakery, the Stone Mill and the Sauce Kitchen stood
+  (`World/Gather/TallGrass`, a `GatherArea` of soft nodes: `ResourceNodeData.solid = false`).
+  Walking into it cuts it with a swing and gives **cut grass**. Cut grass goes:
+  - into a Compost Bin, which makes one scrap of each;
+  - or to the Hay Baler, which presses three into a hay bale (it no longer takes wheat).
+
+  Bins make no scraps on their own any more. A bin takes the whole stack, cut grass
+  first (play-test 7: whatever its scraps pile holds). The **Mower** (Workers Hut) cuts the grass and carries it to a bin.
+- **The guide** (`scripts/ui/coach.gd`, steps in `GoalTracker.coach_step()`). One short line
+  at the bottom of the screen says what to do now ("Walk into the tall grass to cut it"),
+  with a gold ring and arrow on the spot, a dotted line from the farmer and the HUD's arrow
+  when the spot is off screen. It follows what the farmer carries and what the farm needs:
+  cut, compost, dig, spread, buy seeds, plant, harvest, stock the market, take the money.
+  - During the first steps (until wheat seeds are bought) it is always on screen.
+  - Later it comes up for a few seconds when the next thing to do changes, or when the
+    goal note is tapped.
+
+  The tip cards are now one or two sentences; the long "How farming works" card is gone.
+- **Upgrades have no pads.** Tap a building: its card has an **Upgrades** button. The
+  hammer badge in the toolbar opens a menu of every building that sells upgrades
+  (`UpgradePanel.open_menu()`). A gold arrow floats over a building while something there
+  can be bought (`scripts/world/upgrade_station.gd`).
+- **The market hall is bigger.** It grew 6 m to the west for the **seed corner**: the seed
+  counters stand there on a plank floor behind a low divider, with their own north door
+  (`StageBuilding.HALL_W`, `SEED_X`). The Seed Shed is gone. (Play-test 6 moved the
+  counters again, to the Seed Hut, and the hall went back to its old size.)
+  - Bread, pastry, eggs, milk and cheese are sold from **units against the back wall**
+    (bread racks, a pastry case, an egg dresser, a fridge and a cheese counter:
+    `Furniture.WALL_KIND`, `Shelf.wall_unit`).
+  - Produce and preserves keep their tables on the floor.
+- **The Farmhouse is a long house you walk into** (`InteriorBuilding`, style `farmhouse`):
+  - a kitchen with the Bakery's stone oven and the Sauce Kitchen's iron range, a table
+    and a Compost Bin of its own;
+  - a bedroom with a bed, a wardrobe and a rug;
+  - doors to the garden (south), to the market (east) and to the Barnyard (north, across
+    the lane from a second Barnyard gate).
+
+  It starts under an old patched roof. Its restoration is now roof works in the garden: a
+  new roof and an upper floor. The stages add a pergola and garden, a herb patch and a
+  second chimney, then a glazed galería over the door.
+- **The Workers Hut** stands where the Seed Shed was, in the same design. Inside there is
+  one bed for every worker the hut has room for.
+- **A third row of hórreos** stands where the hut was (nine in all). **Bigger Hórreos**
+  (tap a hórreo) adds 20 to what each one holds, six times.
+- **The Stone Mill is a water mill** on the river bank, with a wheel that turns all the
+  time and faster while it grinds (`Models.SPINNER_AXIS`, `SPINNER_ALWAYS`).
+- **The Egg Packer is gone.** Eggs go straight to their shelf.
+- **The Train Station has its own yard**, fenced off from the Quarry, with an access road
+  up from the lane.
+- **More room on the road.** The road lies 3 m further south; walls and the hall stand
+  clear of it. The Well is in the yard between the Farmhouse and the market. The sheep
+  have a cabin in their meadow.
+- **Workshops in Galician dress:** granite, whitewash, wood, tiles and slate (the Barn
+  keeps its red boards). The property walls are irregular dry stone with moss
+  (`scripts/world/stone_wall.gd`).
+- **Build sites look tidy** (`UnlockPad.site_props`). A pad that costs materials no longer
+  has a soil heap spilling over its rope: the materials it asks for (planks, granite,
+  bricks or logs) wait in neat stacks in its left and right corners, and a small orange
+  survey flag stands on the top peg. The "unlock" word is smaller on small pads and sits
+  where the rope cannot cover it.
+- **Fixes:**
+  - Flicker and dark patches: the sun stands higher in the south-east, fading roofs cast
+    no shadow, and a roof does not blink in a doorway.
+  - Customers walk at 2.7 m/s (the farmer at 5).
+  - The bicycle cannot hop into the river.
+- **The Farm Journal asks for every shelf.** Flour, tomatoes, sauce, pumpkins and
+  strawberries get a "Set up the ... shelf" goal right after their seeds or workshop, so a
+  block is never planted with a crop that has nowhere to be sold.
+- **Texts with a number or a name in them** (goal notes like "...: 0/3", tips, the guide's
+  line) are translated as finished sentences: `tr()` on a template with `%d` or `%s` finds
+  nothing (see `scripts/i18n/pattern_translation.gd`).
+- **World checks** (`tests/world_checks.gd`): every pad lies on clear ground, not across a
+  fence, a wall, a decoration, a pile, a worker's spot or another pad.
+- **The pacing bot** (`devtools/pacing_bot.gd`) plays by the new rules:
+  - it cuts grass and composts it when the fields need scraps and no bin has any;
+  - it gives an empty block the crop that has the fewest blocks;
+  - it buys upgrades from the menu, wherever it stands. Because that takes no walking, it
+    spends on upgrades and training at most half of what the Farm Journal's next purchase
+    costs, and saves the rest (`_within_budget`). Without that rule it never saved up for
+    anything.
+
+  Two runs of the same build still differ by minutes (customers are random).
+- **Saves are version 10.** Old saves are migrated:
+  - The Egg Packer, its shelf, its runner and its speed upgrade are paid back.
+  - Egg cartons anywhere on the farm are paid at their old price; an order that asked for
+    them is cancelled and what was loaded is paid.
+  - A farm that already has something built skips the tall-grass lessons and the
+    first-steps guide.
+
+### Changes after the sixth play-test
+
+- **Recipes are Bakery upgrades.** The pie and cake recipe pads are gone. Tap the Bakery
+  (or open the hammer menu): **Pumpkin Pie Recipe** and **Cake Recipe** are one-level
+  upgrades on its tab. The cake needs the Chicken Coop and the Cow Barn first
+  (`UpgradeData.also_requires`). A workshop's recipe slot can name an upgrade or an unlock
+  (`ProcessingBuilding.recipe_active`); the pie and cake shelves wait for their recipe.
+- **The Seed Hut.** The seed counters left the market for their own walk-in building, a
+  stone hut with a slate roof where the western tall grass grew (`World/Buildings/SeedHut`,
+  `InteriorBuilding` style `seed_shed`). Three counters stand along its north wall and two
+  along its west wall; locked crops are bought on a pad on the counter's mat. The market
+  hall is back to its old size, and the Seed Hut sells the field upgrades. The tall grass
+  east of the windmill stays, with its bin in its south-west corner.
+- **The Workers Hut is built and rebuilt.** At first only its pad lies there. Built, it
+  is a small stone **Cabin**; Bigger Hut levels 1, 3 and 5 rebuild it as a **Cottage**, a
+  **Stone House** and a **Bunkhouse** (`InteriorBuilding.grow_*`, sizes in
+  `HUT_SIZES` in the generator). It rises again with dust each time, and its south wall
+  and door stay where they were. The beds fill the north wall, then either side of the
+  door, then as bunks, so there is a bed for every worker at every size. Whoever stands
+  inside when it goes up or is rebuilt steps out of its door (they could be walled in
+  among the beds before), and the walk map is baked again once the new walls have
+  risen (baked while they were still squashed, it let walkers head through them).
+- **The market hall's roof is glass**: panes in a white frame (green iron at the end),
+  glazing bars and glints (`StageBuilding.roof_parts`). It still fades while you are inside.
+- **The Farmhouse grows into an L.** The farm starts with a small stone cottage: the
+  farmer's bed, a wardrobe and a hearth. Two wings are built onto it on pads that cover
+  their own ground:
+  - the **Farmhouse Kitchen**, south of it, along the farm's west wall (after tomato
+    seeds; the Sauce Kitchen needs it). The range stands in the middle like a *lareira*,
+    with its chimney on the south gable;
+  - the **Bakehouse**, east of it (after pumpkin seeds; the Bakery needs it). The oven
+    stands in it, and it has the upper floor and the glazed gallery once the house is
+    restored.
+
+  The three are `InteriorBuilding`s with `link = "farmhouse"`, so going into any of them
+  fades every roof of the house. The garden (terrace, flower beds, kitchen garden, herb
+  patch) lies in the corner of the L. The late "Kitchen Extension" stage is now
+  **Pantry and Herb Patch**. A new bin stands in the yard by the Bakehouse for the Well's
+  water and the oven's products.
+- **Stone walls are rubble with moss** (`scripts/art/rubble.gd`): field stones of many
+  sizes in columns with their own joints (no courses), dark joints, moss on low ledges, in
+  patches on the lower stones and along the foot. The Farmhouse, the Workers Hut, the
+  Seed Hut and every workshop with granite walls use it.
+- Scene texts (building titles and descriptions, the hut's sizes) are now collected for
+  translation (`tools/i18n_extract.py`, `SCENE_GLOBS`).
+- **Saves are version 11.** A farm that had learnt a recipe on its pad has the Bakery
+  upgrade instead (what was paid on an unfinished recipe pad is paid back), and a farm
+  with the Sauce Kitchen or the Bakery gets the Farmhouse wing it now stands in.
+- **Crops grow about 40% faster**: carrot 7 s (was 12), wheat 9 (15), tomato 11 (18),
+  pumpkin 15 (25), strawberry 12 (20). Prices were solved again for it.
+- **The pacing bot** takes its scraps to the nearest bin by path (it used to take the first
+  one in the list), and when two ways round flip from step to step and it stays on the
+  spot for 3 s, it keeps to one path for a while. It weighs how far a tray is against
+  the shelves by the till, and prints `STUCK` (where, doing what, what is around) when
+  the farmer has not moved for 30 s.
+  With the Seed Hut a walk away it buys packets for the dug cells too (up to half its
+  stack), not only for the composted ones.
+
+### Changes after the seventh play-test
+
+- **The Farmhouse is a square of four workshop rooms.** The bedroom is gone. The old
+  stone cottage keeps its hearth, a spinning wheel and wool baskets, and the **Loom**
+  stands in it (it was a build site by the Sheep Meadow; it is still built with planks).
+  A fourth room, the **Jam Room**, fills the corner where the garden was (unlock
+  `house_jam_room`, after strawberry seeds), and the **Jam Cottage** is now its stove
+  (`jam_stove` model; it needs the Jam Room first). The Jam Room is an `InteriorBuilding`
+  with `wall_off = "nw"`: the Kitchen's and the Bakehouse's walls close it, and their
+  garden doors open into it. Its east door is the house's front door. The porch stages
+  (terrace, pergola, table, flower beds, kitchen garden, herb patch, lanterns, flag) now
+  stand along the east wall by that door (`StageBuilding.house_parts`). The Loom is a
+  walk from the Sheep Meadow; the world check allows that walk for the wool
+  (`LOOM_IN_HOUSE`). The pacing plan prices the Jam Room just before its stove.
+- **The Sauce Kitchen's range stands against the Kitchen's north wall** (it stood in the
+  middle), west of the cottage's door. Its chimney rises through the roof above it
+  (`InteriorBuilding.RANGE_X`), and the dresser and the copper pans moved along the west
+  wall to make room.
+- **Inside a room, a tap reaches what stands in it.** A walk-in building's tap box covers
+  its whole floor, so a tap on the Loom, the range, the oven, the stove or a Barn stall
+  opened the room's card. While its roof is faded the room lets the tap through
+  (`Tappable.pass_through`, `HUD.pick`); a tap on the bare floor still opens the room.
+- **Compost Bins always take trash**, even when their scraps pile is full; the badge shows
+  the count only, never FULL. They stand in corners and clear of the farm blocks, pads and
+  fences. The bins by the Windmill and the Sawmill are gone, as is one of the two in the
+  Barn. The farmland bin is in its south-east corner, and the Quarry and Woodlot bins are
+  in their corners.
+- **Seed counters appear when bought.** A counter whose seeds are still locked is not there
+  (nothing to see or tap) until its pad is paid; then it rises with dust.
+- **The guide can be turned off.** A cross next to each guide line turns the guide and the
+  tips off ("Guide off. Turn it back on in Settings."). **Settings > Guide and tips**
+  turns them back on (`ProfileManager` setting `guide`, `Coach.enabled`).
+- **The Barn keeps the products, the troughs stand in the yard.** Eggs, milk and truffles
+  wait at the back of each stall. The feed and water troughs stand outside along the
+  Barn's south wall, under the animal's name (`AnimalPen.trough_pos`). The Hay Baler moved
+  to the yard's east fence, clear of the Barn's east door. The Dairy moved to the
+  Barnyard's south-west corner, clear of the south gate.
+- **Art.**
+  - The Stone Mill's walls are irregular mossy stones.
+  - The tall grass is wider tussocks of blades.
+  - The restored Train Station has a granite platform with a canopy, lamps, a bench and a
+    name board.
+  - The Loom and the jam stove have their own models.
+- **Less flicker.** Faces that lay in the same plane were pulled apart (found with a
+  coplanar-box check). These were door frames flush with the wall ends, the corner joint
+  boxes, window crosses, the hall's flower boxes, the Barn's door trims, the seam between
+  two roofs, and the gable barge boards.
+- **Saves are version 12.** A farm that has the Jam Cottage, or has started paying for it,
+  gets the Jam Room it now stands in.
+
+### Changes after the eighth play-test
+
+- **A new start and a tutorial.** A new farm owns no block. It starts with exactly the
+  price of **Farm Block 1** ($10, unlock `block_1`, on a pad where the block lies), whose
+  nine cells are composted and ready for seed; there are no carrots yet. Carrot seeds are
+  free until the block is bought, so the money goes on the block. The first Farm Journal
+  goals are the tutorial:
+  1. buy the block;
+  2. plant 3 carrot seeds;
+  3. stock 3 carrots in the market;
+  4. serve the first customer.
+
+  No customer comes until the market has something on a table; then the first one comes
+  at once, alone (`FarmStand.tutorial_done`). Serving them ends the tutorial (the checkout
+  sets the `coach_done` flag; counters `stocked` and `served`). After that the guide no
+  longer pops up by itself: a **?** badge at the bottom left brings it back and keeps it on,
+  step after step, until its cross is tapped (`Coach.follow`, `Coach.ask`). During the
+  tutorial the cross still turns the guide off; the **?** turns it back on too.
+- **Every block grows one crop**, set by the generator (`BLOCK_CROPS`, `Field.crop`), shown
+  on its sign from the start: a column of the farmland each. Carrots are in the middle
+  (Blocks 1 and 2), wheat to the west (3, 5), tomatoes to the east (4, 6), pumpkins (7, 9)
+  and strawberries (8, 10) at the ends. Other seed packets are refused. A crop's first
+  block needs its seeds, and the pacing plan buys it right after them.
+- **Signs and prices.** The block's sign is a bigger board with a 0.78 m picture (was
+  0.44 m). In the Seed Hut the crop's picture is 0.85 m and the price is in a larger type.
+- **The bicycle is slower**: x1.3 the walking speed (was x1.6).
+- **The train's visitors no longer get stuck.** Play-test 7's platform made the station's
+  collision box bigger, and the visitors stepped off inside it. They now step off past
+  the platform's west end (`TouristTrains.EXIT_OFFSET`).
+- **The hay loft keeps its bales inside.** The bales stand 4 by 3 to a layer in a wider,
+  deeper bay with sides as high as a full loft. Forty bales stacked 3 by 2 had made a tower
+  out of the bay and into the Barn's wall.
+- **Gates swing open and shut.** A bought gate no longer stands open for good. It swings
+  open as anyone walks up to it and falls shut behind them (`ZoneGate` sensor; it never
+  blocks the way).
+- **A carrying frame.** The farmer and the workers carry their stacks on a wooden frame on
+  their backs (model `backpack`), so the items sit on its shelf instead of floating.
+  Workers with a hand truck keep the truck, and the frame is hidden on the wheelbarrow and
+  the bicycle.
+- **No bin by the Seed Hut.** The Sawmill's planks are now up to 25 m from a bin; they go
+  to building sites anyway.
+- **Money kept while away is capped by Night Shift**: $600 with no levels, then $1,000,
+  $1,500, $2,000, $2,600, $3,300 and **$4,000** at level 6 (`Config.OFFLINE_MONEY_CAP`).
+  The welcome-back card says when the cap was reached.
+- **Saves are version 13.** A farm from before owns Block 1 and skips the new tutorial.
+- **Tests:** the older tests start from the old new farm (Block 1 owned with six ripe
+  carrots, customers coming; `_fresh(..., classic = true)`, the default). The play-test 8
+  tests (`tests/playtest8_tests.gd`, `-- --test --p8`) start from the real new farm.
 
 ## v5: platform fixes (M24.5)
 
@@ -814,7 +1149,12 @@ passes.
 
 The v4 game rules (tiles, baskets, customers and carriers, tips, combo, rush hour, parcels,
 the v3 save migration, the world edges) are in `tests/v4_tests.gd`; `-- --test --v4` runs
-only those (about a minute), and `-- --test --only=_test_partial_payment` runs one test
+only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
+(`tests/playtest4_tests.gd`), `-- --test --p5` only the play-test 5 ones
+(`tests/playtest5_tests.gd`), `-- --test --p6` only the play-test 6 ones
+(`tests/playtest6_tests.gd`), `-- --test --p7` only the play-test 7 ones
+(`tests/playtest7_tests.gd`), `-- --test --p8` only the play-test 8 ones
+(`tests/playtest8_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
 

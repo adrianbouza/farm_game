@@ -61,9 +61,7 @@ func _build() -> void:
 	_root.add_child(MeshKit.ground_quad(footprint, Color(1.0, 0.75, 0.4, 0.26) if orange else Color(1, 1, 1, 0.2), 0.02))
 	_root.add_child(rope_outline(footprint, Config.COL_SITE if orange else ROPE))
 	if site_style:
-		var mound := MeshKit.model("build_site")
-		mound.position = Vector3(-1.0, 0, -0.9)
-		_root.add_child(mound)
+		_root.add_child(site_props(footprint, data.material_costs.keys()))
 	# Where to stand.
 	_root.add_child(MeshKit.model("pad_mat"))
 	ring = ProgressRing.new()
@@ -76,11 +74,21 @@ func _build() -> void:
 	hint.text = "unlock"
 	hint.font = UiKit.font()
 	hint.font_size = 56
-	hint.pixel_size = 0.006
-	hint.outline_size = 0
-	hint.modulate = Color(1, 1, 1, 0.85)
+	# Play-test 5: smaller on small pads, so the word stays inside the rope.
+	hint.pixel_size = 0.0047 if minf(footprint.x, footprint.y) < 2.6 else 0.006
+	# A soft brown outline keeps the word readable on the ring's pale band,
+	# on grass and on the dirt road.
+	hint.outline_size = 12
+	hint.outline_modulate = Color(0.36, 0.22, 0.1, 0.6)
+	hint.modulate = Color(1, 1, 1, 0.92)
+	hint.render_priority = 2          # over the progress ring's quad (priority 1)
+	hint.outline_render_priority = 1
 	hint.rotation_degrees = Vector3(-90, Config.CAMERA_YAW_DEG, 0)
-	hint.position = Vector3(0.75, 0.04, 0.75)
+	# In the front corner, between the ring and the rope.
+	# (The corner narrows: on a small pad the word sits nearer the middle, over
+	# the ring's edge, or the rope would cover its ends.)
+	var front := minf(0.78, minf(footprint.x, footprint.y) * 0.5 * 0.55)
+	hint.position = Vector3(front, 0.04, front)
 	hint.shaded = false
 	_root.add_child(hint)
 
@@ -159,6 +167,80 @@ static func rope_outline(size: Vector2, color: Color = ROPE) -> MeshInstance3D:
 	var outline := K.instance(parts, "rope_%s_%s" % [size, color.to_html(false)])
 	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return outline
+
+
+## Play-test 5: the build-site look. The materials the pad asks for wait,
+## neatly stacked, in the corners on the left and the right of the screen
+## (turned to the corner and outside the progress ring; the badges float over
+## the top corner and "unlock" lies in the bottom one), and a small orange
+## survey flag stands on the top peg. It replaces a soil heap that spilled over the rope and
+## covered the mat.
+static func site_props(size: Vector2, materials: Array = []) -> MeshInstance3D:
+	var kinds: Array = []
+	for m in materials:
+		if String(m) in ["plank", "stone", "brick", "log"] and not kinds.has(String(m)):
+			kinds.append(String(m))
+	for fallback: String in ["plank", "stone"]:
+		if kinds.size() < 2 and not kinds.has(fallback):
+			kinds.append(fallback)
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var parts: Array = []
+	# The camera looks north-west: (-x, +z) is the left corner on screen and
+	# (+x, -z) the right one. 0.36 m in from the rope, long side across the corner.
+	var corners := [[Vector3(-hx + 0.36, 0, hz - 0.36), -45.0], [Vector3(hx - 0.36, 0, -hz + 0.36), -45.0]]
+	for k in 2:
+		parts.append_array(_prop(kinds[k], corners[k][0], corners[k][1]))
+	# The survey flag on the top peg (the peg's top is 0.3 m up).
+	var peg := Vector3(-hx, 0, -hz)
+	parts.append(MeshKit.cyl(0.022, 0.026, 0.62, peg + Vector3(0, 0.6, 0), Models.WOOD_D, Vector3.ZERO, 6))
+	parts.append(MeshKit.box(Vector3(0.26, 0.15, 0.02), peg + Vector3(0.14, 0.82, 0), Config.COL_SITE))
+	parts.append(MeshKit.box(Vector3(0.06, 0.15, 0.022), peg + Vector3(0.27, 0.82, 0), Config.COL_SITE.darkened(0.15)))
+	var mi := MeshKit.instance(parts, "site_props_%s_%s" % [size, "_".join(kinds)])
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## One neat stack of `kind`, centred on `at`, its long side across the corner.
+static func _prop(kind: String, at: Vector3, yaw: float) -> Array:
+	var K := MeshKit
+	var basis := Basis(Vector3.UP, deg_to_rad(yaw))
+	var out: Array = []
+	var put := func(size: Vector3, local: Vector3, col: Color, turn: float = 0.0) -> void:
+		out.append(K.box(size, at + basis * local, col, Vector3(0, yaw + turn, 0)))
+	match kind:
+		"plank":
+			# Two runners, then three layers of two boards, the top one askew.
+			for z: float in [-0.12, 0.12]:
+				put.call(Vector3(0.56, 0.06, 0.07), Vector3(0, 0.03, z), Models.WOOD_D)
+			for layer in 4:
+				for z: float in [-0.085, 0.085]:
+					var col: Color = Models.WOOD_L if (layer + int(z > 0.0)) % 2 == 0 else Models.WOOD
+					put.call(Vector3(0.64, 0.055, 0.15), Vector3(0, 0.088 + layer * 0.06, z), col, 7.0 if layer == 3 else 0.0)
+		"stone":
+			# Three dressed granite blocks, one on top, turned a little.
+			# A low heap of dressed granite blocks: four on the ground, two on top.
+			var tones: Array = [ModelsV2.GRANITE[3], ModelsV2.HORREO_GRANITE_D, ModelsV2.GRANITE[1], ModelsV2.GRANITE[3]]
+			var k := 0
+			for x: float in [-0.13, 0.13]:
+				for z: float in [-0.12, 0.12]:
+					put.call(Vector3(0.24, 0.15, 0.22), Vector3(x, 0.075, z), tones[k], (k % 2) * 8.0 - 4.0)
+					k += 1
+			put.call(Vector3(0.24, 0.14, 0.2), Vector3(-0.06, 0.22, -0.05), ModelsV2.GRANITE[0], 10.0)
+			put.call(Vector3(0.2, 0.13, 0.18), Vector3(0.1, 0.215, 0.1), ModelsV2.GRANITE[1], -14.0)
+		"brick":
+			# A small pallet of bricks, three courses.
+			put.call(Vector3(0.56, 0.06, 0.34), Vector3(0, 0.03, 0), Models.WOOD_D)
+			for course in 3:
+				for x: float in [-0.135, 0.135]:
+					for z: float in [-0.08, 0.08]:
+						put.call(Vector3(0.25, 0.08, 0.14), Vector3(x, 0.105 + course * 0.085, z), Models.BRICK if (course + int(x > 0.0)) % 2 == 0 else Models.BRICK.darkened(0.1))
+		"log":
+			# Three logs in a little pyramid.
+			for i in 2:
+				out.append(K.cyl(0.08, 0.08, 0.5, at + basis * Vector3(0, 0.08, -0.09 + i * 0.18), Models.WOOD_D, Vector3(0, yaw, 90), 8))
+			out.append(K.cyl(0.08, 0.08, 0.5, at + basis * Vector3(0, 0.23, 0), Models.WOOD, Vector3(0, yaw, 90), 8))
+	return out
 
 
 ## 0..1: how much of the money price the player could pay right now.

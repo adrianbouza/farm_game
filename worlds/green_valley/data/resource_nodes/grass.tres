@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/resource_node_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/cut_grass.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"grass"
+display_name = "Tall Grass"
+description = "Walk into the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
+item = ExtResource("2")
+yield_count = 1
+interval_s = 0.3
+regrow_s = 22
+model = "tall_grass"
+depleted_model = "grass_stubble"
+sound = "chop"
+solid = false

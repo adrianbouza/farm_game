@@ -46,3 +46,5 @@ signal achievement_earned(id: StringName, reward: String)
 signal happiness_changed(points: int)
 ## The happiness bar filled up and gave a heart.
 signal happy_heart
+## Play-test 4: the farmer took or parked a vehicle (&"" = on foot).
+signal vehicle_changed(id: StringName)

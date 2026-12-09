@@ -9,4 +9,5 @@ script = ExtResource("1")
 model_id = "dairy"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
 display_name = "Dairy"
+speed_stat = "dairy_speed_mult"
 collider_size = Vector3(2.7, 2, 2.2)

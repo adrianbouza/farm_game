@@ -17,6 +17,9 @@ const DEFAULT_SETTINGS := {
 	"graphics": "auto", "show_fps": false, "pace": "normal",
 	# Play-test 3: the small info badges over pads, shelves and outputs.
 	"pad_labels": true,
+	# Play-test 7: the guide's line at the bottom and the tip cards. Each has a
+	# button that turns them off; Settings turns them back on.
+	"guide": true,
 }
 
 var settings: Dictionary = {}

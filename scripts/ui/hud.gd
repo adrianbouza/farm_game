@@ -59,11 +59,13 @@ var _journal: JournalPanel
 var _overview: OverviewPanel
 var _need_arrows: NeedArrows
 var _storage_btn: WoodBadge
+var _upgrades_btn: WoodBadge
 ## Play-test 3: feeds the info card with every hórreo (it has no shape, so it
 ## is never tapped in the world).
 var _storage_tap: Tappable
 var _note: PanelContainer
 var _note_label: Label
+var _asked_until: int = 0
 var _note_icon: TextureRect
 var _note_tack: TextureRect
 var _note_badge: WoodBadge
@@ -92,6 +94,8 @@ var _arrow_target: Variant = null    # world position the arrow leads to
 var _slow: float = 0.0
 var _sub_screen: bool = false        # settings / outfit opened from the pause menu
 var _banners_queued: bool = false
+var _tips: TipCard
+var _coach: Coach
 
 
 func _ready() -> void:
@@ -206,7 +210,11 @@ func _ready() -> void:
 	_overview_btn = WoodBadge.new("clipboard", BADGE)
 	_overview_btn.name = "OverviewBadge"
 	_overview_btn.tooltip_text = "Farm overview"
-	for b: WoodBadge in [_orders_btn, _storage_btn, _overview_btn, _journal_btn]:
+	# Play-test 5: every building's upgrades, from one menu.
+	_upgrades_btn = WoodBadge.new("hammer", BADGE)
+	_upgrades_btn.name = "UpgradesBadge"
+	_upgrades_btn.tooltip_text = "Upgrades"
+	for b: WoodBadge in [_upgrades_btn, _orders_btn, _storage_btn, _overview_btn, _journal_btn]:
 		_toolbar.add_child(b)
 	_area.add_child(_toolbar)
 
@@ -243,6 +251,17 @@ func _ready() -> void:
 	_ticket_box.minimum_size_changed.connect(_queue_banners)
 	_area.add_child(_ticket_box)
 
+	# Play-test 4: a card that explains each new mechanic once.
+	_tips = TipCard.new()
+	_tips.name = "TipCard"
+	_tips.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_area.add_child(_tips)
+	# Play-test 5: the guide ("go here, do this").
+	_coach = Coach.new()
+	_coach.name = "Coach"
+	_coach.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_area.add_child(_coach)
+
 	# Info card (tap an object) and the paper-card panels.
 	_card = InfoCard.new()
 	_root.add_child(_card)
@@ -276,6 +295,7 @@ func _ready() -> void:
 		if a != null:
 			show_banner("Achievement: %s  (%s)" % [a.display_name, reward]))
 	_storage_btn.pressed.connect(open_storage)
+	_upgrades_btn.pressed.connect(open_upgrades_menu)
 	_menu_btn.pressed.connect(open_pause)
 	_pause.closed.connect(_on_pause_closed)
 	_pause.connect("settings_requested", _open_sub.bind("settings"))
@@ -417,7 +437,7 @@ func layout_rects() -> Dictionary:
 ## True if a screen position is on a HUD element. The joystick ignores
 ## touches that start there, and so do taps on the world.
 func covers(pos: Vector2) -> bool:
-	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar]:
+	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar, _tips]:
 		if c.visible and c.get_global_rect().has_point(pos):
 			return true
 	return _card.covers(pos)
@@ -578,6 +598,10 @@ func _refresh_dots() -> void:
 	_orders_btn.set_dot(OrdersPanel.any_waiting(get_tree()))
 	var director := FarmDirector.instance()
 	_overview_btn.set_dot(director != null and not director.visible_needs().is_empty())
+	var to_buy := false
+	for s: UpgradeStation in get_tree().get_nodes_in_group(UpgradeStation.GROUP):
+		to_buy = to_buy or s.ready_to_buy
+	_upgrades_btn.set_dot(to_buy)
 
 
 func _on_hearts_changed(amount: int) -> void:
@@ -630,7 +654,7 @@ func _refresh_goal() -> void:
 	var text := GoalTracker.text(g)
 	# v4: the note says so when the goal can be paid for right now.
 	if GoalTracker.is_ready(g):
-		text = "Ready! " + text
+		text = tr("Ready! ") + tr(text)
 	if text != _note_label.text:
 		_note_label.text = text
 		_note_icon.texture = GoalTracker.icon(g)
@@ -664,6 +688,7 @@ func _on_goal_tapped() -> void:
 	if pos == null:
 		return
 	_arrow_target = pos
+	_coach.remind()
 	EventBus.camera_focus.emit(pos, false)
 
 
@@ -693,6 +718,18 @@ func open_station(station: Node) -> void:
 		return
 	_card.close()
 	_upgrade_panel.call("open_station", station)
+
+
+## Play-test 5: the Upgrades menu, a list of every building that sells upgrades.
+func open_upgrades_menu() -> void:
+	if _upgrade_panel.is_open() or _pause.is_open() or _sub_screen:
+		return
+	_card.close()
+	_upgrade_panel.call("open_menu")
+
+
+func upgrades_badge() -> WoodBadge:
+	return _upgrades_btn
 
 
 func upgrade_panel() -> FitPanel:
@@ -787,11 +824,43 @@ func need_arrows() -> NeedArrows:
 ## "Go": the camera glances at the place and a dotted line leads there for 6 s.
 func _go_to(world_pos: Vector3) -> void:
 	_arrow_target = world_pos
+	_asked_until = Time.get_ticks_msec() + int(GuideLine.SHOW_S * 1000.0)
 	EventBus.camera_focus.emit(world_pos, false)
 	var player := GameState.player()
 	var main := GameState.world()
 	if player != null and main != null:
 		GuideLine.draw(main, player.global_position, world_pos, GuideLine.SHOW_S)
+
+
+## True while a line the player asked for ("Go") is on the ground: the guide
+## does not draw its own over it.
+func asked_the_way() -> bool:
+	return Time.get_ticks_msec() < _asked_until
+
+
+# ---------------------------------------------------------------- the guide (play-test 5)
+func coach() -> Coach:
+	return _coach
+
+
+## The arrow leads to `world_pos` until the farmer gets there.
+func point_at(world_pos: Vector3) -> void:
+	_arrow_target = world_pos
+
+
+## Where the guide's line goes: the bottom of the screen between the left
+## edge (above a tip card) and the toolbar.
+func coach_area() -> Rect2:
+	var area := _area.size
+	var right := _toolbar.position.x - 12.0 if not _toolbar.vertical else area.x - EDGE
+	var bottom := area.y - EDGE
+	if _toolbar.vertical:
+		right = _toolbar.position.x - 12.0
+	if _tips.visible:
+		bottom = _tips.position.y - 8.0
+	# Phones: the joystick's corner stays free.
+	var left := EDGE
+	return Rect2(left, 0.0, maxf(160.0, right - left), bottom)
 
 
 # ---------------------------------------------------------------- goal arrow
@@ -889,8 +958,20 @@ func pick(screen_pos: Vector2) -> Tappable:
 	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen_pos) * 400.0, Tappable.LAYER)
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
-	var hit := cam.get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.get("collider") as Tappable if not hit.is_empty() else null
+	# Play-test 7: a room whose roof is off lets the tap through to what stands
+	# in it (the Loom, the range, a stall), and answers only if nothing does.
+	var fallback: Tappable = null
+	var skip: Array[RID] = []
+	for i in 8:
+		query.exclude = skip
+		var hit := cam.get_world_3d().direct_space_state.intersect_ray(query)
+		var tap := hit.get("collider") as Tappable if not hit.is_empty() else null
+		if tap == null or not tap.passes_through():
+			return tap if tap != null else fallback
+		if fallback == null:
+			fallback = tap
+		skip.append(tap.get_rid())
+	return fallback
 
 
 func info_card() -> InfoCard:

@@ -38,6 +38,7 @@ var happiness: int = 0                   # points on the happiness bar (0 .. Con
 # ---------------------------------------------------------------- runtime
 var joystick_vector: Vector2 = Vector2.ZERO
 var pending_offline_earnings: int = 0
+var pending_offline_capped: bool = false      # play-test 8: the Night Shift cap was reached
 var pending_offline_seconds: float = 0.0
 ## Seconds since the save was written (uncapped); consumed by vehicle cooldowns.
 var offline_elapsed: float = 0.0
@@ -557,6 +558,8 @@ func waiting_for(u: UnlockData) -> String:
 		var need := int(u.requires_upgrade[up])
 		if get_upgrade_level(StringName(up)) < need:
 			var def: UpgradeData = upgrade_defs.get(StringName(up))
+			if def != null and def.max_level == 1:
+				return def.display_name      # a one-off upgrade (a recipe): just its name
 			return "%s %d" % [def.display_name if def != null else String(up), need]
 	return ""
 
@@ -662,7 +665,12 @@ func upgrade_cost(u: UpgradeData, level: int) -> int:
 ## upgrade waits for always needs the building that sells it first (checked
 ## by tools/gen_project.py), so it is never offered before its building.
 func upgrade_available(u: UpgradeData) -> bool:
-	return is_god_mode() or u.requires == &"" or is_unlocked(u.requires)
+	if is_god_mode():
+		return true
+	for need in u.also_requires:
+		if not is_unlocked(need):
+			return false
+	return u.requires == &"" or is_unlocked(u.requires)
 
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
@@ -772,6 +780,24 @@ func upgrade_helper(helper_name: String) -> bool:
 
 
 ## Stat lookup: base + level x effect for every upgrade touching the stat.
+## Play-test 4: the vehicle the farmer is using (&"wheelbarrow", &"bicycle"
+## or &"" on foot). Vehicles are taken and parked at the Farmhouse.
+func vehicle() -> StringName:
+	return StringName(String(flags.get("vehicle", "")))
+
+
+func owns_vehicle(id: StringName) -> bool:
+	return id != &"" and get_stat(String(id)) > 0.0
+
+
+func set_vehicle(id: StringName) -> void:
+	if id == vehicle():
+		return
+	flags["vehicle"] = String(id)
+	_stat_cache.clear()
+	EventBus.vehicle_changed.emit(id)
+
+
 func get_stat(key: String) -> float:
 	if _stat_cache.has(key):
 		return _stat_cache[key]

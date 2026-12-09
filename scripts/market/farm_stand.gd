@@ -155,6 +155,18 @@ func entry_position() -> Vector3:
 	return nearest_point() if randf() < 0.7 else pts[randi() % pts.size()]
 
 
+## Play-test 8: true once the first customer has been served.
+static func tutorial_done() -> bool:
+	return GameState.flags.has("coach_done")
+
+
+func _anything_stocked() -> bool:
+	for s: Shelf in active_shelves():
+		if s.total() > 0:
+			return true
+	return false
+
+
 func exit_position() -> Vector3:
 	return entry_position()
 
@@ -164,6 +176,13 @@ func _process(delta: float) -> void:
 	demand_rate = lerpf(demand_rate, _asked / maxf(delta, 0.0001), clampf(delta / Shelf.DEMAND_TAU_S, 0.0, 1.0))
 	_asked = 0.0
 	_spawn_timer += delta
+	# Play-test 8: during the tutorial nobody comes until the market has
+	# something on a table; then the first customer comes at once, alone.
+	if not tutorial_done():
+		if customer_count() == 0 and _anything_stocked():
+			_spawn_timer = 0.0
+			spawn()
+		return
 	if _spawn_timer < spawn_interval():
 		return
 	_spawn_timer = 0.0
@@ -243,7 +262,7 @@ func spawn(at: Variant = null, carrier: CarrierData = null) -> Customer:
 
 
 func _walk_in() -> void:
-	if not is_inside_tree() or _customers.get_child_count() > 0:
+	if not is_inside_tree() or _customers.get_child_count() > 0 or not tutorial_done():
 		return
 	# Part of the way in, but still off the home screen at the start.
 	var from := nearest_point()

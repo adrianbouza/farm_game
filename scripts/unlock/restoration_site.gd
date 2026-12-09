@@ -17,6 +17,9 @@ extends Node3D
 ## around it; it goes once the building is finished. Stage 0 then clears a
 ## tidy pile of old boards and stones beside it.
 @export var start_model: String = ""
+## Play-test 5: before the work starts only a neat pile of boards and stones
+## waits there (the Farmhouse is lived in: no grey ruin beside it).
+@export var tidy_start: bool = false
 
 var sink: SinkContainer
 
@@ -51,7 +54,7 @@ func _ready() -> void:
 		_start = MeshKit.model(start_model)
 		_start.name = "StartLook"
 		add_child(_start)
-	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model + ("_tidy" if start_model != "" else ""))
+	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model + ("_tidy" if start_model != "" or tidy_start else ""))
 	add_child(_ruin)
 	var aabb := MeshKit.build(Models.parts(data.model), "model_" + data.model).get_aabb()
 	_body = StaticBody3D.new()
@@ -173,7 +176,7 @@ func _split_pieces() -> void:
 ## Grey, broken version of the building: its lowest parts plus some rubble.
 ## With a start model: only a neat pile of old boards and stones beside it.
 func _ruin_parts() -> Array:
-	if start_model != "":
+	if start_model != "" or tidy_start:
 		var tidy: Array = []
 		for i in 4:
 			tidy.append(MeshKit.box(Vector3(1.3, 0.1, 0.24), Vector3(2.45, 0.06 + i * 0.1, 1.85 + (i % 2) * 0.05), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
@@ -261,6 +264,10 @@ func _reveal(animate: bool) -> void:
 
 func _set_body(on: bool) -> void:
 	_body.collision_layer = 1 if on and solid else 0
+	# Main hides and shows gated nodes by saving and restoring their layers:
+	# keep that copy in step, or a restored site's body would come back.
+	if _body.has_meta("orig_layer"):
+		_body.set_meta("orig_layer", _body.collision_layer)
 
 
 func _build_pad() -> void:
@@ -294,7 +301,11 @@ func _build_pad() -> void:
 
 
 func _refresh() -> void:
+	var was_done := _done
 	_done = GameState.restoration_done(data.id)
+	# Finished from outside the site (god mode, the tests): show the result.
+	if _done and not was_done:
+		_rebuild_visuals()
 	var was := _active
 	_active = GameState.restoration_available(data) and not _done
 	_pad.visible = _active

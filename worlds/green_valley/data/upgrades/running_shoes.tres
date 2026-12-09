@@ -21,3 +21,4 @@ material_costs = {}
 description = "Walk faster."
 early_costs = PackedInt32Array(28, 48, 80)
 requires = &""
+also_requires = Array[StringName]([])

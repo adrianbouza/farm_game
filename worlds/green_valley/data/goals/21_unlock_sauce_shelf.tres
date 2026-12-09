@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_sauce_shelf"
+order = 21
+text = "Set up the sauce shelf"
+kind = &"unlock"
+target = &"sauce_shelf"
+count = 1
+reward_money = 120

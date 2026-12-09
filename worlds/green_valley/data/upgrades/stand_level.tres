@@ -21,3 +21,4 @@ material_costs = {}
 description = "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes."
 early_costs = PackedInt32Array(26, 45, 75)
 requires = &""
+also_requires = Array[StringName]([])

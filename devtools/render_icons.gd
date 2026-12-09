@@ -17,12 +17,12 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut"]:
+			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
 	# Job badges: the tool of each helper outfit.
-	for job: String in ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader"]:
+	for job: String in ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader", "gardener"]:
 		var o := load("res://characters/outfits/%s.tres" % job) as OutfitData
 		if o != null and o.prop_scene != null:
 			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id

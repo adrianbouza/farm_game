@@ -25,11 +25,18 @@ func view_rect() -> Rect2:
 ## Inner faces of the posts, where the leaves hang (the posts stand at +-1.75 m).
 const HINGE := 1.62
 const LEAF := 1.56
+## Play-test 8: how near (across x along) someone must be for the gate to open.
+const SENSE := Vector2(3.4, 3.6)
 
 var is_open: bool = false
 
 var _pivots: Array[Node3D] = []
 var _body: StaticBody3D
+## Play-test 8: an opened gate swings open as someone walks up to it and falls
+## shut behind them (it stood open for good before). It never blocks anyone.
+var _sensor: Area3D
+var _swung: bool = false
+var _swing_tween: Tween
 var _veil: MeshInstance3D
 var _label: Label3D
 
@@ -60,6 +67,19 @@ func _ready() -> void:
 	_label = UiKit.label3d(zone_name, 56)
 	_label.position.y = 2.1
 	add_child(_label)
+	_sensor = Area3D.new()
+	_sensor.name = "Sensor"
+	_sensor.collision_layer = 0
+	_sensor.collision_mask = 2 | 4          # the farmer and everyone else on foot
+	_sensor.monitorable = false
+	_sensor.monitoring = false
+	var sshape := CollisionShape3D.new()
+	var sbox := BoxShape3D.new()
+	sbox.size = Vector3(SENSE.x, 2.0, SENSE.y)
+	sshape.shape = sbox
+	sshape.position.y = 1.0
+	_sensor.add_child(sshape)
+	add_child(_sensor)
 
 
 ## Called by Main for the unlock state (instead of the default show/hide).
@@ -68,6 +88,8 @@ func set_unlocked(on: bool, animate: bool) -> void:
 	_body.collision_layer = 0 if on else 1
 	_label.visible = not on
 	var plot := get_node_or_null(plot_fences) as Node3D
+	_sensor.monitoring = on and plot == null
+	_swung = on
 	if plot != null:
 		_set_plot(plot, not on, animate)
 		# With the plot open the gate itself goes too.
@@ -93,6 +115,30 @@ func set_unlocked(on: bool, animate: bool) -> void:
 		_veil.visible = not on
 
 
+## Play-test 8: open while anyone stands near, shut otherwise (only once the
+## zone is bought; a plot's gate goes away instead).
+func _physics_process(_delta: float) -> void:
+	if not is_open or not _sensor.monitoring:
+		return
+	var want := _sensor.has_overlapping_bodies()
+	if want == _swung:
+		return
+	_swung = want
+	if _swing_tween != null and _swing_tween.is_valid():
+		_swing_tween.kill()
+	_swing_tween = create_tween()
+	for i in _pivots.size():
+		var tw := _swing_tween.parallel().tween_property(_pivots[i], "rotation:y", _leaf_angle(i, want), 0.35 if want else 0.6)
+		tw.set_trans(Tween.TRANS_CUBIC if want else Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if is_inside_tree() and GameState.player() != null and GameState.player().global_position.distance_to(global_position) < 9.0:
+		AudioManager.play("pop", 0.55 if want else 0.45, -14.0)
+
+
+## True while the leaves stand open (someone is at the gate).
+func swung_open() -> bool:
+	return _swung
+
+
 ## Leaf 0 hangs on the -X post and points +X when shut, leaf 1 the other way.
 ## Open, both stand at right angles to the fence on the `swing` side (TRANS_BACK
 ## overshoots a little while swinging, then settles square).
@@ -103,11 +149,14 @@ func _leaf_angle(i: int, on: bool) -> float:
 	return shut - PI * 0.5 * swing if i == 0 else shut + PI * 0.5 * swing
 
 
-## Hinge and tip of each leaf in world space (for the layout tests).
-func leaf_segments() -> Array:
+## Hinge and tip of each leaf in world space (for the layout tests); `swung`
+## gives where they stand when open, wherever they are now.
+func leaf_segments(swung: bool = false) -> Array:
 	var out: Array = []
-	for p in _pivots:
-		out.append([p.global_position, p.to_global(Vector3(LEAF, 0, 0))])
+	for i in _pivots.size():
+		var p := _pivots[i]
+		var dir := Vector3(LEAF, 0, 0).rotated(Vector3.UP, _leaf_angle(i, true) if swung else p.rotation.y)
+		out.append([p.global_position, global_transform * (p.position + dir)])
 	return out
 
 

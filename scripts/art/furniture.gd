@@ -14,7 +14,7 @@ const DISPLAY_KIND := {
 	&"wheat": "sacks", &"flour": "sacks",
 	&"bread": "bread_rack", &"pie": "bakery_table", &"cake": "bakery_table",
 	&"sauce": "dresser", &"jam": "dresser", &"truffle": "deli_case",
-	&"egg": "chill", &"carton": "chill", &"milk": "chill", &"cheese": "chill",
+	&"egg": "chill", &"milk": "chill", &"cheese": "chill",
 	&"wool": "fabric_table", &"cloth": "fabric_table",
 }
 
@@ -24,13 +24,18 @@ const DISPLAY_KIND := {
 const OUTPUT_KIND := {
 	&"carrot": "crate", &"tomato": "crate", &"pumpkin": "crate", &"strawberry": "crate", &"truffle": "crate", &"scraps": "crate", &"egg": "crate",
 	&"log": "pallet", &"plank": "pallet", &"stone": "pallet", &"brick": "pallet", &"flour": "pallet", &"hay": "pallet", &"water": "pallet",
-	&"bread": "table", &"pie": "table", &"cake": "table", &"jam": "table", &"sauce": "table", &"cheese": "table", &"carton": "table",
+	&"bread": "table", &"pie": "table", &"cake": "table", &"jam": "table", &"sauce": "table", &"cheese": "table",
 	&"milk": "cooler",
 	&"wool": "basket", &"cloth": "basket",
 }
 const KIND_TOP := {"crate": 0.1, "pallet": 0.17, "table": 0.72, "cooler": 0.3, "basket": 0.12, "cash_table": 0.66,
 	"crates": 0.62, "punnets": 0.74, "sacks": 0.5, "bread_rack": 0.78, "bakery_table": 0.8, "dresser": 0.86,
-	"chill": 0.72, "deli_case": 0.84, "fabric_table": 0.76}
+	"chill": 0.72, "deli_case": 0.84, "fabric_table": 0.76,
+	"wall_bread": 0.8, "wall_pastry": 0.84, "wall_fridge": 0.62, "wall_dairy": 0.72, "wall_eggs": 0.8}
+## Play-test 5: units that stand against the hall's back wall (customers and
+## the farmer both use the front, local +Z).
+const WALL_KIND := {&"bread": "wall_bread", &"pie": "wall_pastry", &"cake": "wall_pastry",
+	&"egg": "wall_eggs", &"milk": "wall_fridge", &"cheese": "wall_dairy"}
 
 const BURLAP := Color("c9a66b")
 const BURLAP_D := Color("a9874f")
@@ -219,4 +224,82 @@ static func parts(kind: String) -> Array:
 			p.append(K.cyl(0.2, 0.16, 0.24, v(-0.8, 0.12, 0.62), Models.STRAW, Vector3.ZERO, 10))
 			for k in 3:
 				p.append(K.sph(0.09, v(-0.86 + k * 0.08, 0.27, 0.6 + (k % 2) * 0.06), [Color("e86a9a"), Models.WHITE, Color("4a90d9")][k] as Color))
+		# ---- play-test 5: wall units (2.3 m tall at the back, open to the front)
+		"wall_bread":
+			# A baker's wall: a chestnut counter, slatted shelves of loaves
+			# above it and wicker baskets underneath.
+			_wall_back(p, Models.WOOD_D, Models.WOOD, Color("f3e6c4"))
+			p.append(K.box(v(1.9, 0.74, 0.9), v(0, 0.37, 0.02), Models.WOOD))
+			p.append(K.box(v(1.96, 0.06, 0.97), v(0, 0.77, 0.02), Models.WOOD_L))
+			for i in 3:
+				p.append(K.box(v(0.5, 0.34, 0.04), v(-0.6 + i * 0.6, 0.36, 0.49), Models.STRAW))
+				p.append(K.box(v(0.52, 0.05, 0.06), v(-0.6 + i * 0.6, 0.55, 0.49), Models.WOOD_D))
+			for i in 5:
+				var lx := -0.72 + i * 0.36
+				p.append(K.sph(0.5, v(lx, 2.12, -0.33), Color("c98a4a") if i % 2 == 0 else Color("b9783a"), v(0.3, 0.2, 0.2)))
+		"wall_pastry":
+			# A pastry case: a glass-fronted counter on a white base, with a
+			# shelf of cake stands on the wall behind it.
+			_wall_back(p, Color("e8ded0"), Color("d9cdb8"), Color("f7efe2"))
+			p.append(K.box(v(1.9, 0.78, 0.9), v(0, 0.39, 0.02), Color("f1e7d6")))
+			p.append(K.box(v(1.96, 0.06, 0.97), v(0, 0.81, 0.02), Models.WOOD_L))
+			p.append(K.box(v(1.9, 0.08, 0.92), v(0, 0.04, 0.02), Models.WOOD_D))
+			for i in 3:
+				p.append(K.box(v(0.5, 0.42, 0.03), v(-0.62 + i * 0.62, 0.42, 0.485), ICE))
+			for i in 3:
+				var sx := -0.62 + i * 0.62
+				p.append(K.cyl(0.03, 0.05, 0.12, v(sx, 2.11, -0.33), Models.WHITE, Vector3.ZERO, 8))
+				p.append(K.cyl(0.16, 0.16, 0.03, v(sx, 2.18, -0.33), Models.WHITE, Vector3.ZERO, 12))
+				p.append(K.cyl(0.11, 0.11, 0.1, v(sx, 2.25, -0.33), [Color("e58ad0"), Color("f3d9a0"), Color("8a5a3c")][i] as Color, Vector3.ZERO, 12))
+		"wall_fridge":
+			# An upright chiller for bottles: white sides, a cold blue back, a
+			# lit header and vents at the foot.
+			_wall_back(p, CHILL, CHILL_D, ICE)
+			p.append(K.box(v(1.9, 0.56, 0.9), v(0, 0.28, 0.02), CHILL))
+			p.append(K.box(v(1.94, 0.06, 0.94), v(0, 0.59, 0.02), CHILL_D))
+			p.append(K.box(v(1.7, 0.02, 0.74), v(0, 0.615, 0.02), ICE))
+			for i in 6:
+				p.append(K.box(v(0.2, 0.05, 0.02), v(-0.7 + i * 0.28, 0.16, 0.48), CHILL_D))
+			p.append(K.box(v(1.9, 0.05, 0.02), v(0, 0.5, 0.48), Models.BLUE))
+			p.append(K.box(v(1.9, 0.26, 0.5), v(0, 2.18, -0.2), CHILL))
+			p.append(K.box(v(1.5, 0.14, 0.02), v(0, 2.18, 0.06), Models.BLUE))
+			for x: float in [-0.93, 0.93]:
+				p.append(K.box(v(0.05, 1.5, 0.5), v(x, 1.36, -0.2), ICE))
+		"wall_dairy":
+			# A cheese counter: a cold marble top, a slanted glass guard and
+			# wheels of cheese on the wall shelf.
+			_wall_back(p, CHILL, CHILL_D, Color("f3ead2"))
+			p.append(K.box(v(1.9, 0.66, 0.9), v(0, 0.33, 0.02), SAGE))
+			p.append(K.box(v(1.96, 0.06, 0.97), v(0, 0.69, 0.02), Color("efefe9")))
+			p.append(K.box(v(1.9, 0.08, 0.92), v(0, 0.04, 0.02), SAGE_D))
+			p.append(K.box(v(1.9, 0.3, 0.03), v(0, 0.86, 0.47), ICE, v(-16, 0, 0)))
+			for i in 4:
+				p.append(K.cyl(0.17, 0.17, 0.12, v(-0.66 + i * 0.44, 2.12, -0.33), Color("f2c94c") if i % 2 == 0 else Color("e9b23a"), Vector3.ZERO, 12))
+		"wall_eggs":
+			# Egg shelves: a painted dresser with straw-lined trays and a row
+			# of baskets on the wall shelf.
+			_wall_back(p, SAGE, SAGE_D, Color("f3ead2"))
+			p.append(K.box(v(1.9, 0.74, 0.9), v(0, 0.37, 0.02), SAGE))
+			p.append(K.box(v(1.96, 0.06, 0.97), v(0, 0.77, 0.02), Models.WOOD_L))
+			p.append(K.box(v(1.8, 0.03, 0.8), v(0, 0.805, 0.02), Models.STRAW))
+			for i in 2:
+				p.append(K.box(v(0.8, 0.5, 0.03), v(-0.46 + i * 0.92, 0.38, 0.485), SAGE_D))
+				p.append(K.sph(0.04, v(-0.46 + i * 0.92, 0.5, 0.51), Models.GOLD))
+			for i in 3:
+				var bx := -0.6 + i * 0.6
+				p.append(K.cyl(0.17, 0.13, 0.16, v(bx, 2.14, -0.33), Models.STRAW, Vector3.ZERO, 10))
+				p.append(K.sph(0.07, v(bx - 0.05, 2.24, -0.33), Models.WHITE))
+				p.append(K.sph(0.07, v(bx + 0.06, 2.24, -0.3), Color("f0d9b5")))
 	return p
+
+
+## The tall part every wall unit shares: a back panel against the wall, two
+## side panels, a shelf high up for the dressing and a pelmet over it.
+static func _wall_back(p: Array, frame: Color, frame_d: Color, back: Color) -> void:
+	var K := MeshKit
+	p.append(K.box(v(1.9, 2.4, 0.07), v(0, 1.2, -0.44), back))
+	for x: float in [-0.95, 0.95]:
+		p.append(K.box(v(0.07, 2.4, 0.34), v(x, 1.2, -0.3), frame))
+	p.append(K.box(v(1.9, 0.05, 0.3), v(0, 2.02, -0.3), frame_d))
+	p.append(K.box(v(1.98, 0.1, 0.4), v(0, 2.44, -0.28), frame_d))
+	p.append(K.box(v(1.9, 0.18, 0.04), v(0, 2.34, -0.1), frame))

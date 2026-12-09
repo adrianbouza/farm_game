@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"house_jam_room"
+display_name = "Jam Room"
+kind = &"building"
+order = 39
+money_cost = 1100
+material_costs = {}
+prerequisites = Array[StringName]([&"seeds_strawberry"])
+target_node = NodePath("World/Buildings/JamRoom")
+heart_cost = 0
+track = &"main"
+description = "The last corner of the Farmhouse, where the garden was: a stone room for the Jam Cottage's stove. The house is a square now."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

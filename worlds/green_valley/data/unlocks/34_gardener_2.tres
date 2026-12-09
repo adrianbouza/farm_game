@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gardener_2"
+display_name = "Gardener"
+kind = &"worker"
+order = 34
+money_cost = 8000
+material_costs = {}
+prerequisites = Array[StringName]([&"block_7", &"helper_hut"])
+target_node = NodePath("World/Helpers/Gardener2")
+heart_cost = 0
+track = &"main"
+description = "Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed packets."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

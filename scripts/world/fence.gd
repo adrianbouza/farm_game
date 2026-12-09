@@ -39,6 +39,8 @@ func _ready() -> void:
 		key += "_s" + "_".join(Array(skip_posts).map(func(k: int) -> String: return str(k)))
 	add_child(K.instance(parts, key))
 	var body := StaticBody3D.new()
+	# Play-test 4: the bicycle hops over wooden fences (never stone walls or gates).
+	body.add_to_group("wood_fences")
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(length, 1.4, 0.24)

@@ -43,7 +43,9 @@ func show_earnings(amount: int, seconds: float) -> void:
 	var minutes := int(seconds / 60.0)
 	@warning_ignore("integer_division")
 	var away := "%d min" % minutes if minutes < 60 else "%dh %02dm" % [minutes / 60, minutes % 60]
-	_detail.text = "Your helpers kept selling for %s" % away
+	_detail.text = tr("Your helpers kept selling for %s") % away
+	if GameState.pending_offline_capped:
+		_detail.text += "\n" + tr("That is all the farm keeps while you are away (%s). Night Shift keeps more.") % GameState.format_money(SaveManager.offline_money_cap())
 	open()
 
 

@@ -29,6 +29,8 @@ func _ready() -> void:
 	# Play-test 3: hide the badges over pads and shelves for a clean map (they
 	# still show beside the farmer, and tapping a pad opens its card).
 	_toggle("pad_labels", "Pad labels")
+	# Play-test 7: the guide and the tips (their own button turns them off).
+	_toggle("guide", "Guide and tips")
 	_language()
 	_toggle("show_fps", "Show FPS")
 	if Config.test_options_enabled and SceneRouter.in_game():

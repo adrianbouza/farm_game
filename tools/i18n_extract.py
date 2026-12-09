@@ -19,6 +19,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_DIRS = ["scripts", "menus", "autoload", "characters"]
 DATA_GLOBS = ["data/**/*.tres", "worlds/**/*.tres"]
+SCENE_GLOBS = ["scenes/**/*.tscn", "worlds/**/*.tscn"]
+SCENE_KEYS = ("title", "description", "display_name", "area_name", "zone_name")
 DATA_KEYS = ("display_name", "description", "text", "condition", "effect_text", "reward_text", "group", "tab", "level_text", "zone_name", "label")
 LANGS = ["es", "de", "fr", "it", "pt_BR"]
 SKIP_FILES = {"scripts/ui/debug_overlay.gd", "autoload/audio_manager.gd", "scripts/i18n/pattern_translation.gd", "autoload/loc.gd", "scripts/ui/locale_format.gd"}
@@ -80,6 +82,20 @@ def collect():
                     if m and m.group(1) in DATA_KEYS:
                         add(m.group(2), "%s:%d" % (rel, n))
                     m = re.match(r'^(step_names|loading_tips|farm_names) = PackedStringArray\((.*)\)\s*$', line)
+                    if m:
+                        for s in STRING.finditer(m.group(2)):
+                            add(s.group(1), "%s:%d" % (rel, n))
+    # Play-test 6: the names and cards set on scene nodes (a walk-in building's
+    # title and description, the Workers Hut's sizes, a station's title).
+    for pattern in SCENE_GLOBS:
+        for path in sorted(glob.glob(os.path.join(ROOT, pattern), recursive=True)):
+            rel = os.path.relpath(path, ROOT)
+            with open(path, encoding="utf-8") as f:
+                for n, line in enumerate(f, 1):
+                    m = re.match(r'^(\w+) = "((?:[^"\\]|\\.)*)"\s*$', line)
+                    if m and m.group(1) in SCENE_KEYS:
+                        add(m.group(2).replace('\\"', '"'), "%s:%d" % (rel, n))
+                    m = re.match(r'^(grow_names) = PackedStringArray\((.*)\)\s*$', line)
                     if m:
                         for s in STRING.finditer(m.group(2)):
                             add(s.group(1), "%s:%d" % (rel, n))

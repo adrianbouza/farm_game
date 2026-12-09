@@ -1,7 +1,7 @@
 extends RefCounted
 ## Play-test 3: hórreos (Galician granaries) replace the Storage Shed and the
-## Warehouse. Each holds one kind of item; items go in at the north pad and
-## come out at the south pad; an empty one takes anything.
+## Warehouse. Each holds one kind of item; items go in at the east pad and
+## come out at the west pad; an empty one takes anything.
 ## Called by tests/v5_tests.gd (also with --v5). The pad behaviour itself is in
 ## test_runner.gd (_test_v2_*: "the push pad stores ...").
 
@@ -21,44 +21,51 @@ func _horreo(k: int) -> Horreo:
 
 
 func _layout() -> void:
-	print("\n[play-test 3] hórreos: the block east of the Workers Hut")
+	print("\n[play-test 3] hórreos: the block east of the market")
 	await t._fresh(1.0)
 	var G := GameState
 	var ids: Array = []
 	for u in G.unlock_order:
 		if String(u.id).begins_with("horreo_"):
 			ids.append(String(u.id))
-	t.check(ids.size() == 6 and not G.unlocks.has(&"storage_shed") and not G.restorations.has(&"warehouse"),
-		"six hórreos to build; no Storage Shed and no Warehouse project (%d hórreos)" % ids.size())
+	# Play-test 5: a third row where the Workers Hut stood, nine in all.
+	t.check(ids.size() == 9 and not G.unlocks.has(&"storage_shed") and not G.restorations.has(&"warehouse"),
+		"nine hórreos to build; no Storage Shed and no Warehouse project (%d hórreos)" % ids.size())
 	var chained := true
-	for k in range(2, 7):
+	for k in range(2, 10):
 		var u: UnlockData = G.unlocks[StringName("horreo_%d" % k)]
 		chained = chained and u.prerequisites.has(StringName("horreo_%d" % (k - 1)))
 	t.check(chained, "each hórreo needs the one before it")
 	var harbour: RestorationData = G.restorations[&"harbour"]
 	t.check(harbour.prerequisites.has(&"horreo_3"), "the Harbour comes after the third hórreo")
-	# The camera looks north-west: a pad north or west of a building hides
-	# behind it. Each hórreo's pads lie north-east and south-west of it.
+	# Play-test 4: the hórreos stand like the other buildings (long side north
+	# to south) and are used from their long sides: push on the east side, pull
+	# on the west side.
 	var pads: Array[Vector3] = []
-	var ends_ok := true
-	for k in range(1, 7):
+	var sides_ok := true
+	for k in range(1, 10):
 		var h := _horreo(k)
 		var push := h.push_zone.global_position - h.global_position
 		var pull := h.pull_zone.global_position - h.global_position
-		ends_ok = ends_ok and not h.is_visible_in_tree() and push.x > 1.0 and push.z < -1.0 and pull.x < -1.0 and pull.z > 1.0
+		sides_ok = sides_ok and not h.is_visible_in_tree() and is_zero_approx(h.global_rotation.y) \
+			and push.x > 1.5 and absf(push.z) < 0.1 and pull.x < -1.5 and absf(pull.z) < 0.1
 		pads.append(h.push_zone.global_position)
 		pads.append(h.pull_zone.global_position)
-	t.check(ends_ok, "six hidden hórreos; each pushes in at its north-east end and pulls out at its south-west end")
+	t.check(sides_ok, "nine hidden hórreos, square to the map; each pushes in on its east side and pulls out on its west side")
 	var gap := INF
 	for i in pads.size():
 		for j in range(i + 1, pads.size()):
 			if i / 2 != j / 2:
 				gap = minf(gap, pads[i].distance_to(pads[j]))
-	t.check(gap >= Horreo.PAD_SIZE.z + 0.7, "pads of different hórreos are far enough apart to stand on only one (%.2f m)" % gap)
+	t.check(gap >= Horreo.PAD_SIZE.x + 1.5, "pads of different hórreos are far enough apart to stand on only one (%.2f m)" % gap)
 	var inside := true
 	for p in pads:
-		inside = inside and p.x > 25.5 and p.x < 39.5 and p.z > 2.0 and p.z < 18.0
-	t.check(inside, "the hórreos fit between the Workers Hut, the river fence and the footbridge path")
+		inside = inside and p.x > 18.5 and p.x < 39.5 and p.z > 2.0 and p.z < 18.0
+	# Play-test 5: three columns of three, the third where the Workers Hut stood.
+	var columns := {}
+	for k in range(1, 10):
+		columns[snappedf(_horreo(k).global_position.x, 0.1)] = true
+	t.check(inside and columns.size() == 3, "the hórreos stand in three columns between the market's lane, the river fence and the footbridge path")
 
 
 func _routing() -> void:
@@ -120,7 +127,7 @@ func _migration() -> void:
 	var a := SaveManager.migrate(shed)
 	var owned: Array = a["unlocked"]
 	var conts: Dictionary = a["containers"]
-	t.check(int(a["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION == 8, "saves are version 8")
+	t.check(int(a["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION >= 8, "saves are version 8 or later")
 	t.check(owned.has("horreo_1") and owned.has("horreo_2") and owned.has("horreo_3") and not owned.has("horreo_4") and not owned.has("storage_shed"),
 		"a Storage Shed with 3 kinds becomes 3 hórreos")
 	t.check(conts.get("horreo_1") == {"log": 30} and conts.get("horreo_2") == {"plank": 12} and conts.get("horreo_3") == {"carrot": 4} and not conts.has("storage_shed"),
@@ -141,15 +148,26 @@ func _migration() -> void:
 	# The Warehouse: every hórreo; a kind with more than fits spills into the next; the rest is paid.
 	var wh := base.duplicate(true)
 	wh["unlocked"] = ["start", "storage_shed", "restore_old_barn", "restore_warehouse"]
-	wh["containers"] = {"storage_shed": {"log": 100, "plank": 90, "stone": 70, "brick": 50, "carrot": 40, "egg": 30, "milk": 20}}
+	wh["containers"] = {"storage_shed": {"log": 100, "plank": 90, "stone": 70, "brick": 50, "carrot": 40, "egg": 30, "milk": 20, "wool": 10}}
 	var e := SaveManager.migrate(wh)
 	var eo: Array = e["unlocked"]
 	var ec: Dictionary = e["containers"]
-	t.check(eo.has("horreo_6") and not eo.has("restore_warehouse"), "a restored Warehouse becomes all six hórreos")
+	t.check(eo.has("horreo_9") and not eo.has("restore_warehouse"), "a restored Warehouse becomes all nine hórreos")
 	t.check(ec.get("horreo_1") == {"log": 80} and ec.get("horreo_2") == {"log": 20} and ec.get("horreo_3") == {"plank": 80}
 		and ec.get("horreo_4") == {"plank": 10} and ec.get("horreo_5") == {"stone": 70} and ec.get("horreo_6") == {"brick": 50},
 		"logs and planks spill into a second hórreo (%s)" % str(ec))
-	var paid: int = 40 * price.call("carrot") + 30 * price.call("egg") + 20 * price.call("milk")
+	var kept := 0
+	for k in range(7, 10):
+		kept += (ec.get("horreo_%d" % k, {}) as Dictionary).size()
+	t.check(kept == 3, "three more kinds get a hórreo each (%s)" % str(ec))
+	var all := {"carrot": 40, "egg": 30, "milk": 20, "wool": 10}
+	var paid := 0
+	for item: String in all:
+		var stored := false
+		for k in range(7, 10):
+			stored = stored or (ec.get("horreo_%d" % k, {}) as Dictionary).has(item)
+		if not stored:
+			paid += int(all[item]) * int(price.call(item))
 	t.check(int(e["money"]) == 100 + paid, "what does not fit is paid at base price ($%d of $%d)" % [int(e["money"]) - 100, paid])
 	# An unfinished Warehouse is paid back.
 	var half := base.duplicate(true)

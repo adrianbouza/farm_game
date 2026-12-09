@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flour_shelf"
+display_name = "Flour Shelf"
+kind = &"shelf"
+order = 10
+money_cost = 25
+material_costs = {}
+prerequisites = Array[StringName]([&"stone_mill"])
+target_node = NodePath("World/FarmStand/ShelfFlour")
+heart_cost = 0
+track = &"main"
+description = ""
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

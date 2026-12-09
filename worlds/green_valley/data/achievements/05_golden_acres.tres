@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"golden_acres"
 group = "Growing"
-display_name = "Golden Acres"
-condition = "Open Zone 2"
+display_name = "Golden Grain"
+condition = "Buy wheat seeds"
 kind = &"unlock"
-param = &"gate_golden_acres"
+param = &"seeds_wheat"
 target = 1
 icon = "wheat"
 reward_kind = &"cash"

@@ -10,7 +10,6 @@ var t: Node          # the test runner (check, _fresh, _sim, _teleport, _node)
 func run(runner: Node) -> void:
 	t = runner
 	_unit()
-	await _tiles()
 	await _customers()
 	await _engagement()
 	await _migration()
@@ -18,18 +17,10 @@ func run(runner: Node) -> void:
 
 
 func _unit() -> void:
-	print("\n[v4] numbers: tiles, carriers, bundles, transfers")
-	t.check(Field.tile_price(5, 1.22, 0) == 5 and Field.tile_price(5, 1.22, 1) == 6 and Field.tile_price(5, 1.22, 4) == 11, "tile price = first cost x 1.22 per tile ($5, $6, ... $11)")
-	var table := {"carrot": [3, 9, 15], "wheat": [3, 9, 40], "tomato": [2, 6, 150], "pumpkin": [2, 4, 500], "strawberry": [2, 6, 1500]}     # v5 (2.2)
-	var ok := true
-	for id: String in table:
-		var c: CropData = GameState.crops.get(StringName(id))
-		if c == null or c.start_tiles != table[id][0] or c.max_tiles != table[id][1] or c.first_tile_cost != table[id][2] or not is_equal_approx(c.tile_growth, 1.22):
-			ok = false
-			print("    crop table mismatch: ", id)
-	t.check(ok, "field table: start tiles, max tiles and first price per crop")
+	print("\n[v4] numbers: carriers, bundles, transfers")
+	t.check(Field.tile_price(5, 1.22, 0) == 5 and Field.tile_price(5, 1.22, 1) == 6 and Field.tile_price(5, 1.22, 4) == 11, "old saves: tile price = first cost x 1.22 per tile ($5, $6, ... $11)")
 	t.check(is_equal_approx(Config.BASE_STATS["player_capacity"], 10.0) and is_equal_approx(Config.BASE_STATS["player_speed"], 5.0)
-		and is_equal_approx(Config.CASH_PICKUP_RADIUS, 2.5) and GameState.starting_money() == 0, "start: capacity 10, speed 5.0, cash radius 2.5 m, $0 (play-test 3)")
+		and is_equal_approx(Config.CASH_PICKUP_RADIUS, 2.5) and GameState.starting_money() == (GameState.unlocks[&"block_1"] as UnlockData).money_cost, "start: capacity 10, speed 5.0, cash radius 2.5 m, the price of Block 1 (play-test 8)")
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0) and is_equal_approx(Config.STAT_LIMITS["shelf_capacity"][1], 48.0)
 		and is_equal_approx(Config.CUSTOMER_PATIENCE, 30.0) and Config.QUEUE_MAX == 6 and is_equal_approx(Config.CUSTOMER_TAKE_INTERVAL, 0.1), "shelves 6 to 48 (v5), patience 30 s, queue of 6, 0.1 s per item")
 	t.check(is_equal_approx(Checkout.serve_time(0), Config.SERVE_TIME) and is_equal_approx(Checkout.serve_time(30), Config.SERVE_TIME + 30 * Config.SERVE_TIME_PER_ITEM) and Config.SERVE_TIME_PER_ITEM > 0.03, "checkout: a packing beat plus a hop per item (play-test 3: slower)")
@@ -40,7 +31,7 @@ func _unit() -> void:
 	# Carriers.
 	var carriers := GameState.world_data.carriers
 	var expect := [["hands", 1, 2, 1, 1, 0, 10.0], ["basket", 3, 5, 1, 2, 2, 20.0], ["trolley", 6, 10, 2, 3, 4, 30.0], ["cart", 12, 18, 2, 4, 6, 25.0], ["bike", 20, 30, 3, 4, 8, 15.0]]
-	ok = carriers.size() == 5
+	var ok := carriers.size() == 5
 	for i in mini(carriers.size(), 5):
 		var c: CarrierData = carriers[i]
 		var e: Array = expect[i]
@@ -84,89 +75,6 @@ func _field(n: String) -> Field:
 	return t._node("World/Fields/" + n)
 
 
-func _tiles() -> void:
-	print("\n[v4] fields grow tile by tile")
-	await t._fresh(1.0)
-	var f := _field("CarrotField1")
-	t.check(f.tiles_owned() == 3 and f.max_tiles() == 9 and f.ripe_count() == 3, "a new carrot field has 3 of 9 tiles, all ripe")
-	# Play-test 3: a farm starts with $0, so the first extra carrot tile is free.
-	t.check(f.peg_tiles().size() == 2 and f.next_tile_cost() == 0, "the next 2 tiles show a peg; the first one is free")
-	GameState.money = 0
-	# The journal pays only for a goal it has shown while unmet (it checks every
-	# 0.4 s); the free tile flips the moment the farmer arrives, so wait for that.
-	for i in 10:
-		if GoalTracker._armed == GameState.goals[0].id:
-			break
-		await t._sim(0.3)
-	t._teleport(f.peg_position(f.peg_tiles()[0]))
-	await t._sim(1.5)
-	for i in 10:          # the journal's reward can land a moment after the tile flips
-		if GameState.money == GameState.goals[0].reward_money:
-			break
-		await t._sim(0.3)
-	t.check(f.tiles_owned() == 4 and GameState.money == GameState.goals[0].reward_money, "with $0 the free tile is tilled, and the Farm Journal pays for it (%d tiles, $%d, goal pays %d)" % [f.tiles_owned(), GameState.money, GameState.goals[0].reward_money])
-	t.check(f.next_tile_cost() == 15, "the tile after it costs $15")
-	var peg := f.peg_tiles()[1]
-	# Not enough money: standing pays in what there is, nothing is tilled.
-	GameState.money = 10
-	t._teleport(f.peg_position(peg))
-	await t._sim(1.5)
-	t.check(GameState.money == 0 and f.tiles_owned() == 4 and f.tile_money_left() == 5, "$10 paid towards a $15 tile, $5 left on the peg")
-	GameState.money = 20
-	await t._sim(1.5)
-	t.check(f.tiles_owned() == 5 and f.owns(peg) and GameState.money == 15, "the rest is paid and the tile flips (either peg can be bought)")
-	t.check(t._player.stack.count(&"carrot") >= 1, "the new tile is ripe at once (the farmer standing on it harvested it)")
-	t.check(f.next_tile_cost() == 18 and f.peg_tiles().size() >= 1, "the next tile costs $18 and new pegs appear")
-	# Walking across a peg buys nothing.
-	GameState.money = 500
-	var across := f.peg_position(f.peg_tiles()[0])
-	t._teleport(across + Vector3(-2.5, 0, 0))
-	t._player.auto_move = across + Vector3(2.5, 0, 0)
-	await t._sim(1.2)
-	t._player.auto_move = null
-	t.check(f.tiles_owned() == 5 and GameState.money == 500, "walking across a peg spends nothing")
-	# Milestone: the 6th tile also needs carrots.
-	while f.tiles_owned() < 5:
-		f.buy_tile(f.peg_tiles()[0])
-	t.check(f.next_tile_materials().get("carrot", 0) == 4, "the 6th tile is a milestone that needs 4 carrots")
-	t._player.stack.clear()
-	t._teleport(f.peg_position(f.peg_tiles()[0]))
-	await t._sim(1.5)
-	t.check(f.tiles_owned() == 5 and f.tile_money_left() == 0, "money alone does not buy a milestone tile")
-	for i in 4:
-		t._player.stack.push(&"carrot")
-	await t._sim(1.5)
-	t.check(f.tiles_owned() == 6, "with the 4 carrots the milestone tile is tilled")
-	t.check(GoalTracker.progress(GameState.goals[1])[0] == 6, "the Farm Journal counts tiles")
-	# Save and load keeps the tiles.
-	var owned: Array = (GameState.fields["CarrotField1"]["tiles"] as Array).duplicate()
-	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
-	t._main.queue_free()
-	await t.get_tree().process_frame
-	await t.get_tree().process_frame
-	SaveManager.apply_save(snapshot, false)
-	await t._load_main()
-	f = _field("CarrotField1")
-	var back: Array = GameState.fields["CarrotField1"]["tiles"]
-	t.check(f.tiles_owned() == 6 and back.size() == owned.size() and owned.all(func(i: int) -> bool: return back.has(i)), "tiles survive save and load")
-	# Full field: one-time reward and a gold border.
-	t._teleport(t.AWAY)
-	GameState.money = 0
-	while not f.is_full():
-		f.buy_tile(f.peg_tiles()[0])
-	var reward := 10 * 9 * GameState.price_of(&"carrot")
-	t.check(f.is_full() and f.peg_tiles().is_empty() and GameState.money == reward and f.has_gold_border(), "a full field pays 10 harvests of the whole field ($%d) and gets a gold border" % reward)
-	t.check(f.full_field_reward() == reward and bool(f.state().get("rewarded", false)), "the reward is paid once")
-	# Other fields come with their zone.
-	var wheat := _field("WheatField1")
-	t.check(not wheat.is_visible_in_tree(), "the wheat field is not there before its zone")
-	GameState.unlock(&"gate_golden_acres")
-	GameState.unlock(&"wheat_field_1")
-	await t._sim(0.5)
-	t.check(wheat.is_visible_in_tree() and wheat.tiles_owned() == 3 and wheat.next_tile_cost() == 40, "the wheat field arrives with 3 tiles; the next costs $40")
-	t.check(not GameState.unlocks.has(&"carrot_field_2") and not t._main.has_node("World/Fields/CarrotField2"), "there is no Field 2 any more")
-
-
 func _customers() -> void:
 	print("\n[v4] customers: carriers, orders, tips, cash")
 	await t._fresh(1.0)
@@ -183,7 +91,7 @@ func _customers() -> void:
 			hidden = false
 	t.check(hidden and not stand.spawn_points().is_empty(), "customers appear at least 10 m beyond anything a camera can show")
 	# Orders follow the carrier.
-	for id: StringName in [&"gate_golden_acres", &"wheat_field_1", &"wheat_shelf", &"gate_red_rows", &"tomato_field_1", &"tomato_shelf"]:
+	for id: StringName in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"seeds_tomato", &"tomato_shelf"]:
 		GameState.unlock(id)
 	await t._sim(0.4)
 	var ok := true
@@ -358,7 +266,7 @@ func _engagement() -> void:
 	# Progress rings and "Ready!".
 	GameState.sold_total = {}
 	GameState.money = 0
-	var pad: UnlockPad = t._node("World/Pads/Pad_gate_golden_acres")
+	var pad: UnlockPad = t._node("World/Pads/Pad_block_2")
 	var cost := pad.data.money_cost
 	GameState.add_money(int(cost * 0.5))
 	t.check(pad.ring != null and pad.ring.mood() == "" and absf(pad.ring.progress - 0.5) < 0.05, "pad ring fills with the wallet (50%)")
@@ -366,14 +274,10 @@ func _engagement() -> void:
 	t.check(pad.ring.mood() == "pulse", "it pulses from 80%")
 	GameState.add_money(cost)
 	t.check(pad.ring.mood() == "glow", "and glows at 100%")
+	# Play-test 5: the first goals count things done (cut grass, scraps, then dig,
+	# compost, plant): never "Ready!".
 	var goal := GoalTracker.current()
-	t.check(goal != null and goal.kind == &"tiles" and GoalTracker.is_ready(goal), "the goal note can say Ready! when the goal is affordable")
-	# (Play-test 3: the first carrot tile is free, so it is always affordable; take it first.)
-	var goal_field: Field = GoalTracker.call("_field", goal.target)
-	if goal_field.next_tile_cost() == 0:
-		goal_field.buy_tile(goal_field.peg_tiles()[0])
-	GameState.money = 0
-	t.check(goal_field.next_tile_cost() > 0 and not GoalTracker.is_ready(goal), "and not when it is not")
+	t.check(goal != null and goal.kind == &"produce" and goal.target == &"cut_grass" and not GoalTracker.is_ready(goal), "a counting goal never says Ready!")
 
 
 func _migration() -> void:
@@ -395,7 +299,8 @@ func _migration() -> void:
 	var refund := 40 + 400 + 150 + (5000 - cashier_cost)
 	t.check(int(data["money"]) == 1000 + refund, "Field 2 purchases ($40 + $400), money paid into a removed pad ($150) and the overpaid Cashier come back ($%d)" % refund)
 	SaveManager.apply_save(data, false)
-	t.check(not GameState.is_unlocked(&"carrot_field_2") and not GameState.is_unlocked(&"wheat_field_2") and GameState.is_unlocked(&"wheat_field_1"), "the Field 2 ids are gone, everything else is kept")
+	t.check(not GameState.is_unlocked(&"carrot_field_2") and not GameState.is_unlocked(&"wheat_field_2") and GameState.is_unlocked(&"seeds_wheat") and GameState.is_unlocked(&"block_2"),
+		"the Field 2 ids are gone; the wheat field became Farm Block 2 and the wheat seeds")
 	t.check(GameState.is_unlocked(&"cashier") and not GameState.partial_payments.has("cashier"), "a payment larger than the new price completes the purchase")
 	t.check(int(GameState.partial_payments.get("stone_mill", 0)) == 10 and not GameState.partial_payments.has("tomato_field_2"), "smaller partial payments stay as they were")
 	t.check(GameState.get_upgrade_level(&"stand_level") == 3 and GameState.get_upgrade_level(&"team_spirit") == 2 and GameState.get_upgrade_level(&"bigger_basket") == 1
@@ -403,16 +308,12 @@ func _migration() -> void:
 	t.check(GameState.sold_total.is_empty() and GameState.hearts == 2, "new counters start at zero, hearts kept")
 	Engine.time_scale = 1.0
 	await t._load_main()
-	var carrot := _field("CarrotField1")
-	var wheat := _field("WheatField1")
-	t.check(carrot.is_full() and carrot.tiles_owned() == 9 and wheat.is_full() and wheat.tiles_owned() == 9, "fields owned in v3 are fully bought (9 tiles in v5)")
-	t.check(carrot.has_gold_border() and GameState.money == 1000 + refund, "they get the gold border but no second reward")
+	var carrot := _field("Block1")
+	var wheat := _field("Block2")
+	t.check(carrot.ripe_count(&"carrot") == 9 and wheat.ripe_count(&"wheat") == 9, "fields owned in v3 became full blocks of ripe carrots and wheat")
+	t.check(GameState.money == 1000 + refund, "no second reward")
 	var again := SaveManager.migrate(JSON.parse_string(JSON.stringify(SaveManager.build_save())))
 	t.check(int(again["money"]) == 1000 + refund, "saving and loading again refunds nothing more")
-	GameState.unlock(&"gate_red_rows")
-	GameState.unlock(&"tomato_field_1")
-	await t._sim(0.5)
-	t.check(_field("TomatoField1").tiles_owned() == 2, "a field bought after the update starts with its 2 tiles")
 
 
 func _world() -> void:

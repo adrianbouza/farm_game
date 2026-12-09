@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/cake.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cake_recipe"
+tab = "Bakery"
+display_name = "Cake Recipe"
+icon = ExtResource("2")
+order = 23
+max_level = 1
+base_cost = 10000
+growth = 1
+stat_key = "cake_recipe"
+effect_per_level = 1
+extra_effects = {}
+effect_text = "Bake cakes"
+material_costs = {}
+description = "Flour, an egg and milk make a cake. Needs the Chicken Coop and the Cow Barn."
+early_costs = PackedInt32Array()
+requires = &"bakery"
+also_requires = Array[StringName]([&"chicken_pen", &"cow_pen"])

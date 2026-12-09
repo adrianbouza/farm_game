@@ -5,7 +5,7 @@ extends SubViewportContainer
 
 const FRAMES := {
 	# framing: [look-at height, orthographic size]
-	"full": [0.88, 2.25], "head": [1.38, 1.0], "torso": [0.86, 1.25], "legs": [0.3, 0.95], "bust": [1.2, 1.5],
+	"full": [0.88, 2.25], "head": [1.38, 1.0], "face": [1.47, 1.2], "torso": [0.86, 1.25], "legs": [0.3, 0.95], "bust": [1.2, 1.5],
 }
 
 var rig: CharacterRig

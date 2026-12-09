@@ -8,7 +8,12 @@
 
 [node name="Bakery" type="Node3D"]
 script = ExtResource("1")
-model_id = "bakery"
+model_id = "bread_oven"
 recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2")])
-recipe_unlock_ids = Array[StringName]([&"", &"bakery_pie", &"bakery_cake"])
+recipe_unlock_ids = Array[StringName]([&"", &"pie_recipe", &"cake_recipe"])
 display_name = "Bakery"
+speed_stat = "bakery_speed_mult"
+collider_size = Vector3(2.2, 2, 2.4)
+tray_x = -2.1
+tray_pitch = 1.9
+out_x = 2.3

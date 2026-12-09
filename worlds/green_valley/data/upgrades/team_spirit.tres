@@ -21,3 +21,4 @@ material_costs = {}
 description = "A happy team works faster."
 early_costs = PackedInt32Array(60, 85, 120)
 requires = &"harvester_wheat_1"
+also_requires = Array[StringName]([])

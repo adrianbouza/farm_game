@@ -7,6 +7,9 @@ extends PileContainer
 ## Play-test 3: the furniture it is shown on (Furniture.DISPLAY_KIND: crates for
 ## vegetables, sacks for flour, a chill cabinet for milk...). Empty = by product.
 @export var display: String = ""
+## Play-test 5: a unit against a wall. The farmer restocks it from the front
+## (the customers' side); its look comes from Furniture.WALL_KIND.
+@export var wall_unit: bool = false
 
 const STAR_NAMES := ["bronze", "silver", "gold"]
 const STAR_COLORS := [Color("c8803c"), Color("cfd4da"), Color("ffd24a")]
@@ -20,11 +23,13 @@ func _ready() -> void:
 	capacity_stat = "shelf_capacity"
 	grid = Vector2i(4, 2)
 	spacing = Vector2(0.44, 0.4)
+	if display == "" and wall_unit:
+		display = Furniture.WALL_KIND.get(item.id, "")
 	if display == "":
 		display = Furniture.display_kind(item.id)
 	base_height = Furniture.top(display)
 	set_item_type(item.id)
-	access_offset = Vector3(0, 0, -1.05)
+	access_offset = Vector3(0, 0, 1.05 if wall_unit else -1.05)
 	add_child(MeshKit.instance(Furniture.parts(display), "display_" + display))
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -35,7 +40,7 @@ func _ready() -> void:
 	body.add_child(shape)
 	add_child(body)
 	var zone := TransferZone.create(self, TransferZone.Mode.GIVE, Vector3(2.1, 2.0, 1.5))
-	zone.position = Vector3(0, 0, -1.25)
+	zone.position = Vector3(0, 0, 1.2 if wall_unit else -1.25)
 	add_child(zone)
 	_badge = Badge.new()
 	_badge.set_icon(item.icon)
@@ -53,7 +58,7 @@ func _ready() -> void:
 	_refresh_stars()
 	Tappable.attach(self, Vector3(2.0, 1.6, 1.1), func() -> Dictionary:
 		return {"title": "%s Shelf" % item.display_name, "icon": item.icon,
-			"description": "Customers buy from here. Stand behind the shelf to stock it.",
+			"description": "Customers buy from here. Stand in front of it to stock it." if wall_unit else "Customers buy from here. Stand behind the shelf to stock it.",
 			"rows": [
 				Tappable.row("Accepts", item.display_name),
 				Tappable.row("Sells for", GameState.format_money(GameState.price_of(item.id))),
@@ -118,6 +123,7 @@ func push(id: StringName, from: Variant = null, meta: Variant = null) -> void:
 	if is_inside_tree() and can_process():
 		_stocked += 1
 		stocked_total += 1
+		GameState.bump("stocked")        # play-test 8: the tutorial's "stock the market"
 
 
 func _physics_process(delta: float) -> void:

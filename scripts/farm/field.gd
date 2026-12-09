@@ -1,455 +1,561 @@
 class_name Field
 extends Node3D
-## One crop's field, bought tile by tile (v4). A new field starts with a few
-## tilled tiles next to the path; the rest is drawn as pale untilled outlines.
-## The next tiles show a price peg: standing on one pays for it, the soil flips
-## and the tile is ripe at once. Every 4th tile is a milestone that also needs
-## materials. Each tile grows on its own timer; crops are drawn with one
-## MultiMesh per growth stage (sprout, growing, ripe).
+## Play-test 4: one block of the farmland, 3 x 3 cells. Every cell goes round
+## the same small cycle, whatever is planted in it:
+##   1. dig it (stand on wild ground a moment),
+##   2. add scraps (walk over the dug cell carrying Scraps),
+##   3. plant seeds (walk over the composted cell carrying a seed packet).
+## The crop then grows, is harvested and grows back a few times
+## (Config.CELL_HARVESTS plus the Hardy Seeds upgrade) before the cell is
+## worn out and goes back to wild ground. Any crop can grow in any cell.
+## The farm starts with Block1; the others are bought at their own pad.
+## Play-test 8: every block grows one crop, set by the generator (`crop`), shown
+## on its sign from the start; the first packet no longer decides it.
 
-enum { SPROUT, GROWING, RIPE, GOLDEN }
+enum { WILD, DUG, FED, GROWING, RIPE }
 
-const COL_UNTILLED := Color("d8c693")
-const COL_UNTILLED_TILE := Color("e6d8ac")
-const COL_GOLD := Color("ffd24a")
+const SIZE := 3
+const COL_BASE := Color("cdb98a")
+const COL_WILD := Color("b8c27a")
+const COL_WILD_D := Color("9fb066")
+const COL_DUG := Color("b57a45")
+const COL_FED := Color("6b4428")
+const COL_EDGE := Color("8c6a45")
+## Play-test 8: height of the crop's picture on the block's sign (was 0.44 m).
+const SIGN_ICON := 0.78
 
-@export var crop: CropData
-@export var cols: int = 4
-@export var rows: int = 4
-## Corner of the field nearest the path (sign of local X, sign of local Z).
-## Tiles are bought outwards from it.
-@export var path_corner: Vector2i = Vector2i(1, 1)
+## Display number of the block (1-10).
+@export var block: int = 1
+## The cells of a new farm ([state, crop, harvests left] each); a save's own
+## cells replace them.
+@export var start_cells: Array = []
+## Play-test 8: the one crop this block grows (&"" = any, the first packet sets it).
+@export var crop: StringName = &""
 
 var last_harvest_position: Vector3 = Vector3.ZERO
 
-var _timers: PackedFloat32Array = PackedFloat32Array()   # seconds left; 0 = ripe
-var _totals: PackedFloat32Array = PackedFloat32Array()   # grow time used for the tile
-var _stages: PackedByteArray = PackedByteArray()
-var _yaws: PackedFloat32Array = PackedFloat32Array()
-var _owned: PackedByteArray = PackedByteArray()          # 1 = tilled
-var _order: Array[int] = []                              # every tile, in buying order
-var _mm: Array[MultiMesh] = []
-var _soil: MultiMesh
-var _outline: MultiMesh
-var _ripe_count: int = 0
+var _state: PackedByteArray = PackedByteArray()
+var _crop: Array[StringName] = []          # what grows (or last grew) in the cell
+var _left: PackedByteArray = PackedByteArray()   # harvests left before the cell is worn out
+var _timers: PackedFloat32Array = PackedFloat32Array()
+var _totals: PackedFloat32Array = PackedFloat32Array()
 var _golden: PackedByteArray = PackedByteArray()
-var _pegs: Dictionary = {}          # tile index -> Node3D
-var _stand_tile: int = -1
-var _stand_time: float = 0.0
-var _pay_accum: float = 0.0
-var _mat_timer: float = 0.0
-var _bill_timer: float = 0.0
-var _gold_frame: MeshInstance3D
-var _pulse: float = 0.0
+var _yaws: PackedFloat32Array = PackedFloat32Array()
+## Digging progress of each wild cell (seconds stood on it).
+var _dig: PackedFloat32Array = PackedFloat32Array()
+var _soil: Array[MultiMesh] = []           # by state: wild, dug, fed (growing and ripe use fed)
+var _plants: Dictionary = {}               # crop id -> [sprout, ripe, golden] MultiMesh
+var _ripe_count: int = 0
+var _sign: Node3D
+var _sign_icon: Sprite3D
+var _sign_crop: StringName = &"-"
 
 
 func _ready() -> void:
 	add_to_group("fields")
 	add_to_group("item_sources")
 	add_to_group("producers")
-	var n := cols * rows
+	var n := SIZE * SIZE
+	_state.resize(n)
+	_left.resize(n)
 	_timers.resize(n)
 	_totals.resize(n)
-	_stages.resize(n)
-	_yaws.resize(n)
 	_golden.resize(n)
-	_owned.resize(n)
-	_build_order()
-	_load_state()
-	_build_soil()
-	var ripe_mesh := _scene_mesh(crop.ripe_scene)
-	var meshes: Array[Mesh] = [_scene_mesh(crop.sprout_scene), ripe_mesh, ripe_mesh, ripe_mesh]
-	for stage in 4:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = meshes[stage]
-		mm.instance_count = n
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = MeshKit.material(["toon", "toon", "sway", "gold"][stage])
-		add_child(mmi)
-		_mm.append(mm)
-	# On load every owned tile starts ripe (growth timers are not saved).
+	_yaws.resize(n)
+	_dig.resize(n)
+	_crop.resize(n)
 	for i in n:
-		_timers[i] = 0.0
-		_totals[i] = 1.0
-		_stages[i] = RIPE
+		_crop[i] = &""
 		_yaws[i] = randf_range(-0.35, 0.35)
-		_update_tile(i)
-	_ripe_count = tiles_owned()
-	_refresh_pegs()
-	_refresh_gold()
-	Tappable.attach(self, Vector3(cols + 0.4, 1.0, rows + 0.4), _info)
-	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_peg_labels())
+		_totals[i] = 1.0
+	_load_state()
+	_build_visuals()
+	for i in n:
+		_update_cell(i)
+	_update_sign()
+	Tappable.attach(self, Vector3(SIZE + 0.4, 1.0, SIZE + 0.4), _info)
 
 
-func item_id() -> StringName:
-	return crop.item.id
+# ---------------------------------------------------------------- cells
+func cell_count() -> int:
+	return SIZE * SIZE
 
 
-# ---------------------------------------------------------------- tiles
-func max_tiles() -> int:
-	return mini(crop.max_tiles, cols * rows)
+func cell_position(i: int) -> Vector3:
+	var c := i % SIZE
+	@warning_ignore("integer_division")
+	var r := i / SIZE
+	return Vector3(c - (SIZE - 1) * 0.5, 0.08, r - (SIZE - 1) * 0.5)
 
 
-func start_tiles() -> int:
-	return mini(crop.start_tiles, max_tiles())
+## The cell under a world point (-1 if the point is not on this block).
+func cell_at(world_pos: Vector3) -> int:
+	var p := to_local(world_pos)
+	var c := int(floor(p.x + SIZE * 0.5))
+	var r := int(floor(p.z + SIZE * 0.5))
+	if c < 0 or r < 0 or c >= SIZE or r >= SIZE:
+		return -1
+	return r * SIZE + c
 
 
-func tiles_owned() -> int:
+func cell_state(i: int) -> int:
+	return _state[i]
+
+
+## The crop growing in a cell, or the last one that grew there (&"" if none).
+func cell_crop(i: int) -> StringName:
+	return _crop[i]
+
+
+func harvests_left(i: int) -> int:
+	return _left[i]
+
+
+func count_state(s: int) -> int:
 	var n := 0
-	for v in _owned:
-		n += v
+	for v in _state:
+		n += 1 if v == s else 0
 	return n
 
 
-func is_full() -> bool:
-	return tiles_owned() >= max_tiles()
+## Harvests from one planting.
+static func harvests_per_planting() -> int:
+	return Config.CELL_HARVESTS + int(GameState.get_stat("hardy_seeds"))
 
 
-func owns(i: int) -> bool:
-	return _owned[i] == 1
+## The crop a seed packet item grows (&"" if `id` is not a packet).
+static func crop_of_seed(id: StringName) -> StringName:
+	var s := String(id)
+	return StringName(s.trim_prefix("seed_")) if s.begins_with("seed_") else &""
 
 
-func state() -> Dictionary:
-	return GameState.field_state(String(name))
+static func seed_of(crop_id: StringName) -> StringName:
+	return StringName("seed_" + String(crop_id))
 
 
-## Every tile sorted outwards from the path corner (rings, so the start block
-## is a square in that corner).
-func _build_order() -> void:
-	var cx := cols - 1 if path_corner.x > 0 else 0
-	var cz := rows - 1 if path_corner.y > 0 else 0
-	var all: Array = []
-	for i in cols * rows:
-		var c := i % cols
-		@warning_ignore("integer_division")
-		var r := i / cols
-		var ring := maxi(absi(c - cx), absi(r - cz))
-		all.append([ring * 1000 + (absi(c - cx) + absi(r - cz)) * 10 + (1 if absi(c - cx) > absi(r - cz) else 0), i])
-	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	_order.clear()
-	for e: Array in all:
-		_order.append(int(e[1]))
-	_order.resize(max_tiles())
-
-
-func _load_state() -> void:
-	var st := state()
-	var tiles: Array = st.get("tiles", [])
-	if bool(st.get("full", false)):
-		# A field owned before v4 counts as fully bought.
-		tiles = _order.duplicate()
-		st.erase("full")
-		st["rewarded"] = true
-	if int(st.get("count", 0)) > 0:
-		# v5: the map was laid out again, so a migrated field knows only how many tiles it owns.
-		tiles = _order.slice(0, clampi(int(st["count"]), start_tiles(), max_tiles()))
-		st.erase("count")
-	if tiles.is_empty():
-		tiles = _order.slice(0, start_tiles())
-	_owned.fill(0)
-	var clean: Array = []
-	for t in tiles:
-		var i := int(t)
-		if i >= 0 and i < _owned.size() and _order.has(i) and _owned[i] == 0:
-			_owned[i] = 1
-			clean.append(i)
-	st["tiles"] = clean
-
-
-## The tiles that can be bought now (they carry a price peg).
-func peg_tiles() -> Array[int]:
-	var out: Array[int] = []
-	for i in _order:
-		if _owned[i] == 0:
-			out.append(i)
-			if out.size() >= Config.TILE_PEGS_SHOWN:
-				break
-	return out
-
-
-## Where to stand to buy a tile (world space).
-func peg_position(i: int) -> Vector3:
-	var p := to_global(tile_position(i))
-	p.y = 0.0
-	return p
-
-
+## Price of the n-th extra tile of a v4/v5 field (used by old save migrations).
 static func tile_price(first_cost: int, growth: float, bought: int) -> int:
 	var v := first_cost * pow(growth, bought)
 	return GameState.round_sig(v, 2) if v >= 100.0 else int(round(v))
 
 
-## Money price of the next tile.
-func next_tile_cost() -> int:
-	var bought := tiles_owned() - start_tiles()
-	if bought < crop.free_tiles:
-		return 0
-	return tile_price(crop.first_tile_cost, crop.tile_growth, bought - crop.free_tiles)
-
-
-## Materials the next tile needs (milestones only): item id (String) -> count.
-func next_tile_materials() -> Dictionary:
-	var d: Variant = crop.milestone_costs.get(tiles_owned() + 1, {})
-	return d if typeof(d) == TYPE_DICTIONARY else {}
-
-
-func tile_money_left() -> int:
-	return maxi(0, next_tile_cost() - int(state().get("paid", 0)))
-
-
-func tile_material_left(id: StringName) -> int:
-	var mats: Dictionary = state().get("mats", {})
-	return maxi(0, int(next_tile_materials().get(String(id), 0)) - int(mats.get(String(id), 0)))
-
-
-func tile_paid_up() -> bool:
-	if tile_money_left() > 0:
+# ---------------------------------------------------------------- the cycle
+## Digs a little: `seconds` of work on a wild cell. True when it is dug.
+func dig(i: int, seconds: float = INF) -> bool:
+	if _state[i] != WILD:
 		return false
-	for key in next_tile_materials():
-		if tile_material_left(StringName(key)) > 0:
-			return false
+	_dig[i] += seconds
+	if _dig[i] < Config.DIG_TIME:
+		return false
+	_dig[i] = 0.0
+	_state[i] = DUG
+	GameState.bump("dug")
+	Fx.dust(to_global(cell_position(i)))
+	_changed(i)
 	return true
 
 
-## 0..1: how much of the next tile the player could pay right now.
-func tile_progress() -> float:
-	var cost := next_tile_cost()
-	if cost <= 0:
-		return 1.0
-	return clampf(float(int(state().get("paid", 0)) + GameState.money) / cost, 0.0, 1.0)
-
-
-## True when the wallet covers the next tile (materials aside).
-func can_afford_tile() -> bool:
-	return not is_full() and GameState.money >= tile_money_left()
-
-
-## Tills tile `i` (it must carry a peg). Used by the peg and by tests.
-func buy_tile(i: int) -> bool:
-	if is_full() or _owned[i] == 1 or not peg_tiles().has(i):
+func compost(i: int) -> bool:
+	if _state[i] != DUG:
 		return false
-	_owned[i] = 1
-	var st := state()
-	(st["tiles"] as Array).append(i)
-	st["paid"] = 0
-	st["mats"] = {}
-	# The new tile is ripe straight away, the first time.
-	_timers[i] = 0.0
-	_stages[i] = RIPE
+	_state[i] = FED
+	GameState.bump("composted")
+	_changed(i)
+	return true
+
+
+## Play-test 5: a block grows one crop. The first packet planted in it sets the
+## crop; the block then takes only that seed until none of its cells grows
+## anything (&"" = free, any seed goes).
+func block_crop() -> StringName:
+	if crop != &"":
+		return crop
+	for i in _state.size():
+		if _state[i] >= GROWING:
+			return _crop[i]
+	return &""
+
+
+func accepts(crop_id: StringName) -> bool:
+	var c := block_crop()
+	return c == &"" or c == crop_id
+
+
+## What a gardener plants in a cell: the block's crop, or what grew there last.
+func wanted_crop(i: int) -> StringName:
+	var c := block_crop()
+	return c if c != &"" else _crop[i]
+
+
+func plant(i: int, crop_id: StringName) -> bool:
+	if _state[i] != FED or not GameState.crops.has(crop_id) or not accepts(crop_id):
+		return false
+	_state[i] = GROWING
+	_crop[i] = crop_id
+	_left[i] = harvests_per_planting()
+	_start_growing(i)
+	GameState.bump("planted")
+	GameState.bump("planted_" + String(crop_id))
+	_changed(i)
+	return true
+
+
+func _start_growing(i: int) -> void:
+	var crop: CropData = GameState.crops[_crop[i]]
+	var grow := crop.grow_time_s * GameState.get_stat("grow_time_mult")
+	_timers[i] = grow
+	_totals[i] = grow
 	_golden[i] = 0
-	_ripe_count += 1
-	_update_soil(i)
-	_update_tile(i)
-	var pos := to_global(tile_position(i))
-	Fx.dust(pos + Vector3(0, 0.2, 0))
-	Fx.sparkle(pos + Vector3(0, 0.5, 0))
-	AudioManager.play("pop", 0.8, -2.0)
-	AudioManager.haptic(20)
-	EventBus.tile_bought.emit(self, tiles_owned())
-	_refresh_pegs()
-	if is_full():
-		_complete()
-	SaveManager.save_game()
-	return true
 
 
-## The last tile: a one-time cash reward and a gold border.
-func _complete() -> void:
-	var st := state()
-	_refresh_gold()
-	if bool(st.get("rewarded", false)):
+## Finishes a growing cell's timer at once (tests and the debug overlay).
+func ripen_now(i: int) -> void:
+	if _state[i] == GROWING:
+		_timers[i] = 0.0001
+
+
+## Harvests one ripe cell within `radius` of `world_pos` (only `only` if given).
+## Returns the item picked (&"" if none); it flies from last_harvest_position.
+func harvest_near(world_pos: Vector3, radius: float, only: StringName = &"") -> StringName:
+	var i := _nearest_ripe_index(world_pos, radius, only)
+	if i == -1:
+		return &""
+	return _harvest(i)
+
+
+## One ripe cell of `id` anywhere on the block (farmhands).
+func take_ripe(id: StringName = &"") -> StringName:
+	return harvest_near(global_position, 9999.0, id)
+
+
+func _harvest(i: int) -> StringName:
+	var crop: CropData = GameState.crops[_crop[i]]
+	var id := crop.item.id
+	_ripe_count -= 1
+	last_harvest_position = to_global(cell_position(i) + Vector3(0, 0.3, 0))
+	if _golden[i] == 1:
+		# A golden crop is worth 10x: the item plus the difference in cash.
+		GameState.bump("golden")
+		var bonus := GameState.price_of(id) * (Config.GOLDEN_VALUE_MULT - 1)
+		GameState.add_money(bonus)
+		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
+		Fx.sparkle(last_harvest_position)
+		AudioManager.play("kaching", 1.4, -8.0)
+	_left[i] = maxi(0, _left[i] - 1)
+	if _left[i] > 0:
+		_state[i] = GROWING
+		_start_growing(i)
+	else:
+		# Worn out: back to wild ground. The crop is remembered (gardeners
+		# replant it).
+		_state[i] = WILD
+		_golden[i] = 0
+	GameState.record_production(id)
+	_changed(i)
+	return id
+
+
+func _changed(i: int) -> void:
+	_update_cell(i)
+	_update_sign()
+	_save_state()
+
+
+## The stake at the block's corner shows what the block grows.
+func _update_sign() -> void:
+	var c := block_crop()
+	if c == _sign_crop:
 		return
-	st["rewarded"] = true
-	var reward := Config.FULL_FIELD_HARVESTS * max_tiles() * GameState.price_of(item_id())
-	GameState.add_money(reward)
-	Fx.float_text("Field complete! +" + GameState.format_money(reward), global_position + Vector3(0, 2.2, 0), COL_GOLD)
-	EventBus.field_completed.emit(self)
-	EventBus.level_up.emit(global_position, "%s field complete!" % crop.item.display_name)
+	_sign_crop = c
+	if _sign == null:
+		return
+	_sign.visible = c != &""
+	if c != &"":
+		var tex := UiKit.item_icon(_item_of_crop(c))
+		_sign_icon.texture = tex
+		if tex != null:
+			_sign_icon.pixel_size = SIGN_ICON / tex.get_height()
 
 
-func full_field_reward() -> int:
-	return Config.FULL_FIELD_HARVESTS * max_tiles() * GameState.price_of(item_id())
+func _item_of_crop(c: StringName) -> StringName:
+	var crop: CropData = GameState.crops.get(c)
+	return crop.item.id if crop != null else &""
 
 
-# ---------------------------------------------------------------- visuals
-func _build_soil() -> void:
+# ---------------------------------------------------------------- ripe crops
+func has_ripe(id: StringName = &"") -> bool:
+	return ripe_count(id) > 0
+
+
+func ripe_count(id: StringName = &"") -> int:
+	if id == &"":
+		return _ripe_count
+	var n := 0
+	for i in _state.size():
+		if _state[i] == RIPE and _item_of(i) == id:
+			n += 1
+	return n
+
+
+func _item_of(i: int) -> StringName:
+	var crop: CropData = GameState.crops.get(_crop[i])
+	return crop.item.id if crop != null else &""
+
+
+func _nearest_ripe_index(world_pos: Vector3, radius: float, only: StringName = &"") -> int:
+	if _ripe_count <= 0:
+		return -1
+	var local := to_local(world_pos)
+	var best := -1
+	var best_d := radius * radius
+	for i in _state.size():
+		if _state[i] != RIPE or (only != &"" and _item_of(i) != only):
+			continue
+		var tp := cell_position(i)
+		var d := Vector2(tp.x - local.x, tp.z - local.z).length_squared()
+		if d <= best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## World position of the closest ripe cell (of `id`; the block centre if none).
+func nearest_ripe(world_pos: Vector3, id: StringName = &"") -> Vector3:
+	var i := _nearest_ripe_index(world_pos, 9999.0, id)
+	if i == -1:
+		return global_position
+	var p := to_global(cell_position(i))
+	p.y = 0.0
+	return p
+
+
+## Items this block grows right now.
+func produced_items() -> Array:
+	var out: Array = []
+	for i in _state.size():
+		if _state[i] >= GROWING:
+			var id := _item_of(i)
+			if not out.has(id):
+				out.append(id)
+	return out
+
+
+## Play-test 4: the item of the block's first crop (cards, older callers).
+func item_id() -> StringName:
+	var items := produced_items()
+	return items[0] if not items.is_empty() else &""
+
+
+# ---------------------------------------------------------------- every block
+## The bought blocks (visible), Block1 first.
+static func owned(tree: SceneTree) -> Array[Field]:
+	var out: Array[Field] = []
+	for f: Field in tree.get_nodes_in_group("fields"):
+		if f.is_visible_in_tree():
+			out.append(f)
+	out.sort_custom(func(a: Field, b: Field) -> bool: return a.block < b.block)
+	return out
+
+
+## The owned block and cell under a world point ([] if none).
+static func cell_under(tree: SceneTree, world_pos: Vector3) -> Array:
+	for f in owned(tree):
+		var i := f.cell_at(world_pos)
+		if i != -1:
+			return [f, i]
+	return []
+
+
+## The owned block with the ripe `id` closest to `world_pos` (null if none).
+static func nearest_with_ripe(tree: SceneTree, id: StringName, world_pos: Vector3) -> Field:
+	var best: Field = null
+	var best_d := INF
+	for f in owned(tree):
+		if not f.has_ripe(id):
+			continue
+		var d := f.nearest_ripe(world_pos, id).distance_squared_to(world_pos)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
+
+
+## How many scraps the farmer could still use: one per owned cell that is
+## wild or dug (composted, growing and ripe cells need none).
+static func scraps_needed(tree: SceneTree) -> int:
+	var n := 0
+	for f in owned(tree):
+		n += f.count_state(WILD) + f.count_state(DUG)
+	return n
+
+
+static func any_ripe(tree: SceneTree, id: StringName) -> bool:
+	return nearest_with_ripe(tree, id, Vector3.ZERO) != null
+
+
+## A cell a gardener can work on: [block, cell] (worn out wild cells that grew
+## something, dug or composted cells), nearest first; [] if none.
+static func needs_gardener(tree: SceneTree, world_pos: Vector3, taken: Array = []) -> Array:
+	var best: Array = []
+	var best_d := INF
+	for f in owned(tree):
+		for i in f.cell_count():
+			var s := f.cell_state(i)
+			var wanted := (s == WILD and f.cell_crop(i) != &"") or s == DUG or (s == FED and f.cell_crop(i) != &"")
+			if not wanted or taken.has([f, i]):
+				continue
+			var d := f.to_global(f.cell_position(i)).distance_squared_to(world_pos)
+			if d < best_d:
+				best_d = d
+				best = [f, i]
+	return best
+
+
+# ---------------------------------------------------------------- saving
+func state() -> Dictionary:
+	return GameState.field_state(String(name))
+
+
+## Saved as {"cells": [[state, crop, harvests left], ...]}. Growth timers are
+## not saved: a growing crop is ripe after a load.
+func _load_state() -> void:
+	var cells: Array = state().get("cells", start_cells)
+	for i in mini(cells.size(), cell_count()):
+		var c: Array = cells[i] if cells[i] is Array else []
+		if c.size() < 3:
+			continue
+		var s := clampi(int(c[0]), WILD, RIPE)
+		var crop_id := StringName(String(c[1]))
+		if crop_id != &"" and not GameState.crops.has(crop_id):
+			crop_id = &""
+		if s >= GROWING and crop_id == &"":
+			s = FED
+		_state[i] = RIPE if s >= GROWING else s
+		_crop[i] = crop_id
+		_left[i] = clampi(int(c[2]), 0, 99)
+		if _state[i] == RIPE:
+			_left[i] = maxi(1, _left[i])
+			_timers[i] = 0.0
+	_ripe_count = count_state(RIPE)
+
+
+func _save_state() -> void:
+	var cells: Array = []
+	for i in cell_count():
+		cells.append([int(_state[i]), String(_crop[i]), int(_left[i])])
+	state()["cells"] = cells
+
+
+# ---------------------------------------------------------------- growing
+func _process(delta: float) -> void:
+	for i in _state.size():
+		if _state[i] != GROWING:
+			continue
+		_timers[i] -= delta
+		if _timers[i] <= 0.0:
+			_timers[i] = 0.0
+			_state[i] = RIPE
+			_golden[i] = 1 if randf() < GameState.get_stat("golden_chance") else 0
+			_ripe_count += 1
+			_update_cell(i)
+			_sparkle(i)
+		elif _plant_growing(i):
+			_update_cell(i)
+
+
+## True while the crop is past its sprout phase (it then grows visibly).
+func _plant_growing(i: int) -> bool:
+	return 1.0 - _timers[i] / maxf(_totals[i], 0.01) >= Config.SPROUT_PHASE
+
+
+func _sparkle(i: int) -> void:
+	var p := GameState.player()
+	var pos := to_global(cell_position(i) + Vector3(0, 0.5, 0))
+	if p != null and p.global_position.distance_to(pos) < 14.0:
+		Fx.sparkle(pos)
+
+
+# ---------------------------------------------------------------- looks
+func _build_visuals() -> void:
 	var K := MeshKit
-	add_child(K.instance([K.box(Vector3(cols + 0.5, 0.06, rows + 0.5), Vector3(0, 0.03, 0), COL_UNTILLED)], "field_base_%d_%d" % [cols, rows]))
-	_soil = MultiMesh.new()
-	_soil.transform_format = MultiMesh.TRANSFORM_3D
-	_soil.mesh = K.build([K.box(Vector3(0.9, 0.08, 0.9), Vector3(0, 0.04, 0), Config.COL_SOIL)], "field_tile_soil")
-	_soil.instance_count = cols * rows
-	_outline = MultiMesh.new()
-	_outline.transform_format = MultiMesh.TRANSFORM_3D
-	_outline.mesh = K.build([K.box(Vector3(0.9, 0.02, 0.9), Vector3(0, 0.065, 0), COL_UNTILLED_TILE),
-		K.box(Vector3(0.74, 0.022, 0.74), Vector3(0, 0.067, 0), COL_UNTILLED)], "field_tile_outline")
-	_outline.instance_count = cols * rows
-	for mm: MultiMesh in [_soil, _outline]:
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = K.material("toon")
+	var w := SIZE + 0.4
+	add_child(K.instance([K.box(Vector3(w, 0.05, w), Vector3(0, 0.025, 0), COL_BASE),
+		K.box(Vector3(w, 0.1, 0.1), Vector3(0, 0.05, -w * 0.5), COL_EDGE), K.box(Vector3(w, 0.1, 0.1), Vector3(0, 0.05, w * 0.5), COL_EDGE),
+		K.box(Vector3(0.1, 0.1, w), Vector3(-w * 0.5, 0.05, 0), COL_EDGE), K.box(Vector3(0.1, 0.1, w), Vector3(w * 0.5, 0.05, 0), COL_EDGE)],
+		"farm_block_base"))
+	# The crop stake, at the corner nearest the camera.
+	# Play-test 8: a bigger board (the crop was hard to make out).
+	_sign = K.instance([K.box(Vector3(0.09, 1.0, 0.09), Vector3(0, 0.5, 0), Color("8a6238")),
+		K.box(Vector3(1.0, 0.86, 0.07), Vector3(0, 1.22, 0), Color("f3e6c4")),
+		K.box(Vector3(1.1, 0.08, 0.09), Vector3(0, 1.69, 0), Color("8a6238"))], "farm_block_stake_v8")
+	_sign.position = Vector3(w * 0.5 - 0.1, 0, w * 0.5 + 0.12)
+	_sign.rotation.y = deg_to_rad(45.0)       # towards the camera
+	_sign_icon = UiKit.sprite3d(null, SIGN_ICON)
+	_sign_icon.no_depth_test = false
+	_sign_icon.position = Vector3(0, 1.22, 0.09)
+	_sign.add_child(_sign_icon)
+	_sign.visible = false
+	add_child(_sign)
+	# Wild ground: grass with a few tufts. Dug: light soil in furrows.
+	# Composted: dark soil with specks of scraps.
+	var wild: Array = [K.box(Vector3(0.9, 0.06, 0.9), Vector3(0, 0.03, 0), COL_WILD)]
+	for t: Vector3 in [Vector3(-0.22, 0, -0.18), Vector3(0.2, 0, 0.12), Vector3(-0.05, 0, 0.26)]:
+		wild.append(K.box(Vector3(0.08, 0.14, 0.04), t + Vector3(0, 0.1, 0), COL_WILD_D, Vector3(0, 0, 12)))
+		wild.append(K.box(Vector3(0.08, 0.12, 0.04), t + Vector3(0.05, 0.09, 0), COL_WILD_D, Vector3(0, 0, -14)))
+	var dug: Array = [K.box(Vector3(0.9, 0.07, 0.9), Vector3(0, 0.035, 0), COL_DUG)]
+	for z: float in [-0.28, 0.0, 0.28]:
+		dug.append(K.box(Vector3(0.84, 0.05, 0.12), Vector3(0, 0.08, z), COL_DUG.lightened(0.12)))
+	var fed: Array = [K.box(Vector3(0.9, 0.08, 0.9), Vector3(0, 0.04, 0), COL_FED)]
+	for s: Vector3 in [Vector3(-0.25, 0, -0.2), Vector3(0.18, 0, -0.26), Vector3(0.26, 0, 0.15), Vector3(-0.12, 0, 0.24), Vector3(0.02, 0, 0.0)]:
+		fed.append(K.box(Vector3(0.09, 0.03, 0.07), s + Vector3(0, 0.09, 0), Color("a3b55a") if int(s.x * 100) % 2 == 0 else Color("c98a4a")))
+	var looks := [[wild, "farm_cell_wild"], [dug, "farm_cell_dug"], [fed, "farm_cell_fed"]]
+	for look: Array in looks:
+		_soil.append(_multimesh(K.build(look[0], look[1]), "toon", false))
+	for crop: CropData in GameState.crops.values():
+		var ripe := _scene_mesh(crop.ripe_scene)
+		_plants[crop.id] = [_multimesh(_scene_mesh(crop.sprout_scene), "toon", true),
+			_multimesh(ripe, "sway", true), _multimesh(ripe, "gold", true)]
+
+
+func _multimesh(mesh: Mesh, material: String, shadow: bool) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = cell_count()
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = MeshKit.material(material)
+	if not shadow:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
-	for i in cols * rows:
-		_update_soil(i)
+	add_child(mmi)
+	return mm
 
 
-func _update_soil(i: int) -> void:
-	var p := tile_position(i)
-	var here := Transform3D(Basis(), Vector3(p.x, 0.0, p.z))
-	var hidden := Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(p.x, -1.0, p.z))
-	_soil.set_instance_transform(i, here if _owned[i] == 1 else hidden)
-	_outline.set_instance_transform(i, here if _owned[i] == 0 and _order.has(i) else hidden)
-
-
-func _refresh_gold() -> void:
-	if not is_full():
-		return
-	if _gold_frame == null:
-		var K := MeshKit
-		var w := cols + 0.62
-		var d := rows + 0.62
-		_gold_frame = K.instance([
-			K.box(Vector3(w, 0.1, 0.12), Vector3(0, 0.07, -d * 0.5), COL_GOLD), K.box(Vector3(w, 0.1, 0.12), Vector3(0, 0.07, d * 0.5), COL_GOLD),
-			K.box(Vector3(0.12, 0.1, d), Vector3(-w * 0.5, 0.07, 0), COL_GOLD), K.box(Vector3(0.12, 0.1, d), Vector3(w * 0.5, 0.07, 0), COL_GOLD),
-		], "field_gold_%d_%d" % [cols, rows])
-		_gold_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_gold_frame)
-
-
-func has_gold_border() -> bool:
-	return _gold_frame != null
-
-
-# ---------------------------------------------------------------- pegs
-func _refresh_pegs() -> void:
-	var wanted := peg_tiles()
-	for i in _pegs.keys():
-		if not wanted.has(i):
-			(_pegs[i] as Node3D).queue_free()
-			_pegs.erase(i)
-	for i in wanted:
-		if not _pegs.has(i):
-			_pegs[i] = _make_peg(i)
-	_refresh_peg_labels()
-
-
-func _make_peg(i: int) -> Node3D:
-	# Play-test 3: no wooden peg any more, only the ring and a small price badge.
-	var peg := Node3D.new()
-	peg.position = tile_position(i)
-	var ring := ProgressRing.new()
-	ring.radius = 0.5
-	ring.name = "Ring"
-	peg.add_child(ring)
-	var price := Badge.new()
-	price.name = "Price"
-	price.set_icon(UiKit.item_icon(&"cash"))
-	price.position = Vector3(0, 0.9, 0)
-	peg.add_child(price)
-	var badge := Badge.new()
-	badge.name = "Mats"
-	badge.position = Vector3(0, 1.25, 0)
-	badge.visible = false
-	peg.add_child(badge)
-	add_child(peg)
-	return peg
-
-
-func _refresh_peg_labels() -> void:
-	if _pegs.is_empty():
-		return
-	var left := tile_money_left()
-	var mats := next_tile_materials()
-	var progress := tile_progress()
-	# Play-test 3: the pegs share one price, so only the first carries the badges.
-	var lead: int = peg_tiles()[0]
-	for i in _pegs:
-		var peg: Node3D = _pegs[i]
-		var price: Badge = peg.get_node("Price")
-		price.visible = i == lead
-		price.set_text(GameState.format_money(left) if left > 0 else ("Free" if next_tile_cost() == 0 else "OK"))
-		price.set_ink(UiKit.TEXT_DARK if progress >= 1.0 else Color("b0554f"))
-		(peg.get_node("Ring") as ProgressRing).set_progress(progress if Config.engagement.progress_rings else -1.0)
-		var badge: Badge = peg.get_node("Mats")
-		badge.visible = not mats.is_empty() and i == lead
-		if not mats.is_empty():
-			var key: String = mats.keys()[0]
-			var need := int(mats[key])
-			badge.set_icon(UiKit.item_icon(StringName(key)))
-			badge.set_text("%d/%d" % [need - tile_material_left(StringName(key)), need])
-
-
-func _tick_pegs(delta: float) -> void:
-	if _pegs.is_empty():
-		return
-	var player := GameState.player() as Player
-	if player == null:
-		return
-	var local := to_local(player.global_position)
-	var on := -1
-	for i in _pegs:
-		var tp := tile_position(i)
-		if Vector2(tp.x - local.x, tp.z - local.z).length() <= Config.TILE_PEG_RADIUS:
-			on = i
-			break
-	if on != _stand_tile:
-		_stand_tile = on
-		_stand_time = 0.0
-		_pay_accum = 0.0
-	if on == -1:
-		return
-	# Walking across a peg does not count as standing on it.
-	if _stand_time < Config.TILE_STAND_DELAY:
-		if player.velocity.length() < GameState.get_stat("player_speed") * 0.5:
-			_stand_time += delta
-		return
-	var changed := false
-	var left := tile_money_left()
-	if left > 0 and GameState.money > 0:
-		_pay_accum += maxf(next_tile_cost() / 0.4, Config.UNLOCK_MIN_DRAIN_RATE) * delta
-		var amount := mini(int(_pay_accum), mini(left, GameState.money))
-		if amount > 0:
-			_pay_accum -= amount
-			var st := state()
-			st["paid"] = int(st.get("paid", 0)) + amount
-			GameState.add_money(-amount)
-			changed = true
-			_bill_timer -= delta
-			if _bill_timer <= 0.0:
-				_bill_timer = 0.07
-				Fx.fly_item(Pool.CASH, player.global_position + Vector3(0, 1.1, 0), to_global(tile_position(on)) + Vector3(0, 0.2, 0))
-				AudioManager.play("cash", 1.3, -10.0)
-	var mats := next_tile_materials()
-	if not mats.is_empty():
-		var god := GameState.is_god_mode()
-		_mat_timer += delta
-		var guard := 0
-		while _mat_timer >= Config.DROP_INTERVAL and guard < 32:
-			guard += 1
-			var id := player.stack.pop_matching(func(x: StringName) -> bool: return tile_material_left(x) > 0)
-			if id == &"" and god:
-				for key in mats:
-					if tile_material_left(StringName(key)) > 0:
-						id = StringName(key)
-						break
-			if id == &"":
-				break
-			_mat_timer -= Config.DROP_INTERVAL
-			var st := state()
-			var got: Dictionary = st.get("mats", {})
-			got[String(id)] = int(got.get(String(id), 0)) + 1
-			st["mats"] = got
-			Fx.fly_item(id, player.global_position + Vector3(0, 1.2, 0), to_global(tile_position(on)) + Vector3(0, 0.2, 0))
-			AudioManager.play("thud", 1.1, -6.0)
-			changed = true
-		_mat_timer = minf(_mat_timer, Config.DROP_INTERVAL)
-	if tile_paid_up():
-		buy_tile(on)
-	elif changed:
-		_refresh_peg_labels()
+func _update_cell(i: int) -> void:
+	var pos := cell_position(i)
+	var ground := Vector3(pos.x, 0.0, pos.z)
+	var hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), ground + Vector3(0, -1, 0))
+	var s := _state[i]
+	var soil := mini(s, FED)
+	for k in _soil.size():
+		_soil[k].set_instance_transform(i, Transform3D(Basis(), ground) if k == soil else hidden)
+	var show := -1           # 0 sprout, 1 ripe, 2 golden
+	var basis := Basis(Vector3.UP, _yaws[i])
+	if s == RIPE:
+		show = 2 if _golden[i] == 1 else 1
+	elif s == GROWING:
+		if _plant_growing(i):
+			show = 1
+			var t := 1.0 - _timers[i] / maxf(_totals[i], 0.01)
+			var k := clampf((t - Config.SPROUT_PHASE) / (1.0 - Config.SPROUT_PHASE), 0.0, 1.0)
+			basis = basis.scaled(Vector3.ONE * lerpf(0.3, 1.0, k))
+		else:
+			show = 0
+	for crop_id: StringName in _plants:
+		var mms: Array = _plants[crop_id]
+		for k in 3:
+			var on := crop_id == _crop[i] and k == show
+			(mms[k] as MultiMesh).set_instance_transform(i, Transform3D(basis, pos) if on else hidden)
 
 
 static func _scene_mesh(scene: PackedScene) -> Mesh:
@@ -469,160 +575,33 @@ static func _scene_mesh(scene: PackedScene) -> Mesh:
 	return mesh
 
 
-func tile_position(i: int) -> Vector3:
-	var c := i % cols
-	@warning_ignore("integer_division")
-	var r := i / cols
-	return Vector3(c - (cols - 1) * 0.5, 0.08, r - (rows - 1) * 0.5)
-
-
-func _update_tile(i: int) -> void:
-	var pos := tile_position(i)
-	var hidden := Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), pos + Vector3(0, -1, 0))
-	if _owned[i] == 0:
-		for s in 4:
-			_mm[s].set_instance_transform(i, hidden)
-		return
-	var stage := _stages[i]
-	if stage == RIPE and _golden[i] == 1:
-		stage = GOLDEN
-	var basis := Basis(Vector3.UP, _yaws[i])
-	for s in 4:
-		if s != stage:
-			_mm[s].set_instance_transform(i, hidden)
-	if stage == GROWING:
-		var t := 1.0 - _timers[i] / maxf(_totals[i], 0.01)
-		var k := clampf((t - Config.SPROUT_PHASE) / (1.0 - Config.SPROUT_PHASE), 0.0, 1.0)
-		basis = basis.scaled(Vector3.ONE * lerpf(0.3, 1.0, k))
-	_mm[stage].set_instance_transform(i, Transform3D(basis, pos))
-
-
-func _process(delta: float) -> void:
-	for i in _timers.size():
-		if _timers[i] <= 0.0 or _owned[i] == 0:
-			continue
-		_timers[i] -= delta
-		var stage := SPROUT
-		if _timers[i] <= 0.0:
-			_timers[i] = 0.0
-			stage = RIPE
-		elif 1.0 - _timers[i] / maxf(_totals[i], 0.01) >= Config.SPROUT_PHASE:
-			stage = GROWING
-		if stage != _stages[i] or stage == GROWING:
-			var ripened := stage == RIPE and _stages[i] != RIPE
-			if ripened:
-				_golden[i] = 1 if randf() < GameState.get_stat("golden_chance") else 0
-			_stages[i] = stage
-			_update_tile(i)
-			if ripened:
-				_ripe_count += 1
-				_sparkle(i)
-
-
-func _physics_process(delta: float) -> void:
-	_tick_pegs(delta)
-
-
-func _sparkle(i: int) -> void:
-	var p := GameState.player()
-	var pos := to_global(tile_position(i) + Vector3(0, 0.5, 0))
-	if p != null and p.global_position.distance_to(pos) < 14.0:
-		Fx.sparkle(pos)
-
-
-func has_ripe() -> bool:
-	return _ripe_count > 0
-
-
-func _nearest_ripe_index(world_pos: Vector3, radius: float) -> int:
-	var local := to_local(world_pos)
-	var best := -1
-	var best_d := radius * radius
-	for i in _stages.size():
-		if _stages[i] != RIPE or _owned[i] == 0:
-			continue
-		var tp := tile_position(i)
-		var d := Vector2(tp.x - local.x, tp.z - local.z).length_squared()
-		if d <= best_d:
-			best_d = d
-			best = i
-	return best
-
-
-## World position of the closest ripe tile (the field centre if none).
-func nearest_ripe(world_pos: Vector3) -> Vector3:
-	var i := _nearest_ripe_index(world_pos, 9999.0)
-	if i == -1:
-		return global_position
-	var p := to_global(tile_position(i))
-	p.y = 0.0
-	return p
-
-
-## Harvests one ripe tile within `radius` of `world_pos`. The caller then pushes
-## item_id() into a stack, flying in from last_harvest_position.
-## v5: one ripe tile, wherever it is (farmhands).
-func take_ripe() -> bool:
-	return harvest_near(global_position, 9999.0)
-
-
-func harvest_near(world_pos: Vector3, radius: float) -> bool:
-	if _ripe_count <= 0:
-		return false
-	var i := _nearest_ripe_index(world_pos, radius)
-	if i == -1:
-		return false
-	var grow := crop.grow_time_s * GameState.get_stat("grow_time_mult")
-	_timers[i] = grow
-	_totals[i] = grow
-	_stages[i] = SPROUT
-	_ripe_count -= 1
-	last_harvest_position = to_global(tile_position(i) + Vector3(0, 0.3, 0))
-	if _golden[i] == 1:
-		# A golden crop is worth 10x: the item plus the difference in cash.
-		_golden[i] = 0
-		GameState.bump("golden")
-		var bonus := GameState.price_of(item_id()) * (Config.GOLDEN_VALUE_MULT - 1)
-		GameState.add_money(bonus)
-		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
-		Fx.sparkle(last_harvest_position)
-		AudioManager.play("kaching", 1.4, -8.0)
-	_update_tile(i)
-	GameState.record_production(item_id())
-	return true
-
-
-func ripe_count() -> int:
-	return _ripe_count
-
-
-func produced_items() -> Array:
-	return [item_id()]
-
-
+# ---------------------------------------------------------------- card
 func _info() -> Dictionary:
-	var rows_out: Array = [
-		Tappable.row("Tiles", "%d / %d" % [tiles_owned(), max_tiles()]),
-		Tappable.row("Grow time", Tappable.seconds(crop.grow_time_s * GameState.get_stat("grow_time_mult")) + " per tile"),
-		Tappable.row("Sells for", GameState.format_money(GameState.price_of(item_id()))),
-		Tappable.row("Ripe now", "%d / %d" % [_ripe_count, tiles_owned()]),
-	]
-	if is_full():
-		rows_out.append(Tappable.row("Field", "complete"))
-	else:
-		rows_out.append(Tappable.bar("Next tile", next_tile_cost() - tile_money_left(), next_tile_cost(), UiKit.item_icon(&"cash")))
-		var mats := next_tile_materials()
-		for key in mats:
-			rows_out.append(Tappable.bar("Also needs " + Tappable.item_name(StringName(key)).to_lower(),
-				int(mats[key]) - tile_material_left(StringName(key)), int(mats[key]), UiKit.item_icon(StringName(key))))
-		rows_out.append(Tappable.row("Full field pays", GameState.format_money(full_field_reward()) + " once"))
+	var rows_out: Array = []
+	var by_crop := {}
+	for i in cell_count():
+		if _state[i] >= GROWING:
+			by_crop[_item_of(i)] = int(by_crop.get(_item_of(i), 0)) + 1
+	for id: StringName in by_crop:
+		rows_out.append(Tappable.row(Tappable.item_name(id), "%d cells" % by_crop[id]))
+	rows_out.append(Tappable.row("Ripe now", "%d / %d" % [_ripe_count, cell_count()]))
+	var wild := count_state(WILD)
+	var dug := count_state(DUG)
+	var fed := count_state(FED)
+	if wild > 0:
+		rows_out.append(Tappable.row("To dig", "%d" % wild))
+	if dug > 0:
+		rows_out.append(Tappable.row("Need scraps", "%d" % dug))
+	if fed > 0:
+		rows_out.append(Tappable.row("Ready to plant", "%d" % fed))
+	rows_out.append(Tappable.row("Harvests per planting", "%d" % harvests_per_planting()))
 	rows_out.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
-	return {"title": "%s Field" % crop.item.display_name, "icon": crop.item.icon,
-		"description": crop.description + " Stand on a price peg to till another tile.", "rows": rows_out}
+	return {"title": "Farm Block %d" % block, "icon": UiKit.item_icon(&"seed_carrot"),
+		"description": "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows one crop: the first packet sets it. Crops grow back %d times before the cell needs digging again." % harvests_per_planting(),
+		"rows": rows_out}
 
 
-## v5: a field has no basket. Helpers carry the harvest straight to where it
-## is used, so a field is neither a pile to take from nor one to drop into.
+## A block has no basket: helpers carry the harvest straight to where it is used.
 func get_source_container(_id: StringName) -> ItemContainer:
 	return null
 

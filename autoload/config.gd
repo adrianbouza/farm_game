@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 8
+const SAVE_VERSION := 13
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -51,6 +51,9 @@ const GOD_MODE_DROP_INTERVAL := 0.02
 const WELCOME_GIFT_MONEY := 500
 const WELCOME_GIFT_LOGS := 20
 const OFFLINE_RATE := 0.5            # share of automated income paid offline
+## Play-test 8: the most a farm keeps while away, by Night Shift level (0-6):
+## $4K at the top level.
+const OFFLINE_MONEY_CAP := [600, 1000, 1500, 2000, 2600, 3300, 4000]
 const INCOME_WINDOW := 300.0         # seconds of play that are averaged
 const INCOME_BUCKET := 10.0
 const CASH_MAX_BUNDLES := 40
@@ -87,7 +90,12 @@ const BASE_STATS := {
 	"water_pump": 0.0,
 	"order_reward_mult": 1.0,
 	"wheelbarrow": 0.0,
+	"bicycle": 0.0,
 	"mill_speed_mult": 1.0,
+	# Play-test 4: every workshop's own speed (its upgrade adds 25% a level).
+	"sauce_kitchen_speed_mult": 1.0, "bakery_speed_mult": 1.0, "jam_cottage_speed_mult": 1.0,
+	"sawmill_speed_mult": 1.0, "kiln_speed_mult": 1.0, "well_speed_mult": 1.0, "hay_baler_speed_mult": 1.0,
+	"dairy_speed_mult": 1.0, "loom_speed_mult": 1.0,
 	# ---- v4
 	"stand_level": 0.0,
 	"helper_speed_mult": 1.0,
@@ -101,6 +109,11 @@ const BASE_STATS := {
 	"processed_price_mult": 1.0,
 	# ---- play-test 3: workers the Workers Hut has room for (Bigger Hut adds more)
 	"worker_slots": 3.0,
+	# ---- play-test 4: the Seed Shed (Hardy Seeds: harvests per planting; Seed Deals: packet price)
+	"hardy_seeds": 0.0,
+	"seed_price_mult": 1.0,
+	# ---- play-test 5: items of the one kind a hórreo holds (Bigger Hórreos adds 20 a level)
+	"horreo_capacity": 80.0,
 }
 ## [min, max] clamp applied after upgrades.
 const STAT_LIMITS := {
@@ -109,6 +122,7 @@ const STAT_LIMITS := {
 	"pickup_interval": [0.04, 1.0],
 	"doze_chance": [0.0, 1.0],
 	"grow_time_mult": [0.25, 1.0],
+	"seed_price_mult": [0.3, 1.0],
 	"shelf_capacity": [1.0, 48.0],
 	"spawn_interval": [1.5, 60.0],
 	"max_customers": [1.0, 16.0],
@@ -122,6 +136,13 @@ const TRANSFER_ACCEL := 0.9
 const TRANSFER_MIN_SHARE := 0.25
 const PLAYER_ACCEL_TIME := 0.1
 const HARVEST_RADIUS := 0.8
+## Play-test 4: the farming cycle. Seconds of standing on wild ground to dig a
+## cell (it adds up, so walking back and forth digs too), harvests from one
+## planting before the cell is worn out, compost scraps a bin makes on its own.
+const DIG_TIME := 0.3
+const CELL_HARVESTS := 4
+## Seconds between seed packets bought at a Seed Shed stall.
+const SEED_BUY_INTERVAL := 0.2
 const ITEM_FLY_TIME := 0.25
 const PICKUP_PITCH_RESET := 0.5
 
@@ -140,8 +161,18 @@ const SCYTHE_STEP := 0.25
 
 # ---------------------------------------------------------------- v2: gathering, animals, building
 const GATHER_RADIUS := 1.5
+const GRASS_RADIUS := 0.95                     # play-test 5: tall grass is cut by walking into it
 const GATHER_CRATE_CAPACITY := 24
 const PEN_OUTPUT_CAP := 12
+## Play-test 4: vehicles from the Farmhouse. Extra stack room while using one,
+## and the bicycle's speed (it also hops over wooden fences).
+const VEHICLE_CAPACITY := {&"wheelbarrow": 40, &"bicycle": 12}
+const BIKE_SPEED_MULT := 1.3    # play-test 8: was 1.6, too fast to steer
+const BIKE_HOP_TIME := 0.45
+## Play-test 4: every 2nd product an animal also leaves one scraps on the
+## nearest compost bin's heap (within this many metres).
+const PEN_SCRAPS_EVERY := 2
+const PEN_SCRAPS_REACH := 18.0
 const HAPPINESS_WINDOW := 300.0
 const HAPPINESS_BUCKET := 10.0
 const HAPPY_THRESHOLD := 0.8
@@ -206,7 +237,7 @@ const PLAYER_ARROW_TIME := 30.0      # seconds the "this is you" arrow stays eac
 const COL_PLAYER_RING := Color("fff6dc")   # warm white, used by no other character
 
 # ---------------------------------------------------------------- customers
-const CUSTOMER_SPEED := 4.5
+const CUSTOMER_SPEED := 2.7       # play-test 5: a stroll (the farmer walks at 5)
 const FIRST_CUSTOMER_DELAY := 0.5
 const CUSTOMER_PATIENCE := 30.0
 const CUSTOMER_TAKE_INTERVAL := 0.1

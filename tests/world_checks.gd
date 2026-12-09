@@ -6,13 +6,28 @@ extends RefCounted
 ## of the two interaction zones (where the farmer actually stands), with every
 ## zone open.
 
-const FIELD_TO_USE := 8.0       # field edge -> its shelf or a processing input
-const SHELF_TO_TILL := 6.0      # shelf -> checkout and -> cash pad
+## Play-test 5: the hall's back wall holds the bakery and dairy units, so the
+## produce tables stand a row further in.
+const FIELD_TO_USE := 12.0      # field edge -> its shelf or a processing input
+const SHELF_TO_TILL := 7.0      # shelf -> checkout and -> cash pad
 ## v5 (2.4): a Compost Bin within this walk of every spot where things are picked up.
 const BIN_REACH := 10.0
+## Play-test 7: bins stand in the corners of the Woodlot and the Quarry, and the
+## Sawmill has none of its own. Logs, stone and planks are building materials,
+## never trash, so their spots may be further from one.
+const MATERIAL_BIN_REACH := 25.0    # play-test 8: the bins by the Sawmill and the Seed Hut are gone (planks go to building sites)
 const FIELD_GAP := Vector2(1.5, 3.0)
 const HUB_TO_ZONE := 30.0
 const SOURCE_TO_WORKSHOP := 8.0
+## Play-test 4: the Barn's stalls are indoors, so their products walk further.
+## Play-test 5: the oven is in the Farmhouse kitchen, across lane L1 from the
+## Barnyard's south gate.
+const STALL_TO_WORKSHOP := 36.0
+## Play-test 7: the Loom stands in the Farmhouse's old cottage (the player's
+## choice), across the farm from the Sheep Meadow: the wool need only get there.
+const LOOM_IN_HOUSE := 120.0
+## Play-test 4: bins stand in the farmland's corners, so the middle blocks are a little further.
+const BLOCK_BIN_REACH := 12.0
 const BAY_TO_HUB := 10.0
 const FRONT := 1.5              # clear walkable ground in front of everything
 ## Documented deviation (README, "v5 layout"): the stand holds all 18 shelves,
@@ -26,15 +41,17 @@ const HUB_HALF := Vector2(12.4, 6.05)
 ## (west to east within its row), row (north to south)].
 ## Play-test 3: the crops lie side by side in one farmland (row 3), each with
 ## its workshop right behind it (row 2), the Windmill next to the Stone Mill.
+## Play-test 7: the Jam Cottage moved into the Farmhouse (row 4).
 const MAP_AREAS := {
 	"Woodlot": ["World/Gather/Woodlot", 1, 1], "Sawmill": ["World/Sites/SiteSawmill", 2, 1], "Quarry": ["World/Gather/Quarry", 3, 1],
 	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
-	"Barnyard": ["World/Pens/CowPen", 1, 2], "Bakery": ["World/Buildings/Bakery", 2, 2], "Stone Mill": ["World/Buildings/StoneMill", 3, 2],
-	"Windmill": ["World/Sites/SiteWindmill", 4, 2], "Sauce Kitchen": ["World/Buildings/SauceKitchen", 5, 2],
-	"Jam Cottage": ["World/Buildings/JamCottage", 6, 2], "Sheep Meadow": ["World/Pens/SheepPen", 7, 2],
-	"Pumpkin Hollow": ["World/Fields/PumpkinField1", 1, 3], "Golden Acres": ["World/Fields/WheatField1", 2, 3], "Home Field": ["World/Fields/CarrotField1", 3, 3],
-	"Red Rows": ["World/Fields/TomatoField1", 4, 3], "Berry Hill": ["World/Fields/StrawberryField1", 5, 3], "Hórreos": ["World/Storage/Horreo1", 6, 3],
-	"Farmhouse": ["World/Sites/SiteFarmhouse", 1, 4], "Farm Stand": ["World/FarmStand", 2, 4], "Loading Bay": ["World/Orders/PickupBay", 3, 4],
+	"Barnyard": ["World/Pens/CowPen", 1, 2], "Seed Hut": ["World/Buildings/SeedHut", 2, 2],
+	"Windmill": ["World/Sites/SiteWindmill", 3, 2],
+	"Workers Hut": ["World/Buildings/HelperHut", 5, 2], "Stone Mill": ["World/Buildings/StoneMill", 6, 2],
+	"Sheep Meadow": ["World/Pens/SheepPen", 7, 2],
+	"Farm Block 7": ["World/Fields/Block7", 1, 3], "Farm Block 3": ["World/Fields/Block3", 2, 3], "Farm Block 1": ["World/Fields/Block1", 3, 3],
+	"Farm Block 4": ["World/Fields/Block4", 4, 3], "Farm Block 8": ["World/Fields/Block8", 5, 3], "Hórreos": ["World/Storage/Horreo1", 6, 3],
+	"Farmhouse": ["World/Buildings/Farmhouse", 1, 4], "Farm Stand": ["World/FarmStand", 2, 4], "Loading Bay": ["World/Orders/PickupBay", 3, 4],
 }
 
 var _lines: Array = []
@@ -52,6 +69,7 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	var tree := main.get_tree()
 	# Fresh-game checks first (what a new player sees).
 	_check_spawns("new game")
+	_check_pads()
 	for u in GameState.unlock_order:
 		GameState.unlock(u.id)
 	for r in GameState.restoration_order:
@@ -127,8 +145,8 @@ func _stop(container: Node) -> Array:
 
 
 func _field_stop(f: Field) -> Array:
-	# Anywhere along the tilled edge (harvest reach from the border).
-	return [f, Vector2(f.cols * 0.5 + 0.3, f.rows * 0.5 + 0.3)]
+	# Anywhere along the block's edge (harvest reach from the border).
+	return [f, Vector2(Field.SIZE * 0.5 + 0.3, Field.SIZE * 0.5 + 0.3)]
 
 
 func _shelf(id: StringName) -> Shelf:
@@ -155,19 +173,24 @@ func _check_distances() -> void:
 	var tree := _main.get_tree()
 	var stand := tree.get_first_node_in_group("farm_stand") as FarmStand
 	var fields: Array = tree.get_nodes_in_group("fields")
+	# Play-test 4: any crop grows on any block, so a block only has to be near
+	# somewhere one of the crops is used.
 	for f: Field in fields:
 		var best := INF
 		var what := "nothing"
-		var shelf := _shelf(f.item_id())
-		if shelf != null:
-			best = walk(_field_stop(f), _stop(shelf))
-			what = "its shelf"
-		for b: ProcessingBuilding in _buildings():
-			if b.trays.has(f.item_id()):
-				var d := walk(_field_stop(f), _stop(b.trays[f.item_id()]))
-				if d < best:
-					best = d
-					what = String(b.name)
+		for crop: StringName in GameState.crops:
+			var shelf := _shelf(crop)
+			if shelf != null:
+				var ds := walk(_field_stop(f), _stop(shelf))
+				if ds < best:
+					best = ds
+					what = "the %s shelf" % crop
+			for b: ProcessingBuilding in _buildings():
+				if b.trays.has(crop):
+					var d := walk(_field_stop(f), _stop(b.trays[crop]))
+					if d < best:
+						best = d
+						what = String(b.name)
 		_limit("%s edge -> %s" % [f.name, what], best, FIELD_TO_USE)
 		_limit("hub -> %s" % f.name, walk([stand, HUB_HALF], _field_stop(f)), HUB_TO_ZONE)
 	# Neighbouring fields: 2-3 m of path between them (tile edge to tile edge).
@@ -201,7 +224,9 @@ func _check_distances() -> void:
 				if d < best_g:
 					best_g = d
 					what_g = String(b.name)
-		if what_g != "":
+		# Tall grass is for the Compost Bin beside it first (see _check_bins);
+		# the Hay Baler is in the Barnyard, with the animals it feeds.
+		if what_g != "" and area.item_id() != &"cut_grass":
 			_limit("%s -> %s" % [area.name, what_g], best_g, SOURCE_TO_WORKSHOP)
 	for n: Node in tree.get_nodes_in_group("item_sources"):
 		if n is Field or n is ProcessingBuilding or n is Shelf or n is GatherArea or not (n is Node3D):
@@ -221,7 +246,11 @@ func _check_distances() -> void:
 						best = d
 						what = String(b.name)
 			if what != "":
-				_limit("%s %s -> %s" % [n.name, id, what], best, SOURCE_TO_WORKSHOP)
+				var stall: bool = n is AnimalPen and (n as AnimalPen).is_stall()
+				var lim := STALL_TO_WORKSHOP if stall else SOURCE_TO_WORKSHOP
+				if what == "Loom":
+					lim = LOOM_IN_HOUSE
+				_limit("%s %s -> %s" % [n.name, id, what], best, lim)
 	for bay: Node3D in tree.get_nodes_in_group("vehicle_bays"):
 		if String(bay.name) == "PickupBay":
 			var slots: Vector3 = bay.to_global(Vector3(0, 0, float(bay.get("slot_offset"))))
@@ -248,12 +277,15 @@ func _check_bins() -> void:
 	var bins := tree.get_nodes_in_group("bins")
 	_add(bins.size() >= 7, "%d Compost Bins on the map (about 7 or more)" % bins.size())
 	for f: Field in tree.get_nodes_in_group("fields"):
-		_limit("%s -> a bin" % f.name, _nearest_bin(_field_stop(f)), BIN_REACH)
+		_limit("%s -> a bin" % f.name, _nearest_bin(_field_stop(f)), BLOCK_BIN_REACH)
 	for b: ProcessingBuilding in _buildings():
 		for id: StringName in b.outputs:
-			_limit("%s %s output -> a bin" % [b.name, id], _nearest_bin(_stop(b.outputs[id])), BIN_REACH)
+			var item: ItemData = GameState.items.get(id)
+			var reach := MATERIAL_BIN_REACH if item != null and item.category == &"material" else BIN_REACH
+			_limit("%s %s output -> a bin" % [b.name, id], _nearest_bin(_stop(b.outputs[id])), reach)
 	for pen: AnimalPen in tree.get_nodes_in_group("pens"):
-		_limit("%s product -> a bin" % pen.name, _nearest_bin(_stop(pen.product)), BIN_REACH)
+		# Barn stalls: the bins stand at the barn's two ends, clear of its doors.
+		_limit("%s product -> a bin" % pen.name, _nearest_bin(_stop(pen.product)), 16.0 if pen.is_stall() else BIN_REACH)
 	for area: GatherArea in tree.get_nodes_in_group("gather_areas"):
 		var worst := 0.0
 		for pt in area.points:
@@ -263,7 +295,8 @@ func _check_bins() -> void:
 			holder.global_position = at
 			worst = maxf(worst, maxf(0.0, _nearest_bin([holder, Vector2.ZERO]) - Config.GATHER_RADIUS))
 			holder.free()
-		_limit("%s (furthest tree or rock) -> a bin" % area.name, worst, BIN_REACH)
+		var mat: ItemData = GameState.items.get(area.item_id())
+		_limit("%s (furthest tree or rock) -> a bin" % area.name, worst, MATERIAL_BIN_REACH if mat != null and mat.category == &"material" else BIN_REACH)
 
 
 # ---------------------------------------------------------------- v5: master map (8.2)
@@ -311,6 +344,117 @@ func _check_layout() -> void:
 	_add(stand != null and stand.global_position.z > 8.0, "master map: the Farm Stand is on the road at the south edge")
 
 
+# ---------------------------------------------------------------- play-test 5: pads
+## Every pad the farmer stands on (buy pads, building-site pads, seed mats,
+## cash pads) lies on clear ground: not across a fence or a wall, not under a
+## decoration, a pile or a worker's spot, and not across another pad that can
+## be on the ground at the same time.
+func _check_pads() -> void:
+	var tree := _main.get_tree()
+	var space := _main.get_world_3d().direct_space_state
+	# [name, transform, size (x, z), unlock id it belongs to, node]
+	var pads: Array = []
+	for pad: UnlockPad in tree.get_nodes_in_group("unlock_pads"):
+		pads.append([String(_main.get_path_to(pad)), pad.global_transform, pad.footprint, pad.unlock_id, pad])
+	for site: RestorationSite in tree.get_nodes_in_group("restoration_sites"):
+		var t := site.global_transform
+		t.origin = site.to_global(site.pad_offset)
+		pads.append([String(_main.get_path_to(site)) + " pad", t, site.pad_size, StringName("restore_" + String(site.data.id) if site.data != null else ""), site])
+	for stall: SeedStall in tree.get_nodes_in_group("seed_stalls"):
+		pads.append([String(_main.get_path_to(stall)) + " mat", stall.global_transform, SeedStall.MAT_SIZE, &"", stall])
+	for cash: CashPad in tree.get_nodes_in_group("cash_pads"):
+		pads.append([String(_main.get_path_to(cash)), cash.global_transform, CashPad.HALF * 2.0, &"", cash])
+	var bad: Array = []
+	var points: Array = []      # [name, position, owner node]
+	for n: Node3D in _main.get_node("World/Decor").get_children():
+		points.append(["decoration " + String(n.name), n.global_position, n])
+	for h: Node3D in tree.get_nodes_in_group("helpers"):
+		points.append(["worker " + String(h.name), h.global_position, h])
+	for b: ProcessingBuilding in tree.get_nodes_in_group("buildings"):
+		for id: StringName in b.trays:
+			points.append(["%s %s tray" % [b.name, id], (b.trays[id] as Node3D).global_position, b])
+		for id: StringName in b.outputs:
+			points.append(["%s %s pile" % [b.name, id], (b.outputs[id] as Node3D).global_position, b])
+	for p: Array in pads:
+		var t: Transform3D = p[1]
+		var size: Vector2 = p[2]
+		var target: Node = null
+		# (play-test 6: a building-site pad may cover what is built after it,
+		# such as the Farmhouse Kitchen's pad and the range that goes in it)
+		var later := func(n: Node) -> bool: return _follows(_gate_of(n), p[3])
+		if p[3] != &"" and GameState.unlocks.has(p[3]):
+			target = _main.get_node_or_null((GameState.unlocks[p[3]] as UnlockData).target_node)
+		# Fences, walls and buildings (a pad may sit where its own building will stand).
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(size.x - 0.16, 1.0, size.y - 0.16)
+		q.shape = box
+		q.transform = Transform3D(t.basis, t.origin + Vector3(0, 0.6, 0))
+		q.collision_mask = 1
+		for hit: Dictionary in space.intersect_shape(q, 8):
+			var col := hit["collider"] as Node
+			if col == null or col == p[4] or (p[4] as Node).is_ancestor_of(col) or (target != null and (target == col or target.is_ancestor_of(col))) or later.call(col):
+				continue
+			# A building site's ruin is cleared away before the pads of what follows it appear.
+			var site := col.get_parent() as RestorationSite
+			if site != null and site.data != null and _follows(p[3], StringName("restore_" + String(site.data.id))):
+				continue
+			bad.append("%s lies across %s" % [p[0], _main.get_path_to(col)])
+		# Decorations, workers' spots and workshop piles.
+		for pt: Array in points:
+			if pt[2] == target or pt[2] == p[4] or (target != null and target.is_ancestor_of(pt[2])) or later.call(pt[2]):
+				continue
+			var local: Vector3 = t.affine_inverse() * (pt[1] as Vector3)
+			if absf(local.x) < size.x * 0.5 and absf(local.z) < size.y * 0.5:
+				# A worker hired on this very pad starts on it.
+				if pt[2] is Helper and target == null and p[3] != &"" and String(p[3]).begins_with("carrier_"):
+					continue
+				bad.append("%s has %s on it" % [p[0], pt[0]])
+	# Pads across each other (unless one only appears once the other is gone).
+	for i in pads.size():
+		for j in range(i + 1, pads.size()):
+			var a: Array = pads[i]
+			var b: Array = pads[j]
+			var ta: Transform3D = a[1]
+			var tb: Transform3D = b[1]
+			var d := tb.origin - ta.origin
+			var half := ((a[2] as Vector2) + (b[2] as Vector2)) * 0.5
+			# (pads stand square to the map or a quarter turn round)
+			var sa: Vector2 = a[2] if absf(ta.basis.x.x) > 0.7 else Vector2((a[2] as Vector2).y, (a[2] as Vector2).x)
+			var sb: Vector2 = b[2] if absf(tb.basis.x.x) > 0.7 else Vector2((b[2] as Vector2).y, (b[2] as Vector2).x)
+			half = (sa + sb) * 0.5
+			if absf(d.x) >= half.x - 0.1 or absf(d.z) >= half.y - 0.1:
+				continue
+			if d.length() < 0.05 or _follows(a[3], b[3]) or _follows(b[3], a[3]):
+				continue
+			bad.append("%s and %s overlap" % [a[0], b[0]])
+	for line: String in bad:
+		_add(false, "pad: " + line)
+	_add(bad.is_empty(), "%d pads lie on clear ground (no fence, wall, decoration, pile or other pad)" % pads.size())
+
+
+## True if unlock `later` can only be bought after `first` (directly or not).
+## The unlock whose target is `n` (or holds it), if any.
+func _gate_of(n: Node) -> StringName:
+	for id: StringName in GameState.unlocks:
+		var path := (GameState.unlocks[id] as UnlockData).target_node
+		if path == NodePath(""):
+			continue
+		var t := _main.get_node_or_null(path)
+		if t != null and (t == n or t.is_ancestor_of(n)):
+			return id
+	return &""
+
+
+func _follows(later: StringName, first: StringName, depth: int = 0) -> bool:
+	if later == &"" or first == &"" or depth > 12 or not GameState.unlocks.has(later):
+		return false
+	for pre: StringName in (GameState.unlocks[later] as UnlockData).prerequisites:
+		if pre == first or _follows(pre, first, depth + 1):
+			return true
+	return false
+
+
 ## Nearest point of the checkout's serve zone to `toward`.
 func _serve_point(checkout: Checkout, toward: Vector3) -> Vector3:
 	var local := checkout.to_local(Vector3(toward.x, 0, toward.z))
@@ -321,8 +465,9 @@ func _serve_point(checkout: Checkout, toward: Vector3) -> Vector3:
 
 
 func _rect_gap(a: Field, b: Field) -> float:
-	var ra := Rect2(a.global_position.x - a.cols * 0.5, a.global_position.z - a.rows * 0.5, a.cols, a.rows)
-	var rb := Rect2(b.global_position.x - b.cols * 0.5, b.global_position.z - b.rows * 0.5, b.cols, b.rows)
+	var n := float(Field.SIZE)
+	var ra := Rect2(a.global_position.x - n * 0.5, a.global_position.z - n * 0.5, n, n)
+	var rb := Rect2(b.global_position.x - n * 0.5, b.global_position.z - n * 0.5, n, n)
 	var dx := maxf(maxf(ra.position.x - rb.end.x, rb.position.x - ra.end.x), 0.0)
 	var dz := maxf(maxf(ra.position.y - rb.end.y, rb.position.y - ra.end.y), 0.0)
 	return Vector2(dx, dz).length()
@@ -382,8 +527,6 @@ func _check_reserved() -> void:
 		q.collision_mask = 1
 		for hit: Dictionary in space.intersect_shape(q, 8):
 			var at := String(_main.get_path_to(hit["collider"] as Node))
-			if at.begins_with("World/Buildings/SeedShed/"):
-				continue      # the Seed Shed now stands on the spot kept for it
 			bad.append("%s in %s" % [at, r])
 		var things: Array = []
 		_collect(_main, things)
@@ -394,7 +537,7 @@ func _check_reserved() -> void:
 				bad.append("%s in %s" % [_main.get_path_to(n), r])
 	for b: String in bad:
 		_add(false, "kept-free spot: " + b)
-	_add(bad.is_empty() and ground.reserved_rects.size() >= 6, "the %d spots kept for upgrade stations are free" % ground.reserved_rects.size())
+	_add(bad.is_empty() and ground.reserved_rects.size() >= 5, "the %d spots kept for upgrade stations are free" % ground.reserved_rects.size())
 
 
 func _collect(node: Node, out: Array) -> void:

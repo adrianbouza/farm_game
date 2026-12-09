@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"counter_composted_3"
+order = 7
+text = "Add scraps to 3 dug cells"
+kind = &"counter"
+target = &"composted"
+count = 3
+reward_money = 5

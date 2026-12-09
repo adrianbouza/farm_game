@@ -3408,8 +3408,8 @@ msgstr "leer: nimmt alles"
 msgid "Hórreo"
 msgstr "Hórreo"
 
-msgid "Holds one kind of item, up to %d. Push items in at the east end, pull them out at the west end. Once empty it takes anything."
-msgstr "Fasst nur eine Warenart, bis zu %d. Am Ostende hineinlegen, am Westende herausnehmen. Wenn er leer ist, nimmt er alles."
+msgid "Holds one kind of item, up to %d. Push items in at the east side, pull them out at the west side. Once empty it takes anything."
+msgstr "Fasst nur eine Warenart, bis zu %d. An der Ostseite hineinlegen, an der Westseite herausnehmen. Wenn er leer ist, nimmt er alles."
 
 msgid "Hórreo %d"
 msgstr "Hórreo %d"
@@ -3417,8 +3417,8 @@ msgstr "Hórreo %d"
 msgid "Hórreos"
 msgstr "Hórreos"
 
-msgid "Each hórreo holds one kind of item. Push items in at the east end, pull them out at the west end."
-msgstr "Jeder Hórreo fasst nur eine Warenart. Am Ostende hineinlegen, am Westende herausnehmen."
+msgid "Each hórreo holds one kind of item. Push items in at the east side, pull them out at the west side."
+msgstr "Jeder Hórreo fasst nur eine Warenart. An der Ostseite hineinlegen, an der Westseite herausnehmen."
 
 msgid "Build a hórreo first"
 msgstr "Baue zuerst einen Hórreo"
@@ -3435,5 +3435,854 @@ msgstr "Erntet das Feld und bringt jede Ladung zu ihrem Regal, einer Werkstatt, 
 msgid "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
 msgstr "Bringt, was die Werkstatt herstellt, zu ihrem Regal, zu einer Werkstatt, die es braucht, oder zu einem Hórreo."
 
-msgid "A Galician granary for one kind of item, up to 80. Push items in at the east end, pull them out at the west end."
-msgstr "Ein galicischer Kornspeicher für eine Warenart, bis zu 80. Am Ostende hineinlegen, am Westende herausnehmen."
+msgid "A Galician granary for one kind of item, up to 80. Push items in at the east side, pull them out at the west side."
+msgstr "Ein galicischer Kornspeicher für eine Warenart, bis zu 80. An der Ostseite hineinlegen, an der Westseite herausnehmen."
+
+msgid "%s, every farm block"
+msgstr "%s, alle Feldblöcke"
+
+msgid "Farm blocks"
+msgstr "Feldblöcke"
+
+msgid "Gardener"
+msgstr "Gärtner"
+
+msgid "%s on the farm blocks -> shelf, workshop or storage"
+msgstr "%s auf den Feldblöcken -> Regal, Werkstatt oder Lager"
+
+msgid "Digs, composts and replants worn-out cells"
+msgstr "Gräbt, düngt und bepflanzt erschöpfte Felder neu"
+
+msgid "Hay Loft"
+msgstr "Heuboden"
+
+msgid "Stack hay here: drop it on the left mat, take it from the right one. Feeders fetch hay from the loft."
+msgstr "Stapel hier Heu: links ablegen, rechts nehmen. Die Tierpfleger holen sich hier Heu."
+
+msgid "Hay"
+msgstr "Heu"
+
+msgid "%d cells"
+msgstr "%d Felder"
+
+msgid "To dig"
+msgstr "Zu graben"
+
+msgid "Need scraps"
+msgstr "Brauchen Abfälle"
+
+msgid "Ready to plant"
+msgstr "Bereit zum Pflanzen"
+
+msgid "Harvests per planting"
+msgstr "Ernten pro Pflanzung"
+
+msgid "Farm Block %d"
+msgstr "Feldblock %d"
+
+msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. Crops grow back %d times before the cell needs digging again."
+msgstr "Bleib auf wildem Boden stehen, um ihn umzugraben, lauf mit Abfällen und dann mit einer Samentüte darüber. Die Pflanzen wachsen %d-mal nach, bevor du wieder graben musst."
+
+msgid "%s Seeds"
+msgstr "%s-Samen"
+
+msgid "Not for sale yet: buy the %s seeds on the pad in front of this counter."
+msgstr "Noch nicht im Verkauf: Kaufe die %s-Samen auf der Platte vor dieser Theke."
+
+msgid "Stand on the mat to buy packets. Each packet plants one composted cell."
+msgstr "Stell dich auf die Matte, um Tüten zu kaufen. Jede Tüte bepflanzt ein gedüngtes Feld."
+
+msgid "Packet"
+msgstr "Tüte"
+
+msgid "Harvests per packet"
+msgstr "Ernten pro Tüte"
+
+msgid "How farming works"
+msgstr "So funktioniert der Anbau"
+
+msgid "1. Walk over wild ground to dig it.\n2. Bring scraps from a green bin to the dug cells.\n3. Buy seed packets in the Seed Shed, then walk over the composted cells to plant them."
+msgstr "1. Lauf über wilden Boden, um ihn umzugraben.\n2. Bring Abfälle aus einer grünen Tonne zu den umgegrabenen Feldern.\n3. Kaufe Samentüten im Saatgutschuppen und lauf über die gedüngten Felder, um sie zu bepflanzen."
+
+msgid "Scraps make compost"
+msgstr "Abfälle werden Dünger"
+
+msgid "The green bins turn rubbish into scraps, and they make some on their own. You only pick up as many scraps as your fields can use."
+msgstr "Die grünen Tonnen machen aus Müll Abfälle und erzeugen auch selbst welche. Du nimmst nur so viele Abfälle, wie deine Felder brauchen."
+
+msgid "Seed packets"
+msgstr "Samentüten"
+
+msgid "Go into the Seed Shed and stand on a crop's mat to buy packets. One packet plants one composted cell, with any crop you like."
+msgstr "Geh in den Saatgutschuppen und stell dich auf die Matte einer Pflanze, um Tüten zu kaufen. Eine Tüte bepflanzt ein gedüngtes Feld, mit einer Pflanze deiner Wahl."
+
+msgid "Crops grow back"
+msgstr "Pflanzen wachsen nach"
+
+msgid "A planted cell gives %d harvests. Then it goes wild again: dig it, add scraps and plant it once more."
+msgstr "Ein bepflanztes Feld gibt %d Ernten. Dann verwildert es wieder: umgraben, Abfälle dazu und neu bepflanzen."
+
+msgid "A new farm block"
+msgstr "Ein neuer Feldblock"
+
+msgid "Every block has 9 cells for any crop. Dig, compost and plant it like the first one."
+msgstr "Jeder Block hat 9 Felder für jede Pflanze. Umgraben, düngen und bepflanzen wie beim ersten."
+
+msgid "New seeds"
+msgstr "Neue Samen"
+
+msgid "%s seeds are on sale in the Seed Shed. New seeds are unlocked on the pads inside it."
+msgstr "%s-Samen gibt es jetzt im Saatgutschuppen. Neue Samen schaltest du auf den Platten darin frei."
+
+msgid "The Gardener"
+msgstr "Der Gärtner"
+
+msgid "Gardeners dig worn-out cells, add scraps and plant the same crop again. They pay for the seed packets themselves."
+msgstr "Gärtner graben erschöpfte Felder um, geben Abfälle dazu und pflanzen dieselbe Pflanze neu. Die Samentüten bezahlen sie selbst."
+
+msgid "The Barn"
+msgstr "Die Scheune"
+
+msgid "Each animal has its own stall inside, and they all share the yard behind. Stack hay in the hay loft for the feeders. The Barn's upgrades are on the pad inside."
+msgstr "Jedes Tier hat drinnen seinen eigenen Stall, und alle teilen sich den Hof dahinter. Stapel Heu auf dem Heuboden für die Tierpfleger. Die Verbesserungen der Scheune gibt es auf der Platte drinnen."
+
+msgid "Animals make scraps too"
+msgstr "Tiere machen auch Abfälle"
+
+msgid "Every couple of products, a pen sends scraps to the nearest green bin."
+msgstr "Alle paar Produkte schickt ein Gehege Abfälle zur nächsten grünen Tonne."
+
+msgid "Workshops take their time"
+msgstr "Werkstätten brauchen Zeit"
+
+msgid "Each workshop has an upgrade pad by its door. Its upgrades make it work faster."
+msgstr "Jede Werkstatt hat neben der Tür eine Platte für Verbesserungen. Damit arbeitet sie schneller."
+
+msgid "The wheelbarrow"
+msgstr "Die Schubkarre"
+
+msgid "It is parked by the Farmhouse. Step on its spot to take it, and step on the spot again to leave it there."
+msgstr "Sie steht beim Bauernhaus. Tritt auf ihren Platz, um sie zu nehmen, und noch einmal, um sie dort abzustellen."
+
+msgid "The bicycle"
+msgstr "Das Fahrrad"
+
+msgid "Faster than walking, it hops over wooden fences (not stone walls) and carries 12 items in its basket. Take and park it by the Farmhouse."
+msgstr "Schneller als zu Fuß, springt über Holzzäune (nicht über Steinmauern) und trägt 12 Sachen im Korb. Nimm und parke es beim Bauernhaus."
+
+msgid "Tap to close"
+msgstr "Tippen zum Schließen"
+
+msgid "Bicycle"
+msgstr "Fahrrad"
+
+msgid "Park the %s on its own spot first"
+msgstr "Stell zuerst %s auf seinen Platz"
+
+msgid "Unload some items first"
+msgstr "Lade erst etwas ab"
+
+msgid "in use"
+msgstr "in Benutzung"
+
+msgid "parked here"
+msgstr "hier geparkt"
+
+msgid "Step on a spot to take its vehicle; step on it again to leave it. The wheelbarrow carries 40 more items; the bicycle is fast, hops wooden fences and has a basket for 12."
+msgstr "Tritt auf einen Platz, um sein Fahrzeug zu nehmen, und noch einmal, um es abzustellen. Die Schubkarre trägt 40 Sachen mehr; das Fahrrad ist schnell, springt über Holzzäune und hat einen Korb für 12."
+
+msgid "Plant every cell of Farm Block %d"
+msgstr "Bepflanze jedes Feld von Feldblock %d"
+
+msgid "Carrot Seeds"
+msgstr "Karottensamen"
+
+msgid "A packet of carrot seeds. Walk over a composted cell to plant it."
+msgstr "Eine Tüte Karottensamen. Lauf über ein gedüngtes Feld, um sie zu pflanzen."
+
+msgid "Pumpkin Seeds"
+msgstr "Kürbissamen"
+
+msgid "A packet of pumpkin seeds. Walk over a composted cell to plant it."
+msgstr "Eine Tüte Kürbissamen. Lauf über ein gedüngtes Feld, um sie zu pflanzen."
+
+msgid "Strawberry Seeds"
+msgstr "Erdbeersamen"
+
+msgid "A packet of strawberry seeds. Walk over a composted cell to plant it."
+msgstr "Eine Tüte Erdbeersamen. Lauf über ein gedüngtes Feld, um sie zu pflanzen."
+
+msgid "Tomato Seeds"
+msgstr "Tomatensamen"
+
+msgid "A packet of tomato seeds. Walk over a composted cell to plant it."
+msgstr "Eine Tüte Tomatensamen. Lauf über ein gedüngtes Feld, um sie zu pflanzen."
+
+msgid "Wheat Seeds"
+msgstr "Weizensamen"
+
+msgid "A packet of wheat seeds. Walk over a composted cell to plant it."
+msgstr "Eine Tüte Weizensamen. Lauf über ein gedüngtes Feld, um sie zu pflanzen."
+
+msgid "Plant your first seeds"
+msgstr "Pflanze deine ersten Samen"
+
+msgid "Golden Grain"
+msgstr "Goldenes Korn"
+
+msgid "Buy wheat seeds"
+msgstr "Kaufe Weizensamen"
+
+msgid "Plant every cell of a farm block"
+msgstr "Bepflanze jedes Feld eines Feldblocks"
+
+msgid "Every Block"
+msgstr "Jeder Block"
+
+msgid "Own all ten farm blocks with every cell planted"
+msgstr "Besitze alle zehn Feldblöcke, jedes Feld bepflanzt"
+
+msgid "Dig 3 cells: stand on wild ground"
+msgstr "Grabe 3 Felder um: bleib auf wildem Boden stehen"
+
+msgid "Bring scraps from a compost bin to the dug cells"
+msgstr "Bring Abfälle aus einem Komposter zu den umgegrabenen Feldern"
+
+msgid "Buy carrot seeds at the Seed Shed and plant them"
+msgstr "Kaufe Karottensamen im Saatgutschuppen und pflanze sie"
+
+msgid "Buy Farm Block 2"
+msgstr "Kaufe Feldblock 2"
+
+msgid "Buy wheat seeds at the Seed Shed"
+msgstr "Kaufe Weizensamen im Saatgutschuppen"
+
+msgid "Buy tomato seeds at the Seed Shed"
+msgstr "Kaufe Tomatensamen im Saatgutschuppen"
+
+msgid "Hire a gardener at the Workers Hut"
+msgstr "Stell in der Arbeiterhütte einen Gärtner ein"
+
+msgid "Buy pumpkin seeds at the Seed Shed"
+msgstr "Kaufe Kürbissamen im Saatgutschuppen"
+
+msgid "Buy strawberry seeds at the Seed Shed"
+msgstr "Kaufe Erdbeersamen im Saatgutschuppen"
+
+msgid "Opens the Barnyard: a barn with stalls for chickens, cows and pigs, and a yard they share."
+msgstr "Öffnet den Hof: eine Scheune mit Ställen für Hühner, Kühe und Schweine und einem gemeinsamen Hof."
+
+msgid "Farm Block 2"
+msgstr "Feldblock 2"
+
+msgid "Nine more cells to dig, compost and plant with any seeds."
+msgstr "Neun weitere Felder zum Umgraben, Düngen und Bepflanzen mit beliebigen Samen."
+
+msgid "Farm Block 3"
+msgstr "Feldblock 3"
+
+msgid "Wheat seeds at the Seed Shed. The Stone Mill grinds wheat into flour."
+msgstr "Weizensamen im Saatgutschuppen. Die Steinmühle mahlt Weizen zu Mehl."
+
+msgid "Harvests its crop on every farm block and carries each load to its shelf, a workshop that uses it, or a hórreo."
+msgstr "Erntet seine Pflanze auf allen Feldblöcken und bringt jede Ladung zu ihrem Regal, in eine Werkstatt, die sie braucht, oder in einen Hórreo."
+
+msgid "Farm Block 4"
+msgstr "Feldblock 4"
+
+msgid "Tomato seeds at the Seed Shed. The Sauce Kitchen cooks them into sauce."
+msgstr "Tomatensamen im Saatgutschuppen. Die Saucenküche kocht daraus Sauce."
+
+msgid "Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed packets."
+msgstr "Gräbt erschöpfte Felder um, gibt Abfälle dazu und pflanzt dieselbe Pflanze neu. Bezahlt die Samentüten."
+
+msgid "Farm Block 5"
+msgstr "Feldblock 5"
+
+msgid "Farm Block 6"
+msgstr "Feldblock 6"
+
+msgid "Pumpkin seeds at the Seed Shed. Pumpkins go into the Bakery's pies."
+msgstr "Kürbissamen im Saatgutschuppen. Kürbisse kommen in die Kuchen der Bäckerei."
+
+msgid "Farm Block 7"
+msgstr "Feldblock 7"
+
+msgid "Strawberry seeds at the Seed Shed. The Jam Cottage turns them into jam."
+msgstr "Erdbeersamen im Saatgutschuppen. Das Marmeladenhaus macht daraus Marmelade."
+
+msgid "Farm Block 8"
+msgstr "Feldblock 8"
+
+msgid "Farm Block 9"
+msgstr "Feldblock 9"
+
+msgid "Farm Block 10"
+msgstr "Feldblock 10"
+
+msgid "Faster Bakery"
+msgstr "Schneller: Bäckerei"
+
+msgid "Work speed {from%} to {to%}"
+msgstr "Arbeitstempo {from%} auf {to%}"
+
+msgid "Oil the machines and train the hands: the Bakery works faster."
+msgstr "Maschinen ölen, Leute schulen: Die Bäckerei arbeitet schneller."
+
+msgid "Ride fast, hop wooden fences, a basket for 12"
+msgstr "Schnell fahren, über Holzzäune springen, Korb für 12"
+
+msgid "A farm bicycle: fast, hops over wooden fences and carries a basket. Take it and leave it at the Farmhouse."
+msgstr "Ein Hoffahrrad: schnell, springt über Holzzäune und hat einen Korb. Nimm es am Bauernhaus und stell es dort wieder ab."
+
+msgid "Faster Dairy"
+msgstr "Schneller: Käserei"
+
+msgid "Oil the machines and train the hands: the Dairy works faster."
+msgstr "Maschinen ölen, Leute schulen: Die Käserei arbeitet schneller."
+
+msgid "Faster Egg Packer"
+msgstr "Schneller: Eierpacker"
+
+msgid "Oil the machines and train the hands: the Egg Packer works faster."
+msgstr "Maschinen ölen, Leute schulen: Der Eierpacker arbeitet schneller."
+
+msgid "Hardy Seeds"
+msgstr "Robuste Samen"
+
+msgid "Harvests per planting {from} to {to}"
+msgstr "Ernten pro Pflanzung {from} auf {to}"
+
+msgid "Every planting gives one more harvest before the cell needs digging again."
+msgstr "Jede Pflanzung gibt eine Ernte mehr, bevor das Feld wieder umgegraben werden muss."
+
+msgid "Faster Hay Baler"
+msgstr "Schneller: Heupresse"
+
+msgid "Oil the machines and train the hands: the Hay Baler works faster."
+msgstr "Maschinen ölen, Leute schulen: Die Heupresse arbeitet schneller."
+
+msgid "Faster Jam Cottage"
+msgstr "Schneller: Marmeladenhaus"
+
+msgid "Oil the machines and train the hands: the Jam Cottage works faster."
+msgstr "Maschinen ölen, Leute schulen: Das Marmeladenhaus arbeitet schneller."
+
+msgid "Faster Brick Kiln"
+msgstr "Schneller: Ziegelofen"
+
+msgid "Oil the machines and train the hands: the Brick Kiln works faster."
+msgstr "Maschinen ölen, Leute schulen: Der Ziegelofen arbeitet schneller."
+
+msgid "Faster Loom"
+msgstr "Schneller: Webstuhl"
+
+msgid "Oil the machines and train the hands: the Loom works faster."
+msgstr "Maschinen ölen, Leute schulen: Der Webstuhl arbeitet schneller."
+
+msgid "Faster Sauce Kitchen"
+msgstr "Schneller: Saucenküche"
+
+msgid "Oil the machines and train the hands: the Sauce Kitchen works faster."
+msgstr "Maschinen ölen, Leute schulen: Die Saucenküche arbeitet schneller."
+
+msgid "Sawmill"
+msgstr "Sägewerk"
+
+msgid "Faster Sawmill"
+msgstr "Schneller: Sägewerk"
+
+msgid "Oil the machines and train the hands: the Sawmill works faster."
+msgstr "Maschinen ölen, Leute schulen: Das Sägewerk arbeitet schneller."
+
+msgid "Seed Deals"
+msgstr "Saatgut-Angebote"
+
+msgid "Seed prices {from%} to {to%}"
+msgstr "Samenpreise {from%} auf {to%}"
+
+msgid "The Seed Shed sells its packets cheaper."
+msgstr "Der Saatgutschuppen verkauft seine Tüten billiger."
+
+msgid "Faster Stone Mill"
+msgstr "Schneller: Steinmühle"
+
+msgid "Oil the machines and train the hands: the Stone Mill works faster."
+msgstr "Maschinen ölen, Leute schulen: Die Steinmühle arbeitet schneller."
+
+msgid "Well"
+msgstr "Brunnen"
+
+msgid "Faster Well"
+msgstr "Schneller: Brunnen"
+
+msgid "Oil the machines and train the hands: the Well works faster."
+msgstr "Maschinen ölen, Leute schulen: Der Brunnen arbeitet schneller."
+
+msgid "Carry 40 more items while pushing it"
+msgstr "Trage 40 Sachen mehr, solange du sie schiebst"
+
+msgid "A wheelbarrow for much bigger loads. Take it and leave it at the Farmhouse."
+msgstr "Eine Schubkarre für viel größere Ladungen. Nimm sie am Bauernhaus und stell sie dort wieder ab."
+
+msgid "Park the wheelbarrow on its own spot first"
+msgstr "Stell zuerst die Schubkarre auf ihren Platz"
+
+msgid "Park the bicycle on its own spot first"
+msgstr "Stell zuerst das Fahrrad auf seinen Platz"
+
+msgid "Dig 3 wild cells"
+msgstr "Grabe 3 wilde Felder um"
+
+msgid "Add scraps to 3 dug cells"
+msgstr "Gib Abfälle auf 3 umgegrabene Felder"
+
+msgid "Plant 3 carrot seeds"
+msgstr "Pflanze 3 Karottensamen"
+
+msgid "%d of %d finished"
+msgstr "%d von %d fertig"
+
+msgid "%d of %d taken"
+msgstr "%d von %d belegt"
+
+msgid "%d to buy now"
+msgstr "%d jetzt kaufbar"
+
+msgid "A new roof and an upper floor. Offline cap +2 h and every price +10%."
+msgstr "Ein neues Dach und ein Obergeschoss. Offline-Limit +2 Std. und alle Preise +10%."
+
+msgid "A new workshop"
+msgstr "Eine neue Werkstatt"
+
+msgid "A pen sends scraps to the nearest green bin now and then."
+msgstr "Ein Gehege schickt ab und zu Abfälle zum nächsten grünen Komposter."
+
+msgid "A planted cell gives %d harvests, then it goes wild again."
+msgstr "Ein bepflanztes Feld gibt %d Ernten, dann verwildert es wieder."
+
+msgid "Beds for three more workers in the Workers Hut."
+msgstr "Betten für drei weitere Arbeiter in der Arbeiterhütte."
+
+msgid "Beds"
+msgstr "Betten"
+
+msgid "Bigger Hórreos"
+msgstr "Größere Hórreos"
+
+msgid "Bring what the sign asks for to the building site: %s"
+msgstr "Bring zur Baustelle, was das Schild verlangt: %s"
+
+msgid "Buy pumpkin seeds in the market"
+msgstr "Kaufe Kürbissamen auf dem Markt"
+
+msgid "Buy strawberry seeds in the market"
+msgstr "Kaufe Erdbeersamen auf dem Markt"
+
+msgid "Buy tomato seeds in the market"
+msgstr "Kaufe Tomatensamen auf dem Markt"
+
+msgid "Buy wheat seeds in the market"
+msgstr "Kaufe Weizensamen auf dem Markt"
+
+msgid "Carry the cut grass to the green bin and stand on its pad"
+msgstr "Trag das gemähte Gras zum grünen Komposter und stell dich auf sein Feld"
+
+msgid "Collect your money at the till"
+msgstr "Hol dein Geld an der Kasse ab"
+
+msgid "Compost it: get 3 scraps"
+msgstr "Kompostiere es: hol dir 3 Abfälle"
+
+msgid "Customers buy from here. Stand in front of it to stock it."
+msgstr "Kunden kaufen hier. Stell dich davor, um es aufzufüllen."
+
+msgid "Cut 3 tall grass"
+msgstr "Mähe 3-mal hohes Gras"
+
+msgid "Cut Grass"
+msgstr "Gemähtes Gras"
+
+msgid "Cut in the tall grass. A Compost Bin turns it into scraps, the Hay Baler presses it into hay. It cannot be sold."
+msgstr "Im hohen Gras gemäht. Ein Komposter macht daraus Abfälle, die Heupresse presst es zu Heu. Es kann nicht verkauft werden."
+
+msgid "Cuts the tall grass and carries it to a Compost Bin (for scraps) or the Hay Baler."
+msgstr "Mäht das hohe Gras und bringt es zu einem Komposter (für Abfälle) oder zur Heupresse."
+
+msgid "Cuts the tall grass and carries it to a Compost Bin."
+msgstr "Mäht das hohe Gras und bringt es zu einem Komposter."
+
+msgid "Digs worn-out cells, adds scraps and plants the same crop again."
+msgstr "Gräbt ausgelaugte Felder um, gibt Abfälle dazu und pflanzt dieselbe Pflanze neu."
+
+msgid "Eggs"
+msgstr "Eier"
+
+msgid "First build the Workers Hut: stand on its pad"
+msgstr "Bau zuerst die Arbeiterhütte: stell dich auf ihr Feld"
+
+msgid "First: %s"
+msgstr "Zuerst: %s"
+
+msgid "Golden grain. Mill it into flour or feed it to the chickens."
+msgstr "Goldenes Korn. Mahle es zu Mehl oder verfüttere es an die Hühner."
+
+msgid "Hire a carrot harvester (Workers Hut)"
+msgstr "Heuere einen Karottenernter an (Arbeiterhütte)"
+
+msgid "Hire a cashier (Workers Hut)"
+msgstr "Heuere einen Kassierer an (Arbeiterhütte)"
+
+msgid "Hire a gardener (Workers Hut)"
+msgstr "Heuere einen Gärtner an (Arbeiterhütte)"
+
+msgid "Home. It deserves a new roof and an upper floor."
+msgstr "Dein Zuhause. Es verdient ein neues Dach und ein Obergeschoss."
+
+msgid "Hórreo capacity {from} to {to}"
+msgstr "Hórreo-Kapazität {from} auf {to}"
+
+msgid "Longer granaries: every hórreo holds 20 more."
+msgstr "Längere Speicher: jeder Hórreo fasst 20 mehr."
+
+msgid "Made by Compost Bins from cut grass and anything else dumped in them. Compost for the fields and pig feed. It cannot be sold."
+msgstr "Komposter machen sie aus gemähtem Gras und allem, was sonst hineingeworfen wird. Kompost für die Felder und Schweinefutter. Sie können nicht verkauft werden."
+
+msgid "Make %s here"
+msgstr "Stelle hier %s her"
+
+msgid "Mower"
+msgstr "Mäher"
+
+msgid "Nine more cells to dig, compost and plant. A block grows one crop: the first packet sets it."
+msgstr "Neun weitere Felder zum Umgraben, Kompostieren und Bepflanzen. Ein Block trägt eine Pflanze: das erste Tütchen legt sie fest."
+
+msgid "Old Farmhouse"
+msgstr "Altes Bauernhaus"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Pick up the scraps beside the green bin"
+msgstr "Heb die Abfälle neben dem grünen Komposter auf"
+
+msgid "Presses 3 cut grass from the tall grass into a hay bale."
+msgstr "Presst 3 gemähtes Gras aus dem hohen Gras zu einem Heuballen."
+
+msgid "Presses cut grass into hay bales for cows and sheep."
+msgstr "Presst gemähtes Gras zu Heuballen für Kühe und Schafe."
+
+msgid "Put the %s on its table in the market"
+msgstr "Leg %s auf den passenden Tisch im Markt"
+
+msgid "Stand on the marked pad to pay for: %s"
+msgstr "Stell dich auf das markierte Feld, um zu bezahlen: %s"
+
+msgid "Stand on the pad to dump your stack from the top. Step off to stop. Cut grass becomes scraps one for one, and only the grass is taken while you carry any; every %d other items become 1 Scraps."
+msgstr "Stell dich auf das Feld, um deinen Stapel von oben abzuwerfen. Geh herunter, um aufzuhören. Gemähtes Gras wird eins zu eins zu Abfällen, und solange du welches trägst, wird nur das Gras genommen; je %d andere Dinge werden zu 1 Abfall."
+
+msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows one crop: the first packet sets it. Crops grow back %d times before the cell needs digging again."
+msgstr "Stell dich auf wilden Boden, um ihn umzugraben, geh mit Abfällen darüber und dann mit einem Samentütchen. Ein Block trägt eine Pflanze: das erste Tütchen legt sie fest. Pflanzen wachsen %d-mal nach, bevor das Feld wieder umgegraben werden muss."
+
+msgid "Tall Grass"
+msgstr "Hohes Gras"
+
+msgid "Tap a building to buy its upgrades, or open the hammer menu for all of them."
+msgstr "Tippe ein Gebäude an, um seine Upgrades zu kaufen, oder öffne das Hammer-Menü für alle."
+
+msgid "Tap it to see its recipe and to make it work faster."
+msgstr "Tippe sie an, um ihr Rezept zu sehen und sie schneller zu machen."
+
+msgid "Tap the Workers Hut and hire: %s"
+msgstr "Tippe die Arbeiterhütte an und heuere an: %s"
+
+msgid "Tap this building and buy: %s"
+msgstr "Tippe dieses Gebäude an und kaufe: %s"
+
+msgid "The first seed you plant in a block sets its crop: one crop per block."
+msgstr "Der erste Samen, den du in einem Block pflanzt, legt seine Pflanze fest: eine Pflanze pro Block."
+
+msgid "The Mower"
+msgstr "Der Mäher"
+
+msgid "The tall grass is growing back. It will not take long"
+msgstr "Das hohe Gras wächst nach. Es dauert nicht lange"
+
+msgid "Three cut grass pressed into a bale. Cows and sheep eat it."
+msgstr "Drei gemähtes Gras zu einem Ballen gepresst. Kühe und Schafe fressen es."
+
+msgid "Walk in: every animal has a stall. Tap the Barn for its upgrades."
+msgstr "Geh hinein: jedes Tier hat eine Box. Tippe die Scheune an für ihre Upgrades."
+
+msgid "Walk into the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
+msgstr "Geh ins hohe Gras, um es zu mähen. Ein Komposter macht aus gemähtem Gras Abfälle; die Heupresse presst es zu Heu."
+
+msgid "Walk into the tall grass to cut it"
+msgstr "Geh ins hohe Gras, um es zu mähen"
+
+msgid "Walk over the dark, composted cells to plant your seeds"
+msgstr "Geh über die dunklen, kompostierten Felder, um deine Samen zu pflanzen"
+
+msgid "Walk over the dug cells to spread the scraps"
+msgstr "Geh über die umgegrabenen Felder, um die Abfälle zu verteilen"
+
+msgid "Walk over the ripe crops to harvest them"
+msgstr "Geh über die reifen Pflanzen, um sie zu ernten"
+
+msgid "Walk over the wild ground of your farm block to dig it"
+msgstr "Geh über den wilden Boden deines Feldblocks, um ihn umzugraben"
+
+msgid "Wheat feeds the Stone Mill and the chickens."
+msgstr "Weizen versorgt die Steinmühle und die Hühner."
+
+msgid "Where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more."
+msgstr "Hier wohnen die Arbeiter. Tippe sie an (oder nutze das Upgrade-Menü), um anzuheuern, zu schulen und Platz für mehr zu schaffen."
+
+msgid "Workers and training"
+msgstr "Arbeiter und Schulung"
+
+msgid "Your crops are growing. Customers pay at the till once the market is stocked"
+msgstr "Deine Pflanzen wachsen. Kunden zahlen an der Kasse, sobald der Markt bestückt ist"
+
+msgid "%s seeds are on sale in the market's seed corner."
+msgstr "%s-Samen gibt es jetzt in der Saatgut-Ecke des Marktes."
+
+msgid "Buy carrot seeds: stand on their mat in the market's seed corner"
+msgstr "Kaufe Karottensamen: stell dich auf ihre Matte in der Saatgut-Ecke des Marktes"
+
+msgid "Carry what the order asks for to the vehicle's crates"
+msgstr "Bring, was die Bestellung verlangt, zu den Kisten des Fahrzeugs"
+
+msgid "Keeps the chickens' troughs full and takes the eggs to their shelf."
+msgstr "Hält die Tröge der Hühner voll und bringt die Eier in ihr Regal."
+
+msgid "Pumpkin seeds in the market's seed corner. Pumpkins go into the Bakery's pies."
+msgstr "Kürbissamen in der Saatgut-Ecke des Marktes. Kürbisse kommen in die Kuchen der Bäckerei."
+
+msgid "Strawberry seeds in the market's seed corner. The Jam Cottage turns them into jam."
+msgstr "Erdbeersamen in der Saatgut-Ecke des Marktes. Das Marmeladenhaus macht daraus Marmelade."
+
+msgid "The market's seed corner sells its packets cheaper."
+msgstr "Die Saatgut-Ecke des Marktes verkauft ihre Tütchen günstiger."
+
+msgid "Tomato seeds in the market's seed corner. The Sauce Kitchen cooks them into sauce."
+msgstr "Tomatensamen in der Saatgut-Ecke des Marktes. Die Saucenküche kocht daraus Sauce."
+
+msgid "Wheat seeds in the market's seed corner. The Stone Mill grinds wheat into flour."
+msgstr "Weizensamen in der Saatgut-Ecke des Marktes. Die Steinmühle mahlt Weizen zu Mehl."
+
+msgid "Set up the flour shelf"
+msgstr "Stelle das Mehlregal auf"
+
+msgid "Set up the tomato shelf"
+msgstr "Stelle das Tomatenregal auf"
+
+msgid "Set up the sauce shelf"
+msgstr "Stelle das Saucenregal auf"
+
+msgid "Set up the pumpkin shelf"
+msgstr "Stelle das Kürbisregal auf"
+
+msgid "Set up the strawberry shelf"
+msgstr "Stelle das Erdbeerregal auf"
+
+msgid "%s seeds are on sale in the Seed Hut."
+msgstr "%s-Samen gibt es jetzt in der Saathütte."
+
+msgid "%s rebuilt: %s!"
+msgstr "%s neu gebaut: %s!"
+
+msgid "Rebuilt bigger at"
+msgstr "Größer ab"
+
+msgid "Bigger Hut %d"
+msgstr "Größere Hütte %d"
+
+msgid "Buy carrot seeds: stand on their mat in the Seed Hut"
+msgstr "Kaufe Karottensamen: stell dich auf ihre Matte in der Saathütte"
+
+msgid "Wheat seeds in the Seed Hut. The Stone Mill grinds wheat into flour."
+msgstr "Weizensamen in der Saathütte. Die Steinmühle mahlt Weizen zu Mehl."
+
+msgid "A stone cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: Bigger Hut rebuilds it bigger."
+msgstr "Eine Steinhütte, in der die Arbeiter wohnen. Tippe sie an (oder nutze das Upgrade-Menü), um anzustellen, zu trainieren und Platz für mehr zu schaffen: Größere Hütte baut sie größer neu."
+
+msgid "Tomato seeds in the Seed Hut. The Sauce Kitchen cooks them into sauce."
+msgstr "Tomatensamen in der Saathütte. Die Saucenküche kocht sie zu Soße."
+
+msgid "Farmhouse Kitchen"
+msgstr "Bauernhausküche"
+
+msgid "A stone kitchen built onto the cottage, with room for the Sauce Kitchen's range."
+msgstr "Eine Steinküche am Häuschen, mit Platz für den Herd der Saucenküche."
+
+msgid "Pumpkin seeds in the Seed Hut. Pumpkins go into the Bakery's pies."
+msgstr "Kürbissamen in der Saathütte. Kürbisse kommen in die Kuchen der Bäckerei."
+
+msgid "Bakehouse"
+msgstr "Backhaus"
+
+msgid "The Farmhouse's other wing: a stone bakehouse with room for the Bakery's oven. The house is an L now."
+msgstr "Der andere Flügel des Bauernhauses: ein steinernes Backhaus mit Platz für den Ofen der Bäckerei. Das Haus ist jetzt ein L."
+
+msgid "Strawberry seeds in the Seed Hut. The Jam Cottage turns them into jam."
+msgstr "Erdbeersamen in der Saathütte. Das Marmeladenhaus macht Marmelade daraus."
+
+msgid "Pantry and Herb Patch"
+msgstr "Speisekammer und Kräuterbeet"
+
+msgid "A pantry of preserves and a herb patch by the garden door. Family recipes: +5% on everything the workshops make."
+msgstr "Eine Speisekammer mit Eingemachtem und ein Kräuterbeet an der Gartentür. Familienrezepte: +5% auf alles, was die Werkstätten herstellen."
+
+msgid "Cake Recipe"
+msgstr "Kuchenrezept"
+
+msgid "Bake cakes"
+msgstr "Backe Kuchen"
+
+msgid "Flour, an egg and milk make a cake. Needs the Chicken Coop and the Cow Barn."
+msgstr "Mehl, ein Ei und Milch ergeben einen Kuchen. Braucht den Hühnerstall und den Kuhstall."
+
+msgid "Pumpkin Pie Recipe"
+msgstr "Kürbiskuchenrezept"
+
+msgid "Bake pumpkin pie"
+msgstr "Backe Kürbiskuchen"
+
+msgid "A pumpkin and a sack of flour make a pie. Customers queue for it."
+msgstr "Ein Kürbis und ein Sack Mehl ergeben einen Kuchen. Die Kunden stehen dafür Schlange."
+
+msgid "The Seed Hut sells its packets cheaper."
+msgstr "Die Saathütte verkauft ihre Tütchen billiger."
+
+msgid "The Farmhouse's bakehouse, where the Bakery's oven stands."
+msgstr "Das Backhaus des Bauernhauses, in dem der Ofen der Bäckerei steht."
+
+msgid "Barn"
+msgstr "Scheune"
+
+msgid "A stall for every animal: fill its troughs and take what it makes. The hay loft keeps spare hay, the bin fills with the animals' scraps, and the doors open onto the yard."
+msgstr "Ein Stall für jedes Tier: Fülle seine Tröge und nimm, was es macht. Der Heuboden hält Heu vorrätig, der Komposter füllt sich mit den Abfällen der Tiere, und die Türen führen auf den Hof."
+
+msgid "Home: an old stone cottage with the farmer's bed and a hearth. A kitchen and a bakehouse can be built onto it."
+msgstr "Zuhause: ein altes Steinhäuschen mit dem Bett des Bauern und einer Feuerstelle. Eine Küche und ein Backhaus können angebaut werden."
+
+msgid "The Farmhouse's kitchen, where the Sauce Kitchen's range stands."
+msgstr "Die Küche des Bauernhauses, in der der Herd der Saucenküche steht."
+
+msgid "Cabin"
+msgstr "Hütte"
+
+msgid "Stone House"
+msgstr "Steinhaus"
+
+msgid "Bunkhouse"
+msgstr "Schlafhaus"
+
+msgid "Where the workers live: a bed for each of them. Workers are hired, trained and given more beds here."
+msgstr "Hier wohnen die Arbeiter: ein Bett für jeden. Hier werden sie angestellt, trainiert und bekommen mehr Betten."
+
+msgid "Seed Hut"
+msgstr "Saathütte"
+
+msgid "Seed packets for every crop. Stand on a counter's mat to buy them."
+msgstr "Samentütchen für jede Pflanze. Stell dich auf die Matte einer Theke, um sie zu kaufen."
+
+msgid "Barnyard"
+msgstr "Hof"
+
+msgid "Sheep Meadow"
+msgstr "Schafweide"
+
+msgid "Build the Farmhouse Kitchen"
+msgstr "Baue die Bauernhausküche"
+
+msgid "Build the Bakehouse"
+msgstr "Baue das Backhaus"
+
+msgid "Learn the pie recipe"
+msgstr "Lerne das Kuchenrezept für Kürbiskuchen"
+
+msgid "Buy wheat seeds in the Seed Hut"
+msgstr "Kaufe Weizensamen in der Saathütte"
+
+msgid "Buy tomato seeds in the Seed Hut"
+msgstr "Kaufe Tomatensamen in der Saathütte"
+
+msgid "Buy pumpkin seeds in the Seed Hut"
+msgstr "Kaufe Kürbissamen in der Saathütte"
+
+msgid "Buy strawberry seeds in the Seed Hut"
+msgstr "Kaufe Erdbeersamen in der Saathütte"
+
+msgid "Turn off the guide"
+msgstr "Anleitung ausschalten"
+
+msgid "Guide off. Turn it back on in Settings."
+msgstr "Anleitung aus. In den Einstellungen kannst du sie wieder einschalten."
+
+msgid "Guide and tips"
+msgstr "Anleitung und Tipps"
+
+msgid "Build the Jam Room"
+msgstr "Baue den Marmeladenraum"
+
+msgid "Jam Room"
+msgstr "Marmeladenraum"
+
+msgid "The last corner of the Farmhouse, where the garden was: a stone room for the Jam Cottage's stove. The house is a square now."
+msgstr "Die letzte Ecke des Bauernhauses, wo der Garten war: ein Steinraum für den Herd des Marmeladenhauses. Jetzt ist das Haus ein Quadrat."
+
+msgid "Weaves 3 wool into cloth, in the Farmhouse's old cottage by the hearth."
+msgstr "Webt 3 Wolle zu Stoff, im alten Häuschen des Bauernhauses am Herdfeuer."
+
+msgid "A stall for every animal, where you take what it makes; their troughs are outside in the yard. The hay loft keeps spare hay, the bin fills with the animals' scraps, and the doors open onto the yard."
+msgstr "Ein Stall für jedes Tier, wo du nimmst, was es macht; seine Tröge stehen draußen im Hof. Der Heuboden hält übriges Heu, der Komposter füllt sich mit den Abfällen der Tiere, und die Tore führen in den Hof."
+
+msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."
+msgstr "Das Zuhause: ein altes Steinhäuschen mit Herdfeuer, wo der Webstuhl stehen wird. Rundherum werden eine Küche, ein Backhaus und ein Marmeladenraum gebaut."
+
+msgid "The Farmhouse's jam room, where the Jam Cottage's stove stands. Its east door is the house's front door."
+msgstr "Der Marmeladenraum des Bauernhauses, wo der Herd des Marmeladenhauses steht. Seine Osttür ist die Haustür."
+
+msgid "Guide"
+msgstr "Anleitung"
+
+msgid "That is all the farm keeps while you are away (%s). Night Shift keeps more."
+msgstr "Mehr hebt der Hof nicht auf, solange du weg bist (%s). Die Nachtschicht behält mehr."
+
+msgid "Your first customer! Stand behind the till to serve them"
+msgstr "Dein erster Kunde! Stell dich hinter die Kasse, um ihn zu bedienen"
+
+msgid "Buy %s seeds: stand on their mat in the Seed Hut"
+msgstr "Kaufe %s-Samen: stell dich auf ihre Matte in der Saathütte"
+
+msgid "Buy your first farm block"
+msgstr "Kaufe deinen ersten Feldblock"
+
+msgid "Put 3 carrots on their table in the market"
+msgstr "Leg 3 Karotten auf ihren Tisch im Markt"
+
+msgid "Serve your first customer at the till"
+msgstr "Bediene deinen ersten Kunden an der Kasse"
+
+msgid "Farm Block 1"
+msgstr "Feldblock 1"
+
+msgid "Your first farm block: nine cells, composted and ready for carrot seeds."
+msgstr "Dein erster Feldblock: neun Beete, kompostiert und bereit für Karottensamen."
+
+msgid "Nine more cells to dig, compost and plant. Its sign shows the one crop it grows."
+msgstr "Neun weitere Beete zum Umgraben, Kompostieren und Bepflanzen. Sein Schild zeigt die eine Pflanze, die hier wächst."
+
+msgid "Earn for longer while away, and keep more: up to $4K at the top level."
+msgstr "Verdiene länger, während du weg bist, und behalte mehr: bis zu $4K auf der höchsten Stufe."
+
+msgid "Buy Farm Block 1"
+msgstr "Kaufe Feldblock 1"
+
+msgid "Stock 3 carrots in the market"
+msgstr "Leg 3 Karotten im Markt aus"
+
+msgid "Serve your first customer"
+msgstr "Bediene deinen ersten Kunden"

@@ -78,7 +78,10 @@ func _setup_environment() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, 12, 0)
+	# Play-test 5: the sun stands well clear of both wall directions the camera
+	# sees (south and east). At 12 degrees the east walls were lit at a grazing
+	# angle, where shadows break up into dark flickering patches.
+	sun.rotation_degrees = Vector3(-56, 40, 0)
 	sun.light_energy = 0.3
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 1.0

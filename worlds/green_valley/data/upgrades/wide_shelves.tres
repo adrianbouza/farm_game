@@ -21,3 +21,4 @@ material_costs = {}
 description = "Shelves hold more stock."
 early_costs = PackedInt32Array(35, 50, 70)
 requires = &"wheat_shelf"
+also_requires = Array[StringName]([])

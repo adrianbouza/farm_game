@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="Barn" type="Node3D"]
+script = ExtResource("1")
+size = Vector2(18.0, 7.0)
+style = "barn"
+title = "Barn"
+back_height = 3.2
+door_x = -1.7
+door_width = 3.4
+east_door_z = 0.5
+east_door_width = 2.4
+description = "A stall for every animal, where you take what it makes; their troughs are outside in the yard. The hay loft keeps spare hay, the bin fills with the animals' scraps, and the doors open onto the yard."
