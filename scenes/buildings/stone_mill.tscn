@@ -6,8 +6,9 @@
 
 [node name="StoneMill" type="Node3D"]
 script = ExtResource("1")
-model_id = "mill"
+model_id = "water_mill"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
 grind_sound = true
 display_name = "Stone Mill"
 speed_stat = "mill_speed_mult"
+collider_size = Vector3(2.8, 2, 4)

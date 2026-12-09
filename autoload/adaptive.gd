@@ -304,11 +304,6 @@ func _cheapest_price() -> int:
 		var left: int = u.money_cost - int(GameState.partial_payments.get(String(u.id), 0))
 		if left > 0 and (best == 0 or left < best):
 			best = left
-	for f in get_tree().get_nodes_in_group("fields"):
-		if (f as Node3D).is_visible_in_tree() and not f.is_full():
-			var left: int = f.tile_money_left()
-			if left > 0 and (best == 0 or left < best):
-				best = left
 	return best if best > 0 else 1 << 60
 
 

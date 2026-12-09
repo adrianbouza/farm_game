@@ -17,6 +17,8 @@ extends Resource
 @export var early_costs: PackedInt32Array = PackedInt32Array()
 ## v4: the upgrade is offered in the shop once this unlock is owned ("" = always).
 @export var requires: StringName = &""
+## Play-test 6: more unlocks it waits for (the cake recipe needs hens and cows).
+@export var also_requires: Array[StringName] = []
 @export var stat_key: String = ""
 @export var effect_per_level: float = 0.0
 ## Optional additional stats changed per level: stat_key -> effect per level.

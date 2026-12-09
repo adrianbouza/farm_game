@@ -1,11 +1,21 @@
 class_name AnimalPen
 extends Node3D
 ## A fenced pen: feed trough, water trough, product spot and the animals.
+## (A Barn stall since play-test 4; its troughs out in the yard since play-test 7.)
 ## Animals make one product per cycle each while both troughs hold something.
 ## Local layout: the front (troughs, gate) is the +Z edge.
 
 @export var data: AnimalData
 @export var size: Vector2 = Vector2(9, 5)
+## Play-test 4: a stall in the Barn. When set (a world rectangle), the pen has
+## no fence: its troughs and product stand at the back of a stall between
+## wooden partitions, and its animals roam this shared yard with the others.
+@export var yard: Rect2 = Rect2()
+## Play-test 7: a stall's troughs stand outside in the yard, at this world
+## point (x, z: the middle of the pair); only the product stays in the stall.
+@export var trough_pos: Vector2 = Vector2.ZERO
+
+var _scraps_made: int = 0
 
 var feed: PileContainer
 var water: PileContainer
@@ -27,17 +37,30 @@ func _ready() -> void:
 	add_to_group("pens")
 	add_to_group("item_sources")
 	add_to_group("producers")
-	_build_fence()
 	var hz := size.y * 0.5
-	feed = _trough("Feed", "trough_feed", data.feed_items, Vector3(-0.6, 0, hz + 0.85))
-	water = _trough("Water", "trough_water", [&"water"], Vector3(1.5, 0, hz + 0.85))
+	if is_stall():
+		_build_stall()
+		var at := Vector3(-0.75, 0, -hz + 0.75)
+		if trough_pos != Vector2.ZERO:
+			at = to_local(Vector3(trough_pos.x, global_position.y, trough_pos.y))
+			# The animal's name over its troughs.
+			var tl := UiKit.label3d(data.display_name, 36)
+			tl.position = at + Vector3(0, 1.45, -0.2)
+			tl.no_depth_test = false
+			add_child(tl)
+		feed = _trough("Feed", "trough_feed", data.feed_items, at + Vector3(-0.8, 0, 0))
+		water = _trough("Water", "trough_water", [&"water"], at + Vector3(0.8, 0, 0))
+	else:
+		_build_fence()
+		feed = _trough("Feed", "trough_feed", data.feed_items, Vector3(-0.6, 0, hz + 0.85))
+		water = _trough("Water", "trough_water", [&"water"], Vector3(1.5, 0, hz + 0.85))
 	product = PileContainer.new()
 	product.name = "Product"
 	product.capacity = Config.PEN_OUTPUT_CAP
 	product.grid = Vector2i(3, 2)
 	product.spacing = Vector2(0.46, 0.44)
 	product.set_item_type(data.product.id)
-	product.position = Vector3(3.6, 0, hz + 0.85)
+	product.position = (Vector3(0.0 if trough_pos != Vector2.ZERO else 1.5, 0, -hz + 0.75)) if is_stall() else Vector3(3.6, 0, hz + 0.85)
 	product.access_offset = Vector3(0, 0, 1.2)
 	add_child(product)
 	# Play-test 3: eggs in a crate, milk in a cooler, wool in a basket.
@@ -48,9 +71,11 @@ func _ready() -> void:
 	_badge(product, data.product.icon, 1.3)
 	_holder = Node3D.new()
 	add_child(_holder)
+	if is_stall():
+		_holder.position = to_local(Vector3(yard.get_center().x, 0, yard.get_center().y))
 	# Sign with the happiness meter.
 	var sign_post := MeshKit.model("pen_sign")
-	sign_post.position = Vector3(-size.x * 0.5 + 0.3, 0, hz + 0.3)
+	sign_post.position = Vector3(-size.x * 0.5 + 0.35, 0, hz + 0.3)
 	add_child(sign_post)
 	var heart := UiKit.sprite3d(UiKit.item_icon(&"heart"), 0.36, 3)
 	heart.position = sign_post.position + Vector3(-0.3, 1.75, 0)
@@ -60,6 +85,12 @@ func _ready() -> void:
 	add_child(_meter)
 	_status = StatusIcon.attach(self, 3.0)
 	Tappable.attach(self, Vector3(size.x, 1.6, size.y), _info)
+	if is_stall():
+		# The stall's name over its partitions.
+		var title := UiKit.label3d(data.display_name, 40)
+		title.position = Vector3(0, 1.55, -hz + 0.1)
+		title.no_depth_test = false
+		add_child(title)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _sync_animals())
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _refresh_badges())
 	_sync_animals()
@@ -100,6 +131,35 @@ func _badge(c: PileContainer, icon: Texture2D, y: float) -> void:
 func _refresh_badges() -> void:
 	for pair: Array in _badge_list:
 		(pair[0] as Badge).set_count((pair[1] as PileContainer).total(), (pair[1] as PileContainer).get_capacity())
+
+
+func is_stall() -> bool:
+	return yard.has_area()
+
+
+## A stall: a straw floor and a wooden partition on each side (open to the aisle).
+func _build_stall() -> void:
+	var K := MeshKit
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var parts: Array = [K.box(Vector3(size.x - 0.1, 0.05, size.y), Vector3(0, 0.025, 0), Color("e3c66f"))]
+	for k in 10:
+		parts.append(K.box(Vector3(0.5, 0.02, 0.06), Vector3(-hx + 0.4 + fmod(k * 1.37, size.x - 0.8), 0.06, -hz + 0.3 + fmod(k * 0.91, size.y - 0.6)), Color("caa94f"), Vector3(0, k * 37.0, 0)))
+	var body := StaticBody3D.new()
+	for sx: float in [-hx, hx]:
+		parts.append(K.box(Vector3(0.1, 1.1, size.y), Vector3(sx, 0.55, 0), Config.COL_WOOD))
+		parts.append(K.box(Vector3(0.14, 0.1, size.y + 0.04), Vector3(sx, 1.12, 0), Config.COL_WOOD_DARK))
+		parts.append(K.box(Vector3(0.16, 1.25, 0.16), Vector3(sx, 0.62, hz - 0.08), Config.COL_WOOD_DARK))
+		for k in 3:
+			parts.append(K.box(Vector3(0.12, 0.05, size.y - 0.2), Vector3(sx, 0.28 + k * 0.32, 0), Config.COL_WOOD_DARK))
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.22, 1.3, size.y)
+		shape.shape = box
+		shape.position = Vector3(sx, 0.65, 0)
+		body.add_child(shape)
+	add_child(K.instance(parts, "stall_%d_%d" % [int(size.x * 10.0), int(size.y * 10.0)]))
+	add_child(body)
 
 
 ## Rails around the pen with a gate gap at the front-left corner.
@@ -155,7 +215,8 @@ func _sync_animals() -> void:
 	var want := animal_count()
 	while _animals.size() < want:
 		var a := Animal.new()
-		a.setup(data.model, data.id, Vector2(size.x * 0.5 - 0.8, size.y * 0.5 - 0.8))
+		var half := Vector2(yard.size.x * 0.5 - 0.9, yard.size.y * 0.5 - 0.9) if is_stall() else Vector2(size.x * 0.5 - 0.8, size.y * 0.5 - 0.8)
+		a.setup(data.model, data.id, half)
 		_holder.add_child(a)
 		_animals.append(a)
 		_timers.append(data.cycle_s * randf_range(0.5, 1.0))
@@ -251,6 +312,7 @@ func _process(delta: float) -> void:
 				water.pop_id(&"water")
 				product.push(data.product.id, _animals[i].global_position + Vector3(0, 0.4, 0))
 				GameState.record_production(data.product.id)
+				_drop_scraps(_animals[i].global_position)
 				_timers[i] = data.cycle_s
 				_animals[i].pop()
 				_cry()
@@ -280,6 +342,29 @@ func _process(delta: float) -> void:
 			want = UiKit.item_icon(&"heart")
 		for i in _animals.size():
 			_animals[i].show_want(want if i < 2 else null)
+
+
+## Play-test 4: animals leave scraps too (every PEN_SCRAPS_EVERY products):
+## they go to the nearest compost bin's heap (the Barn's own bin), the
+## farmland's compost.
+func _drop_scraps(from: Vector3) -> void:
+	_scraps_made += 1
+	if _scraps_made < Config.PEN_SCRAPS_EVERY:
+		return
+	_scraps_made = 0
+	var best: DisposalBin = null
+	var best_d := INF
+	for b in get_tree().get_nodes_in_group("bins"):
+		var bin := b as DisposalBin
+		if bin == null or not bin.is_visible_in_tree() or bin.scraps == null or not bin.scraps.has_space_for(&"scraps"):
+			continue
+		var d := bin.global_position.distance_to(global_position)
+		if d < best_d:
+			best_d = d
+			best = bin
+	if best != null and best_d < Config.PEN_SCRAPS_REACH:
+		best.scraps.push(&"scraps", from + Vector3(0, 0.4, 0))
+		GameState.bump("animal_scraps")
 
 
 func _cry() -> void:

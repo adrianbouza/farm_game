@@ -110,6 +110,12 @@ static func draw(c: CanvasItem, kind: String, center: Vector2, size: float, ink:
 			_poly(c, center, u, w, [[-18, 24], [-18, -2], [18, -2], [18, 24]], Color("fff6e3"), ink)
 			_poly(c, center, u, w, [[-26, 0], [0, -24], [26, 0]], Color("e0533d"), ink)
 			_poly(c, center, u, w * 0.8, [[-5, 24], [-5, 8], [5, 8], [5, 24]], Color("dba865"), ink)
+		"help":
+			# Play-test 8: the guide's "?" (a speech bubble with a question mark).
+			_poly(c, center, u, w, [[-22, -20], [22, -20], [22, 12], [2, 12], [-10, 24], [-8, 12], [-22, 12]], Color("fff6e3"), ink)
+			c.draw_arc(center + Vector2(0, -7) * u, 7.5 * u, PI, TAU + PI * 0.45, 14, ink, w * 1.15, true)
+			_line(c, center, u, [3, 0], [0, 3], w * 1.15, ink)
+			c.draw_circle(center + Vector2(0, 7.5) * u, 2.6 * u, ink)
 		"heart":
 			var tex := UiKit.tex("heart_patch")
 			if tex != null:

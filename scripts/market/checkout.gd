@@ -181,6 +181,10 @@ func _physics_process(delta: float) -> void:
 		var paid := customer.complete_purchase(rush)
 		_hand_over(customer)
 		served_total += 1
+		GameState.bump("served")
+		# Play-test 8: the first customer served ends the tutorial; from now on
+		# customers come by themselves (see FarmStand._process).
+		GameState.flags["coach_done"] = true
 		if items >= 25:
 			GameState.bump("big_basket")
 		if cash_pad != null:

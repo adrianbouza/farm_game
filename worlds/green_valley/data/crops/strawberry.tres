@@ -9,7 +9,7 @@
 script = ExtResource("1")
 id = &"strawberry"
 item = ExtResource("2")
-grow_time_s = 20
+grow_time_s = 12
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Strawberries are the most valuable crop."

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"horreo_2"
+display_name = "Hórreo"
+kind = &"building"
+order = 95
+money_cost = 1500
+material_costs = {}
+prerequisites = Array[StringName]([&"horreo_1"])
+target_node = NodePath("World/Storage/Horreo2")
+heart_cost = 0
+track = &"side"
+description = "A Galician granary for one kind of item, up to 80. Push items in at the east side, pull them out at the west side."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="Farmhouse" type="Node3D"]
+script = ExtResource("1")
+style = "farmhouse"
+link = &"farmhouse"
+size = Vector2(8.0, 6.0)
+title = "Farmhouse"
+back_height = 3.0
+room = "loom"
+door_x = 2.2
+door_width = 1.4
+east_door_z = 0.8
+east_door_width = 1.6
+description = "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."

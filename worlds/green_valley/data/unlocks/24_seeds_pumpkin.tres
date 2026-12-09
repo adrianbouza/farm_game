@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"seeds_pumpkin"
+display_name = "Pumpkin Seeds"
+kind = &"seeds"
+order = 24
+money_cost = 350
+material_costs = {}
+prerequisites = Array[StringName]([&"sauce_kitchen", &"gate_quarry"])
+target_node = NodePath("")
+heart_cost = 0
+track = &"main"
+description = "Pumpkin seeds in the Seed Hut. Pumpkins go into the Bakery's pies."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

@@ -52,9 +52,13 @@ func _rail_z() -> float:
 	return l.rail_z if l != null else -28.0
 
 
-## Where visitors step off, on the farm side of the track.
+## Where visitors step off, on the farm side of the track. Play-test 8: past
+## the platform's west end (play-test 7 put a platform there, inside the
+## station's collision box, and visitors stood stuck in it).
+const EXIT_OFFSET := Vector3(-6.3, 0, 3.4)
+
 func exit_point() -> Vector3:
-	var p := platform() + Vector3(-3.5, 0, 3.4)
+	var p := platform() + EXIT_OFFSET
 	var main := GameState.world()
 	if main != null:
 		p = NavigationServer3D.map_get_closest_point(main.get_world_3d().navigation_map, p)

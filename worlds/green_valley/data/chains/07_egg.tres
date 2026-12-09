@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"egg"
-display_name = "Eggs and cartons"
-items = Array[StringName]([&"egg", &"carton"])
+display_name = "Eggs"
+items = Array[StringName]([&"egg"])
 requires = &"chicken_pen"
-step_names = PackedStringArray("Feed and collect", "Water", "Cartons to the shelf")
-step_covers = PackedStringArray("feeder_chicken", "upgrade:water_pump", "runner_egg_packer")
-nodes = Array[NodePath]([NodePath("World/Pens/ChickenPen"), NodePath("World/FarmStand/ShelfEgg"), NodePath("World/Buildings/EggPacker"), NodePath("World/FarmStand/ShelfCarton")])
+step_names = PackedStringArray("Feed and collect", "Water")
+step_covers = PackedStringArray("feeder_chicken", "upgrade:water_pump")
+nodes = Array[NodePath]([NodePath("World/Pens/ChickenPen"), NodePath("World/FarmStand/ShelfEgg")])
 place = NodePath("World/Pens/ChickenPen")

@@ -1,96 +1,88 @@
-Harvest Haul pacing bot: 55 min at x20, profile focused, adaptive difficulty on
+Harvest Haul pacing bot: 47 min at x20, profile focused, adaptive difficulty on
 
 Milestone                target      bot    diff
-First carrot tile          0:35     0:01    -96%  ok
-Zone 2 (wheat)             3:00     3:02     +2%  ok
-First helper               5:00     4:44     -5%  ok
-Stone Mill                 6:30     6:45     +4%  ok
-Zone 3 (tomato)           11:00    11:43     +7%  ok
-Woodlot                   15:00    15:03     +0%  ok
-First restoration         15:00    15:19     +2%  ok
-Zone 4 (pumpkin)          25:00    24:40     -1%  ok
-Zone 5 (strawberry)       50:00    48:40     -3%  ok
+Farm Block 2               1:15     0:21    -71%  MISSED
+Wheat seeds                2:30     0:31    -79%  MISSED
+First helper               5:00     6:02    +21%  MISSED
+Stone Mill                 6:30    16:44   +158%  MISSED
+Tomato seeds              10:40    33:21   +213%  MISSED
+Woodlot                   15:00    38:21   +156%  MISSED
+First restoration         15:00    38:39   +158%  MISSED
+Pumpkin seeds             25:30    never      ?%  MISSED
+Strawberry seeds          50:40    never      ?%  MISSED
 
-purchases: 164, gaps over the limit: 0, moments with fewer than 2 things to buy: 0
-gaps shorter than the 3.2 minimum (20 s, then 35 s; counted, not failed): 118
+gap too long: 59 s before upgrade:running_shoes at  2:45 (limit 45 s)
+purchases: 92, gaps over the limit: 1, moments with fewer than 2 things to buy: 0
+gaps shorter than the 3.2 minimum (20 s, then 35 s; counted, not failed): 22
 
 Shelf                 seen    full   empty
-ShelfCarrot          3300s      9%     13%  ok
-ShelfWheat           3106s      0%      6%  ok
-ShelfFlour           2662s      0%      2%  ok
-ShelfTomato          2487s      0%      1%  ok
-ShelfSauce           2425s      0%     20%  ok
-ShelfPumpkin         1653s      0%      9%  ok
-  ShelfCarrot      empty % per 5 min: 84  0  0  0  0  0  2 15  4 15 20 --
-  ShelfWheat       empty % per 5 min: 100  9  0  0  0  0  0 10  3  8  1 --
-  ShelfFlour       empty % per 5 min: -- --  7  0  0  0  5  0  0  0  5 --
-  ShelfTomato      empty % per 5 min: -- --  5  0  0  0  4  0  1  0  1 --
-  ShelfSauce       empty % per 5 min: -- -- -- 100  8  0  4  4 17 20  0 --
-  ShelfPumpkin     empty % per 5 min: -- -- -- -- --  3  0 17  5  9 19 --
-shelves out of band (full over 30% or empty over 50% of the time): 0
-sold / produced: carrot 2139/2417, wheat 765/1866, flour 327/532, tomato 257/594, log 0/315, plank 0/508, sauce 109/113, stone 0/51, pumpkin 169/239, bread 0/118, pie 0/71, strawberry 0/2
-asked / stocked (rate now): flour 327/329 (0.06/s), wheat 769/780 (0.39/s), carrot 2165/2144 (0.68/s), tomato 259/262 (0.15/s), pumpkin 175/177 (0.14/s), sauce 112/113 (0.05/s)
-demand 1.47/s, governor x0.94
-customers: 1274 served, 2 left with nothing
+ShelfCarrot          2820s     33%     19%  OUT OF BAND
+ShelfWheat           2605s      6%     29%  ok
+ShelfFlour            841s      0%     59%  OUT OF BAND
+ShelfTomato           792s      0%     43%  ok
+ShelfSauce            772s      0%    100%  OUT OF BAND
+  ShelfCarrot      empty % per 5 min: 22  6 14 16  8  0 14 89  6  0
+  ShelfWheat       empty % per 5 min: 100 53  0  0  0  0  6 100 61  0
+  ShelfFlour       empty % per 5 min: -- -- -- -- -- -- 15 94 65  0
+  ShelfTomato      empty % per 5 min: -- -- -- -- -- -- 100 31 22 91
+  ShelfSauce       empty % per 5 min: -- -- -- -- -- -- 100 100 100 100
+shelves out of band (full over 30% or empty over 50% of the time): 3
+sold / produced: carrot 517/608, scraps 0/202, cut_grass 0/76, wheat 188/319, flour 8/49, tomato 89/92, log 0/31, plank 0/16
+asked / stocked (rate now): wheat 224/212 (0.15/s), flour 20/20 (0.05/s), carrot 561/529 (0.23/s), tomato 104/91 (0.08/s), sauce 11/0 (0.00/s)
+demand 0.55/s, governor x0.65
+customers: 424 served, 23 left with nothing
+hearts: 7 now, 4 from the happiness bar (a heart every 80 happy customers)
 
-Busy level over time: L1 0%, L2 11%, L3 12%, L4 6%, L5 71%
-Busy level at the end of each minute: 2233322233334445555555555555555555555555555555555555555
-RESULT: PASS
+Busy level over time: L1 0%, L2 12%, L3 25%, L4 15%, L5 48%
+Busy level at the end of each minute: 22333333334444555555555555555555555544433332222
+RESULT: FAIL (13)
 
 money per minute (and per second), for tools/pacing_plan.py:
-  minute  1: $118  ($1.97/s)
-  minute  2: $44  ($0.73/s)
-  minute  3: $49  ($0.82/s)
-  minute  4: $134  ($2.23/s)
-  minute  5: $158  ($2.63/s)
-  minute  6: $62  ($1.03/s)
-  minute  7: $135  ($2.25/s)
-  minute  8: $84  ($1.40/s)
-  minute  9: $60  ($1.00/s)
-  minute 10: $80  ($1.33/s)
-  minute 11: $451  ($7.52/s)
-  minute 12: $472  ($7.87/s)
-  minute 13: $244  ($4.07/s)
-  minute 14: $589  ($9.82/s)
-  minute 15: $899  ($14.98/s)
-  minute 16: $832  ($13.87/s)
-  minute 17: $359  ($5.98/s)
-  minute 18: $482  ($8.03/s)
-  minute 19: $1180  ($19.67/s)
-  minute 20: $541  ($9.02/s)
-  minute 21: $1638  ($27.30/s)
-  minute 22: $1205  ($20.08/s)
-  minute 23: $1064  ($17.73/s)
-  minute 24: $771  ($12.85/s)
-  minute 25: $1165  ($19.42/s)
-  minute 26: $1066  ($17.77/s)
-  minute 27: $846  ($14.10/s)
-  minute 28: $962  ($16.03/s)
-  minute 29: $1611  ($26.85/s)
-  minute 30: $1087  ($18.12/s)
-  minute 31: $1172  ($19.53/s)
-  minute 32: $1048  ($17.47/s)
-  minute 33: $1188  ($19.80/s)
-  minute 34: $1097  ($18.28/s)
-  minute 35: $876  ($14.60/s)
-  minute 36: $1321  ($22.02/s)
-  minute 37: $1160  ($19.33/s)
-  minute 38: $1141  ($19.02/s)
-  minute 39: $1348  ($22.47/s)
-  minute 40: $1197  ($19.95/s)
-  minute 41: $2042  ($34.03/s)
-  minute 42: $1186  ($19.77/s)
-  minute 43: $1830  ($30.50/s)
-  minute 44: $1361  ($22.68/s)
-  minute 45: $1903  ($31.72/s)
-  minute 46: $1252  ($20.87/s)
-  minute 47: $1458  ($24.30/s)
-  minute 48: $2116  ($35.27/s)
-  minute 49: $1519  ($25.32/s)
-  minute 50: $1721  ($28.68/s)
-  minute 51: $1337  ($22.28/s)
-  minute 52: $2069  ($34.48/s)
-  minute 53: $1522  ($25.37/s)
-  minute 54: $1813  ($30.22/s)
-  minute 55: $1446  ($24.10/s)
-INCOME = [(30, 1.97), (90, 0.73), (150, 0.82), (210, 2.23), (270, 2.63), (330, 1.03), (390, 2.25), (450, 1.40), (510, 1.00), (570, 1.33), (630, 7.52), (690, 7.87), (750, 4.07), (810, 9.82), (870, 14.98), (930, 13.87), (990, 5.98), (1050, 8.03), (1110, 19.67), (1170, 9.02), (1230, 27.30), (1290, 20.08), (1350, 17.73), (1410, 12.85), (1470, 19.42), (1530, 17.77), (1590, 14.10), (1650, 16.03), (1710, 26.85), (1770, 18.12), (1830, 19.53), (1890, 17.47), (1950, 19.80), (2010, 18.28), (2070, 14.60), (2130, 22.02), (2190, 19.33), (2250, 19.02), (2310, 22.47), (2370, 19.95), (2430, 34.03), (2490, 19.77), (2550, 30.50), (2610, 22.68), (2670, 31.72), (2730, 20.87), (2790, 24.30), (2850, 35.27), (2910, 25.32), (2970, 28.68), (3030, 22.28), (3090, 34.48), (3150, 25.37), (3210, 30.22), (3270, 24.10)]
+  minute  1: $117  ($1.95/s)
+  minute  2: $49  ($0.82/s)
+  minute  3: $35  ($0.58/s)
+  minute  4: $33  ($0.55/s)
+  minute  5: $39  ($0.65/s)
+  minute  6: $29  ($0.48/s)
+  minute  7: $142  ($2.37/s)
+  minute  8: $44  ($0.73/s)
+  minute  9: $67  ($1.12/s)
+  minute 10: $90  ($1.50/s)
+  minute 11: $44  ($0.73/s)
+  minute 12: $46  ($0.77/s)
+  minute 13: $50  ($0.83/s)
+  minute 14: $73  ($1.22/s)
+  minute 15: $81  ($1.35/s)
+  minute 16: $85  ($1.42/s)
+  minute 17: $63  ($1.05/s)
+  minute 18: $62  ($1.03/s)
+  minute 19: $74  ($1.23/s)
+  minute 20: $50  ($0.83/s)
+  minute 21: $50  ($0.83/s)
+  minute 22: $121  ($2.02/s)
+  minute 23: $65  ($1.08/s)
+  minute 24: $75  ($1.25/s)
+  minute 25: $80  ($1.33/s)
+  minute 26: $97  ($1.62/s)
+  minute 27: $77  ($1.28/s)
+  minute 28: $118  ($1.97/s)
+  minute 29: $67  ($1.12/s)
+  minute 30: $133  ($2.22/s)
+  minute 31: $76  ($1.27/s)
+  minute 32: $47  ($0.78/s)
+  minute 33: $257  ($4.28/s)
+  minute 34: $637  ($10.62/s)
+  minute 35: $585  ($9.75/s)
+  minute 36: $117  ($1.95/s)
+  minute 37: $77  ($1.28/s)
+  minute 38: $91  ($1.52/s)
+  minute 39: $562  ($9.37/s)
+  minute 40: $61  ($1.02/s)
+  minute 41: $176  ($2.93/s)
+  minute 42: $106  ($1.77/s)
+  minute 43: $314  ($5.23/s)
+  minute 44: $354  ($5.90/s)
+  minute 45: $128  ($2.13/s)
+  minute 46: $133  ($2.22/s)
+  minute 47: $116  ($1.93/s)
+INCOME = [(30, 1.95), (90, 0.82), (150, 0.58), (210, 0.55), (270, 0.65), (330, 0.48), (390, 2.37), (450, 0.73), (510, 1.12), (570, 1.50), (630, 0.73), (690, 0.77), (750, 0.83), (810, 1.22), (870, 1.35), (930, 1.42), (990, 1.05), (1050, 1.03), (1110, 1.23), (1170, 0.83), (1230, 0.83), (1290, 2.02), (1350, 1.08), (1410, 1.25), (1470, 1.33), (1530, 1.62), (1590, 1.28), (1650, 1.97), (1710, 1.12), (1770, 2.22), (1830, 1.27), (1890, 0.78), (1950, 4.28), (2010, 10.62), (2070, 9.75), (2130, 1.95), (2190, 1.28), (2250, 1.52), (2310, 9.37), (2370, 1.02), (2430, 2.93), (2490, 1.77), (2550, 5.23), (2610, 5.90), (2670, 2.13), (2730, 2.22), (2790, 1.93)]

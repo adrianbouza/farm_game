@@ -13,6 +13,9 @@ var show_marker: bool = true
 var hold: bool = false
 ## v5 (9.1): the farmer hands over up to 3 items just by walking past (Travel).
 var pass_through: bool = true
+## Play-test 4: TAKE zones can cap what a stack holds of an item (a bin gives
+## only the scraps the fields can use). Called with the stack, returns the cap.
+var take_limit: Callable
 ## Marks items pushed by this zone's users as "stocked by hand".
 var _timer: float = 0.0
 ## Items moved without a pause: each one makes the next a little faster.
@@ -147,7 +150,11 @@ func _give(stack: ItemStack) -> bool:
 
 
 func _take(stack: ItemStack, user: Node3D) -> bool:
-	var id := container.pop_matching(stack.has_space_for)
+	var filter := stack.has_space_for
+	if take_limit.is_valid():
+		var cap: int = take_limit.call(stack)
+		filter = func(i: StringName) -> bool: return stack.has_space_for(i) and stack.count(i) < cap
+	var id := container.pop_matching(filter)
 	if id == &"":
 		return false
 	stack.push(id, container.last_pop_position)

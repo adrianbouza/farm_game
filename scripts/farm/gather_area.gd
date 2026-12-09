@@ -31,15 +31,23 @@ func _ready() -> void:
 		stump.position = pos
 		stump.visible = false
 		add_child(stump)
-		var body := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.45
-		cyl.height = 1.6
-		shape.shape = cyl
-		shape.position = pos + Vector3(0, 0.8, 0)
-		body.add_child(shape)
-		add_child(body)
+		if node_data.solid:
+			var body := StaticBody3D.new()
+			var shape := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.45
+			cyl.height = 1.6
+			shape.shape = cyl
+			shape.position = pos + Vector3(0, 0.8, 0)
+			body.add_child(shape)
+			add_child(body)
+		else:
+			# Soft nodes (tall grass) stand a little out of line and throw no shadow.
+			full.position += Vector3(sin(i * 12.9898) * 0.16, 0, cos(i * 78.233) * 0.16)
+			stump.position = full.position
+			for m: Node3D in [full, stump]:
+				if m is GeometryInstance3D:
+					(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_nodes.append({"pos": pos, "left": node_data.yield_count, "regrow": 0.0, "timer": 0.0, "full": full, "stump": stump, "shake": 0.0})
 	_build_sign()
 
@@ -108,7 +116,7 @@ func nearest_ready(world_pos: Vector3) -> Vector3:
 			away.y = 0.0
 			if away.length() < 0.1:
 				away = Vector3(0, 0, 1)
-			best = p + away.normalized() * 1.0
+			best = p + away.normalized() * (1.0 if node_data.solid else 0.4)
 	best.y = 0.0
 	return best
 
@@ -116,9 +124,15 @@ func nearest_ready(world_pos: Vector3) -> Vector3:
 ## True if a ready node is within reach of `world_pos`.
 func ready_near(world_pos: Vector3) -> bool:
 	for node: Dictionary in _nodes:
-		if int(node["left"]) > 0 and to_global(node["pos"]).distance_to(world_pos) <= Config.GATHER_RADIUS:
+		if int(node["left"]) > 0 and to_global(node["pos"]).distance_to(world_pos) <= reach():
 			return true
 	return false
+
+
+## How close a gatherer stands to a node: next to a tree or a rock, in the
+## middle of the tall grass.
+func reach() -> float:
+	return Config.GATHER_RADIUS if node_data.solid else Config.GRASS_RADIUS
 
 
 func _gatherers() -> Array:
@@ -149,7 +163,10 @@ func _physics_process(delta: float) -> void:
 		var world: Vector3 = to_global(node["pos"])
 		var user: Node3D = null
 		for g: Node3D in who:
-			if g.global_position.distance_to(world) <= Config.GATHER_RADIUS and (g.get("stack") as ItemStack).has_space_for(id):
+			# A helper works its own area only (a lumberjack does not mow on the way).
+			if g is Helper and not (g as Helper).gathers_at(self):
+				continue
+			if g.global_position.distance_to(world) <= reach() and (g.get("stack") as ItemStack).has_space_for(id):
 				user = g
 				break
 		if user == null:
@@ -203,6 +220,5 @@ func _info() -> Dictionary:
 			Tappable.row("One every", Tappable.seconds(node_data.interval_s / GameState.get_stat("gather_speed_mult"))),
 			Tappable.row("Regrows in", Tappable.seconds(node_data.regrow_s)),
 			Tappable.row("Ready now", "%d / %d" % [ready_count(), _nodes.size()]),
-			Tappable.row("Sells for", GameState.format_money(GameState.price_of(item_id()))),
 			Tappable.row("Helpers", Tappable.helpers_for(self)),
 		]}

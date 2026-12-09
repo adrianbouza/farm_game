@@ -1,7 +1,8 @@
 extends RefCounted
-## Play-test 3: no upgrades menu. Every upgrade category is sold at one
-## building (a door mat in front of it), workers are hired at the Workers Hut,
-## which has room for a few of them per level.
+## Play-test 3: every upgrade category is sold at one building, workers are
+## hired at the Workers Hut, which has room for a few of them per level.
+## Play-test 5: no door mats. A building's card has an Upgrades button, and
+## the toolbar's hammer opens a menu of every building.
 ## Called by tests/v5_tests.gd (also with --v5).
 
 var t: Node          # the test runner (check, _fresh, _sim, _teleport, _node)
@@ -11,7 +12,7 @@ func run(runner: Node) -> void:
 	t = runner
 	await _no_menu()
 	await _stations()
-	await _mat_opens()
+	await _card_opens()
 	await _hiring()
 	await _hut_room()
 	_migration()
@@ -55,15 +56,8 @@ func _box_rect(xf: Transform3D, size: Vector3, offset: Vector3) -> Rect2:
 
 
 func _no_menu() -> void:
-	print("\n[play-test 3] no upgrades menu, no worker pads")
+	print("\n[play-test 3] one building per upgrade, no worker pads")
 	await t._fresh(1.0)
-	var hud := _hud()
-	t.check(hud.get("_upgrade_btn") == null, "the HUD has no Upgrades button")
-	var toolbar_ok := true
-	for b in hud.find_children("*", "Button", true, false):
-		if String(b.name).to_lower().contains("upgrade"):
-			toolbar_ok = false
-	t.check(toolbar_ok, "no HUD button opens a farm-wide upgrade menu")
 	var worker_pads := 0
 	for pad: UnlockPad in t.get_tree().get_nodes_in_group("unlock_pads"):
 		if pad.data != null and pad.data.kind == &"worker":
@@ -81,24 +75,11 @@ func _no_menu() -> void:
 			once = false
 			print("      %s is sold at %d buildings" % [u.id, int(sold.get(u.id, 0))])
 	t.check(once, "every upgrade is sold at exactly one building (%d upgrades)" % GameState.upgrade_order.size())
-	# A mat is not where the farmer stops to work (a shelf, tray, till or pad):
-	# standing there would open the panel all the time.
-	var clash: Array = []
+	var mats := 0
 	for st: UpgradeStation in t.get_tree().get_nodes_in_group("upgrade_stations"):
-		var mat := _box_rect(st.global_transform, Vector3(UpgradeStation.MAT_SIZE.x, 1, UpgradeStation.MAT_SIZE.y), Vector3.ZERO)
-		for a in t._main.find_children("*", "Area3D", true, false):
-			var area := a as Area3D
-			# (The building's own restoration pad is done before its mat opens.)
-			if st.is_ancestor_of(area) or (area.collision_mask & 2) == 0 or (st.building() is RestorationSite and st.building().is_ancestor_of(area)):
-				continue
-			for c in area.get_children():
-				if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
-					var r := _box_rect(area.global_transform, ((c as CollisionShape3D).shape as BoxShape3D).size, (c as CollisionShape3D).position)
-					if r.intersects(mat):
-						clash.append("%s/%s" % [st.name, area.get_parent().name])
-	t.check(clash.is_empty(), "no door mat lies on a shelf, tray, till or pad zone (%s)" % ", ".join(clash))
-	var seed := t._node("World/Buildings/SeedShed") as Node3D
-	t.check(seed != null and seed.is_visible_in_tree() and _station("SeedShed").tabs.has("Fields"), "the new Seed Shed stands from the start and sells the field upgrades")
+		mats += st.find_children("*", "Area3D", true, false).size()
+	t.check(mats == 0, "no station has a mat to stand on (play-test 5)")
+	t.check(t._node("World/Buildings/SeedHut").is_visible_in_tree() and _station("SeedHut").tabs.has("Fields"), "the Seed Hut is open from the start and sells the field upgrades")
 
 
 func _stations() -> void:
@@ -106,7 +87,7 @@ func _stations() -> void:
 	await t._fresh(1.0)
 	GameState.add_money(100000)
 	var home := _station("Farmhouse")
-	t.check(home.is_open() and _station("SeedShed").is_open() and _station("Counter").is_open(), "the Farmhouse, the Seed Shed and the Farm Stand counter sell from the start")
+	t.check(home.is_open() and _station("SeedHut").is_open() and _station("Counter").is_open(), "the Farmhouse, the Seed Hut and the Farm Stand counter sell from the start")
 	t.check(not _station("WorkersHut").is_open() and not _station("OldBarn").is_open() and not _station("LoadingBay").is_open(),
 		"the Workers Hut, Old Barn and Loading Bay sell once they are built")
 	var team: UpgradeData = GameState.upgrade_defs[&"bigger_hut"]
@@ -119,14 +100,6 @@ func _stations() -> void:
 		GameState.unlock(StringName("restore_" + String(r.id)))
 	await t._sim(1.5)
 	await t._sim(0.5)
-	# The farmer can walk onto every mat.
-	var stuck: Array = []
-	var map := (t._main as Node3D).get_world_3d().navigation_map
-	for st: UpgradeStation in t.get_tree().get_nodes_in_group("upgrade_stations"):
-		var path := NavigationServer3D.map_get_path(map, (t._player as Node3D).global_position, st.global_position, true)
-		if path.is_empty() or Vector2(path[path.size() - 1].x - st.global_position.x, path[path.size() - 1].z - st.global_position.z).length() > 0.5:
-			stuck.append(String(st.name))
-	t.check(stuck.is_empty(), "the farmer can walk onto every door mat (%s)" % ", ".join(stuck))
 	var panel := _panel()
 	var all_ok := true
 	for st: UpgradeStation in t.get_tree().get_nodes_in_group("upgrade_stations"):
@@ -141,52 +114,58 @@ func _stations() -> void:
 		all_ok = all_ok and ok
 		panel.close()
 		await t._sim(0.05)
-	# A building with its own card gets an Upgrades button on it.
+	t.check(UpgradeStation.open_stations(t.get_tree()).size() == t.get_tree().get_nodes_in_group("upgrade_stations").size(),
+		"on a finished farm every station is in the Upgrades menu")
+
+
+## Presses the Upgrades button of a building's info card.
+func _tap_upgrades(building: Node) -> bool:
 	var info: InfoCard = _hud().call("info_card")
-	var site_tap := (t._node("World/Sites/SiteFarmhouse") as Node).find_child("Tappable", false, false) as Tappable
-	if site_tap != null:
-		info.open(site_tap)
-		await t._sim(0.1)
-		var has_button := false
-		for b in info.find_children("*", "Button", true, false):
-			has_button = has_button or (b as Button).text == "Upgrades"
-		t.check(has_button, "the Farmhouse card has an Upgrades button")
-		info.close()
+	var tap := building.find_child("Tappable", true, false) as Tappable
+	if tap == null:
+		return false
+	info.open(tap)
+	await t._sim(0.15)
+	for b in info.find_children("*", "Button", true, false):
+		if (b as Button).text == "Upgrades" and (b as Button).is_visible_in_tree():
+			(b as Button).pressed.emit()
+			await t._sim(0.2)
+			return true
+	info.close()
+	return false
 
 
-func _mat_opens() -> void:
-	print("\n[play-test 3] stepping on a door mat opens that building's upgrades")
+func _card_opens() -> void:
+	print("\n[play-test 5] a building's card opens that building's upgrades")
 	await t._fresh(1.0)
 	await t._sim(0.3)
 	var panel := _panel()
-	var mat := _station("SeedShed")
-	t._teleport(mat.global_position)
-	await t._sim(1.0)
-	t.check(panel.is_open() and (panel.call("station") as UpgradeStation) == mat and (panel.call("tabs") as Array) == ["Fields"],
-		"standing on the Seed Shed's mat opens the Seed Shed's panel (field upgrades only)")
+	var pressed: bool = await _tap_upgrades(t._node("World/Buildings/SeedHut/StallCarrot"))
+	t.check(pressed and panel.is_open() and (panel.call("station") as UpgradeStation) == _station("SeedHut") and (panel.call("tabs") as Array) == ["Fields"],
+		"a seed counter's card opens the Seed Hut's panel (field upgrades only)")
 	panel.close()
-	await t._sim(0.6)
-	t.check(not panel.is_open(), "it opens once per visit: closing it while still on the mat keeps it closed")
-	t._teleport(mat.global_position + Vector3(0, 0, 4))
 	await t._sim(0.3)
+	pressed = await _tap_upgrades(t._node("World/Buildings/Farmhouse"))
+	t.check(pressed and panel.is_open() and (panel.call("tabs") as Array).has("Player"), "the Farmhouse's card opens the farmer and farm upgrades")
+	panel.close()
+	await t._sim(0.3)
+	t.check(UpgradeStation.for_building(t._node("World/Buildings/HelperHut")) == null and not _station("WorkersHut").is_open(),
+		"the Workers Hut sells nothing before it is built")
+	# Walking past a building opens nothing.
 	t._teleport(_station("Farmhouse").global_position)
 	await t._sim(1.0)
-	t.check(panel.is_open() and (panel.call("tabs") as Array).has("Player"), "the Farmhouse's mat opens the farmer and farm upgrades")
-	panel.close()
-	t._teleport(_station("WorkersHut").global_position)
-	await t._sim(1.0)
-	t.check(not panel.is_open(), "the Workers Hut's mat does nothing before the hut is built")
+	t.check(not panel.is_open(), "walking up to a building opens no panel")
 
 
 func _hiring() -> void:
 	print("\n[play-test 3] workers are hired at the Workers Hut")
 	await t._fresh(3.0)
-	for id in [&"gate_golden_acres", &"wheat_field_1", &"helper_hut"]:
+	for id in [&"block_2", &"seeds_wheat", &"helper_hut"]:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	GameState.money = 0     # goal rewards
 	var hut := _station("WorkersHut")
-	t.check(hut.is_open(), "the hut's mat is there once the hut is built")
+	t.check(hut.is_open(), "the hut sells once it is built")
 	var u: UnlockData = GameState.unlocks[&"harvester_carrot_1"]
 	t.check(GameState.open_jobs().has(u) and not GameState.can_hire(u), "the carrot harvester's job is listed; it is not free")
 	GameState.add_money(GameState.remaining_cost(u))
@@ -218,7 +197,7 @@ func _hiring() -> void:
 func _hut_room() -> void:
 	print("\n[play-test 3] the hut has room for a few workers; a Bigger Hut makes more")
 	await t._fresh(4.0)
-	for id in [&"gate_golden_acres", &"wheat_field_1", &"wheat_shelf", &"helper_hut", &"stone_mill", &"flour_shelf"]:
+	for id in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"helper_hut", &"stone_mill", &"flour_shelf"]:
 		GameState.unlock(id)
 	GameState.add_money(100000)
 	for id in [&"harvester_carrot_1", &"cashier", &"harvester_wheat_1"]:
@@ -243,7 +222,7 @@ func _hut_room() -> void:
 	hire = row.find_child("Buy", true, false) as Button if row != null else null
 	room = panel.find_child("Room", true, false) as Label
 	t.check(hire != null and not hire.disabled and room.text == "Workers 3/6", "the Hire button can be pressed now (%s)" % room.text)
-	t.check(hut.get_node_or_null("Level1") != null, "the hut grows with its level")
+	t.check((hut as InteriorBuilding).beds() == 6, "the hut gets three more beds (%d)" % (hut as InteriorBuilding).beds())
 	panel.close()
 	# All the workers fit in the biggest hut.
 	var u: UpgradeData = GameState.upgrade_defs[&"bigger_hut"]
@@ -268,7 +247,7 @@ func _migration() -> void:
 	var ups: Dictionary = data["upgrades"]
 	t.check(int(ups.get("bigger_basket", 0)) == 2 and int(ups.get("stand_level", 0)) == 3 and int(ups.get("team_spirit", 0)) == 1,
 		"every upgrade level is kept")
-	t.check((data["unlocked"] as Array).size() == 12 and int(data["money"]) == 100 and int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == 3,
+	t.check((data["unlocked"] as Array).size() == 13 and (data["unlocked"] as Array).has("block_1") and int(data["money"]) == 100 and int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == 3,
 		"every worker, unlock, helper level and the money are kept")
 	t.check(int(ups.get("bigger_hut", 0)) == 1, "four workers: the hut starts one level bigger, free (%d)" % int(ups.get("bigger_hut", 0)))
 	t.check(int((data["partial_payments"] as Dictionary).get("harvester_tomato_1", 0)) == 50, "money paid into a worker's pad still counts")

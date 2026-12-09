@@ -14,6 +14,11 @@ extends Node3D
 ## Optional stat that divides the cycle time (e.g. "mill_speed_mult").
 @export var speed_stat: String = ""
 @export var collider_size: Vector3 = Vector3(2.8, 2.0, 2.4)
+## Where the input trays and the products stand (play-test 5: closer in for the
+## oven and the range in the Farmhouse kitchen).
+@export var tray_x: float = -2.9
+@export var tray_pitch: float = 2.0
+@export var out_x: float = 3.1
 
 var trays: Dictionary = {}     # item_id -> PileContainer
 var outputs: Dictionary = {}   # item_id -> PileContainer
@@ -64,14 +69,14 @@ func _ready() -> void:
 		@warning_ignore("integer_division")
 		var col := i / 3
 		var in_col := mini(input_ids.size() - col * 3, 3)
-		_add_tray(input_ids[i], cap, Vector3(-2.9 - col * 2.0, 0, (i % 3 - (in_col - 1) * 0.5) * 1.75))
+		_add_tray(input_ids[i], cap, Vector3(tray_x - col * tray_pitch, 0, (i % 3 - (in_col - 1) * 0.5) * 1.75))
 	# Play-test 3: columns of three like the trays (the Bakery's three products
 	# stand in one row behind it instead of sticking out in a second column).
 	for j in recipes.size():
 		@warning_ignore("integer_division")
 		var col := j / 3
 		var in_col := mini(recipes.size() - col * 3, 3)
-		_add_output(recipes[j], Vector3(3.1 + col * 2.3, 0, (j % 3 - (in_col - 1) * 0.5) * 1.9))
+		_add_output(recipes[j], Vector3(out_x + col * 2.3, 0, (j % 3 - (in_col - 1) * 0.5) * 1.9))
 	_status = StatusIcon.attach(self, 3.6)
 	Tappable.attach(self, Vector3(3.0, 2.6, 2.6), _info)
 
@@ -84,6 +89,7 @@ func _ready() -> void:
 		_audio.volume_db = -6.0
 		add_child(_audio)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_slots())
+	EventBus.upgrade_bought.connect(func(_id: StringName, _lvl: int) -> void: _refresh_slots())
 	_refresh_slots()
 
 
@@ -133,8 +139,11 @@ func _attach_badge(c: PileContainer, id: StringName, y: float) -> void:
 
 
 func recipe_active(index: int) -> bool:
-	if index >= recipe_unlock_ids.size():
+	if index >= recipe_unlock_ids.size() or recipe_unlock_ids[index] == &"":
 		return true
+	# Play-test 6: a recipe is an upgrade bought at the building.
+	if GameState.upgrade_defs.has(recipe_unlock_ids[index]):
+		return GameState.get_upgrade_level(recipe_unlock_ids[index]) > 0
 	return GameState.is_unlocked(recipe_unlock_ids[index])
 
 
@@ -223,10 +232,16 @@ func _process(delta: float) -> void:
 			_active = null
 			_start_cycle()
 	var working := _active != null
+	if _spinner != null:
+		# The water wheel turns with the river all day, faster while it grinds.
+		var idle: float = Models.SPINNER_ALWAYS.get(model_id, 0.0)
+		var turn := 2.6 if working else idle
+		if Models.SPINNER_ALWAYS.has(model_id) and working:
+			turn = idle * 2.2
+		if turn > 0.0:
+			_spinner.rotate_object_local(Models.SPINNER_AXIS.get(model_id, Vector3.UP), delta * turn)
 	if working:
 		_anim += delta
-		if _spinner != null:
-			_spinner.rotate_y(delta * 2.6)
 		var s := sin(_anim * 11.0) * 0.012
 		_model.scale = Vector3(1.0 - s, 1.0 + s, 1.0 - s)
 	else:

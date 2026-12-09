@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"restore_kiln"
+order = 31
+text = "Restore the Brick Kiln"
+kind = &"restore"
+target = &"kiln"
+count = 1
+reward_money = 500

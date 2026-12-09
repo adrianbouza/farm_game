@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1")
 id = &"hay"
-inputs = {"wheat": 3}
+inputs = {"cut_grass": 3}
 output = ExtResource("2")
 output_count = 1
-cycle_time_s = 4
+cycle_time_s = 7
 input_cap = 12
 output_cap = 12
-description = "Presses wheat into hay bales for cows and sheep."
+description = "Presses cut grass into hay bales for cows and sheep."

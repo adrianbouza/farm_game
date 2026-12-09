@@ -152,6 +152,23 @@ static func button(text: String, kind: String = "", min_size: Vector2 = Vector2(
 	return b
 
 
+## Play-test 7: a round thumb-sized button with a drawn cross (no font glyph
+## needed), for "turn this off".
+static func close_button(tip: String = "") -> Button:
+	var b := button("", "text", Vector2(UiScale.MIN_TAP, UiScale.MIN_TAP))
+	b.tooltip_text = tip
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.draw.connect(func() -> void:
+		var c := b.size * 0.5
+		var r := 15.0
+		b.draw_circle(c, r + 3.0, INK)
+		b.draw_circle(c, r, PAPER)
+		var d := 6.5
+		b.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), INK, 3.5, true)
+		b.draw_line(c + Vector2(-d, d), c + Vector2(d, -d), INK, 3.5, true))
+	return b
+
+
 ## Lets a button's text wrap between words on a narrow phone, so a long
 ## translation cannot make its panel wider than the screen; a word is never
 ## cut in two (the button stays as wide as its longest word). Call again

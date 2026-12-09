@@ -25,6 +25,11 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest3_upgrades_tests.gd").new().run(t)
 	await preload("res://tests/playtest3_layout_tests.gd").new().run(t)
 	await preload("res://tests/playtest3_horreo_tests.gd").new().run(t)
+	await preload("res://tests/playtest4_tests.gd").new().run(t)
+	await preload("res://tests/playtest5_tests.gd").new().run(t)
+	await preload("res://tests/playtest6_tests.gd").new().run(t)
+	await preload("res://tests/playtest7_tests.gd").new().run(t)
+	await preload("res://tests/playtest8_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -37,17 +42,17 @@ func _shelf(item: String) -> Shelf:
 
 func _unit() -> void:
 	print("\n[v5] numbers: fields, shelves, start money")
-	# Section 2.2: crop -> [start tiles, max tiles, grow time, first tile price]
-	var table := {"carrot": [3, 9, 12.0, 15], "wheat": [3, 9, 15.0, 40], "tomato": [2, 6, 18.0, 150], "pumpkin": [2, 4, 25.0, 500], "strawberry": [2, 6, 20.0, 1500]}
+	# Section 2.2: crop -> grow time (play-test 6: about 40% faster)
+	var table := {"carrot": 7.0, "wheat": 9.0, "tomato": 11.0, "pumpkin": 15.0, "strawberry": 12.0}
 	var ok := true
 	for id: String in table:
 		var c: CropData = GameState.crops.get(StringName(id))
-		if c == null or c.start_tiles != table[id][0] or c.max_tiles != table[id][1] or not is_equal_approx(c.grow_time_s, table[id][2]) or c.first_tile_cost != table[id][3]:
+		if c == null or not is_equal_approx(c.grow_time_s, table[id]):
 			ok = false
 			print("    crop table mismatch: ", id)
-	t.check(ok, "field table (2.2): start tiles, max tiles, grow time and first tile price per crop")
+	t.check(ok, "crop table (2.2): grow time per crop")
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0), "shelves start at 6 items")
-	t.check(GameState.starting_money() == 0 and Config.SAVE_VERSION >= 5, "a new farm starts with $0 (play-test 3); saves are version 5 or later")
+	t.check(GameState.starting_money() == (GameState.unlocks[&"block_1"] as UnlockData).money_cost and Config.SAVE_VERSION >= 5, "a new farm starts with Block 1's price (play-test 8); saves are version 5 or later")
 	var gone := 0
 	for id in ["carrier_carrot_shelf", "carrier_wheat_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
 		if GameState.unlocks.has(StringName(id)):
@@ -60,10 +65,12 @@ func _unit() -> void:
 ## Section 2.1: what a new game looks like, item by item.
 func _start_state() -> void:
 	print("\n[v5] StartStateTest: a new game (2.1)")
-	await t._fresh(1.0, true)
-	var carrot := _field("CarrotField1")
-	t.check(carrot.tiles_owned() == 3 and carrot._ripe_count == 3, "3 carrot tiles, all ripe (%d owned, %d ripe)" % [carrot.tiles_owned(), carrot._ripe_count])
-	t.check(carrot.get_node_or_null("Crate") == null and carrot.get_source_container(&"carrot") == null, "the field has no harvest basket")
+	await t._fresh(1.0, true, false)
+	var carrot := _field("Block1")
+	# Play-test 8: no carrots and no block; the money buys Block 1, composted.
+	t.check(not carrot.is_visible_in_tree() and GameState.is_unlocked(&"block_1") == false, "Farm Block 1 is not owned yet")
+	t.check(carrot.count_state(Field.FED) == 9 and carrot.ripe_count(&"carrot") == 0, "its nine cells wait composted for seed")
+	t.check(carrot.get_node_or_null("Crate") == null, "the block has no harvest basket")
 	var shelf := _shelf("carrot")
 	t.check(shelf != null and shelf.is_visible_in_tree() and shelf.total() == 0 and shelf.get_capacity() == 6, "one carrot shelf, empty, holds 6")
 	var shown := 0
@@ -78,7 +85,10 @@ func _start_state() -> void:
 	for b: Node3D in t.get_tree().get_nodes_in_group("bins"):
 		if b.is_visible_in_tree():
 			bins += 1
-	t.check(bins == 1, "one Compost Bin (%d shown)" % bins)
+	# One in the farmland's corner, one by the kitchen (play-test 6: in the
+	# Farmhouse garden) and one in the yard by the Bakehouse (play-test 7: none
+	# by the Old Windmill any more).
+	t.check(bins == 3, "three Compost Bins (%d shown)" % bins)
 	var all_bins := t.get_tree().get_nodes_in_group("bins")
 	var marked := 0
 	var closest := 999.0
@@ -107,7 +117,7 @@ func _start_state() -> void:
 	t.check(signs.size() == 1 and (signs[0] as Badge)._label.text == "3", "a hórreo shows one sign with its item and count (%d signs)" % signs.size())
 	store.clear()
 	t.check(store._icons.get_child_count() == 0, "an empty hórreo shows no sign")
-	t.check(GameState.money == 0 and GameState.hearts == 0, "$0 and no hearts")
+	t.check(GameState.money == (GameState.unlocks[&"block_1"] as UnlockData).money_cost and GameState.hearts == 0, "exactly Block 1's price and no hearts (play-test 8)")
 	var helpers := 0
 	for h: Node3D in t.get_tree().get_nodes_in_group("helpers"):
 		if h.is_visible_in_tree() and h.process_mode != Node.PROCESS_MODE_DISABLED:
@@ -118,11 +128,11 @@ func _start_state() -> void:
 	for f: Field in t.get_tree().get_nodes_in_group("fields"):
 		if f.is_visible_in_tree():
 			fields += 1
-	t.check(fields == 1, "one field (%d shown)" % fields)
+	# Play-test 8: no field yet, only Block 1's pad; no customer until the market is stocked.
+	t.check(fields == 0 and (t._node("World/Pads/Pad_block_1") as Node3D).is_visible_in_tree(), "no field yet, only Block 1's pad (%d shown)" % fields)
 	await t._sim(0.3)
 	var customers := t.get_tree().get_nodes_in_group("customers")
-	var walking := customers.size() == 1 and (customers[0] as Node3D).global_position.distance_to(stand.global_position) > 4.0
-	t.check(walking, "one customer is walking in (%d on the map)" % customers.size())
+	t.check(customers.is_empty(), "no customer before the market has stock (%d on the map)" % customers.size())
 	t.check(t._player.global_position.distance_to(stand.global_position) < 6.0, "the farmer starts at the Farm Stand")
 
 
@@ -151,9 +161,14 @@ func _whole_jobs() -> void:
 	for i in 6:
 		if mill.trays[&"wheat"].has_space_for(&"wheat"):
 			mill.trays[&"wheat"].push(&"wheat")
-	await t._sim(90.0)
+	# Milling, then the walk to the market: wait for the first sack (it took
+	# 60 to 100 s, so a fixed 90 s failed now and then).
 	var flour := _shelf("flour")
-	t.check(flour.total() + int(GameState.sold_total.get("flour", 0)) > 0, "the Stone Mill's Runner carries flour to its shelf (%d there, %d sold)" % [flour.total(), int(GameState.sold_total.get("flour", 0))])
+	var waited := 0.0
+	while flour.total() + int(GameState.sold_total.get("flour", 0)) == 0 and waited < 180.0:
+		await t._sim(10.0)
+		waited += 10.0
+	t.check(flour.total() + int(GameState.sold_total.get("flour", 0)) > 0, "the Stone Mill's Runner carries flour to its shelf (%d there, %d sold, after %.0f s)" % [flour.total(), int(GameState.sold_total.get("flour", 0)), waited])
 	var runner := t._node("World/Helpers/RunnerStoneMill") as Helper
 	t.check(runner.role_name().contains("Runner"), "workshop carriers are called Runners")
 	Engine.time_scale = 1.0
@@ -212,8 +227,8 @@ func _migration() -> void:
 	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"harvester_carrot_1"), "the first harvester stays and the workshop carrier is now a Runner")
 	Engine.time_scale = 1.0
 	await t._load_main()
-	t.check(_field("CarrotField1").tiles_owned() == 9 and _field("CarrotField1").is_full(), "the carrot field keeps the new maximum of 9 tiles")
-	t.check(_field("WheatField1").tiles_owned() == 5, "a field under the maximum keeps its tile count (5)")
+	t.check(_field("Block1").ripe_count(&"carrot") == 9, "the full carrot field became Farm Block 1, all ripe")
+	t.check(_field("Block2").ripe_count(&"wheat") == 5, "a field under the maximum keeps its count as ripe cells (5 wheat)")
 	t.check(t._player.global_position.distance_to((t.get_tree().get_first_node_in_group("farm_stand") as Node3D).global_position) < 6.0, "the farmer starts at the Farm Stand")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
 	t.check(stand != null and _shelf("egg").total() == 2, "the egg shelf's stock moved with it")
@@ -256,9 +271,9 @@ func _adaptive() -> void:
 	t.check(GameState.price_of(&"carrot") == int(round(base * 1.25)) and is_equal_approx(stand.spawn_interval() * 1.4, GameState.get_stat("spawn_interval")),
 		"level 5: sales pay x1.25 and customers arrive 40% faster")
 	t.check(A.tier_offset() == 1 and A.needs_limit() == 4 and is_equal_approx(A.lever("patience"), 20.0), "level 5: one carrier tier higher, 4 needs, 20 s of patience")
-	var cost: int = (GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost
+	var cost: int = (GameState.unlocks[&"block_2"] as UnlockData).money_cost
 	A.force_level(1)
-	t.check((GameState.unlocks[&"gate_golden_acres"] as UnlockData).money_cost == cost and _field("CarrotField1").next_tile_cost() == 0, "prices of purchases never change with the level")
+	t.check((GameState.unlocks[&"block_2"] as UnlockData).money_cost == cost and SeedStall.seed_price(&"carrot") == 2, "prices of purchases never change with the level")
 	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
 	A.force_level(4)
 	await t._sim(0.7)
@@ -380,7 +395,7 @@ func _director() -> void:
 	var shown_icon: StatusIcon = shown_node.get("_status")
 	t.check(held_icon != null and held_icon.muted and not held_icon.visible and shown_icon != null and not shown_icon.muted,
 		"only visible needs show a status icon")
-	t.check(d.light([held_node]) == "yellow" and d.light([shown_node]) == "red" and d.light([t._node("World/Fields/CarrotField1")]) == "green",
+	t.check(d.light([held_node]) == "yellow" and d.light([shown_node]) == "red" and d.light([t._node("World/Fields/Block1")]) == "green",
 		"lights: red for a visible need, yellow for a held one, green otherwise")
 	# Score: value x 2 for the current goal, x 1.5 near the player; ties go to the oldest.
 	var n0: FarmDirector.Need = shown[0]
@@ -507,7 +522,7 @@ func _chains() -> void:
 	d.refresh()
 	t.check(chains.is_settled(mill) and d.need_of(mill) == null, "a mature chain cannot raise a need (the idle Stone Mill asks for nothing)")
 	# Fading.
-	var field := _field("CarrotField1")
+	var field := _field("Block1")
 	var shelf := _shelf("carrot")
 	t._teleport(shelf.global_position + Vector3(0, 0, -1.5))
 	await t._sim(0.6)
@@ -573,8 +588,8 @@ func _stages() -> void:
 	t.check(not G.prerequisites_met(stall) and not G.visible_pad_ids().has(&"stand_stall"), "the Farm Stall waits for Stand level 3")
 	t.check(G.waiting_for(stall) == "" and not (t._node("World/Pads/Pad_stand_stall") as UnlockPad).is_shown(), "while the stand has shelf room its next stage stays out of sight")
 	# Shelf slots: the third shelf has no room until the Stall is built.
-	G.unlock(&"gate_golden_acres")
-	G.unlock(&"wheat_field_1")
+	G.unlock(&"block_2")
+	G.unlock(&"seeds_wheat")
 	G.unlock(&"wheat_shelf")
 	G.unlock(&"stone_mill")
 	await t._sim(0.3)
@@ -658,7 +673,7 @@ func _stages() -> void:
 	G.unlock(&"farmhouse_porch")
 	await t._sim(0.3)
 	t.check(is_equal_approx(off0, 1.0) and is_equal_approx(G.get_stat("offline_mult"), 1.25), "Welcome Back earnings x1.25")
-	var info: Dictionary = house.call("_info")
+	var info: Dictionary = house.call("house_info")
 	var has_wardrobe := false
 	for b: Dictionary in info.get("buttons", []):
 		if str(b.get("text", "")) == "Wardrobe":
@@ -781,7 +796,10 @@ func _achievements() -> void:
 	for u in G.upgrade_order:
 		G.upgrades[String(u.id)] = u.max_level
 	for f: Field in t.get_tree().get_nodes_in_group("fields"):
-		G.fields[String(f.name)] = {"count": f.max_tiles()}
+		for i in f.cell_count():
+			f.dig(i)
+			f.compost(i)
+			f.plant(i, &"carrot")
 	var done := {}
 	for c: ChainData in ChainTracker.instance().chains:
 		done[String(c.id)] = true
@@ -902,7 +920,7 @@ func _travel() -> void:
 	t.check(not travel.has_method("momentum_mult") and not travel.has_method("cash_mult"), "no momentum: walking longer does not make the farmer faster")
 	var path: Rect2 = travel.path_rects()[1]
 	var on := Vector3(path.get_center().x, 0, path.get_center().y)
-	var field := Vector3(_field("CarrotField1").global_position.x, 0, _field("CarrotField1").global_position.z)
+	var field := Vector3(_field("Block1").global_position.x, 0, _field("Block1").global_position.z)
 	t.check(travel.on_path(on) and not travel.on_path(field), "paths are known from the map (the yard is a path, the carrot field is not)")
 	t._teleport(on)
 	await t._sim(0.2)
@@ -1092,7 +1110,7 @@ func _languages() -> void:
 	t.check(cut.is_empty(), "Upgrades: no text is cut off (%s)" % str(cut.slice(0, 4)))
 	shop.close()
 	await _wait(0.5)
-	var field_tap: Tappable = (t._node("World/Fields/CarrotField1") as Node).find_child("Tappable", true, false) as Tappable
+	var field_tap: Tappable = (t._node("World/Fields/Block1") as Node).find_child("Tappable", true, false) as Tappable
 	if field_tap != null:
 		var info: InfoCard = hud.call("info_card")
 		info.open(field_tap)

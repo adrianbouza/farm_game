@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"farmhouse_kitchen"
+display_name = "Pantry and Herb Patch"
+kind = &"stage"
+order = 48
+money_cost = 20000
+material_costs = {"plank": 50, "brick": 40}
+prerequisites = Array[StringName]([&"farmhouse_porch"])
+target_node = NodePath("")
+heart_cost = 8
+track = &"side"
+description = "A pantry of preserves and a herb patch by the garden door. Family recipes: +5% on everything the workshops make."
+stat_effects = {"processed_price_mult": 0.05}
+requires_upgrade = {}
+stage_group = &"farmhouse"

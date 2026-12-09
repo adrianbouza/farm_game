@@ -17,7 +17,7 @@ var _has_dest: bool = false
 var _retry: float = 0.0
 
 
-func build_body(look: AppearanceData, outfit: OutfitData = null) -> void:
+func build_body(p_look: AppearanceData, p_outfit: OutfitData = null) -> void:
 	collision_layer = 4
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
@@ -29,7 +29,7 @@ func build_body(look: AppearanceData, outfit: OutfitData = null) -> void:
 	add_child(shape)
 	model = CharacterRig.new()
 	add_child(model)
-	model.apply(look, outfit)
+	model.apply(p_look, p_outfit)
 	agent = NavigationAgent3D.new()
 	agent.radius = 0.4
 	agent.avoidance_enabled = false

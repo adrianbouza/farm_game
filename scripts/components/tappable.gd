@@ -9,6 +9,14 @@ var provider: Callable
 ## Play-test 3: a tap runs this instead of opening the info card (the door
 ## mat and the building of an upgrade station open its panel).
 var on_tap: Callable
+## Play-test 7: a box round other tappables (a room you walk into) lets a tap
+## through to what stands inside while this returns true; it answers a tap
+## only when nothing inside was hit.
+var pass_through: Callable
+
+
+func passes_through() -> bool:
+	return pass_through.is_valid() and bool(pass_through.call())
 
 
 static func attach(to: Node3D, size: Vector3, p_provider: Callable, offset: Vector3 = Vector3.ZERO) -> Tappable:

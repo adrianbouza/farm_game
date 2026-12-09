@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="Bakehouse" type="Node3D"]
+script = ExtResource("1")
+style = "farmhouse"
+link = &"farmhouse"
+size = Vector2(10.8, 6.0)
+title = "Bakehouse"
+back_height = 3.0
+room = "bakehouse"
+wall_off = "w"
+roof_trim_w = 0.41
+door_x = 4.4
+door_width = 1.8
+north_door_x = 4.4
+north_door_width = 1.8
+east_door_z = 0.5
+east_door_width = 2.0
+description = "The Farmhouse's bakehouse, where the Bakery's oven stands."

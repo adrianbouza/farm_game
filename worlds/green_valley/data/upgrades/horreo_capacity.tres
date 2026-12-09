@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"horreo_capacity"
+tab = "Storage"
+display_name = "Bigger Hórreos"
+order = 21
+max_level = 6
+base_cost = 1500
+growth = 1.9
+stat_key = "horreo_capacity"
+effect_per_level = 20
+extra_effects = {}
+effect_text = "Hórreo capacity {from} to {to}"
+material_costs = {}
+description = "Longer granaries: every hórreo holds 20 more."
+early_costs = PackedInt32Array(210, 300, 450)
+requires = &"horreo_1"
+also_requires = Array[StringName]([])

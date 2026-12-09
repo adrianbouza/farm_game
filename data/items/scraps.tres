@@ -12,6 +12,6 @@ icon = ExtResource("3")
 scene = ExtResource("2")
 stack_height = 0.24
 base_price = 0
-description = "Made by Compost Bins from dumped items. Pig feed. It cannot be sold."
+description = "Made by Compost Bins from cut grass and anything else dumped in them. Compost for the fields and pig feed. It cannot be sold."
 sellable = false
 category = &"material"

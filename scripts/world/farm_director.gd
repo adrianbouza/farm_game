@@ -337,7 +337,7 @@ func _run_farmhands() -> void:
 
 func _farmhand_home() -> Vector3:
 	var hut := get_parent().get_node_or_null("World/Buildings/HelperHut") as Node3D
-	return hut.global_position + Vector3(0, 0, 2.6) if hut != null else Vector3(0, 0, 7.0)
+	return hut.global_position + Vector3(0, 0, 4.8) if hut != null else Vector3(0, 0, 7.0)      # outside its door
 
 
 func farmhands() -> Array:

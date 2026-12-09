@@ -1123,7 +1123,7 @@ func _phones_every_language() -> void:
 		await _load_main()
 		GameState.add_money(123456)
 		# Play-test 3: a Workers Hut with workers to hire and a team to train.
-		for id in [&"gate_golden_acres", &"wheat_field_1", &"wheat_shelf", &"helper_hut", &"harvester_carrot_1"]:
+		for id in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"helper_hut", &"harvester_carrot_1"]:
 			GameState.unlock(id)
 		await _wait(0.3)
 		for l: Array in Loc.LANGUAGES:

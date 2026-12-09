@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_sauce_kitchen"
+order = 20
+text = "Build the Sauce Kitchen"
+kind = &"unlock"
+target = &"sauce_kitchen"
+count = 1
+reward_money = 250

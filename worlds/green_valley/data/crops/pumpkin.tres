@@ -9,7 +9,7 @@
 script = ExtResource("1")
 id = &"pumpkin"
 item = ExtResource("2")
-grow_time_s = 25
+grow_time_s = 15
 ripe_scene = ExtResource("3")
 sprout_scene = ExtResource("4")
 description = "Pumpkins are slow to grow and worth the wait."

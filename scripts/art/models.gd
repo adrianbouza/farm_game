@@ -35,7 +35,13 @@ const STRAW := Color("e9c46a")
 const SPINNER_POS := {
 	"mill": Vector3(0, 0, 0),
 	"kitchen": Vector3(-0.5, 1.45, 0),
+	"range": Vector3(-0.45, 1.3, -0.1),
+	"water_mill": Vector3(0, 1.45, 2.75),
 }
+## The axis a spinner turns about (default: straight up) and whether it turns
+## all the time (the water wheel) or only while the workshop works.
+const SPINNER_AXIS := {"water_mill": Vector3(0, 0, 1)}
+const SPINNER_ALWAYS := {"water_mill": 0.9}
 
 
 static func v(x: float, y: float, z: float) -> Vector3:
@@ -382,14 +388,6 @@ static func parts(id: String) -> Array:
 				K.box(v(0.055, 0.06, 0.16), v(0.09, 0.23, -0.1), WHITE),
 				K.box(v(0.055, 0.06, 0.16), v(-0.09, 0.23, -0.1), WHITE),
 				K.box(v(0.235, 0.06, 0.055), v(0, 0.23, -0.19), WHITE),
-			]
-		"build_site":
-			return [
-				K.sph(0.9, v(0, 0.0, 0), SOIL_B, v(1.35, 0.2, 1.0)),
-				K.sph(0.5, v(0.3, 0.07, 0.05), SOIL, v(1.2, 0.2, 1.0)),
-				K.box(v(0.08, 0.5, 0.08), v(-0.9, 0.25, -0.5), WOOD_D),
-				K.box(v(0.08, 0.5, 0.08), v(-0.3, 0.25, -0.75), WOOD_D),
-				K.box(v(0.75, 0.08, 0.06), v(-0.6, 0.38, -0.625), WOOD, v(0, 22, 0)),
 			]
 		# ------------------------------------------------------------ decor
 		"bush":

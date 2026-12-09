@@ -36,6 +36,9 @@ func progress(g: GoalData) -> Array:
 			return [mini(int(GameState.counters.get("orders_" + String(g.target), 0)), g.count), g.count]
 		&"tiles":
 			return [mini(_tiles(g.target), g.count), g.count]
+		&"counter":
+			# Play-test 4: a lifetime counter ("dug", "composted", "planted").
+			return [mini(int(GameState.counters.get(String(g.target), 0)), g.count), g.count]
 		&"upgrade":
 			return [mini(GameState.get_upgrade_level(g.target), g.count), g.count]
 	return [0, 1]
@@ -50,9 +53,10 @@ func text(g: GoalData) -> String:
 	var p := progress(g)
 	match g.kind:
 		&"restore":
-			return "%s: stage %d/%d" % [g.text, mini(int(p[0]) + 1, int(p[1])), int(p[1])]
-		&"produce", &"order", &"tiles", &"upgrade":
-			return "%s: %d/%d" % [g.text, int(p[0]), int(p[1])] if int(p[1]) > 1 else g.text
+			return tr("%s: stage %d/%d" % [g.text, mini(int(p[0]) + 1, int(p[1])), int(p[1])])
+		&"produce", &"order", &"tiles", &"upgrade", &"counter":
+			# (Translated here: the note cannot look up a sentence with numbers in it.)
+			return "%s: %d/%d" % [tr(g.text), int(p[0]), int(p[1])] if int(p[1]) > 1 else g.text
 	return g.text
 
 
@@ -66,9 +70,6 @@ func is_ready(g: GoalData) -> bool:
 			var u: UnlockData = GameState.unlocks.get(g.target)
 			return u != null and GameState.prerequisites_met(u) and u.material_costs.is_empty() and u.heart_cost <= 0 \
 				and GameState.money >= GameState.remaining_cost(u)
-		&"tiles":
-			var f := _field(g.target)
-			return f != null and f.is_visible_in_tree() and f.can_afford_tile() and f.next_tile_materials().is_empty()
 		&"upgrade":
 			var up: UpgradeData = GameState.upgrade_defs.get(g.target)
 			return up != null and GameState.can_buy_upgrade(up)
@@ -82,11 +83,8 @@ func _field(field_name: StringName) -> Field:
 	return null
 
 
-## Tiles owned in a field (works without the scene, from the saved state).
+## Tiles owned in a v4 field (from the saved state; play-test 4 has no tiles).
 func _tiles(field_name: StringName) -> int:
-	var f := _field(field_name)
-	if f != null:
-		return f.tiles_owned()
 	var st: Dictionary = GameState.fields.get(String(field_name), {})
 	return (st.get("tiles", []) as Array).size()
 
@@ -119,11 +117,8 @@ func target_position(g: GoalData) -> Variant:
 						return _site_position(StringName(String(p).trim_prefix("restore_")))
 		&"restore":
 			return _site_position(g.target)
-		&"tiles":
-			var f := _field(g.target)
-			if f != null and not f.peg_tiles().is_empty():
-				return f.peg_position(f.peg_tiles()[0])
-			return f.global_position if f != null else null
+		&"counter":
+			return _counter_place(String(g.target))
 		&"produce":
 			for n in tree.get_nodes_in_group("producers"):
 				if (n as Node3D).is_visible_in_tree() and (n.call("produced_items") as Array).has(g.target):
@@ -139,6 +134,239 @@ func target_position(g: GoalData) -> Variant:
 			if st != null and st.is_open():
 				return st.global_position
 	return null
+
+
+## Play-test 4: where the next step of the farming cycle happens: a wild
+## cell to dig, a compost bin with scraps, the Seed Shed (or a composted cell
+## once the farmer carries packets).
+func _counter_place(counter: String) -> Variant:
+	var tree := get_tree()
+	var p := GameState.player()
+	var from: Vector3 = p.global_position if p != null else Vector3.ZERO
+	var carrying := func(test: Callable) -> bool:
+		var st: Variant = p.get("stack") if p != null else null
+		if st is ItemContainer:
+			for id: StringName in (st as ItemContainer).items:
+				if test.call(id):
+					return true
+		return false
+	var want := Field.WILD
+	match counter:
+		"composted":
+			if not carrying.call(func(id: StringName) -> bool: return id == &"scraps"):
+				var src := GameState.find_source(&"scraps", from)
+				return src.global_position if src != null else null
+			want = Field.DUG
+		"planted":
+			if not carrying.call(func(id: StringName) -> bool: return Field.crop_of_seed(id) != &""):
+				var shed := tree.get_first_node_in_group("seed_stalls") as Node3D
+				return shed.global_position if shed != null else null
+			want = Field.FED
+	for f in Field.owned(tree):
+		for i in f.cell_count():
+			if f.cell_state(i) == want:
+				return f.to_global(f.cell_position(i))
+	return null
+
+
+# ---------------------------------------------------------------- the coach (play-test 5)
+## One short instruction for what to do right now, and where: "go here, do
+## this". {"key": English sentence (may hold one %s), "arg": its value or "",
+## "pos": Vector3 or null, "icon": item id or &""}. Empty when there is
+## nothing to say.
+func coach_step() -> Dictionary:
+	var g := current()
+	var p := GameState.player()
+	if g == null or p == null or not p.is_inside_tree():
+		return {}
+	var from: Vector3 = p.global_position
+	match g.kind:
+		&"produce":
+			if g.target == &"cut_grass":
+				return _step_cut(from)
+			if g.target == &"scraps":
+				return _step_scraps(from)
+			var where: Variant = target_position(g)
+			var it: ItemData = GameState.items.get(g.target)
+			return _step("Make %s here", it.display_name if it != null else String(g.target), where, g.target)
+		&"counter":
+			# Play-test 8: the tutorial's market steps.
+			if g.target == &"stocked":
+				return _step_earn(from)
+			if g.target == &"served":
+				return _step_serve(from)
+			return _step_farm(from, String(g.target))
+		&"unlock":
+			var u: UnlockData = GameState.unlocks.get(g.target)
+			if u == null:
+				return {}
+			if u.kind == &"worker":
+				var hut := UpgradeStation.hut(get_tree())
+				if hut != null and hut.is_open():
+					if GameState.money < GameState.remaining_cost(u):
+						return _step_earn(from)
+					return _step("Tap the Workers Hut and hire: %s", u.display_name, hut.global_position)
+				return _step("First build the Workers Hut: stand on its pad", "", target_position(_goal_for(&"helper_hut")))
+			var pad: Variant = target_position(g)
+			if not GameState.prerequisites_met(u):
+				return _step("First: %s", _missing_name(u), pad)
+			if u.material_costs.is_empty() and u.heart_cost <= 0 and GameState.money < GameState.remaining_cost(u):
+				return _step_earn(from)
+			return _step("Stand on the marked pad to pay for: %s", u.display_name, pad)
+		&"restore":
+			var r: RestorationData = GameState.restorations.get(g.target)
+			return _step("Bring what the sign asks for to the building site: %s", r.display_name if r != null else "", _site_position(g.target))
+		&"order":
+			return _step("Carry what the order asks for to the vehicle's crates", "", target_position(g))
+		&"upgrade":
+			var up: UpgradeData = GameState.upgrade_defs.get(g.target)
+			if up == null:
+				return {}
+			if not GameState.can_buy_upgrade(up) and up.material_costs.is_empty():
+				return _step_earn(from)
+			var st := UpgradeStation.for_tab(get_tree(), up.tab)
+			return _step("Tap this building and buy: %s", up.display_name, st.global_position if st != null and st.is_open() else null)
+	return {}
+
+
+func _step(key: String, arg: String = "", pos: Variant = null, icon: StringName = &"") -> Dictionary:
+	return {"key": key, "arg": arg, "pos": pos, "icon": icon}
+
+
+## What stands in the way of buying `u`: the first thing it needs.
+func _missing_name(u: UnlockData) -> String:
+	for pre: StringName in u.prerequisites:
+		if GameState.is_unlocked(pre):
+			continue
+		if GameState.unlocks.has(pre):
+			return (GameState.unlocks[pre] as UnlockData).display_name
+		var r: RestorationData = GameState.restorations.get(StringName(String(pre).trim_prefix("restore_")))
+		if r != null:
+			return r.display_name
+	return u.display_name
+
+
+func _carrying(test: Callable) -> StringName:
+	var p := GameState.player()
+	var st: Variant = p.get("stack") if p != null else null
+	if st is ItemContainer:
+		for id: StringName in (st as ItemContainer).items:
+			if test.call(id):
+				return id
+	return &""
+
+
+## The crop of the block a cell (a world point from _cell) lies in.
+func _crop_at(pos: Variant) -> StringName:
+	if pos is Vector3:
+		var hit := Field.cell_under(get_tree(), pos)
+		if not hit.is_empty():
+			var c := (hit[0] as Field).block_crop()
+			if c != &"":
+				return c
+	return &"carrot"
+
+
+## Play-test 8: the tutorial's last step, the first customer at the till.
+func _step_serve(from: Vector3) -> Dictionary:
+	var stand := get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	if stand != null and stand.customer_count() > 0:
+		return _step("Your first customer! Stand behind the till to serve them", "", stand.checkout.serve_position())
+	return _step_earn(from)
+
+
+func _cell(state: int) -> Variant:
+	for f in Field.owned(get_tree()):
+		for i in f.cell_count():
+			if f.cell_state(i) == state:
+				return f.to_global(f.cell_position(i))
+	return null
+
+
+func _grass(from: Vector3) -> Variant:
+	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+		if a.item_id() == &"cut_grass" and a.is_visible_in_tree() and a.has_ready():
+			return a.nearest_ready(from)
+	return null
+
+
+## The drop pad of the nearest Compost Bin.
+func _bin_pad(from: Vector3) -> Variant:
+	var best: DisposalBin = null
+	for bin: DisposalBin in get_tree().get_nodes_in_group("bins"):
+		if bin.is_visible_in_tree() and (best == null or bin.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
+			best = bin
+	return best.to_global(Vector3(0, 0, 1.45)) if best != null else null
+
+
+func _step_cut(from: Vector3) -> Dictionary:
+	var grass: Variant = _grass(from)
+	if grass == null:
+		return _step("The tall grass is growing back. It will not take long", "", null, &"cut_grass")
+	return _step("Walk into the tall grass to cut it", "", grass, &"cut_grass")
+
+
+func _step_scraps(from: Vector3) -> Dictionary:
+	if _carrying(func(id: StringName) -> bool: return id == &"cut_grass") != &"":
+		return _step("Carry the cut grass to the green bin and stand on its pad", "", _bin_pad(from), &"cut_grass")
+	return _step_cut(from)
+
+
+## The farming cycle: dig, spread scraps, plant.
+func _step_farm(from: Vector3, counter: String) -> Dictionary:
+	var dug: Variant = _cell(Field.DUG)
+	var fed: Variant = _cell(Field.FED)
+	var wild: Variant = _cell(Field.WILD)
+	if counter == "dug" or (dug == null and fed == null):
+		if wild != null:
+			return _step("Walk over the wild ground of your farm block to dig it", "", wild)
+	if counter == "planted" and fed != null or (fed != null and dug == null):
+		# Play-test 8: every block grows its own crop, the one on its sign.
+		var crop := _crop_at(fed)
+		var seed_id := _carrying(func(id: StringName) -> bool: return Field.crop_of_seed(id) == crop)
+		if seed_id != &"":
+			return _step("Walk over the dark, composted cells to plant your seeds", "", fed, seed_id)
+		if GameState.money < SeedStall.seed_price(crop) and not SeedStall.free_when_broke(crop):
+			return _step_earn(from, false)
+		for stall: SeedStall in get_tree().get_nodes_in_group("seed_stalls"):
+			if stall.crop_id == crop and stall.is_open():
+				if crop == &"carrot":
+					return _step("Buy carrot seeds: stand on their mat in the Seed Hut", "", stall.global_position, &"seed_carrot")
+				var c: CropData = GameState.crops.get(crop)
+				return _step("Buy %s seeds: stand on their mat in the Seed Hut", c.item.display_name if c != null else String(crop), stall.global_position, Field.seed_of(crop))
+	if dug != null:
+		if _carrying(func(id: StringName) -> bool: return id == &"scraps") != &"":
+			return _step("Walk over the dug cells to spread the scraps", "", dug, &"scraps")
+		var src := GameState.find_source(&"scraps", from)
+		if src != null:
+			return _step("Pick up the scraps beside the green bin", "", src.global_position, &"scraps")
+		return _step_scraps(from)
+	if wild != null:
+		return _step("Walk over the wild ground of your farm block to dig it", "", wild)
+	return {}
+
+
+## Not enough money for the next thing: harvest, stock the market, take the
+## money; and keep the farm block working meanwhile.
+func _step_earn(from: Vector3, farm_too: bool = true) -> Dictionary:
+	var tree := get_tree()
+	var stand := tree.get_first_node_in_group("farm_stand") as FarmStand
+	if GameState.cash_pad_value > 0 and stand != null and stand.cash_pad != null:
+		return _step("Collect your money at the till", "", stand.cash_pad.global_position)
+	for s: Shelf in tree.get_nodes_in_group("shelves"):
+		if s.item != null and s.is_visible_in_tree() and s.has_space_for(s.item.id) \
+				and _carrying(func(id: StringName) -> bool: return id == s.item.id) != &"":
+			return _step("Put the %s on its table in the market", s.item.display_name, s.global_position, s.item.id)
+	var ripe: Variant = _cell(Field.RIPE)
+	if ripe != null:
+		return _step("Walk over the ripe crops to harvest them", "", ripe)
+	if farm_too:
+		var more := _step_farm(from, "planted")
+		if not more.is_empty():
+			return more
+	if _cell(Field.GROWING) != null:
+		return _step("Your crops are growing. Customers pay at the till once the market is stocked", "", null)
+	return {}
 
 
 ## A stand-in unlock goal (to point at the pad of `id`).

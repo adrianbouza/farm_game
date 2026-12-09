@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stand_stall"
+display_name = "Farm Stall"
+kind = &"stage"
+order = 44
+money_cost = 25
+material_costs = {}
+prerequisites = Array[StringName]([])
+target_node = NodePath("")
+heart_cost = 0
+track = &"side"
+description = "A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale."
+stat_effects = {"shelf_slots": 4, "queue_max": 2, "carrier_tier_max": 1, "price_mult": 0.05}
+requires_upgrade = {"stand_level": 3}
+stage_group = &"stand"

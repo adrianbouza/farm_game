@@ -40,6 +40,11 @@ const HORREO_WOOD := Color("8c5a36")
 const HORREO_SHADOW := Color("3d2b20")
 const HORREO_TILE := Color("c8643c")
 const HORREO_TILE_D := Color("a64c2c")
+## Play-test 4: Galician granite masonry (the farmhouse, the boundary walls).
+const GRANITE := [Color("c9c1b2"), Color("bdb5a5"), Color("d3ccbf"), Color("b0a898")]
+const GRANITE_L := Color("ddd6ca")
+const GRANITE_JOINT := Color("8e877b")
+const WOOD_SHUTTER := Color("7a4a2a")
 
 ## Where loaded crates appear on each vehicle (local positions).
 const CARGO := {
@@ -72,6 +77,89 @@ static func walls(w: float, d: float, h: float, col: Color, col2: Color, rows: i
 	return out
 
 
+## Play-test 4: granite walls laid in courses of uneven blocks, with lighter
+## quoins at the corners. `w` x `d` around `c`, `h` high from `y0`.
+static func granite_walls(w: float, d: float, h: float, y0: float = 0.0, c: Vector3 = Vector3.ZERO, salt: int = 0) -> Array:
+	var K := MeshKit
+	var out: Array = [K.box(v(w - 0.04, h, d - 0.04), c + v(0, y0 + h * 0.5, 0), GRANITE_JOINT)]
+	var rows := maxi(2, int(round(h / 0.36)))
+	var rh := h / rows
+	# Play-test 7: irregular field stones with moss (scripts/art/rubble.gd), as
+	# on the Farmhouse and the huts, instead of neat courses.
+	var moss := 1.0 if y0 < 0.25 else 0.45
+	for sgn: float in [1.0, -1.0]:
+		out.append_array(_shift(Rubble.face(true, -w * 0.5, w * 0.5, sgn * d * 0.5, y0, y0 + h, salt + (1 if sgn > 0 else 2), sgn, moss), c))
+		out.append_array(_shift(Rubble.face(false, -d * 0.5, d * 0.5, sgn * w * 0.5, y0, y0 + h, salt + (3 if sgn > 0 else 4), sgn, moss), c))
+	# Quoins: long and short corner stones, alternating course by course.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for r in rows:
+				var lx := 0.56 if r % 2 == 0 else 0.3
+				var lz := 0.3 if r % 2 == 0 else 0.56
+				# The quoins stand 2.5 cm proud of the blocks (flush faces flickered).
+				var at := c + v(sx * (w * 0.5 - lx * 0.5 + 0.055), y0 + rh * (r + 0.5), sz * (d * 0.5 - lz * 0.5 + 0.055))
+				out.append(K.box(v(lx, rh - 0.04, lz), at, GRANITE_L))
+	return out
+
+
+## Play-test 7: the Train Station's platform, on the far side of the farm's
+## north wall, between the wall and the track (the station stands 4.4 m south
+## of the wall; the track runs 2.4 m beyond it). A raised granite platform
+## with a paved top, a white edge and a yellow safety line, a canopy on iron
+## posts, two lamps, a bench and the name board.
+static func _station_platform() -> Array:
+	var K := MeshKit
+	var p: Array = []
+	var z := -4.62          # its middle (local), 1.5 m deep, clear of the wall
+	var top := 0.46
+	p.append(K.box(v(9.0, top - 0.04, 1.5), v(0, (top - 0.04) * 0.5, z), GRANITE[1]))
+	for i in 9:
+		p.append(K.box(v(0.96, 0.04, 1.2), v(-4.0 + i, top - 0.02, z + 0.1), GRANITE_L if i % 2 == 0 else GRANITE[0]))
+	p.append(K.box(v(9.04, 0.07, 0.24), v(0, top, z - 0.66), Color("ece6d6")))
+	p.append(K.box(v(9.0, 0.012, 0.07), v(0, top + 0.002, z - 0.44), Color("e9c43b")))
+	# Steps down at both ends.
+	for sx: float in [-1.0, 1.0]:
+		for k in 2:
+			p.append(K.box(v(0.3, top * (2 - k) / 3.0, 1.3), v(sx * (4.65 + k * 0.3), top * (2 - k) / 6.0, z + 0.05), GRANITE[2]))
+	# The canopy over the middle.
+	for x: float in [-2.8, 0.0, 2.8]:
+		p.append(K.cyl(0.06, 0.07, 2.3, v(x, top + 1.15, z + 0.5), NAVY, v(0, 0, 0), 8))
+		p.append(K.box(v(0.1, 0.1, 0.9), v(x, top + 2.2, z + 0.05), NAVY, v(-12, 0, 0)))
+	p.append(K.box(v(6.6, 0.1, 1.6), v(0, top + 2.4, z - 0.05), Color("2a4266"), v(-8, 0, 0)))
+	p.append(K.box(v(6.7, 0.16, 0.08), v(0, top + 2.3, z - 0.82), Models.WHITE, v(-8, 0, 0)))
+	# Lamps at both ends.
+	for x2: float in [-4.0, 4.0]:
+		p.append(K.cyl(0.04, 0.06, 2.1, v(x2, top + 1.05, z + 0.45), Models.DARK, v(0, 0, 0), 6))
+		p.append(K.box(v(0.24, 0.3, 0.24), v(x2, top + 2.2, z + 0.45), Color("f6e7a8")))
+		p.append(K.cyl(0.0, 0.2, 0.16, v(x2, top + 2.43, z + 0.45), Models.DARK, v(0, 0, 0), 4))
+	# A bench and the name board.
+	p.append(K.box(v(1.3, 0.08, 0.4), v(1.4, top + 0.42, z + 0.35), Models.WOOD))
+	p.append(K.box(v(1.3, 0.34, 0.06), v(1.4, top + 0.64, z + 0.55), Models.WOOD))
+	for bx: float in [0.85, 1.95]:
+		p.append(K.box(v(0.06, 0.4, 0.36), v(bx, top + 0.2, z + 0.35), Models.DARK))
+	for px: float in [-2.0, -0.6]:
+		p.append(K.box(v(0.07, 1.8, 0.07), v(px, top + 0.9, z + 0.55), NAVY))
+	p.append(K.box(v(1.7, 0.42, 0.07), v(-1.3, top + 1.62, z + 0.55), Models.WHITE))
+	p.append(K.box(v(1.8, 0.5, 0.05), v(-1.3, top + 1.62, z + 0.585), NAVY))
+	return p
+
+
+## Parts moved by `c` (Rubble builds round the origin).
+static func _shift(parts: Array, c: Vector3) -> Array:
+	if c == Vector3.ZERO:
+		return parts
+	for part: Variant in parts:
+		if part is Dictionary and (part as Dictionary).has("p"):
+			part["p"] = (part["p"] as Vector3) + c
+	return parts
+
+
+## A stable pseudo-random number in [0, 1) (the same wall always looks the same).
+static func _noise(a: int, b: int, c: int) -> float:
+	var h := (a * 73856093) ^ (b * 19349663) ^ (c * 83492791)
+	return float(absi(h) % 10007) / 10007.0
+
+
 ## Stepped roof: `n` shrinking slabs.
 static func roof(w: float, d: float, y: float, col: Color, col2: Color, n: int = 4, c: Vector3 = Vector3.ZERO) -> Array:
 	var out: Array = []
@@ -91,7 +179,7 @@ static func prism(length: float, w: float, h: float, base: Vector3, col: Color, 
 ## cap and white barge boards on the gable ends. The ridge runs along x (or z)
 ## through `c`; the eaves hang `half` out from it at height `eave`, `rise` lower
 ## than the underside of the ridge.
-static func gable_roof(length: float, half: float, eave: float, rise: float, c: Vector3, col: Color, col2: Color, along_z: bool = false, rows: int = 3) -> Array:
+static func gable_roof(length: float, half: float, eave: float, rise: float, c: Vector3, col: Color, col2: Color, along_z: bool = false, rows: int = 3, barge: Color = Models.WHITE) -> Array:
 	var K := MeshKit
 	var out: Array = []
 	var t := 0.14
@@ -112,9 +200,11 @@ static func gable_roof(length: float, half: float, eave: float, rise: float, c: 
 		for i in rows:
 			var q := Vector2(0.0, top) + down * (slope * (i + 1.0) / (rows + 1.0)) + nrm * (t + 0.02)
 			out.append(K.box(size.call(0.1, 0.05, length + 0.02), at.call(q.x, q.y, 0.0), col2, rot))
+		# The barge boards stand 1 cm proud of the tiles (flush, the two
+		# flickered along every gable).
 		for e: float in [-1.0, 1.0]:
-			var b := mid - nrm * 0.04
-			out.append(K.box(size.call(slope, t + 0.08, 0.07), at.call(b.x, b.y, e * (length * 0.5 + 0.02)), Models.WHITE, rot))
+			var b := mid - nrm * 0.03
+			out.append(K.box(size.call(slope, t + 0.08, 0.07), at.call(b.x, b.y, e * (length * 0.5 + 0.02)), barge, rot))
 	out.append(K.box(size.call(0.2, 0.2, length + 0.12), at.call(0.0, top + t / cos(ang) - 0.02, 0.0), col2, v(0, 0, 45) if along_z else v(45, 0, 0)))
 	return out
 
@@ -136,9 +226,10 @@ static func window(c: Vector3, w: float, h: float, on_x: bool = false, out: floa
 		if shutter.a > 0.0:
 			p.append(K.box(sz.call(w * 0.42, h + 0.08, 0.05), at.call(s * (w * 0.71 + 0.1), 0, 0.04), shutter))
 			for k: float in [-0.22, 0.0, 0.22]:
-				p.append(K.box(sz.call(w * 0.3, 0.03, 0.06), at.call(s * (w * 0.71 + 0.1), k * h, 0.045), SHUTTER_D))
-	p.append(K.box(sz.call(0.05, h, 0.07), at.call(0, 0, 0.05), Models.WHITE))
-	p.append(K.box(sz.call(w, 0.05, 0.07), at.call(0, 0, 0.05), Models.WHITE))
+				p.append(K.box(sz.call(w * 0.3, 0.03, 0.06), at.call(s * (w * 0.71 + 0.1), k * h, 0.045), shutter.darkened(0.18)))
+	# (The cross stops short of the frame: flush, the two flickered.)
+	p.append(K.box(sz.call(0.05, h - 0.02, 0.07), at.call(0, 0, 0.05), Models.WHITE))
+	p.append(K.box(sz.call(w - 0.02, 0.05, 0.07), at.call(0, 0, 0.05), Models.WHITE))
 	p.append(K.box(sz.call(w + 0.26, 0.07, 0.2), at.call(0, -h * 0.5 - 0.1, 0.1), Models.WHITE))
 	if flowers:
 		p.append(K.box(sz.call(w + 0.1, 0.2, 0.24), at.call(0, -h * 0.5 - 0.25, 0.17), Models.WOOD_D))
@@ -161,6 +252,8 @@ static func wheels(xs: Array, z: float, r: float = 0.32) -> Array:
 
 static func parts(id: String) -> Array:
 	var K := MeshKit
+	if id.begins_with("item_seed_"):
+		return _seed_packet(id.trim_prefix("item_seed_"))
 	match id:
 		# ------------------------------------------------------------ items
 		"item_log":
@@ -374,8 +467,10 @@ static func parts(id: String) -> Array:
 			# A small Galician hórreo, long axis along z: two pairs of granite
 			# pillars ("pés") under round rat stones ("tornarratos"), a granite
 			# sole, a chamber of wooden slats between granite posts, granite
-			# gable ends with a small door, a terracotta roof, a cross on the
-			# -z gable (the push end) and a finial ("pináculo") on the +z one.
+			# gable ends, a terracotta roof, a cross on the -z gable and a
+			# finial ("pináculo") on the +z one. Play-test 4: the doors are in
+			# the middle of the long sides (x), where the pads are, each with a
+			# granite step below it.
 			var p: Array = []
 			var L := 2.3           # chamber length (z)
 			var W := 1.24          # chamber width (x)
@@ -403,12 +498,17 @@ static func parts(id: String) -> Array:
 					var z := half * (0.12 + (L * 0.5 - 0.26) * (float(i) + 0.5) / n)
 					for x: float in [-W * 0.5 + 0.06, W * 0.5 - 0.06]:
 						p.append(K.box(v(0.06, H - 0.18, 0.13), v(x, y0 + H * 0.5, z), Models.WOOD if i % 2 == 0 else HORREO_WOOD))
-			# Gable ends: granite walls and triangles, a small door in each.
+			# Gable ends: granite walls and triangles.
 			for e: float in [-1.0, 1.0]:
 				p.append(K.box(v(W - 0.3, H, 0.1), v(0, y0 + H * 0.5, e * (L * 0.5 - 0.06)), HORREO_GRANITE))
 				p.append(prism(0.12, W + 0.1, 0.55, v(0, y0 + H + 0.08, e * (L * 0.5 - 0.06)), HORREO_GRANITE, true))
-				p.append(K.box(v(0.46, 0.72, 0.06), v(0, y0 + 0.46, e * L * 0.5), Models.WOOD_D))
-				p.append(K.box(v(0.06, 0.06, 0.07), v(0.14, y0 + 0.46, e * (L * 0.5 + 0.02)), Models.DARK))
+			# A door in the middle of each long side, a granite step below it.
+			for e: float in [-1.0, 1.0]:
+				p.append(K.box(v(0.07, 0.8, 0.56), v(e * W * 0.5, y0 + 0.48, 0), HORREO_GRANITE))
+				p.append(K.box(v(0.06, 0.72, 0.46), v(e * (W * 0.5 + 0.02), y0 + 0.46, 0), Models.WOOD_D))
+				p.append(K.box(v(0.07, 0.06, 0.06), v(e * (W * 0.5 + 0.04), y0 + 0.46, 0.14), Models.DARK))
+				p.append(K.box(v(0.42, 0.5, 0.6), v(e * (W * 0.5 + 0.32), 0.25, 0), HORREO_GRANITE_D))
+				p.append(K.box(v(0.3, 0.08, 0.64), v(e * (W * 0.5 + 0.28), 0.54, 0), HORREO_GRANITE))
 			p.append_array(gable_roof(L + 0.4, W * 0.5 + 0.28, y0 + H + 0.12, 0.55, Vector3.ZERO, HORREO_TILE, HORREO_TILE_D, true, 3))
 			# The cross over the -z gable, the finial over the +z one.
 			var top := y0 + H + 0.12 + 0.55 + 0.18
@@ -433,12 +533,339 @@ static func parts(id: String) -> Array:
 				K.cyl(0.24, 0.24, 0.14, v(0, 0.24, 0.72), Models.DARK, v(0, 0, 90), 10),
 				K.box(v(0.07, 0.07, 0.9), v(-0.4, 0.55, -0.65), Models.WOOD_D), K.box(v(0.07, 0.07, 0.9), v(0.4, 0.55, -0.65), Models.WOOD_D),
 			]
+		"bicycle":
+			# A farm bike seen from above: two wheels, a red frame, a saddle and a
+			# wicker basket over the front wheel (the stack rides in it).
+			var red := Color("c8402e")
+			var p: Array = []
+			for wz: float in [-0.55, 0.62]:
+				p.append(K.cyl(0.34, 0.34, 0.07, v(0, 0.34, wz), Models.DARK, v(0, 0, 90), 14))
+				p.append(K.cyl(0.24, 0.24, 0.08, v(0, 0.34, wz), Models.GREY_L, v(0, 0, 90), 10))
+			p.append(K.box(v(0.07, 0.07, 1.05), v(0, 0.62, 0.02), red, v(-8, 0, 0)))
+			p.append(K.box(v(0.07, 0.5, 0.07), v(0, 0.5, -0.28), red, v(-15, 0, 0)))
+			p.append(K.box(v(0.07, 0.55, 0.07), v(0, 0.55, 0.5), red, v(18, 0, 0)))
+			p.append(K.box(v(0.2, 0.06, 0.3), v(0, 0.82, -0.3), Models.DARK))
+			p.append(K.box(v(0.62, 0.06, 0.06), v(0, 0.88, 0.48), Models.DARK))
+			p.append(K.box(v(0.6, 0.04, 0.5), v(0, 0.86, 0.8), Color("b9874a")))
+			p.append(K.box(v(0.6, 0.22, 0.05), v(0, 0.96, 1.04), Color("c99a5a")))
+			p.append(K.box(v(0.6, 0.22, 0.05), v(0, 0.96, 0.56), Color("c99a5a")))
+			p.append(K.box(v(0.05, 0.22, 0.5), v(-0.3, 0.96, 0.8), Color("c99a5a")))
+			p.append(K.box(v(0.05, 0.22, 0.5), v(0.3, 0.96, 0.8), Color("c99a5a")))
+			p.append(K.box(v(0.62, 0.05, 0.07), v(0, 1.07, 1.04), Color("9c6a3a")))
+			return p
 		"cargo_crate":
 			return [K.box(v(0.56, 0.42, 0.56), v(0, 0.21, 0), Models.WOOD_L), K.box(v(0.6, 0.08, 0.6), v(0, 0.21, 0), Models.WOOD_D)]
+		# ------------------------------------------------------------ play-test 5
+		"tall_grass":
+			# Play-test 7: a tussock, a low round tuft with tapering blades that
+			# bend outwards (three rings, longest in the middle) and two seed
+			# stalks with a wheat-like head. Fewer, wider blades read cleaner
+			# under the outline than many thin sticks.
+			var p: Array = [K.dome(0.36, v(0, 0.0, 0), Color("4f8a32"), v(1.0, 0.55, 1.0)),
+				K.dome(0.26, v(0.05, 0.05, -0.04), Color("5f9c3a"), v(1.0, 0.7, 1.0))]
+			var greens := [Color("6fae3e"), Color("86c24a"), Color("5c9a36"), Color("9ccf58"), Color("78b844")]
+			var rings := [[6, 0.26, 0.5, 34.0], [5, 0.15, 0.72, 20.0], [3, 0.05, 0.9, 8.0]]
+			var n := 0
+			for ring: Array in rings:
+				for i in int(ring[0]):
+					var a := TAU * (i + 0.5 * _noise(23, n, 1)) / float(ring[0]) + float(ring[1]) * 3.0
+					var r: float = ring[1]
+					var h: float = float(ring[2]) * (0.85 + 0.3 * _noise(29, n, 2))
+					var lean: float = float(ring[3]) + 10.0 * _noise(31, n, 3)
+					var col: Color = greens[n % greens.size()]
+					# A blade: a flat-sided cone, leaning away from the middle.
+					p.append(K.cyl(0.006, 0.11, h, v(cos(a) * r, 0.12 + h * 0.5 * cos(deg_to_rad(lean)), sin(a) * r)
+						+ v(cos(a), 0, sin(a)) * (h * 0.5 * sin(deg_to_rad(lean))), col,
+						v(lean * sin(a), 0, -lean * cos(a)), 3))
+					n += 1
+			for i in 2:
+				var a2 := 0.9 + i * 2.6
+				var lean2 := 12.0
+				var h2 := 1.05 + 0.1 * i
+				var tip := v(cos(a2) * 0.08, 0.12, sin(a2) * 0.08) + v(cos(a2), 0, sin(a2)) * (h2 * sin(deg_to_rad(lean2))) + v(0, h2 * cos(deg_to_rad(lean2)), 0)
+				p.append(K.cyl(0.012, 0.018, h2, (v(cos(a2) * 0.08, 0.12, sin(a2) * 0.08) + tip) * 0.5, Color("8fb84e"), v(lean2 * sin(a2), 0, -lean2 * cos(a2)), 4))
+				p.append(K.sph(0.5, tip + v(0, 0.06, 0), Color("d9c56a"), v(0.075, 0.2, 0.075), v(lean2 * sin(a2), 0, -lean2 * cos(a2))))
+			return p
+		"grass_stubble":
+			var p: Array = [K.box(v(0.7, 0.02, 0.7), v(0, 0.012, 0), Color("b7cf7a"), v(0, 30, 0))]
+			for i in 5:
+				var a := i * 1.3
+				p.append(K.box(v(0.07, 0.12, 0.03), v(cos(a) * 0.2, 0.06, sin(a) * 0.2), Color("8fbf55"), v(0, -rad_to_deg(a), 0)))
+			return p
+		"item_cut_grass":
+			# A small sheaf tied with twine.
+			var p: Array = []
+			for i in 5:
+				p.append(K.box(v(0.5, 0.045, 0.06), v(0, 0.05 + (i % 2) * 0.035, -0.12 + i * 0.06), [Color("7fbf45"), Color("93cc52"), Color("6aa83a")][i % 3], v(0, (i - 2) * 5.0, 0)))
+			p.append(K.box(v(0.05, 0.12, 0.34), v(0, 0.07, 0), Color("c9a66b")))
+			return p
+		"water_mill":
+			# Play-test 5: a Galician water mill ("muíño") in granite, with a
+			# tiled roof. Local +z is the river side: the wheel (the spinner)
+			# hangs there on its axle between the wall and a pier in the water.
+			# The door is on the -x side, where the wheat goes in.
+			var p: Array = [K.box(v(3.0, 0.2, 3.9), v(0, 0.1, -0.2), GRANITE_JOINT)]
+			p.append_array(granite_walls(2.7, 3.5, 2.3, 0.2, v(0, 0, -0.2), 31))
+			p.append(prism(3.44, 2.7, 0.95, v(0, 2.5, -0.2), GRANITE[1], true))
+			p.append_array(gable_roof(3.9, 1.6, 2.4, 1.05, v(0, 0, -0.2), HORREO_TILE, HORREO_TILE_D, true, 3, GRANITE_L))
+			# Door and a small window on the door side (-x), a window on +x.
+			p.append(K.box(v(0.08, 1.5, 0.9), v(-1.38, 0.95, -0.9), WOOD_SHUTTER))
+			p.append(K.box(v(0.1, 0.16, 1.2), v(-1.39, 1.78, -0.9), GRANITE_L))
+			for k in 3:
+				p.append(K.box(v(0.1, 1.44, 0.03), v(-1.4, 0.95, -1.2 + k * 0.3), WOOD_SHUTTER.darkened(0.2)))
+			p.append_array(window(v(-1.36, 1.45, 0.55), 0.5, 0.5, true, -1.0, WOOD_SHUTTER, false))
+			p.append_array(window(v(1.36, 1.45, -0.3), 0.5, 0.5, true, 1.0, WOOD_SHUTTER, false))
+			# The axle's bearing on the river wall, and the pier in the water.
+			p.append(K.box(v(0.5, 0.5, 0.16), v(0, 1.45, 1.6), GRANITE_L))
+			p.append(K.box(v(0.9, 2.2, 0.5), v(0, 0.7, 3.85), GRANITE[3]))
+			p.append(K.box(v(1.0, 0.14, 0.6), v(0, 1.85, 3.85), GRANITE_L))
+			p.append(K.box(v(0.5, 0.3, 0.3), v(0, 1.5, 3.7), GRANITE_JOINT))
+			# The flume: a wooden trough that pours water onto the wheel.
+			p.append(K.box(v(2.6, 0.08, 0.6), v(1.75, 3.12, 2.9), Models.WOOD, v(0, 0, -5)))
+			for side: float in [-0.3, 0.3]:
+				p.append(K.box(v(2.6, 0.22, 0.06), v(1.75, 3.22, 2.9 + side), Models.WOOD_D, v(0, 0, -5)))
+			p.append(K.box(v(2.5, 0.03, 0.46), v(1.75, 3.19, 2.9), Config.COL_WATER, v(0, 0, -5)))
+			for px: float in [1.4, 2.8]:
+				p.append(K.box(v(0.14, 3.2, 0.14), v(px, 1.5, 2.55), Models.WOOD_D))
+			# Sacks of flour by the door.
+			p.append(K.sph(0.5, v(-1.75, 0.26, 0.6), Furniture.BURLAP, v(0.6, 0.5, 0.5)))
+			p.append(K.sph(0.5, v(-1.8, 0.24, 1.15), Furniture.BURLAP_D, v(0.55, 0.46, 0.5)))
+			# Moss at the foot of the river wall.
+			for k in 4:
+				p.append(K.sph(0.5, v(-1.0 + k * 0.65, 0.3, 1.58), Color("6f9a4a") if k % 2 == 0 else Color("84aa55"), v(0.5, 0.3, 0.12)))
+			return p
+		"water_mill_spinner":
+			# The wheel, built around its axle (local z): two rims of twelve
+			# felloes, spokes, and paddles between the rims.
+			var p: Array = [K.cyl(0.14, 0.14, 2.3, v(0, 0, 0), Models.WOOD_D, v(90, 0, 0), 8),
+				K.cyl(0.3, 0.3, 0.8, v(0, 0, 0), Models.WOOD, v(90, 0, 0), 10)]
+			var rad := 1.5
+			for i in 12:
+				var a := TAU * i / 12.0
+				var deg := rad_to_deg(a)
+				for z: float in [-0.3, 0.3]:
+					p.append(K.box(v(0.84, 0.12, 0.08), v(cos(a) * rad, sin(a) * rad, z), Models.WOOD_D, v(0, 0, deg + 90.0)))
+				# Paddles catch the water.
+				p.append(K.box(v(0.42, 0.05, 0.62), v(cos(a) * (rad - 0.06), sin(a) * (rad - 0.06), 0), Models.WOOD_L, v(0, 0, deg)))
+				if i % 2 == 0:
+					for z2: float in [-0.3, 0.3]:
+						p.append(K.box(v(rad, 0.08, 0.06), v(cos(a) * rad * 0.5, sin(a) * rad * 0.5, z2), Models.WOOD, v(0, 0, deg)))
+			return p
+		"range":
+			# The Sauce Kitchen: a cast-iron range ("cociña de ferro") under a
+			# stone chimney hood, a copper pot of sauce on the hob. Front: +z.
+			var iron := Color("3a3d44")
+			var p: Array = [K.box(v(2.0, 0.86, 0.95), v(0, 0.48, -0.1), iron),
+				K.box(v(2.1, 0.08, 1.05), v(0, 0.95, -0.1), Color("55595f")),
+				K.box(v(2.0, 0.1, 0.9), v(0, 0.05, -0.1), Models.DARK)]
+			# Oven doors, the fire door, and the brass rail along the front.
+			p.append(K.box(v(0.7, 0.44, 0.04), v(0.55, 0.52, 0.39), Color("4a4e55")))
+			p.append(K.box(v(0.3, 0.05, 0.06), v(0.55, 0.66, 0.42), Models.GOLD))
+			p.append(K.box(v(0.5, 0.3, 0.04), v(-0.55, 0.6, 0.39), Color("4a4e55")))
+			p.append(K.box(v(0.34, 0.14, 0.05), v(-0.55, 0.58, 0.4), Models.ORANGE))
+			p.append(K.cyl(0.025, 0.025, 2.0, v(0, 0.86, 0.47), Models.GOLD, v(0, 0, 90), 6))
+			for hx: float in [-0.45, 0.5]:
+				p.append(K.cyl(0.26, 0.26, 0.02, v(hx, 1.0, -0.1), Models.DARK, Vector3.ZERO, 12))
+			# The copper pot (the spoon in it is the spinner) and a small pan.
+			p.append(K.cyl(0.36, 0.3, 0.42, v(-0.45, 1.21, -0.1), Color("c8743a"), Vector3.ZERO, 12))
+			p.append(K.cyl(0.32, 0.32, 0.03, v(-0.45, 1.41, -0.1), Color("c8281e"), Vector3.ZERO, 12))
+			p.append(K.cyl(0.2, 0.17, 0.1, v(0.5, 1.05, -0.1), Models.DARK, Vector3.ZERO, 10))
+			p.append(K.box(v(0.34, 0.03, 0.05), v(0.82, 1.08, -0.1), Models.DARK))
+			# The hood: granite, on two corbels, with the flue going up.
+			p.append(K.box(v(2.3, 0.6, 0.5), v(0, 2.2, -0.42), GRANITE[0]))
+			p.append(K.box(v(2.4, 0.1, 0.6), v(0, 1.88, -0.4), GRANITE_L))
+			p.append(K.box(v(0.9, 1.0, 0.44), v(0, 2.95, -0.44), GRANITE[1]))
+			for cx: float in [-1.05, 1.05]:
+				p.append(K.box(v(0.16, 1.9, 0.3), v(cx, 0.95, -0.5), GRANITE[3]))
+			# Strings of chouriços and garlic hanging from the hood.
+			for k in 4:
+				p.append(K.sph(0.5, v(-0.75 + k * 0.5, 1.68, -0.2), Color("a8322a") if k % 2 == 0 else Color("efe6d0"), v(0.1, 0.28, 0.1)))
+			return p
+		"backpack":
+			# Play-test 8: a wooden carrying frame on the back (a "cacharro" for
+			# the farm), in the character's own space (front +z): what is
+			# carried sits on its shelf at y 0.62, z -0.44, instead of floating.
+			var leather := Color("7a4a2a")
+			var wicker := Color("d2a865")
+			var p: Array = [
+				K.box(v(0.52, 0.05, 0.4), v(0, 0.585, -0.44), Models.WOOD_D),          # the shelf
+				K.box(v(0.52, 0.07, 0.04), v(0, 0.63, -0.63), Models.WOOD),            # its lip
+				K.box(v(0.44, 0.5, 0.05), v(0, 0.86, -0.27), wicker),                   # the woven back
+			]
+			for sx: float in [-0.23, 0.23]:
+				p.append(K.box(v(0.05, 0.72, 0.05), v(sx, 0.9, -0.27), Models.WOOD_D))  # the rails
+				p.append(K.box(v(0.04, 0.05, 0.36), v(sx, 0.6, -0.44), Models.WOOD))     # shelf runners
+				p.append(K.box(v(0.07, 0.03, 0.3), v(sx * 0.62, 1.06, -0.13), leather))   # straps over the shoulders
+				p.append(K.box(v(0.07, 0.36, 0.03), v(sx * 0.62, 0.9, 0.01), leather, v(-8, 0, 0)))
+			for k in 3:
+				p.append(K.box(v(0.44, 0.02, 0.055), v(0, 0.68 + k * 0.15, -0.26), Color("b88a4c")))
+			return p
+		"jam_stove":
+			# Play-test 7: the Jam Cottage's stove in the Farmhouse's Jam Room: a
+			# granite firebox with an iron top against the wall, the big copper
+			# jam pan on it, a hood and flue up the wall, jars along the edge.
+			# Front: +z.
+			var iron := Color("3a3d44")
+			var p: Array = granite_walls(1.9, 1.2, 0.7, 0.0, v(0, 0, -0.2), 113)
+			p.append(K.box(v(2.0, 0.08, 1.3), v(0, 0.74, -0.2), iron))
+			p.append(K.box(v(0.5, 0.3, 0.05), v(-0.45, 0.36, 0.42), Models.DARK))
+			p.append(K.box(v(0.36, 0.16, 0.06), v(-0.45, 0.33, 0.43), Models.ORANGE))
+			p.append(K.cyl(0.025, 0.025, 1.9, v(0, 0.62, 0.45), Models.GOLD, v(0, 0, 90), 6))
+			# The jam pan: wide and shallow, full of jam, with a long handle.
+			p.append(K.cyl(0.5, 0.4, 0.3, v(-0.2, 0.93, -0.2), Color("c8743a"), Vector3.ZERO, 14))
+			p.append(K.cyl(0.46, 0.46, 0.03, v(-0.2, 1.05, -0.2), Color("c2255c"), Vector3.ZERO, 14))
+			p.append(K.box(v(0.5, 0.04, 0.06), v(0.48, 1.0, -0.2), Color("a85e2c")))
+			for k in 4:
+				p.append(K.sph(0.05, v(-0.4 + k * 0.13, 1.07, -0.1 - (k % 2) * 0.15), Color("e0405a")))
+			# Jars cooling on the stove's edge.
+			for k in 3:
+				p.append(K.cyl(0.08, 0.08, 0.17, v(0.55 + (k % 2) * 0.2, 0.87, -0.55 + k * 0.2), Color("c2255c"), Vector3.ZERO, 8))
+				p.append(K.cyl(0.085, 0.085, 0.04, v(0.55 + (k % 2) * 0.2, 0.97, -0.55 + k * 0.2), Color("f3ecdc"), Vector3.ZERO, 8))
+			# The hood on two corbels and the flue up the wall.
+			p.append(K.box(v(2.0, 0.45, 0.55), v(0, 2.05, -0.62), GRANITE[0]))
+			p.append(K.box(v(2.1, 0.1, 0.62), v(0, 1.8, -0.6), GRANITE_L))
+			p.append(K.box(v(0.8, 0.9, 0.42), v(0, 2.7, -0.7), GRANITE[1]))
+			for cx: float in [-0.92, 0.92]:
+				p.append(K.box(v(0.16, 1.05, 0.3), v(cx, 1.27, -0.7), GRANITE[3]))
+			# Strings of strawberries drying under the hood.
+			for k in 4:
+				p.append(K.sph(0.5, v(-0.6 + k * 0.4, 1.6, -0.5), Color("d63a3a") if k % 2 == 0 else Color("4f9a3a"), v(0.08, 0.24, 0.08)))
+			return p
+		"loom_frame":
+			# Play-test 7: the Loom in the Farmhouse's old cottage: a wooden floor
+			# loom (warp beam at the back, the weaving at the front, heddles in
+			# between) with its bench. Front: +z.
+			var p: Array = []
+			for x: float in [-0.95, 0.95]:
+				for z: float in [-0.6, 0.5]:
+					p.append(K.box(v(0.1, 1.7 if z < 0.0 else 1.0, 0.1), v(x, 0.85 if z < 0.0 else 0.5, z), Models.WOOD_D))
+				p.append(K.box(v(0.1, 0.1, 1.2), v(x, 1.65, -0.05), Models.WOOD_D))
+				p.append(K.box(v(0.08, 0.08, 1.2), v(x, 0.12, -0.05), Models.WOOD_D))
+			p.append(K.box(v(2.0, 0.1, 0.1), v(0, 1.65, -0.6), Models.WOOD))
+			p.append(K.cyl(0.11, 0.11, 1.8, v(0, 0.75, -0.6), Models.WOOD, v(0, 0, 90), 10))
+			p.append(K.cyl(0.13, 0.13, 1.7, v(0, 0.75, -0.6), WOOL, v(0, 0, 90), 10))
+			p.append(K.box(v(1.95, 0.1, 0.12), v(0, 0.95, 0.5), Models.WOOD))
+			# The warp: threads from the beam over the heddles to the front.
+			p.append(K.box(v(1.6, 0.015, 1.12), v(0, 0.88, -0.05), WOOL, v(-6, 0, 0)))
+			for k in 9:
+				p.append(K.box(v(0.012, 0.02, 1.1), v(-0.72 + k * 0.18, 0.9, -0.05), Color("e3dccd"), v(-6, 0, 0)))
+			# The woven cloth at the front, rolling onto the breast beam.
+			p.append(K.box(v(1.6, 0.03, 0.36), v(0, 0.94, 0.3), Color("7b5ea7")))
+			p.append(K.box(v(1.6, 0.032, 0.08), v(0, 0.945, 0.22), Color("e9c46a")))
+			# The heddle frames hanging from the top beams, and the treadles.
+			for hz: float in [-0.12, 0.04]:
+				p.append(K.box(v(1.7, 0.6, 0.04), v(0, 1.2, hz), Models.WOOD_L))
+				p.append(K.box(v(1.6, 0.5, 0.045), v(0, 1.2, hz), Color("efe6d0")))
+			p.append(K.box(v(1.9, 0.06, 0.06), v(0, 1.62, -0.04), Models.WOOD_D))
+			for k in 4:
+				p.append(K.box(v(0.1, 0.04, 0.8), v(-0.36 + k * 0.24, 0.1, 0.05), Models.WOOD_L, v(8, 0, 0)))
+			# A shuttle on the cloth, and the weaver's bench.
+			p.append(K.box(v(0.32, 0.05, 0.07), v(0.3, 0.98, 0.32), Models.WOOD_D))
+			p.append(K.box(v(1.3, 0.07, 0.32), v(0, 0.5, 0.95), Models.WOOD))
+			for bx: float in [-0.5, 0.5]:
+				p.append(K.box(v(0.07, 0.48, 0.28), v(bx, 0.24, 0.95), Models.WOOD_D))
+			return p
+		"range_spinner":
+			return [K.box(v(0.06, 0.8, 0.06), v(0.16, 0.4, 0), Models.WOOD_L, v(0, 0, -14))]
+		"bread_oven":
+			# The Bakery: a Galician stone oven ("forno"): a granite base with a
+			# wood store, a domed vault, the mouth glowing on +z, a flue behind.
+			var p: Array = granite_walls(2.2, 2.3, 0.95, 0.0, Vector3.ZERO, 47)
+			p.append(K.box(v(2.3, 0.1, 2.4), v(0, 1.0, 0), GRANITE_L))
+			p.append(K.dome(1.05, v(0, 1.05, -0.05), GRANITE[0], v(1.0, 0.92, 1.05)))
+			# Rings of darker stone round the vault.
+			p.append(K.cyl(1.07, 1.09, 0.14, v(0, 1.12, -0.05), GRANITE[3], Vector3.ZERO, 16))
+			# The mouth: an arch, the fire and a ledge.
+			p.append(K.box(v(0.9, 0.62, 0.3), v(0, 1.36, 0.98), GRANITE[1]))
+			p.append(K.box(v(0.62, 0.42, 0.32), v(0, 1.28, 1.0), Models.DARK))
+			p.append(K.box(v(0.5, 0.26, 0.33), v(0, 1.2, 1.0), Models.ORANGE))
+			p.append(K.box(v(0.3, 0.14, 0.34), v(0, 1.16, 1.0), Color("ffd24a")))
+			p.append(K.box(v(1.1, 0.07, 0.36), v(0, 1.03, 1.2), GRANITE_L))
+			# The wood store under it.
+			p.append(K.box(v(1.0, 0.56, 0.2), v(0, 0.36, 1.08), Models.DARK))
+			for i in 5:
+				p.append(K.cyl(0.1, 0.1, 0.3, v(-0.34 + (i % 3) * 0.34, 0.2 + (i / 3) * 0.2, 1.1), Color("9c6a3a") if i % 2 == 0 else Models.WOOD_L, v(90, 0, 0), 8))
+			# The flue, and a peel leaning on the side.
+			p.append(K.box(v(0.5, 1.5, 0.5), v(0, 2.45, -0.75), GRANITE[2]))
+			p.append(K.box(v(0.6, 0.1, 0.6), v(0, 3.22, -0.75), GRANITE_JOINT))
+			p.append(K.cyl(0.03, 0.03, 1.8, v(1.22, 0.9, 0.6), Models.WOOD_L, v(8, 0, 0), 6))
+			p.append(K.box(v(0.06, 0.4, 0.34), v(1.22, 1.85, 0.72), Models.WOOD_L, v(8, 0, 0)))
+			return p
+		"roof_works":
+			# The Farmhouse's roof works: a scaffold tower with a ladder, and
+			# tiles, beams and stone stacked beside it.
+			var p: Array = []
+			var pole := Color("b8894f")
+			for i in 4:
+				p.append(K.box(v(0.5, 0.26, 0.4), v(-0.6 + (i % 2) * 0.55, 0.13 + (i / 2) * 0.26, 1.0), GRANITE[i % 4]))
+			for i in 4:
+				p.append(K.box(v(1.7, 0.12, 0.2), v(0, 0.08 + i * 0.13, 1.5 + (i % 2) * 0.06), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
+			for i in 5:
+				p.append(K.box(v(0.5, 0.07, 0.36), v(0.75, 0.05 + i * 0.075, 0.95), HORREO_TILE if i % 2 == 0 else HORREO_TILE_D, v(0, i * 4.0, 0)))
+			for x: float in [-0.9, 0.9]:
+				for z: float in [-0.6, 0.6]:
+					p.append(K.box(v(0.09, 1.5, 0.09), v(x, 0.75, z), pole))
+			for z: float in [-0.6, 0.6]:
+				p.append(K.box(v(1.9, 0.08, 0.08), v(0, 1.45, z), pole))
+			p.append(K.box(v(2.0, 0.07, 1.3), v(0, 1.54, 0), Models.WOOD_L))
+			for x: float in [-0.9, 0.9]:
+				for z: float in [-0.6, 0.6]:
+					p.append(K.box(v(0.09, 1.5, 0.09), v(x, 2.3, z), pole))
+			for x: float in [-0.9, 0.9]:
+				p.append(K.box(v(0.07, 0.07, 1.6), v(x, 2.2, 0), pole, v(42, 0, 0)))
+			for z: float in [-0.6, 0.6]:
+				p.append(K.box(v(1.9, 0.08, 0.08), v(0, 3.0, z), pole))
+			p.append(K.box(v(2.0, 0.07, 1.3), v(0, 3.09, 0), Models.WOOD_L))
+			# The ladder up the side, and a bucket of mortar on the top deck.
+			for z: float in [-0.25, 0.25]:
+				p.append(K.box(v(0.06, 3.3, 0.06), v(1.25, 1.6, z), Models.WOOD_D, v(0, 0, 9)))
+			for i in 8:
+				p.append(K.box(v(0.05, 0.05, 0.56), v(1.5 - i * 0.063, 0.35 + i * 0.4, 0), Models.WOOD_D))
+			p.append(K.cyl(0.17, 0.14, 0.24, v(-0.5, 3.25, 0.2), Models.GREY_D, Vector3.ZERO, 10))
+			p.append(K.box(v(0.5, 0.07, 0.36), v(0.4, 3.16, -0.1), HORREO_TILE))
+			p.append(K.box(v(0.5, 0.07, 0.36), v(0.42, 3.235, -0.08), HORREO_TILE_D, v(0, 10, 0)))
+			return p
+		"sheep_cabin":
+			# Play-test 5: the sheep's cabin, a low granite hut under slate
+			# slabs with an open doorway and a hay rack. Door on +z.
+			var p: Array = granite_walls(3.4, 2.6, 1.5, 0.0, Vector3.ZERO, 59)
+			p.append(prism(3.38, 2.6, 0.8, v(0, 1.5, 0), GRANITE[1]))
+			p.append_array(gable_roof(3.9, 1.55, 1.5, 0.9, Vector3.ZERO, Color("6b7480"), Color("525a66"), false, 3, GRANITE_JOINT))
+			p.append(K.box(v(1.0, 1.15, 0.1), v(-0.5, 0.58, 1.3), Color("2b241f")))
+			p.append(K.box(v(1.3, 0.2, 0.16), v(-0.5, 1.25, 1.31), GRANITE_L))
+			p.append(K.box(v(0.5, 0.4, 0.06), v(0.9, 1.0, 1.31), Color("2b241f")))
+			# Straw spilling out of the door, a hay rack on the wall.
+			p.append(K.box(v(1.1, 0.05, 0.6), v(-0.5, 0.03, 1.55), HAY))
+			p.append(K.box(v(1.0, 0.5, 0.3), v(0.9, 0.5, 1.5), HAY))
+			for k in 5:
+				p.append(K.box(v(0.04, 0.6, 0.04), v(0.45 + k * 0.225, 0.5, 1.68), Models.WOOD_D, v(-12, 0, 0)))
+			p.append(K.box(v(1.1, 0.06, 0.06), v(0.9, 0.82, 1.74), Models.WOOD_D))
+			for k in 3:
+				p.append(K.sph(0.5, v(-1.5 + k * 1.4, 0.2, -1.32), Color("6f9a4a"), v(0.6, 0.26, 0.14)))
+			return p
+		"jam_house":
+			# The Jam Cottage in Galician dress: granite, a tiled roof, a
+			# pink door and shutters, a copper pan of jam outside.
+			var p: Array = [K.box(v(2.6, 0.14, 2.2), v(0, 0.07, 0), GRANITE_JOINT)]
+			p.append_array(granite_walls(2.4, 2.0, 1.5, 0.14, Vector3.ZERO, 71))
+			p.append(prism(2.38, 2.0, 0.85, v(0, 1.64, 0), GRANITE[1]))
+			p.append_array(gable_roof(2.9, 1.25, 1.64, 0.95, Vector3.ZERO, HORREO_TILE, HORREO_TILE_D, false, 3, GRANITE_L))
+			p.append(K.box(v(0.62, 1.1, 0.08), v(0.45, 0.69, 1.01), Color("d86a8e")))
+			p.append(K.box(v(0.8, 0.14, 0.12), v(0.45, 1.3, 1.02), GRANITE_L))
+			p.append_array(window(v(-0.55, 1.0, 1.0), 0.5, 0.46, false, 1.0, Color("d86a8e"), true))
+			p.append_array(window(v(1.2, 1.0, 0.1), 0.46, 0.44, true, 1.0, Color("d86a8e"), false))
+			p.append(K.box(v(0.34, 0.9, 0.34), v(-0.7, 2.35, -0.3), GRANITE[2]))
+			p.append(K.box(v(0.42, 0.08, 0.42), v(-0.7, 2.84, -0.3), GRANITE_JOINT))
+			p.append(K.cyl(0.4, 0.32, 0.42, v(1.65, 0.21, 0.75), Color("c8743a"), Vector3.ZERO, 10))
+			p.append(K.cyl(0.35, 0.35, 0.04, v(1.65, 0.42, 0.75), Color("c2255c"), Vector3.ZERO, 10))
+			return p
 		# ------------------------------------------------------------ workshops
 		"sawmill":
-			var p: Array = walls(2.6, 2.2, 1.6, Models.WOOD, Models.WOOD_D, 4)
-			p.append_array(roof(2.6, 2.2, 1.6, Color("6f8f4a"), Color("5c7a3c"), 3))
+			# Play-test 5: boards on a granite footing, under a slate roof.
+			var p: Array = granite_walls(2.7, 2.3, 0.4, 0.0, Vector3.ZERO, 83)
+			p.append_array(walls(2.6, 2.2, 1.2, Models.WOOD, Models.WOOD_D, 3, 0.4))
+			p.append(prism(2.58, 2.2, 0.8, v(0, 1.6, 0), Models.WOOD_D))
+			p.append_array(gable_roof(3.0, 1.35, 1.6, 0.9, Vector3.ZERO, Color("6b7480"), Color("525a66"), false, 3, Models.WOOD_L))
 			p.append(K.box(v(1.6, 0.14, 1.0), v(0, 0.75, 1.5), Models.WOOD_L))
 			p.append(K.cyl(0.5, 0.5, 0.06, v(0, 1.0, 1.5), Models.GREY_L, v(0, 0, 90), 14))
 			p.append(K.box(v(0.14, 0.75, 0.14), v(-0.7, 0.375, 1.9), Models.WOOD_D)); p.append(K.box(v(0.14, 0.75, 0.14), v(0.7, 0.375, 1.9), Models.WOOD_D))
@@ -458,14 +885,17 @@ static func parts(id: String) -> Array:
 			var p: Array = []
 			for i in 3:
 				p.append(K.cyl(0.85, 0.9, 0.3, v(0, 0.15 + i * 0.3, 0), STONE if i % 2 == 0 else STONE_D, v(0, 0, 0), 10))
-			p.append(K.cyl(0.65, 0.65, 0.04, v(0, 0.88, 0), Config.COL_WATER, v(0, 0, 0), 10))
+			# (Clear of the stone's top face at 0.9: the two used to flicker.)
+			p.append(K.cyl(0.65, 0.65, 0.04, v(0, 0.915, 0), Config.COL_WATER, v(0, 0, 0), 10))
 			p.append(K.box(v(0.14, 1.5, 0.14), v(-0.8, 1.5, 0), Models.WOOD_D)); p.append(K.box(v(0.14, 1.5, 0.14), v(0.8, 1.5, 0), Models.WOOD_D))
 			p.append(K.cyl(0.08, 0.08, 1.7, v(0, 2.0, 0), Models.WOOD, v(0, 0, 90), 8))
 			p.append_array(roof(1.7, 1.1, 2.2, ROOF_RED, Color("b04439"), 2))
 			return p
 		"baler":
-			var p: Array = walls(2.4, 1.8, 1.3, TRUCK_GREEN, Color("3f8346"), 3)
-			p.append(K.box(v(2.5, 0.16, 1.9), v(0, 1.38, 0), Models.GREY_D))
+			# Play-test 5: a granite press house with a boarded top (no more green tin).
+			var p: Array = granite_walls(2.4, 1.8, 0.75, 0.0, Vector3.ZERO, 101)
+			p.append_array(walls(2.44, 1.84, 0.55, Models.WOOD, Models.WOOD_D, 2, 0.75))
+			p.append(K.box(v(2.6, 0.16, 2.0), v(0, 1.38, 0), HORREO_TILE_D))
 			p.append(K.box(v(0.9, 0.8, 0.9), v(0, 1.85, 0), Models.GOLD)); p.append(K.box(v(1.1, 0.14, 1.1), v(0, 2.3, 0), Models.GOLD_D))
 			p.append(K.box(v(0.6, 0.4, 0.5), v(1.6, 0.2, 0.5), HAY)); p.append(K.box(v(0.6, 0.4, 0.5), v(1.6, 0.6, 0.45), Color("d4ad45")))
 			p.append(K.cyl(0.3, 0.3, 0.2, v(-1.3, 0.3, 0.6), Models.DARK, v(0, 0, 90), 10))
@@ -478,16 +908,26 @@ static func parts(id: String) -> Array:
 			p.append(K.box(v(0.7, 0.2, 0.5), v(1.5, 0.1, 0.6), Color("d9c9a3"))); p.append(K.box(v(0.7, 0.2, 0.5), v(1.5, 0.3, 0.6), Color("c9b98f")))
 			return p
 		"dairy":
-			var p: Array = walls(2.6, 2.1, 1.6, Models.WHITE, Color("e4ecf2"), 4)
-			p.append_array(roof(2.6, 2.1, 1.6, ROOF_BLUE, Color("3f6aab"), 3))
+			# Play-test 5: whitewash on a granite footing, a slate roof, a blue door.
+			var p: Array = granite_walls(2.7, 2.2, 0.45, 0.0, Vector3.ZERO, 89)
+			p.append_array(walls(2.6, 2.1, 1.15, Color("f2ede1"), Color("e9e2d2"), 3, 0.45))
+			for cx: float in [-1.3, 1.3]:
+				for cz: float in [-1.05, 1.05]:
+					p.append(K.box(v(0.2, 1.6, 0.2), v(cx, 0.8, cz), GRANITE_L))
+			p.append(prism(2.58, 2.1, 0.8, v(0, 1.6, 0), Color("f2ede1")))
+			p.append_array(gable_roof(3.0, 1.3, 1.6, 0.9, Vector3.ZERO, Color("6b7480"), Color("525a66"), false, 3, GRANITE_L))
 			p.append(K.box(v(0.9, 1.2, 0.1), v(-0.5, 0.6, 1.05), Models.BLUE))
 			p.append(K.box(v(0.6, 0.5, 0.08), v(0.7, 1.0, 1.05), Color("bfe3f5")))
 			p.append(K.cyl(0.3, 0.3, 0.7, v(1.6, 0.35, 0.5), Models.GREY_L, v(0, 0, 0), 10)); p.append(K.cyl(0.2, 0.3, 0.2, v(1.6, 0.8, 0.5), Models.GREY_L, v(0, 0, 0), 10))
 			p.append(K.cyl(0.3, 0.3, 0.2, v(0, 2.5, 0.2), Color("f7c948"), v(90, 0, 0), 10))
 			return p
 		"loom":
-			var p: Array = walls(2.5, 2.0, 1.5, Color("d9c2f5"), Color("c3a8e8"), 3)
-			p.append_array(roof(2.5, 2.0, 1.5, Color("7a5aa8"), Color("684a94"), 3))
+			# Play-test 5: granite below, a boarded weaving loft above, tiles on top.
+			var p: Array = granite_walls(2.5, 2.0, 0.9, 0.0, Vector3.ZERO, 97)
+			p.append_array(walls(2.56, 2.06, 0.6, Models.WOOD, Models.WOOD_D, 2, 0.9))
+			p.append(prism(2.54, 2.06, 0.8, v(0, 1.5, 0), Models.WOOD_D))
+			p.append_array(gable_roof(2.95, 1.28, 1.5, 0.9, Vector3.ZERO, HORREO_TILE, HORREO_TILE_D, false, 3, Models.WOOD_L))
+			p.append(K.box(v(0.7, 0.5, 0.06), v(0.75, 1.2, 1.06), Color("7b5ea7")))
 			p.append(K.box(v(0.9, 1.1, 0.1), v(0, 0.55, 1.0), Models.WOOD_D))
 			p.append(K.cyl(0.2, 0.2, 0.8, v(1.55, 0.3, 0.5), Color("6aa9e0"), v(90, 0, 0), 10)); p.append(K.cyl(0.2, 0.2, 0.8, v(1.55, 0.7, 0.5), WOOL, v(90, 0, 0), 10))
 			p.append(K.sph(0.3, v(-1.5, 0.3, 0.5), WOOL))
@@ -558,59 +998,86 @@ static func parts(id: String) -> Array:
 				p.append(K.cyl(0.11, 0.11, 0.8, v(-1.7, 0.12 + i * 0.2, -0.45 + (i % 2) * 0.1), Models.WOOD_D if i % 2 == 0 else Models.WOOD, v(90, 0, 0), 8))
 			return p
 		"farmhouse":
-			# A one-storey farmhouse, door on +z: cream boards on a stone plinth,
-			# a steep red roof with its gable to the east (+x), a brick chimney,
-			# shuttered windows with flower boxes and a lantern by the door.
-			var p: Array = [K.box(v(4.3, 0.24, 3.5), v(0, 0.12, 0), STONE_D)]
-			p.append(K.box(v(4.36, 0.06, 3.56), v(0, 0.25, 0), STONE))
-			p.append_array(walls(4.0, 3.2, 2.2, CREAM, WALL_2, 5, 0.24))
-			for cx: float in [-2.0, 2.0]:
-				for cz: float in [-1.6, 1.6]:
-					p.append(K.box(v(0.2, 2.2, 0.2), v(cx, 1.34, cz), Models.WHITE))
-			p.append(K.box(v(4.1, 0.1, 0.1), v(0, 2.42, 1.64), Models.WHITE))
-			p.append(K.box(v(0.1, 0.1, 3.3), v(2.04, 2.42, 0), Models.WHITE))
-			# Gable ends and the roof (ridge along x, 40 degrees).
-			p.append(prism(3.96, 3.2, 1.36, v(0, 2.44, 0), WALL_2))
-			p.append_array(gable_roof(4.52, 1.95, 2.14, 1.66, Vector3.ZERO, ROOF_RED, ROOF_RED_D, false, 3))
-			# Round attic window in the east gable.
-			p.append(K.cyl(0.3, 0.3, 0.08, v(2.02, 2.95, 0), Models.WHITE, v(0, 0, 90), 12))
-			p.append(K.cyl(0.22, 0.22, 0.1, v(2.03, 2.95, 0), GLASS, v(0, 0, 90), 12))
-			p.append(K.box(v(0.12, 0.44, 0.05), v(2.06, 2.95, 0), Models.WHITE))
-			p.append(K.box(v(0.12, 0.05, 0.44), v(2.06, 2.95, 0), Models.WHITE))
-			# Chimney on the back slope.
-			p.append(K.box(v(0.55, 1.7, 0.55), v(1.25, 3.55, -0.75), Models.BRICK))
-			p.append(K.box(v(0.57, 0.08, 0.57), v(1.25, 3.95, -0.75), BRICK_D))
-			p.append(K.box(v(0.68, 0.14, 0.68), v(1.25, 4.45, -0.75), BRICK_D))
-			p.append(K.cyl(0.1, 0.1, 0.2, v(1.25, 4.6, -0.75), Models.GREY_D, Vector3.ZERO, 8))
-			# Front door: sage green in a white frame, with a knob, a little
-			# window, a tiled hood and a stone step.
-			p.append(K.box(v(0.8, 1.5, 0.1), v(-0.9, 0.99, 1.63), SHUTTER))
-			for dy: float in [0.62, 1.2]:
-				p.append(K.box(v(0.56, 0.4, 0.04), v(-0.9, dy, 1.69), SHUTTER_D))
-			p.append(K.box(v(0.36, 0.24, 0.05), v(-0.9, 1.45, 1.7), GLASS))
-			p.append(K.sph(0.05, v(-0.6, 0.98, 1.72), Models.GOLD))
-			p.append(K.box(v(1.04, 0.12, 0.12), v(-0.9, 1.8, 1.66), Models.WHITE))
-			for s: float in [-1.0, 1.0]:
-				p.append(K.box(v(0.1, 1.56, 0.12), v(-0.9 + s * 0.46, 1.02, 1.66), Models.WHITE))
-				p.append(K.box(v(0.07, 0.3, 0.32), v(-0.9 + s * 0.52, 1.88, 1.78), Models.WOOD_D, v(-30, 0, 0)))
-			p.append(K.box(v(1.3, 0.08, 0.55), v(-0.9, 2.02, 1.86), ROOF_RED, v(18, 0, 0)))
-			p.append(K.box(v(1.32, 0.06, 0.08), v(-0.9, 1.94, 2.12), Models.WHITE, v(18, 0, 0)))
-			p.append(K.box(v(1.1, 0.16, 0.5), v(-0.9, 0.08, 1.98), STONE))
-			# Lantern beside the door.
-			p.append(K.box(v(0.06, 0.06, 0.18), v(-1.55, 1.62, 1.7), Models.DARK))
-			p.append(K.box(v(0.16, 0.24, 0.16), v(-1.55, 1.48, 1.8), LAMP))
-			p.append(K.box(v(0.2, 0.05, 0.2), v(-1.55, 1.62, 1.8), Models.DARK))
-			# Windows: a double one at the front, two on the east side.
-			p.append_array(window(v(0.85, 1.38, 1.6), 0.9, 0.78, false, 1.0, SHUTTER, true))
-			for wz: float in [-0.75, 0.75]:
-				p.append_array(window(v(2.0, 1.38, wz), 0.6, 0.72, true, 1.0, SHUTTER, wz > 0.0))
-			# Flagstones and two pots by the step.
+			# Play-test 4: a Galician stone house, door on +z. Two storeys of
+			# granite with light quoins, a low terracotta roof, an outside stone
+			# stair up to a wooden balcony (the corredor), wooden shutters,
+			# geraniums and a granite chimney with a slab cap.
+			var p: Array = [K.box(v(4.4, 0.24, 3.6), v(0, 0.12, 0), HORREO_GRANITE_D)]
+			p.append_array(granite_walls(4.0, 3.2, 3.3, 0.24, Vector3.ZERO, 1))
+			p.append(K.box(v(4.1, 0.1, 3.3), v(0, 2.0, 0), GRANITE_L))
+			p.append(K.box(v(4.08, 0.12, 3.28), v(0, 3.5, 0), GRANITE_L))
+			# Gable ends and the roof (ridge along x; eaves 0.85 out, deep enough
+			# to shelter the balcony).
+			p.append(prism(3.96, 3.16, 0.72, v(0, 3.54, 0), HORREO_GRANITE))
+			p.append_array(gable_roof(4.7, 2.45, 3.3, 0.95, Vector3.ZERO, HORREO_TILE, HORREO_TILE_D, false, 4, HORREO_TILE_D))
+			# Chimney: a granite stack with a slab on four short legs.
+			p.append(K.box(v(0.56, 1.3, 0.56), v(1.3, 4.2, -0.6), HORREO_GRANITE))
+			p.append(K.box(v(0.62, 0.1, 0.62), v(1.3, 4.6, -0.6), GRANITE_L))
+			for cx: float in [-0.22, 0.22]:
+				for cz: float in [-0.22, 0.22]:
+					p.append(K.box(v(0.08, 0.2, 0.08), v(1.3 + cx, 4.95, -0.6 + cz), HORREO_GRANITE_D))
+			p.append(K.box(v(0.8, 0.09, 0.8), v(1.3, 5.09, -0.6), HORREO_GRANITE_D))
+			# The front door: dark wood in a granite frame, a stone step.
+			p.append(K.box(v(0.84, 1.6, 0.1), v(-0.9, 1.07, 1.66), Models.WOOD_D))
+			for dy: float in [0.65, 1.35]:
+				p.append(K.box(v(0.6, 0.5, 0.04), v(-0.9, dy, 1.72), HORREO_WOOD))
+			p.append(K.sph(0.05, v(-0.6, 1.05, 1.74), Models.DARK))
+			for sgn: float in [-1.0, 1.0]:
+				p.append(K.box(v(0.18, 1.72, 0.14), v(-0.9 + sgn * 0.51, 1.1, 1.66), GRANITE_L))
+			p.append(K.box(v(1.22, 0.2, 0.16), v(-0.9, 1.94, 1.67), GRANITE_L))
+			p.append(K.box(v(1.1, 0.14, 0.45), v(-0.9, 0.07, 1.86), HORREO_GRANITE_D))
+			# A little window beside the door and a stone bench under it.
+			p.append_array(window(v(-1.68, 1.25, 1.63), 0.36, 0.46, false, 1.0, Color(0, 0, 0, 0), false))
+			p.append(K.box(v(0.62, 0.36, 0.34), v(-1.62, 0.18, 1.82), HORREO_GRANITE))
+			# Lantern.
+			p.append(K.box(v(0.06, 0.06, 0.2), v(-0.2, 1.72, 1.72), Models.DARK))
+			p.append(K.box(v(0.16, 0.24, 0.16), v(-0.2, 1.58, 1.82), LAMP))
+			p.append(K.box(v(0.2, 0.05, 0.2), v(-0.2, 1.72, 1.82), Models.DARK))
+			# The outside stair: solid granite steps climbing west along the
+			# front, from the ground at the east corner to the balcony.
+			for i in 8:
+				var top := 0.24 + 0.22 * (i + 1)
+				var sx := 1.9 - i * 0.2
+				p.append(K.box(v(0.2, top, 0.72), v(sx, top * 0.5, 1.96), GRANITE[i % 4]))
+				p.append(K.box(v(0.22, 0.05, 0.78), v(sx, top - 0.02, 1.97), GRANITE_L))
+			# The balcony: plank floor on granite corbels, posts up to the eaves,
+			# a rail with turned balusters and pots of geraniums.
+			p.append(K.box(v(2.5, 0.1, 0.8), v(-0.82, 2.02, 2.0), Models.WOOD_D))
+			for bx: float in [-1.8, -0.82, 0.2]:
+				p.append(K.box(v(0.16, 0.18, 0.82), v(bx, 1.88, 2.0), HORREO_GRANITE_D))
+			p.append(K.box(v(2.52, 0.12, 0.1), v(-0.82, 2.02, 2.4), HORREO_WOOD))
+			for px: float in [-2.0, -0.8, 0.36]:
+				p.append(K.box(v(0.12, 1.28, 0.12), v(px, 2.7, 2.36), HORREO_WOOD))
+			p.append(K.box(v(2.52, 0.1, 0.12), v(-0.82, 3.3, 2.36), HORREO_WOOD))
+			p.append(K.box(v(2.4, 0.07, 0.08), v(-0.82, 2.86, 2.36), HORREO_WOOD))
+			p.append(K.box(v(0.07, 0.07, 0.76), v(-2.0, 2.86, 1.98), HORREO_WOOD))
+			var n := 15
+			for i in n:
+				p.append(K.box(v(0.05, 0.76, 0.05), v(-1.92 + i * 2.2 / (n - 1), 2.46, 2.36), Models.WOOD_D))
 			for i in 2:
-				p.append(K.box(v(0.5, 0.04, 0.24), v(-0.9 + (0.08 if i == 0 else -0.06), 0.02, 2.33 + i * 0.13), STONE, v(0, 8 - i * 14, 0)))
-			for px: float in [-1.62, -0.18]:
-				p.append(K.cyl(0.16, 0.12, 0.26, v(px, 0.13, 2.3), BRICK_D, Vector3.ZERO, 8))
-				p.append(K.sph(0.18, v(px, 0.36, 2.3), LEAF))
-				p.append(K.sph(0.07, v(px + 0.05, 0.5, 2.36), FLOWERS[0 if px < -1.0 else 2]))
+				p.append(K.box(v(0.05, 0.76, 0.05), v(-2.0, 2.46, 1.75 + i * 0.3), Models.WOOD_D))
+			for gx: float in [-1.55, -0.3]:
+				p.append(K.cyl(0.11, 0.08, 0.18, v(gx, 2.16, 2.18), BRICK_D, Vector3.ZERO, 8))
+				p.append(K.sph(0.14, v(gx, 2.32, 2.18), LEAF))
+				p.append(K.sph(0.07, v(gx + 0.04, 2.44, 2.22), FLOWERS[0]))
+				p.append(K.sph(0.06, v(gx - 0.06, 2.42, 2.14), FLOWERS[0]))
+			# Upper floor: a balcony door, windows with wooden shutters.
+			p.append(K.box(v(0.7, 1.22, 0.1), v(-1.2, 2.69, 1.66), HORREO_WOOD))
+			p.append(K.box(v(0.5, 0.5, 0.04), v(-1.2, 2.95, 1.72), GLASS))
+			p.append(K.box(v(0.86, 0.14, 0.14), v(-1.2, 3.36, 1.67), GRANITE_L))
+			p.append_array(window(v(-0.15, 2.75, 1.63), 0.5, 0.62, false, 1.0, WOOD_SHUTTER, false))
+			p.append_array(window(v(1.2, 2.75, 1.63), 0.56, 0.66, false, 1.0, WOOD_SHUTTER, true))
+			for wz: float in [-0.75, 0.75]:
+				p.append_array(window(v(2.03, 1.2, wz), 0.52, 0.66, true, 1.0, WOOD_SHUTTER, false))
+				p.append_array(window(v(2.03, 2.78, wz), 0.52, 0.66, true, 1.0, WOOD_SHUTTER, wz > 0.0))
+			for wx: float in [-1.0, 1.0]:
+				p.append_array(window(v(wx, 2.78, -1.63), 0.52, 0.62, false, -1.0, WOOD_SHUTTER, false))
+			# Flagstones and two pots of geraniums by the step.
+			for i in 2:
+				p.append(K.box(v(0.5, 0.04, 0.24), v(-0.9 + (0.08 if i == 0 else -0.06), 0.02, 2.2 + i * 0.13), HORREO_GRANITE, v(0, 8 - i * 14, 0)))
+			p.append(K.cyl(0.16, 0.12, 0.26, v(-0.25, 0.13, 2.2), BRICK_D, Vector3.ZERO, 8))
+			p.append(K.sph(0.18, v(-0.25, 0.36, 2.2), LEAF))
+			p.append(K.sph(0.08, v(-0.2, 0.5, 2.26), FLOWERS[0]))
 			return p
 		"station":
 			var p: Array = [K.box(v(3.2, 0.3, 4.2), v(0, 0.15, 0), STONE)]
@@ -623,6 +1090,7 @@ static func parts(id: String) -> Array:
 			p.append(K.box(v(3.2, 0.12, 1.4), v(0, 2.3, 1.5), NAVY))
 			p.append(K.cyl(0.32, 0.32, 0.1, v(0, 3.0, 0.75), Models.WHITE, v(90, 0, 0), 12)); p.append(K.box(v(0.04, 0.22, 0.04), v(0, 3.06, 0.82), Models.DARK))
 			p.append(K.box(v(1.2, 0.12, 0.4), v(-0.8, 0.6, 1.6), Models.WOOD)); p.append(K.box(v(0.1, 0.3, 0.4), v(-1.3, 0.45, 1.6), Models.WOOD_D)); p.append(K.box(v(0.1, 0.3, 0.4), v(-0.3, 0.45, 1.6), Models.WOOD_D))
+			p.append_array(_station_platform())
 			return p
 		"dock":
 			var p: Array = []
@@ -703,13 +1171,19 @@ static func parts(id: String) -> Array:
 			return [K.cyl(0.72, 0.76, 0.05, v(0, 0.025, 0), Models.STRAW, v(0, 0, 0), 16), K.cyl(0.52, 0.52, 0.055, v(0, 0.03, 0), Models.WOOD_L, v(0, 0, 0), 16),
 				K.cyl(0.3, 0.3, 0.06, v(0, 0.035, 0), Models.STRAW, v(0, 0, 0), 12)]
 		# ------------------------------------------------------------ play-test 3: upgrade stations
-		"door_mat":
-			# A coir door mat with a green "grow" arrow: stand on it to see what the building sells.
-			var dm: Array = [K.box(v(1.6, 0.04, 1.0), v(0, 0.02, 0), Color("8a6a3e")), K.box(v(1.42, 0.05, 0.82), v(0, 0.025, 0), Models.STRAW)]
-			for i in 5:
-				dm.append(K.box(v(1.42, 0.052, 0.035), v(0, 0.027, -0.33 + i * 0.165), Color("d8b45a")))
-			dm.append_array([K.box(v(0.16, 0.06, 0.36), v(0, 0.03, 0.08), Models.GREEN_D), K.prism(v(0.46, 0.26, 0.06), v(0, 0.03, -0.2), Models.GREEN_D, v(-90, 0, 0))])
-			return dm
+		"upgrade_pad":
+			# Play-test 4: the upgrade pad. A round granite step with a wooden
+			# disc and two gold "up" chevrons; it is
+			# round so it never reads as an unlock pad (those are square).
+			var up: Array = [K.cyl(0.8, 0.82, 0.05, v(0, 0.025, 0), HORREO_GRANITE_D, Vector3.ZERO, 24),
+				K.cyl(0.7, 0.7, 0.06, v(0, 0.03, 0), Models.WOOD_L, Vector3.ZERO, 24),
+				K.cyl(0.58, 0.58, 0.062, v(0, 0.031, 0), Color("d9a865"), Vector3.ZERO, 24)]
+			# Two gold chevrons pointing at the building (-z), like "go up".
+			for i in 2:
+				var tip_z := -0.3 + i * 0.3
+				for sgn: float in [-1.0, 1.0]:
+					up.append(K.box(v(0.4, 0.03, 0.11), v(sgn * 0.13, 0.075, tip_z + 0.13), Models.GOLD, v(0, -sgn * 45.0, 0)))
+			return up
 		"seed_shed":
 			# The Seed Shed: a small potting shed with a green gable roof, seed
 			# packets on a shelf by the door, a watering can and a seedling sign.
@@ -732,7 +1206,7 @@ static func parts(id: String) -> Array:
 			])
 			ss.append_array(window(v(1.01, 0.8, 0.0), 0.5, 0.4, true, 1.0, green))
 			return ss
-		# Pieces the Workers Hut gains with each Bigger Hut level (see WorkersHut).
+		# Pieces the Workers Hut gains with each Bigger Hut level (kept for old art tools).
 		"hut_lean_to", "hut_lean_to_e":
 			# A lean-to with a log pile against the hut's west (or east) wall; its open side looks south.
 			var side := 1.0 if id == "hut_lean_to" else -1.0
@@ -840,3 +1314,29 @@ static func parts(id: String) -> Array:
 			return [K.box(v(0.7, 0.55, 0.7), v(0, 0.28, 0), Color("e9c46a")), K.box(v(0.74, 0.57, 0.14), v(0, 0.28, 0), Models.RED), K.box(v(0.14, 0.57, 0.74), v(0, 0.28, 0), Models.RED),
 				K.sph(0.14, v(0.1, 0.64, 0), Models.RED, v(1.3, 0.7, 0.7)), K.sph(0.14, v(-0.1, 0.64, 0), Models.RED, v(1.3, 0.7, 0.7))]
 	return CharacterProps.parts(id)
+
+
+## Play-test 4: a paper seed packet, the crop's colour on the front and a
+## little picture of it. Lies flat in a stack, so it is thin.
+const SEED_COLOURS := {"carrot": Color("f28c28"), "wheat": Color("e9c46a"), "tomato": Color("e23b32"),
+	"pumpkin": Color("e8862a"), "strawberry": Color("e8506a")}
+
+
+static func _seed_packet(crop: String) -> Array:
+	var K := MeshKit
+	var col: Color = SEED_COLOURS.get(crop, Models.GREEN_L)
+	var p: Array = [K.box(v(0.42, 0.06, 0.5), v(0, 0.03, 0), Models.CREAM),
+		K.box(v(0.36, 0.012, 0.28), v(0, 0.066, 0.06), col),
+		K.box(v(0.42, 0.02, 0.08), v(0, 0.07, -0.21), col.darkened(0.25))]
+	match crop:
+		"carrot":
+			p.append(K.cyl(0.0, 0.05, 0.2, v(0, 0.09, 0.06), Models.ORANGE, v(90, 0, 0), 6))
+			p.append(K.box(v(0.08, 0.02, 0.06), v(0, 0.08, -0.07), Models.GREEN_L))
+		"wheat":
+			for x: float in [-0.07, 0.0, 0.07]:
+				p.append(K.box(v(0.04, 0.02, 0.18), v(x, 0.08, 0.06), Models.GOLD_D, v(0, x * 150.0, 0)))
+		"pumpkin":
+			p.append(K.sph(0.08, v(0, 0.08, 0.06), Models.ORANGE, v(1.2, 0.4, 1.0)))
+		_:
+			p.append(K.sph(0.06, v(0, 0.08, 0.06), Models.WHITE, v(1.0, 0.4, 1.0)))
+	return p

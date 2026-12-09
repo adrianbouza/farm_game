@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sauce_kitchen"
+display_name = "Sauce Kitchen"
+kind = &"building"
+order = 18
+money_cost = 100
+material_costs = {}
+prerequisites = Array[StringName]([&"house_kitchen"])
+target_node = NodePath("World/Buildings/SauceKitchen")
+heart_cost = 0
+track = &"main"
+description = ""
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

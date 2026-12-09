@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/bicycle.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bicycle"
+tab = "Player"
+display_name = "Bicycle"
+icon = ExtResource("2")
+order = 14
+max_level = 1
+base_cost = 12000
+growth = 1
+stat_key = "bicycle"
+effect_per_level = 1
+extra_effects = {}
+effect_text = "Ride fast, hop wooden fences, a basket for 12"
+material_costs = {"plank": 10, "brick": 10}
+description = "A farm bicycle: fast, hops over wooden fences and carries a basket. Take it and leave it at the Farmhouse."
+early_costs = PackedInt32Array()
+requires = &"restore_sawmill"
+also_requires = Array[StringName]([])

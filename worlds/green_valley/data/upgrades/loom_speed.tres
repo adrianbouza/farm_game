@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_tools.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"loom_speed"
+tab = "Loom"
+display_name = "Faster Loom"
+icon = ExtResource("2")
+order = 33
+max_level = 5
+base_cost = 11200
+growth = 2
+stat_key = "loom_speed_mult"
+effect_per_level = 0.25
+extra_effects = {}
+effect_text = "Work speed {from%} to {to%}"
+material_costs = {}
+description = "Oil the machines and train the hands: the Loom works faster."
+early_costs = PackedInt32Array(1200, 2600, 5600)
+requires = &""
+also_requires = Array[StringName]([])

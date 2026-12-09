@@ -7,7 +7,8 @@ const SHOW_S := 6.0
 
 
 static func draw(main: Node3D, from: Vector3, to: Vector3, seconds: float) -> Node3D:
-	for old in main.find_children("GuideLine", "", false, false):
+	for old in main.find_children("GuideLine*", "", false, false):
+		old.name = "OldGuideLine"      # the new line keeps the name
 		old.queue_free()
 	var map := main.get_world_3d().navigation_map
 	var a := NavigationServer3D.map_get_closest_point(map, from)

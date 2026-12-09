@@ -6,6 +6,11 @@
 
 [node name="JamCottage" type="Node3D"]
 script = ExtResource("1")
-model_id = "jam"
+model_id = "jam_stove"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
 display_name = "Jam Cottage"
+speed_stat = "jam_cottage_speed_mult"
+collider_size = Vector3(2.2, 2, 1.8)
+tray_x = -1.75
+tray_pitch = 1.9
+out_x = 1.95

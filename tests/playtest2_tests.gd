@@ -42,14 +42,15 @@ func _harbour() -> void:
 	# The yard is open from the road: the fence has a gap and the build pad is inside the walls.
 	var walk: Rect2 = (t._node("World/Ground") as Ground).walk_rect
 	var pad := site.to_global(site.get("pad_offset") as Vector3)
-	t.check(walk.has_point(Vector2(pad.x, pad.z)) and pad.z > 24.0, "the Harbour's build pad is in the walkable harbour yard (%.1f, %.1f)" % [pad.x, pad.z])
-	t.check(not _solid_at(Vector3(34.0, 0, 24.0)) and _solid_at(Vector3(30.0, 0, 24.0)), "the south fence has a gate into the harbour yard")
+	t.check(walk.has_point(Vector2(pad.x, pad.z)) and pad.z > 28.0, "the Harbour's build pad is in the walkable harbour yard (%.1f, %.1f)" % [pad.x, pad.z])
+	# (Play-test 5: the road and the yard lie further south.)
+	t.check(not _solid_at(Vector3(34.0, 0, 28.0)) and _solid_at(Vector3(30.0, 0, 28.0)), "the south fence has a gate into the harbour yard")
 	# The farmer really walks there: out of the yard onto the road, along it and through the gate.
 	var player := t._player as Player
 	t._teleport(Vector3(24.0, 0, 16.0))
-	player.auto_move = Vector3(27.0, 0, 21.5)
+	player.auto_move = Vector3(27.0, 0, 24.5)
 	await t._sim(2.5)
-	player.auto_move = Vector3(34.0, 0, 21.5)
+	player.auto_move = Vector3(34.0, 0, 24.5)
 	await t._sim(2.5)
 	player.auto_move = pad
 	await t._sim(3.0)
@@ -67,7 +68,7 @@ func _harbour() -> void:
 	var slots_ok := true
 	for i in 4:
 		var sp := bay.to_global(Vector3((i - 1.5) * float(bay.get("slot_spacing")), 0, float(bay.get("slot_offset"))))
-		if not walk.has_point(Vector2(sp.x, sp.z)) or sp.x < 37.0 or sp.x > 41.0 or sp.z < 24.0 or sp.z > 38.0:
+		if not walk.has_point(Vector2(sp.x, sp.z)) or sp.x < 37.0 or sp.x > 41.0 or sp.z < 28.0 or sp.z > 42.0:
 			slots_ok = false
 			print("    slot %d at %s" % [i, sp])
 	t.check(slots_ok, "the ship's four container slots are on the quay, inside the yard")
@@ -83,7 +84,7 @@ func _market_hall() -> void:
 		for b: Shelf in shelves:
 			if a != b:
 				closest = minf(closest, a.global_position.distance_to(b.global_position))
-	t.check(shelves.size() == 18 and closest >= 2.6, "18 shelves, at least 2.6 m apart so their signs do not overlap (%.2f m)" % closest)
+	t.check(shelves.size() == 17 and closest >= 2.6, "17 shelves, at least 2.6 m apart so their signs do not overlap (%.2f m)" % closest)
 	var look := t._node("World/StandBuilding") as StageBuilding
 	var walls := func() -> int: return look.find_children("*", "StaticBody3D", true, false).size()
 	t.check(walls.call() == 0, "the Roadside Stand has no walls")
@@ -92,12 +93,17 @@ func _market_hall() -> void:
 		G.buy_upgrade(&"stand_level")
 	G.unlock(&"stand_stall")
 	await t._sim(0.4)
-	# Play-test 3: three doors on the farm side (one per gap in the farmland's fence), so 10 pieces.
-	t.check(walls.call() == StageBuilding.wall_segments().size() and StageBuilding.wall_segments().size() == 10, "the Farm Stall is walled in, with a door in each wall (%d wall pieces)" % walls.call())
+	# Play-test 5: doors on the farm side and one in each other wall (play-test 6:
+	# the seed corner moved out to the Seed Hut, so there is no divider any more).
+	var doors := {}
+	for d: Array in StageBuilding.DOORS:
+		doors[d[0]] = int(doors.get(d[0], 0)) + 1
+	t.check(walls.call() == StageBuilding.wall_segments().size() and doors.size() == 4, "the Farm Stall is walled in, with a door in each wall (%d wall pieces)" % walls.call())
 	G.unlock(&"stand_shop")
 	G.unlock(&"stand_store")
 	await t._sim(0.4)
-	# Play-test 3: a real roof instead of glass; it fades while the farmer is inside (playtest3_layout_tests).
+	# Play-test 3: a real roof that fades while the farmer is inside (playtest3_layout_tests);
+	# play-test 6: glazed, panes in a frame (not the old see-through GlassRoof).
 	t.check(look.find_child("Roof", true, false) != null and look.find_child("GlassRoof", true, false) == null, "the Country Store has a roof")
 	# Customers come in through the door and buy from the back row too.
 	for u in G.unlock_order:
@@ -108,11 +114,15 @@ func _market_hall() -> void:
 	var sold0 := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0))
 	t._teleport(t._node("World/FarmStand/Checkout").call("serve_position"))
 	Engine.time_scale = 4.0
-	for i in 60:
+	# Which shelf a customer wants is random: wait until five have bought from
+	# the back row (usually within 60 s; a fixed 60 s saw only 2 once).
+	for i in 120:
 		for s: Shelf in back:
 			while s.has_space_for(s.item.id):
 				s.push(s.item.id)
 		await t._sim(1.0)
+		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0 >= 5:
+			break
 	Engine.time_scale = 1.0
 	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0
 	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold)" % sold)
@@ -122,7 +132,7 @@ func _helper_levels() -> void:
 	print("\n[play-test 2] helpers level up one by one")
 	await t._fresh(1.0)
 	var G := GameState
-	G.unlock(&"gate_golden_acres")
+	G.unlock(&"block_2")
 	G.unlock(&"helper_hut")
 	G.unlock(&"harvester_carrot_1")
 	await t._sim(0.8)
@@ -146,7 +156,7 @@ func _helper_levels() -> void:
 	t.check(is_equal_approx(h.speed, G.get_stat("helper_speed") * G.get_stat("helper_speed_mult") * 0.75), "level 2 walks faster (%.2f m/s)" % h.speed)
 	t.check(G.helper_level_cost("HarvesterCarrot1") > cost, "the next level costs more")
 	# Only this helper got better.
-	G.unlock(&"wheat_field_1")
+	G.unlock(&"seeds_wheat")
 	G.unlock(&"wheat_shelf")
 	G.unlock(&"cashier")
 	await t._sim(0.5)

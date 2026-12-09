@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="FarmhouseKitchen" type="Node3D"]
+script = ExtResource("1")
+style = "farmhouse"
+link = &"farmhouse"
+size = Vector2(8.0, 5.4)
+title = "Farmhouse Kitchen"
+back_height = 2.7
+room = "kitchen"
+wall_off = "n"
+roof_along_z = true
+upper_floor = false
+door_width = 0.0
+east_door_z = -0.8
+east_door_width = 2.0
+description = "The Farmhouse's kitchen, where the Sauce Kitchen's range stands."

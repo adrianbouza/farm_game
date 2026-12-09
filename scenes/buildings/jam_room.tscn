@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="JamRoom" type="Node3D"]
+script = ExtResource("1")
+style = "farmhouse"
+link = &"farmhouse"
+size = Vector2(10.8, 5.4)
+title = "Jam Room"
+back_height = 2.7
+room = "jam"
+wall_off = "nw"
+roof_along_z = true
+upper_floor = false
+door_width = 0.0
+east_door_z = -1.4
+east_door_width = 2.0
+description = "The Farmhouse's jam room, where the Jam Cottage's stove stands. Its east door is the house's front door."

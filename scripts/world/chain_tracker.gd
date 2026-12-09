@@ -160,7 +160,7 @@ func _plant_flag(c: ChainData) -> void:
 	var n := get_parent().get_node_or_null(c.place) as Node3D
 	var at := place_of(c) + Vector3(1.9, 0, -1.9)
 	if n is Field:
-		at = place_of(c) + Vector3(-(n as Field).cols * 0.5 - 0.35, 0, -(n as Field).rows * 0.5 - 0.35)
+		at = place_of(c) + Vector3(-Field.SIZE * 0.5 - 0.35, 0, -Field.SIZE * 0.5 - 0.35)
 	flag.global_position = at
 	if is_inside_tree() and Engine.get_process_frames() > 30:
 		flag.scale = Vector3(1, 0.05, 1)

@@ -440,6 +440,21 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 8:
 		_migrate_v8(data)
 		version = 8
+	if version < 9:
+		_migrate_v9(data)
+		version = 9
+	if version < 10:
+		_migrate_v10(data)
+		version = 10
+	if version < 11:
+		_migrate_v11(data)
+		version = 11
+	if version < 12:
+		_migrate_v12(data)
+		version = 12
+	if version < 13:
+		_migrate_v13(data)
+		version = 13
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
@@ -698,6 +713,249 @@ func _migrate_v7(data: Dictionary) -> void:
 ##   fit is paid at its base price;
 ## - money, hearts and materials paid into an unfinished Warehouse come back,
 ##   and money paid into the Storage Shed's pad goes to the first hórreo's.
+## v8 -> v9 (play-test 4): the farmland is ten farm blocks and crops come
+## from seed packets. Nothing the player owned is lost:
+## - the carrot field becomes Block1; every other crop field (or its zone gate)
+##   becomes the next block and that crop's seeds at the Seed Shed;
+## - each block keeps as many planted, ripe cells as its field had tiles (up to
+##   9, with a full set of harvests); the rest is wild ground to dig;
+## - money paid into a crop gate, a field or a field's next tile comes back;
+## - journal goals: the zone goals become the seed goals, and a farm that was
+##   past the first goals skips the new digging lessons.
+const V8_CROP_ZONES := {"wheat": "gate_golden_acres", "tomato": "gate_red_rows", "pumpkin": "gate_pumpkin_hollow", "strawberry": "gate_berry_hill"}
+
+
+func _migrate_v9(data: Dictionary) -> void:
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var old_fields: Dictionary = data.get("fields", {}) if data.get("fields") is Dictionary else {}
+	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
+	var refund := 0
+	var starts := {"carrot": 4, "wheat": 4, "tomato": 4, "pumpkin": 3, "strawberry": 4}
+	var tiles_of := func(crop: String) -> int:
+		var st: Variant = old_fields.get(crop.capitalize() + "Field1")
+		if not (st is Dictionary):
+			return int(starts.get(crop, 4))
+		if int((st as Dictionary).get("count", 0)) > 0:
+			return int((st as Dictionary)["count"])
+		return ((st as Dictionary).get("tiles", []) as Array).size() + int(starts.get(crop, 4))
+	# Money paid towards the next tile of a field comes back.
+	for fname in old_fields:
+		if old_fields[fname] is Dictionary:
+			refund += int((old_fields[fname] as Dictionary).get("paid", 0))
+	var block_crops: Array = ["carrot"]
+	for crop: String in ["wheat", "tomato", "pumpkin", "strawberry"]:
+		var gate: String = V8_CROP_ZONES[crop]
+		var field := crop + "_field_1"
+		for id: String in [gate, field]:
+			refund += int(partial.get(id, 0))
+			partial.erase(id)
+		if owned.has(gate) or owned.has(field):
+			owned["seeds_" + crop] = true
+			if owned.has(field):
+				block_crops.append(crop)
+		owned.erase(gate)
+		owned.erase(field)
+	var fields := {}
+	for k in block_crops.size():
+		var crop: String = block_crops[k]
+		var planted := mini(9, int(tiles_of.call(crop)))
+		var cells: Array = []
+		for i in 9:
+			# The planted cells are the southern ones (nearest the path).
+			cells.append([4, crop, Config.CELL_HARVESTS] if i >= 9 - planted else [0, "", 0])
+		fields["Block%d" % (k + 1)] = {"tiles": [], "paid": 0, "mats": {}, "cells": cells}
+		if k > 0:
+			owned["block_%d" % (k + 1)] = true
+	data["fields"] = fields
+	data["partial_payments"] = partial
+	data["unlocked"] = owned.keys()
+	data["money"] = int(data.get("money", 0)) + refund
+	var goals: Array = data.get("goals_done", []) if data.get("goals_done") is Array else []
+	var renamed := {"unlock_gate_golden_acres": "unlock_seeds_wheat", "unlock_gate_red_rows": "unlock_seeds_tomato",
+		"unlock_gate_pumpkin_hollow": "unlock_seeds_pumpkin", "unlock_gate_berry_hill": "unlock_seeds_strawberry"}
+	var out: Array = []
+	for g in goals:
+		var gs := String(g)
+		if gs.begins_with("tiles_"):
+			continue
+		out.append(renamed.get(gs, gs))
+	if not goals.is_empty():
+		for g: String in ["counter_dug_3", "counter_composted_3", "counter_planted_3"]:
+			if not out.has(g):
+				out.append(g)
+		if owned.has("block_2") and not out.has("unlock_block_2"):
+			out.append("unlock_block_2")
+	data["goals_done"] = out
+	var flags: Dictionary = data.get("flags", {}) if data.get("flags") is Dictionary else {}
+	if refund > 0:
+		flags["v9_refund"] = refund
+	# The wheelbarrow is now taken and parked at the Farmhouse: an owner starts with it.
+	var ups: Dictionary = data.get("upgrades", {}) if data.get("upgrades") is Dictionary else {}
+	if int(ups.get("wheelbarrow", 0)) > 0 and not flags.has("vehicle"):
+		flags["vehicle"] = "wheelbarrow"
+	data["flags"] = flags
+
+
+## v9 -> v10 (play-test 5). Nothing the player owned is lost:
+## - the Egg Packer, its shelf, its runner and its speed upgrade are gone
+##   (eggs go straight to their shelf): what was paid for them comes back;
+## - egg cartons anywhere on the farm (shelves, hórreos, the packer, an order
+##   being loaded) are paid at their old price; an order that asked for
+##   cartons is cancelled, and what was already loaded on it is paid;
+## - the map changed (the Farmhouse and the market grew, the mill moved to
+##   the river, the Workers Hut moved): buildings keep what they held;
+## - a farm that was past its first steps skips the new tall-grass lessons.
+const V9_CARTON_PRICE := 54
+
+
+func _migrate_v10(data: Dictionary) -> void:
+	var w := GameState.world_data
+	var price := {"carton": V9_CARTON_PRICE}
+	for item_id in GameState.items:
+		price[String(item_id)] = int(GameState.items[item_id].base_price)
+	var refund := 0
+	var hearts := 0
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
+	var mats: Dictionary = data.get("material_progress", {}) if data.get("material_progress") is Dictionary else {}
+	var p_hearts: Dictionary = data.get("partial_hearts", {}) if data.get("partial_hearts") is Dictionary else {}
+	if w != null:
+		for old_id in w.removed_unlocks:
+			var key := String(old_id)
+			if owned.has(key):
+				owned.erase(key)
+				refund += int(w.removed_unlocks[old_id])
+			refund += int(partial.get(key, 0))
+			partial.erase(key)
+			if mats.get(key) is Dictionary:
+				for m in mats[key]:
+					refund += int(mats[key][m]) * int(price.get(String(m), 0))
+			mats.erase(key)
+			hearts += int(p_hearts.get(key, 0))
+			p_hearts.erase(key)
+		refund += _refund_removed_upgrades(data)
+	# Cartons, wherever they lie.
+	var conts: Dictionary = data.get("containers", {}) if data.get("containers") is Dictionary else {}
+	for cid in conts.keys():
+		var counts: Variant = conts[cid]
+		if counts is Dictionary and (counts as Dictionary).has("carton"):
+			refund += int((counts as Dictionary)["carton"]) * V9_CARTON_PRICE
+			(counts as Dictionary).erase("carton")
+			if (counts as Dictionary).is_empty():
+				conts.erase(cid)
+	var orders: Dictionary = data.get("orders", {}) if data.get("orders") is Dictionary else {}
+	for key in orders.keys():
+		var o: Variant = orders[key]
+		if not (o is Dictionary):
+			continue
+		var items: Dictionary = (o as Dictionary).get("items", {}) if (o as Dictionary).get("items") is Dictionary else {}
+		var loaded: Dictionary = (o as Dictionary).get("loaded", {}) if (o as Dictionary).get("loaded") is Dictionary else {}
+		if not items.has("carton") and not loaded.has("carton"):
+			continue
+		for item in loaded:
+			refund += int(loaded[item]) * int(price.get(String(item), 0))
+		orders[key] = {"state": "cooldown", "t": 2.0, "items": {}, "loaded": {}}
+	for book: String in ["sold_total", "production", "produced_total"]:
+		if data.get(book) is Dictionary:
+			(data[book] as Dictionary).erase("carton")
+	data["containers"] = conts
+	data["orders"] = orders
+	data["partial_payments"] = partial
+	data["material_progress"] = mats
+	data["partial_hearts"] = p_hearts
+	data["unlocked"] = owned.keys()
+	data["money"] = int(data.get("money", 0)) + refund
+	data["hearts"] = int(data.get("hearts", 0)) + hearts
+	var goals: Array = data.get("goals_done", []) if data.get("goals_done") is Array else []
+	# A farm that already runs skips the tall-grass lessons and the first-steps guide.
+	var built := owned.keys().filter(func(id: Variant) -> bool: return String(id) != "start").size()
+	var running := built > 0 or not goals.is_empty()
+	if running:
+		for g: String in ["produce_cut_grass", "produce_scraps"]:
+			if not goals.has(g):
+				goals.append(g)
+		data["goals_done"] = goals
+	var flags: Dictionary = data.get("flags", {}) if data.get("flags") is Dictionary else {}
+	if refund > 0:
+		flags["v10_refund"] = refund
+	if running:
+		flags["coach_done"] = true
+	data["flags"] = flags
+
+
+## Play-test 6: the Bakery's recipe pads -> its one-level upgrades.
+const V10_RECIPES := {"bakery_pie": "pie_recipe", "bakery_cake": "cake_recipe"}
+## ... and the Farmhouse wings each workshop now stands in.
+const V10_WINGS := {"sauce_kitchen": "house_kitchen", "bakery": "house_bakehouse"}
+
+
+## v10 -> v11 (play-test 6). A farm that had learnt a recipe on its pad knows
+## it as a Bakery upgrade (what was paid on an unfinished recipe pad is paid
+## back); a farm that had the Sauce Kitchen or the Bakery gets the Farmhouse
+## wing it now stands in, free. The Workers Hut's size follows its Bigger Hut
+## level, so it needs nothing.
+func _migrate_v11(data: Dictionary) -> void:
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var ups: Dictionary = data.get("upgrades", {}) if data.get("upgrades") is Dictionary else {}
+	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
+	var refund := 0
+	for old_id: String in V10_RECIPES:
+		if owned.has(old_id):
+			owned.erase(old_id)
+			ups[V10_RECIPES[old_id]] = maxi(1, int(ups.get(V10_RECIPES[old_id], 0)))
+		refund += int(partial.get(old_id, 0))
+		partial.erase(old_id)
+	for workshop: String in V10_WINGS:
+		if owned.has(workshop):
+			owned[V10_WINGS[workshop]] = true
+	var goals: Array = data.get("goals_done", []) if data.get("goals_done") is Array else []
+	if goals.has("unlock_bakery_cake"):
+		goals.erase("unlock_bakery_cake")
+		goals.append("upgrade_cake_recipe")
+		data["goals_done"] = goals
+	data["unlocked"] = owned.keys()
+	data["upgrades"] = ups
+	data["partial_payments"] = partial
+	data["money"] = int(data.get("money", 0)) + refund
+
+
+## v11 -> v12 (play-test 7). The Jam Cottage moved into the Farmhouse's new
+## Jam Room: a farm that had it (or had started paying for it) gets the room
+## free. The Loom moved into the old cottage, which needs nothing.
+func _migrate_v12(data: Dictionary) -> void:
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
+	if owned.has("jam_cottage") or int(partial.get("jam_cottage", 0)) > 0:
+		owned["house_jam_room"] = true
+	data["unlocked"] = owned.keys()
+
+
+## Play-test 8: a farm used to start with Block 1; now it is bought on a pad,
+## and customers wait for the tutorial. A farm from before has both.
+func _migrate_v13(data: Dictionary) -> void:
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	owned["block_1"] = true
+	data["unlocked"] = owned.keys()
+	var flags: Dictionary = data.get("flags", {}) if data.get("flags") is Dictionary else {}
+	flags["coach_done"] = true
+	data["flags"] = flags
+	var goals: Array = data.get("goals_done", []) if data.get("goals_done") is Array else []
+	for g: String in ["unlock_block_1", "counter_planted_3", "counter_stocked_3", "counter_served_1"]:
+		if not goals.has(g):
+			goals.append(g)
+	data["goals_done"] = goals
+
+
 func _migrate_v8(data: Dictionary) -> void:
 	var w := GameState.world_data
 	if w == null:
@@ -928,6 +1186,13 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 					field_state[flag] = true
 			if int(src.get("count", 0)) > 0:
 				field_state["count"] = int(src.get("count", 0))
+			# Play-test 4: a farm block's cells [state, crop, harvests left].
+			if src.get("cells") is Array:
+				var cells: Array = []
+				for c in src["cells"]:
+					if c is Array and (c as Array).size() >= 3:
+						cells.append([int(c[0]), String(c[1]), int(c[2])])
+				field_state["cells"] = cells
 			GameState.fields[String(fname)] = field_state
 	GameState.sold_total = _int_dict(data.get("sold_total", {}))
 	var fl: Variant = data.get("flags", {})
@@ -949,6 +1214,12 @@ func _int_dict(src: Variant) -> Dictionary:
 	return out
 
 
+## Play-test 8: the most a farm keeps while away (the Night Shift upgrade raises it).
+static func offline_money_cap() -> int:
+	var caps: Array = Config.OFFLINE_MONEY_CAP
+	return int(caps[clampi(int(GameState.upgrades.get(&"night_shift", 0)), 0, caps.size() - 1)])
+
+
 func offline_seconds(saved_at: int, now: int) -> float:
 	if saved_at <= 0:
 		return 0.0
@@ -960,6 +1231,8 @@ func offline_seconds(saved_at: int, now: int) -> float:
 func _compute_offline(saved_at: int) -> void:
 	var secs := offline_seconds(saved_at, int(Time.get_unix_time_from_system()))
 	var earned := int(Config.OFFLINE_RATE * GameState.automated_income_per_second() * secs * GameState.get_stat("offline_mult"))
+	GameState.pending_offline_capped = earned > offline_money_cap()
+	earned = mini(earned, offline_money_cap())
 	GameState.pending_offline_seconds = secs
 	GameState.pending_offline_earnings = earned if secs >= 60.0 else 0
 

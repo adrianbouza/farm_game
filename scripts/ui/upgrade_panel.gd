@@ -15,6 +15,8 @@ extends FitPanel
 const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Animals", "Orders", "Farm"]
 const HIRE := "Hire"
 const TEAM := "Team"
+## Play-test 5: the Upgrades menu, a list of the buildings that sell upgrades.
+const MENU := "Menu"
 const MAX_LEAVES := 10
 const ROW_MIN_HEIGHT := 72.0
 const BUY_MIN := Vector2(96, 56)
@@ -29,6 +31,7 @@ var _rows: VBoxContainer
 var _buy_buttons: Dictionary = {}   # upgrade id -> Button
 var _hire_buttons: Dictionary = {}  # unlock id -> Button
 var _train_buttons: Dictionary = {} # helper name -> Button
+var _menu_buttons: Dictionary = {}  # station name -> Button
 
 
 func _init() -> void:
@@ -73,6 +76,22 @@ func open_station(station: UpgradeStation) -> void:
 	set_title(station.title if station != null else "Upgrades")
 	_build_tabs()
 	open()
+
+
+## Play-test 5: the Upgrades menu (the toolbar's hammer): every building that
+## sells upgrades, with what can be bought there now. A row opens that
+## building's panel.
+func open_menu() -> void:
+	_station = null
+	_tabs = [MENU]
+	_group = MENU
+	set_title("Upgrades")
+	_build_tabs()
+	open()
+
+
+func is_menu() -> bool:
+	return _group == MENU
 
 
 func open() -> void:
@@ -182,7 +201,10 @@ func _rebuild(force: bool = false) -> void:
 	_buy_buttons.clear()
 	_hire_buttons.clear()
 	_train_buttons.clear()
+	_menu_buttons.clear()
 	match _group:
+		MENU:
+			_build_menu()
 		HIRE:
 			_build_hire()
 		TEAM:
@@ -190,6 +212,31 @@ func _rebuild(force: bool = false) -> void:
 		_:
 			_build_upgrades()
 	_refresh_buttons()
+
+
+func _build_menu() -> void:
+	var narrow := UiScale.is_phone()
+	for s: UpgradeStation in UpgradeStation.open_stations(get_tree()):
+		var sold := s.upgrades()
+		var done := 0
+		for u in sold:
+			if GameState.get_upgrade_level(u.id) >= u.max_level:
+				done += 1
+		var lines: Array = []
+		var n := s.affordable_count()
+		var what := UiKit.label("%d to buy now" % n if n > 0 else ("Workers and training" if s.hires and sold.is_empty() else "%d of %d finished" % [done, sold.size()]), 16 if narrow else 18)
+		if n > 0:
+			what.add_theme_color_override("font_color", Color("3f7d2c"))
+		lines.append(what)
+		var b := _row_button(narrow)
+		b.text = "Open"
+		b.pressed.connect(func() -> void:
+			AudioManager.play("click", 1.05)
+			open_station(s))
+		_menu_buttons[String(s.name)] = b
+		var row := _row(s.icon(), _name_label(s.title, narrow), lines, b, narrow)
+		row.name = "Station" + String(s.name)
+		_rows.add_child(row)
 
 
 func _build_upgrades() -> void:
@@ -279,6 +326,11 @@ static func _comes_with(u: UpgradeData) -> String:
 	var need := StringName(Config.STATION_REQUIRES.get(u.tab, ""))
 	if need == &"" or GameState.is_unlocked(need):
 		need = u.requires
+	if need == &"" or GameState.is_unlocked(need):
+		for other in u.also_requires:
+			if not GameState.is_unlocked(other):
+				need = other
+				break
 	var what := String(need)
 	if what.begins_with("restore_"):
 		var r: RestorationData = GameState.restorations.get(StringName(what.trim_prefix("restore_")))
@@ -341,7 +393,7 @@ func _make_hire(u: UnlockData) -> Control:
 		if GameState.hire_worker(u.id):
 			AudioManager.play("kaching", 1.2, -4.0))
 	_hire_buttons[u.id] = hire
-	var row := _row(UpgradeStation.job_icon(u), _name_label(u.display_name, narrow), lines, hire, narrow)
+	var row := _row(_face(u, narrow), _name_label(u.display_name, narrow), lines, hire, narrow)
 	row.name = "Hire_" + String(u.id)
 	return row
 
@@ -373,7 +425,7 @@ func _make_team(u: UnlockData, h: Helper) -> Control:
 		train.text = tr("Train\n" if narrow else "Train  ") + GameState.format_money(GameState.helper_level_cost(String(h.name)))
 		train.pressed.connect(func() -> void: h.train())
 		_train_buttons[String(h.name)] = train
-	var row := _row(UpgradeStation.job_icon(u), _name_label(u.display_name, narrow),
+	var row := _row(_face(u, narrow), _name_label(u.display_name, narrow),
 		[_leaves(lvl, Config.HELPER_LEVEL_MAX, 13.0 if narrow else 22.0), info], train, narrow)
 	row.name = "Team_" + String(h.name)
 	return row
@@ -400,9 +452,25 @@ func _row_button(narrow: bool) -> Button:
 	return b
 
 
-## A packet row: icon and name, lines of detail, the button on the right.
-## On a phone the icon and name share the first line; details and button below.
-func _row(icon: Texture2D, name_label: Label, lines: Array, button: Button, narrow: bool) -> Control:
+## Play-test 4: a worker's row shows that worker's face (rendered once), not
+## the tool of the job. Falls back to the job icon if the helper is missing.
+func _face(u: UnlockData, narrow: bool) -> Control:
+	var h := _helper_of(u)
+	var px := 40.0 if narrow else 64.0
+	if h == null:
+		return UiKit.icon_rect(UpgradeStation.job_icon(u), px)
+	var face := CharacterPortrait.new(false, 128)
+	face.name = "Face"
+	face.custom_minimum_size = Vector2(px, px)
+	face.set_framing("face")
+	face.set_look(h.look(), h.outfit())
+	return face
+
+
+## A packet row: icon (a texture or a ready control, such as a worker's face)
+## and name, lines of detail, the button on the right. On a phone the icon and
+## name share the first line; details and button below.
+func _row(icon: Variant, name_label: Label, lines: Array, button: Button, narrow: bool) -> Control:
 	var row := UiKit.panel("PacketPanel")
 	row.custom_minimum_size.y = ROW_MIN_HEIGHT
 	var info := VBoxContainer.new()
@@ -414,7 +482,7 @@ func _row(icon: Texture2D, name_label: Label, lines: Array, button: Button, narr
 		row.add_child(v)
 		var top_line := HBoxContainer.new()
 		top_line.add_theme_constant_override("separation", 8)
-		top_line.add_child(UiKit.icon_rect(icon, 40))
+		top_line.add_child(icon if icon is Control else UiKit.icon_rect(icon, 40))
 		top_line.add_child(name_label)
 		v.add_child(top_line)
 		var bottom := HBoxContainer.new()
@@ -428,7 +496,7 @@ func _row(icon: Texture2D, name_label: Label, lines: Array, button: Button, narr
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	row.add_child(h)
-	h.add_child(UiKit.icon_rect(icon, 64))
+	h.add_child(icon if icon is Control else UiKit.icon_rect(icon, 64))
 	info.add_child(name_label)
 	for l: Control in lines:
 		info.add_child(l)

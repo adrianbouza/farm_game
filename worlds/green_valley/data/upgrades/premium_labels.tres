@@ -21,3 +21,4 @@ material_costs = {}
 description = "Everything sells for more."
 early_costs = PackedInt32Array(60, 85, 120)
 requires = &"stone_mill"
+also_requires = Array[StringName]([])

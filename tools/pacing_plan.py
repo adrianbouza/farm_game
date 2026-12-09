@@ -36,9 +36,12 @@ PAD_SHARE = 0.5
 # Planned moment (game seconds) of every purchase on the guided path up to
 # Zone 5. Anything not listed keeps its v3 price (content after Zone 5).
 PLAN = [
-    # v5 (3.1): between v3 and v4. First tile at 0:35 (set by the tile price).
-    ("gate_golden_acres", 180),          # Zone 2 at 3:00
-    ("wheat_field_1", 205),
+    # Play-test 4: farm blocks replace field tiles; seeds replace the crop zones.
+    # Play-test 8: every block grows its own crop, so a crop's first block
+    # comes right after its seeds.
+    ("block_2", 75),
+    ("seeds_wheat", 150),                # wheat at 2:30
+    ("block_3", 195),                    # ... and the wheat block
     ("wheat_shelf", 235),
     ("helper_hut", 270),
     ("harvester_carrot_1", 300),         # first helper at 5:00
@@ -48,9 +51,10 @@ PLAN = [
     ("flour_shelf", 430),
     ("harvester_wheat_1", 480),
     ("carrier_flour_shelf", 540),        # Runner: Stone Mill
-    ("gate_red_rows", 660),              # Zone 3 at 11:00
-    ("tomato_field_1", 700),
+    ("seeds_tomato", 640),               # tomatoes at 10:40
+    ("block_4", 690),                    # ... and their block
     ("tomato_shelf", 745),
+    ("house_kitchen", 775),              # play-test 6: the Farmhouse Kitchen, then its range
     ("sauce_kitchen", 800),
     ("sauce_shelf", 850),
     ("gate_woodlot", 900),               # Woodlot at 15:00, the Sawmill right after
@@ -61,19 +65,22 @@ PLAN = [
     ("horreo_1", 1230),
     ("lumberjack", 1310),
     ("builder", 1400),
-    ("gate_pumpkin_hollow", 1500),       # Zone 4 at 25:00
-    ("pumpkin_field_1", 1560),
+    ("block_5", 1060),
+    ("block_6", 1460),
+    ("seeds_pumpkin", 1530),             # pumpkins at 25:30
+    ("block_7", 1580),                   # ... and their block
     ("pumpkin_shelf", 1630),
+    ("house_bakehouse", 1680),           # play-test 6: the Bakehouse, then its oven
     ("bakery", 1720),
     ("bread_shelf", 1800),
     # After 30 minutes: a purchase every 60 to 150 s.
-    ("bakery_pie", 1900),
     ("pie_shelf", 2000),
     ("harvester_pumpkin_1", 2110),
     ("carrier_bread_shelf", 2230),       # Runner: Bakery
-    ("gate_berry_hill", 3000),           # Zone 5 at 50:00
-    ("strawberry_field_1", 3090),
+    ("seeds_strawberry", 3040),          # strawberries at 50:40
+    ("block_8", 3110),                   # ... and their block
     ("strawberry_shelf", 3190),
+    ("house_jam_room", 3250),            # play-test 7: the Jam Room, then its stove
     ("jam_cottage", 3300), ("jam_shelf", 3410), ("harvester_strawberry_1", 3530), ("carrier_jam_shelf", 3650),
 ]
 
@@ -84,13 +91,19 @@ RESTORATION_MONEY = {"sawmill": (930, 8)}   # id: (moment, seconds of income)
 # there are always a few cheap levels to choose from, but never twenty.
 UPGRADE_REQUIRES = {
     "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
-    "fertiliser": "gate_golden_acres", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
+    "fertiliser": "seeds_wheat", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
     "team_spirit": "harvester_wheat_1",
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
-    "golden_crops": "gate_red_rows", "wide_scythe": "gate_red_rows", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot",
+    "golden_crops": "seeds_tomato", "wide_scythe": "seeds_tomato", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot", "bicycle": "restore_sawmill",
     "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",
     # Play-test 3: sold at the Workers Hut once it stands.
     "bigger_hut": "helper_hut",
+    # Play-test 4: the Seed Shed's own upgrades.
+    "hardy_seeds": "block_3", "seed_deals": "seeds_wheat",
+    # Play-test 5: the hórreos' own upgrade.
+    "horreo_capacity": "horreo_1",
+    # Play-test 6: the Bakery's recipes.
+    "pie_recipe": "bakery", "cake_recipe": "bakery",
 }
 # Play-test 3: upgrades whose first levels are priced by hand. Bigger Hut makes
 # room for 3 more workers; its first levels are cheap next to what the farm
@@ -247,8 +260,8 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
             if kind == "pad":
                 owned.add(oid)
                 bought_at[oid] = t
-                for item, src in (("wheat", "wheat_field_1"), ("flour", "stone_mill"), ("tomato", "tomato_field_1"), ("sauce", "sauce_kitchen"),
-                                  ("pumpkin", "pumpkin_field_1"), ("bread", "bakery"), ("pie", "bakery_pie"), ("strawberry", "strawberry_field_1")):
+                for item, src in (("wheat", "seeds_wheat"), ("flour", "stone_mill"), ("tomato", "seeds_tomato"), ("sauce", "sauce_kitchen"),
+                                  ("pumpkin", "seeds_pumpkin"), ("bread", "bakery"), ("pie", "pie_shelf"), ("strawberry", "seeds_strawberry")):
                     if src in owned:
                         makeable.add(item)
             elif kind == "tile":
@@ -295,7 +308,7 @@ def solve(pads, crops, upgrades, tile_growth):
 # Hand corrections on top of the solved prices, where the pacing bot keeps
 # arriving early or late (the first minutes earn a little more than the
 # fitted curve says, because the farm starts with $20 and three ripe tiles).
-PRICE_BIAS = {"gate_golden_acres": 0.9}
+PRICE_BIAS = {"seeds_wheat": 0.9}
 
 
 def _bias(by_id):

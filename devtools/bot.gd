@@ -16,7 +16,7 @@ var _timer: float = 0.0
 func _physics_process(delta: float) -> void:
 	if not enabled or player == null:
 		return
-	var field: Field = main.get_node("World/Fields/CarrotField1")
+	var field: Field = main.get_node("World/Fields/Block1")
 	var shelf: Shelf = main.get_node("World/FarmStand/ShelfCarrot")
 	var checkout: Checkout = main.get_node("World/FarmStand/Checkout")
 	var cash_pad: CashPad = main.get_node("World/FarmStand/CashPad")

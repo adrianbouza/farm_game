@@ -30,7 +30,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -41,6 +41,46 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--v5"):
 		# Quick run of the v5 tests only.
 		await V5Tests.new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p8"):
+		# Quick run of the play-test 8 tests only.
+		await preload("res://tests/playtest8_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p7"):
+		# Quick run of the play-test 7 tests only.
+		await preload("res://tests/playtest7_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p6"):
+		# Quick run of the play-test 6 tests only.
+		await preload("res://tests/playtest6_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p5"):
+		# Quick run of the play-test 5 tests only.
+		await preload("res://tests/playtest5_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p4"):
+		# Quick run of the play-test 4 tests only.
+		await preload("res://tests/playtest4_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -542,9 +582,13 @@ func check(cond: bool, what: String) -> void:
 		print("  FAIL  ", what)
 
 
-## A new game. Most tests count money from zero, so the $20 a v5 farm starts
+## A new game. Most tests count money from zero, so the money a farm starts
 ## with is taken away unless `keep_money` is set (the start-state test).
-func _fresh(scale: float = 1.0, keep_money: bool = false) -> void:
+## Play-test 8: a new farm owns no block and has no customers until its
+## tutorial is done. The older tests check the rules from the farm the game
+## used to start with (Block 1 owned, with six ripe carrots, customers coming):
+## `classic` gives them that. The play-test 8 tests start with `classic` off.
+func _fresh(scale: float = 1.0, keep_money: bool = false, classic: bool = true) -> void:
 	if _main != null:
 		_main.queue_free()
 		await get_tree().process_frame
@@ -553,7 +597,18 @@ func _fresh(scale: float = 1.0, keep_money: bool = false) -> void:
 	GameState.reset_state()
 	if not keep_money:
 		GameState.money = 0
+	if classic:
+		GameState.unlocked["block_1"] = true
+		GameState.field_state("Block1")["cells"] = CLASSIC_CELLS.duplicate(true)
+		GameState.flags["coach_done"] = true
+		for g: String in ["unlock_block_1", "counter_planted_3", "counter_stocked_3", "counter_served_1"]:
+			GameState.goals_done[g] = true
 	await _load_main()
+
+
+## The cells Block 1 had on a new farm before play-test 8 (3 wild, 6 ripe carrots).
+const CLASSIC_CELLS := [[0, "", 0], [0, "", 0], [0, "", 0], [4, "carrot", 3], [4, "carrot", 3], [4, "carrot", 3],
+	[4, "carrot", 3], [4, "carrot", 3], [4, "carrot", 3]]
 
 
 func _load_main() -> void:
@@ -596,7 +651,7 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 18, "18 upgrades loaded (Faster Belts, Helper Boots and Helper Bags are gone; play-test 3 adds the Bigger Hut) (%d)" % GameState.upgrade_order.size())
+	check(GameState.upgrade_order.size() == 34, "34 upgrades loaded (play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes) (%d)" % GameState.upgrade_order.size())
 	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
 		"8 restoration projects (the Harbour is back, the Warehouse became hórreos), 3 vehicles and 4 animals loaded")
 
@@ -611,6 +666,8 @@ func _unit_tests() -> void:
 				all_ok = false
 				print("    sold before it is on offer: ", u.id)
 			GameState.unlocked[String(u.requires)] = true
+		for need: StringName in u.also_requires:
+			GameState.unlocked[String(need)] = true
 		if not u.material_costs.is_empty():
 			# Needs materials as well as money (covered in the storage test).
 			if GameState.buy_upgrade(u.id):
@@ -672,20 +729,20 @@ func _test_first_loop() -> void:
 	var over := false
 	var elapsed := 0.0
 	var earned_at := -1.0
-	var field: Field = _node("World/Fields/CarrotField1")
+	var field: Field = _node("World/Fields/Block1")
 	var min_ripe := 16
 	while elapsed < 30.0:
 		await _sim(0.25)
 		elapsed += 0.25
 		if _player.stack.total() > cap:
 			over = true
-		min_ripe = mini(min_ripe, field._ripe_count)
+		min_ripe = mini(min_ripe, field.ripe_count(&"carrot"))
 		if earned_at < 0.0 and GameState.money > 0:     # _fresh starts tests at $0
 			earned_at = elapsed
 	bot.queue_free()
 	check(earned_at > 0.0, "cash collected from a served customer after %.1f s (limit 30 s)" % earned_at)
 	check(not over, "stack never exceeded capacity (%d)" % cap)
-	check(min_ripe < 4, "walking over ripe tiles harvested them")
+	check(min_ripe < 6, "walking over ripe cells harvested them")
 	_player.auto_move = null
 	while not _player.stack.is_full():
 		_player.stack.push(&"carrot")
@@ -722,8 +779,13 @@ func _test_checkout_rules() -> void:
 		state["happy" if happy else "unhappy"] += 1
 	EventBus.customer_left.connect(on_left)
 	_teleport(AWAY)
-	await _sim(50.0)
-	check(state["unhappy"] >= 1, "customer left unhappy after waiting at an empty shelf")
+	# Arrivals and patience follow the busy level earlier tests left behind:
+	# wait for the first one to give up rather than a fixed time.
+	var waited := 0.0
+	while state["unhappy"] == 0 and waited < 90.0:
+		await _sim(5.0)
+		waited += 5.0
+	check(state["unhappy"] >= 1, "customer left unhappy after waiting at an empty shelf (after %.0f s)" % waited)
 	check(GameState.cash_pad_value == 0 and state["happy"] == 0, "nothing was sold")
 	var shelf: Shelf = _node("World/FarmStand/ShelfCarrot")
 	var checkout: Checkout = _node("World/FarmStand/Checkout")
@@ -741,15 +803,15 @@ func _test_checkout_rules() -> void:
 func _test_partial_payment() -> void:
 	print("\n[accept] unlock pads keep partial payments (leaving the pad and save/load)")
 	await _fresh(1.0)
-	var pad: UnlockPad = _node("World/Pads/Pad_gate_golden_acres")
-	var u: UnlockData = GameState.unlocks[&"gate_golden_acres"]
+	var pad: UnlockPad = _node("World/Pads/Pad_block_2")
+	var u: UnlockData = GameState.unlocks[&"block_2"]
 	var price := u.money_cost
 	var part := price / 2      # v4: prices come from the pacing plan
 	GameState.money = part
 	_teleport(pad.global_position)
 	await _sim(3.0)
 	check(GameState.money == 0 and GameState.remaining_cost(u) == price - part, "drained $%d of $%d, tag shows $%d left" % [part, price, price - part])
-	check(not GameState.is_unlocked(&"gate_golden_acres"), "not unlocked yet")
+	check(not GameState.is_unlocked(&"block_2"), "not unlocked yet")
 	_teleport(AWAY)
 	GameState.add_money(100)
 	await _sim(1.0)
@@ -761,15 +823,14 @@ func _test_partial_payment() -> void:
 	SaveManager.apply_save(snapshot, false)
 	await _load_main()
 	check(GameState.remaining_cost(u) == price - part, "partial payment restored from the save")
-	pad = _node("World/Pads/Pad_gate_golden_acres")
+	pad = _node("World/Pads/Pad_block_2")
 	_teleport(pad.global_position)
 	await _sim(3.0)
-	check(GameState.is_unlocked(&"gate_golden_acres") and GameState.money == 100 - (price - part), "paying the rest unlocks it for exactly $%d more" % (price - part))
-	check((_node("World/Zones/GateGoldenAcres") as ZoneGate).is_open and not (_node("World/PlotFences/GateGoldenAcres") as Node3D).visible,
-		"the gate opened and the plot's fences are gone")
+	check(GameState.is_unlocked(&"block_2") and GameState.money == 100 - (price - part), "paying the rest unlocks it for exactly $%d more" % (price - part))
+	check((_node("World/Fields/Block2") as Node3D).is_visible_in_tree(), "the bought block appears")
 	# Walking across a pad must not spend money.
 	GameState.money = 1000
-	var hut_pad: UnlockPad = _node("World/Pads/Pad_wheat_field_1")
+	var hut_pad: UnlockPad = _node("World/Pads/Pad_block_3")
 	_teleport(hut_pad.global_position + Vector3(-3, 0, 0))
 	_player.auto_move = hut_pad.global_position + Vector3(4, 0, 0)
 	await _sim(2.0)
@@ -814,7 +875,7 @@ func _test_data_driven() -> void:
 	check(GameState.price_of(&"carrot") == int(round(7 * GameState.get_stat("price_mult"))), "changing base_price on carrot.tres changes the sale price ($%d, x%.2f price, star %d)" % [GameState.price_of(&"carrot"), GameState.get_stat("price_mult"), GameState.star_level(&"carrot")])
 	carrot.base_price = old_price
 	var crop: CropData = load("res://worlds/green_valley/data/crops/carrot.tres")
-	check(is_equal_approx(crop.grow_time_s, 12.0) and (_node("World/Fields/CarrotField1") as Field).crop == crop, "fields read grow time from the crop resource")
+	check(is_equal_approx(crop.grow_time_s, 7.0) and GameState.crops[&"carrot"] == crop, "fields read grow time from the crop resource")
 
 
 func _test_full_sequence_and_helpers() -> void:
@@ -827,7 +888,7 @@ func _test_full_sequence_and_helpers() -> void:
 		await _sim(3.0)
 	check(GameState.all_unlocked(), "all %d unlocks completed one by one" % steps)
 	var helpers := get_tree().get_nodes_in_group("helpers")
-	check(helpers.size() == 21, "21 helpers hired (%d): v5 helpers carry whole jobs" % helpers.size())
+	check(helpers.size() == 23, "23 helpers hired (%d): v5 helpers carry whole jobs, play-test 4 adds two gardeners" % helpers.size())
 	check(GameState.restoration_order.all(func(r: RestorationData) -> bool: return GameState.restoration_done(r.id)), "all 8 restoration projects completed")
 	var hidden: Array = []
 	for path in _main.gated:
@@ -835,6 +896,19 @@ func _test_full_sequence_and_helpers() -> void:
 			hidden.append(String(path))
 	check(hidden.is_empty(), "every gated object appeared (hidden: %s)" % str(hidden))
 	GameState.add_hearts(50)
+	# Play-test 4: new blocks are wild ground until the farmer plants them; plant
+	# every crop on two blocks, as a player this far along would have (gardeners
+	# then keep the cells going).
+	var crops: Array = [&"carrot", &"wheat", &"tomato", &"pumpkin", &"strawberry"]
+	var fields := Field.owned(get_tree())
+	for k in fields.size():
+		var f: Field = fields[k]
+		for i in f.cell_count():
+			if f.cell_state(i) == Field.WILD:
+				f.dig(i)
+			f.compost(i)
+			# (play-test 8: every block grows its own crop)
+			f.plant(i, f.block_crop() if f.block_crop() != &"" else crops[k % crops.size()])
 	# Stock for the dynamic helpers that have no automatic supply line.
 	for k in 4:
 		var id: StringName = [&"log", &"plank", &"stone", &"brick"][k]
@@ -872,7 +946,9 @@ func _test_full_sequence_and_helpers() -> void:
 			if h.state == Helper.State.MOVE_TO_SOURCE or h.state == Helper.State.MOVE_TO_TARGET:
 				worst_move = maxf(worst_move, h.state_time)
 	var idle: Array = []
-	var by_job := {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}
+	var by_job := {}
+	for k in Helper.Job.size():
+		by_job[k] = 0
 	for h: Helper in helpers:
 		# The builder has nothing left to build once everything is restored.
 		# The Loom's runner waits for cloth: sheep share the baler's hay with the cows
@@ -934,6 +1010,8 @@ func _test_full_sequence_and_helpers() -> void:
 	var cash := GameState.cash_pad_value
 	var containers := GameState.collect_containers()
 	var rate := GameState.automated_income_per_second()
+	var b1_was: Field = _node("World/Fields/Block1")
+	var b1_live := b1_was.count_state(Field.GROWING) + b1_was.ripe_count(&"")
 	_main.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -959,12 +1037,15 @@ func _test_full_sequence_and_helpers() -> void:
 	rate = GameState.automated_income_per_second()
 	# v5 (8.4): the Farmhouse porch raises it.
 	var expected := int(Config.OFFLINE_RATE * rate * cap_seconds * GameState.get_stat("offline_mult"))
+	# Play-test 8: Night Shift caps the money too.
+	expected = mini(expected, SaveManager.offline_money_cap())
 	check(GameState.pending_offline_seconds == cap_seconds, "offline time capped at %.0f h" % (cap_seconds / 3600.0))
 	check(GameState.pending_offline_earnings > 0 and absi(GameState.pending_offline_earnings - expected) <= maxi(2, expected / 50),
 		"offline earnings = 50%% of automated income x capped time ($%d)" % GameState.pending_offline_earnings)
 	check((_node("HUD") as CanvasLayer).get("_welcome").visible, "Welcome back popup is shown")
-	var wheat_field: Field = _node("World/Fields/WheatField1")
-	check(wheat_field._ripe_count == wheat_field.tiles_owned() and wheat_field.tiles_owned() >= 3, "fields start fully ripe after loading")
+	var block1: Field = _node("World/Fields/Block1")
+	check(b1_live >= 1 and block1.count_state(Field.GROWING) == 0 and block1.ripe_count(&"") >= b1_live,
+		"growing cells load ripe (%d ripe, %d planted when saved)" % [block1.ripe_count(&""), b1_live])
 
 
 func _test_god_mode() -> void:
@@ -982,7 +1063,7 @@ func _test_god_mode() -> void:
 	for u in GameState.upgrade_order:
 		total_levels += u.max_level
 	check(bought == total_levels and GameState.money == Config.GOD_MODE_MONEY, "every upgrade bought to max (%d levels, material upgrades included), wallet still full" % bought)
-	GameState.pay_into(GameState.unlocks[&"gate_golden_acres"], 40)
+	GameState.pay_into(GameState.unlocks[&"block_2"], 10)
 	GameState.add_hearts(-5)
 	check(GameState.money == Config.GOD_MODE_MONEY and GameState.hearts == Config.GOD_MODE_HEARTS, "paying money or hearts does not empty them")
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
@@ -1039,7 +1120,7 @@ func _test_corrupt_save() -> void:
 	f.store_string("{ this is not json")
 	f.close()
 	SaveManager.load_game()
-	check(GameState.money == Config.STARTING_MONEY and GameState.unlocked.size() == 1, "new game started")
+	check(GameState.money == GameState.starting_money() and not GameState.is_unlocked(&"block_1"), "new game started")
 	var bak := SaveManager.slots_dir() + "slot_1.bak.json"
 	check(FileAccess.file_exists(bak), "broken file copied to slot_1.bak.json")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(bak))
@@ -1059,7 +1140,7 @@ func _grow_basket(levels: int) -> void:
 func _test_v2_bin_storage_cards() -> void:
 	print("\n[v2] compost bin, storage shed, info cards")
 	await _fresh(1.0)
-	var bin: DisposalBin = _node("World/Bins/BinHome")
+	var bin: DisposalBin = _node("World/Bins/BinFarmEast")
 	GameState.money = 0
 	for i in 6:
 		_player.stack.push(&"carrot")
@@ -1069,15 +1150,8 @@ func _test_v2_bin_storage_cards() -> void:
 	await _sim(1.2)
 	check(_player.stack.total() == 0 and bin.dumped_total == 6, "the whole stack is dumped (6 items)")
 	check(GameState.money == 2, "20%% of the value is paid back ($%d for 6 carrots)" % GameState.money)
-	check(bin.get_source_container(&"scraps") == null, "no scraps before pigs are owned")
-	GameState.unlock(&"pig_pen")
-	_teleport(AWAY)
-	await _sim(0.3)
-	for i in 6:
-		_player.stack.push(&"carrot")
-	_teleport((bin.get("_area") as Area3D).global_position)
-	await _sim(1.5)
-	check(bin.scraps.count(&"scraps") == 3, "with pigs, every 2 dumped items make 1 Scraps (%d)" % bin.scraps.count(&"scraps"))
+	# Play-test 4: scraps are the fields' compost, so a bin makes them from the start.
+	check(bin.get_source_container(&"scraps") != null and bin.scraps.count(&"scraps") >= 3, "every 2 dumped items make 1 Scraps, pigs or not (%d)" % bin.scraps.count(&"scraps"))
 
 	# Play-test 3: hórreos. One kind of item each; push in at the north pad,
 	# pull out at the south pad; an empty one takes anything.
@@ -1134,9 +1208,10 @@ func _test_v2_bin_storage_cards() -> void:
 	check(not GameState.buy_upgrade(&"wheelbarrow"), "Wheelbarrow cannot be bought without 30 planks")
 	for i in 30:
 		hor.push(&"plank")
-	var cap_before := GameState.get_stat("player_capacity")
-	check(GameState.buy_upgrade(&"wheelbarrow") and hor.count(&"plank") == 0 and GameState.get_stat("player_capacity") == cap_before + 40.0,
-		"Wheelbarrow takes 30 planks from storage and adds 40 capacity")
+	var cap_before := _player.stack.get_capacity()
+	check(GameState.buy_upgrade(&"wheelbarrow") and hor.count(&"plank") == 0 and GameState.vehicle() == &"wheelbarrow" and _player.stack.get_capacity() == cap_before + 40,
+		"Wheelbarrow takes 30 planks from storage; pushing it adds 40 capacity")
+	GameState.set_vehicle(&"")
 
 	# Info cards.
 	var hud := _node("HUD")
@@ -1151,12 +1226,12 @@ func _test_v2_bin_storage_cards() -> void:
 	check(seen > 80 and missing.is_empty(), "all %d tappable objects describe themselves (missing: %s)" % [seen, str(missing.slice(0, 4))])
 	_teleport(AWAY)
 	await _sim(1.0)
-	var field: Node3D = _node("World/Fields/CarrotField1")
+	var field: Node3D = _node("World/Fields/Block1")
 	var before := _player.global_position
 	var hit: Tappable = hud.call("tap", cam.unproject_position(field.global_position + Vector3(0, 0.3, 0)))
 	await _sim(0.4)
 	var card: InfoCard = hud.call("info_card")
-	check(hit != null and hit.get_parent() == field and card.is_open(), "tapping the carrot field opens its info card")
+	check(hit != null and hit.get_parent() == field and card.is_open(), "tapping a farm block opens its info card")
 	check(_player.global_position.distance_to(before) < 0.01, "the tap did not move the player")
 	GameState.joystick_vector = Vector2(1, 0)
 	await _sim(0.4)
@@ -1227,7 +1302,7 @@ func _test_v2_gather_and_restore() -> void:
 	check((_node("World/Buildings/Sawmill") as Node3D).is_visible_in_tree(), "its effect applies: the Sawmill works")
 	var mill: ProcessingBuilding = _node("World/Buildings/Sawmill")
 	mill.trays[&"log"].push(&"log")
-	await _sim(4.0)
+	await _sim(4.0 * 1.75 + 1.0)      # play-test 4: workshops are 1.75x slower
 	check(mill.outputs[&"plank"].count(&"plank") == 2, "1 log becomes 2 planks")
 	check(not (_node("World/Zones/GateBarnyard") as ZoneGate).is_open, "the Barnyard is still closed")
 	GameState.complete_restoration(&"old_barn")
@@ -1236,7 +1311,8 @@ func _test_v2_gather_and_restore() -> void:
 
 	# Builder: carries materials from a crate to the active site on its own.
 	GameState.unlock(&"helper_hut")
-	GameState.unlock(&"gate_golden_acres")
+	GameState.unlock(&"block_2")
+	GameState.unlock(&"seeds_wheat")
 	GameState.unlock(&"gate_quarry")
 	GameState.unlock(&"horreo_1")
 	GameState.unlock(&"builder")
@@ -1365,5 +1441,5 @@ func _test_v2_migration_and_goals() -> void:
 	check((_node("World/FarmStand/ShelfCarrot") as Shelf).count(&"carrot") == 4, "container contents kept")
 	var money := GameState.money
 	await _sim(1.0)
-	check(GoalTracker.current() != null and GoalTracker.current().target == &"gate_golden_acres", "the Farm Journal skips goals that are already done (the old field counts as fully tilled)")
+	check(GoalTracker.current() != null and GoalTracker.current().kind == &"counter", "the Farm Journal starts with the new dig / compost / plant goals")
 	check(GameState.money == money, "goals that were already met pay no reward")

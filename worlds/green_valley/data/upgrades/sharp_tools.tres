@@ -21,3 +21,4 @@ material_costs = {}
 description = "Trees and rocks give up their items faster."
 early_costs = PackedInt32Array(120, 180, 250)
 requires = &"gate_woodlot"
+also_requires = Array[StringName]([])

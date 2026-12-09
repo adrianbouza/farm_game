@@ -6,10 +6,10 @@ extends Npc
 ## v1 jobs have a fixed route. The v2 jobs (feeder, builder, loader) pick a new
 ## source/target each trip, and gatherers work the nodes of a Woodlot or Quarry.
 
-enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER }
+enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER, GARDENER }
 enum State { IDLE, MOVE_TO_SOURCE, LOAD, MOVE_TO_TARGET, UNLOAD, DOZE }
 
-const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader"]
+const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader", "gardener"]
 const OUTFIT_DIR := "res://characters/outfits/%s.tres"
 
 @export var job: Job = Job.HARVESTER
@@ -26,7 +26,10 @@ var state: State = State.IDLE
 var state_time: float = 0.0      # seconds in the current state (stuck detection)
 var stack: ItemStack
 
-var _field: Field
+## Play-test 4: the cell a gardener is working on ([block, cell] or []).
+var _cell: Array = []
+## Cells claimed by gardeners (helper instance id -> [block, cell]).
+static var _claims: Dictionary = {}
 var _src: ItemContainer
 var _dst: ItemContainer
 var _checkout: Checkout
@@ -74,6 +77,11 @@ func _ready() -> void:
 	stack.position = Vector3(0, 0.62, -0.44)
 	if _outfit != null and _outfit.prop_slot == "front":
 		stack.position = _outfit.prop_position + Vector3(0, 0.15, 0.02)     # rides on the hand truck
+	else:
+		# Play-test 8: everyone else carries on a frame on their back.
+		var pack := MeshKit.model("backpack")
+		pack.name = "Backpack"
+		add_child(pack)
 	add_child(stack)
 	if _outfit != null and _outfit.carry_scene != null:
 		_carry_prop = _outfit.carry_scene.instantiate() as Node3D
@@ -90,12 +98,25 @@ func _ready() -> void:
 	Tappable.attach(self, Vector3(1.0, 1.9, 1.0), _info)
 
 
+## The face, skin and hair of this helper (the same every session).
+func look() -> AppearanceData:
+	return _look
+
+
+## The job's work clothes.
+func outfit() -> OutfitData:
+	return _outfit
+
+
 ## Which OutfitData this helper wears ("lumberjack" and "quarry_worker" are
 ## the two kinds of gatherer).
 func outfit_id() -> StringName:
 	if job == Job.GATHERER:
 		var area := get_node_or_null(source_path) as GatherArea
-		return &"lumberjack" if area == null or area.node_data == null or area.node_data.item == null or area.node_data.item.id == &"log" else &"quarry_worker"
+		var gathered: StringName = area.node_data.item.id if area != null and area.node_data != null and area.node_data.item != null else &"log"
+		if gathered == &"cut_grass":
+			return &"gardener"        # play-test 5: the Mower wears the gardener's clothes
+		return &"lumberjack" if gathered == &"log" else &"quarry_worker"
 	return StringName(KINDS[job])
 
 
@@ -252,6 +273,11 @@ func _carry_capacity() -> int:
 	return base + int(GameState.get_stat("helper_carry_bonus")) + (level() - 1) * Config.HELPER_LEVEL_CARRY
 
 
+## True if this helper is the gatherer of `area`.
+func gathers_at(area: GatherArea) -> bool:
+	return job == Job.GATHERER and _area == area
+
+
 ## Play-test 2: this helper's own level (tap it to train it).
 func level() -> int:
 	return GameState.helper_level(String(name))
@@ -272,7 +298,9 @@ func workplace() -> String:
 	var n := get_node_or_null(source_path)
 	match job:
 		Job.HARVESTER:
-			return "%s Field" % Tappable.item_name((n as Field).item_id()) if n is Field else "?"
+			return "%s, every farm block" % Tappable.item_name(item_id)
+		Job.GARDENER:
+			return "Farm blocks"
 		Job.CARRIER:
 			var dn: Variant = n.get("display_name") if n != null else null
 			return String(dn) if dn != null and String(dn) != "" else (String(n.name).capitalize() if n != null else "?")
@@ -293,8 +321,12 @@ func role_name() -> String:
 		Job.CARRIER: return "Runner"
 		Job.CASHIER: return "Cashier"
 		Job.FEEDER: return "Feeder"
-		Job.GATHERER: return "Lumberjack" if _area != null and _area.item_id() == &"log" else "Quarry worker"
+		Job.GATHERER:
+			if _area != null and _area.item_id() == &"cut_grass":
+				return "Mower"
+			return "Lumberjack" if _area != null and _area.item_id() == &"log" else "Quarry worker"
 		Job.BUILDER: return "Builder"
+		Job.GARDENER: return "Gardener"
 	return "Loader"
 
 
@@ -315,10 +347,11 @@ func _resolve() -> bool:
 	var src_node := get_node_or_null(source_path)
 	match job:
 		Job.HARVESTER:
-			_field = src_node as Field
-			if _field == null:
+			# Play-test 4: harvests its crop (item_id) on every farm block.
+			if item_id == &"":
 				return false
-			item_id = _field.item_id()
+		Job.GARDENER:
+			pass
 		Job.CARRIER:
 			if src_node == null:
 				return false
@@ -389,6 +422,8 @@ func _physics_process(delta: float) -> void:
 		match job:
 			Job.HARVESTER:
 				_tick_harvester(delta)
+			Job.GARDENER:
+				_tick_gardener(delta)
 			Job.GATHERER:
 				_tick_gatherer(delta)
 			Job.CARRIER:
@@ -410,6 +445,8 @@ func _animate(delta: float) -> void:
 	match job:
 		Job.HARVESTER, Job.GATHERER:
 			working = state == State.LOAD
+		Job.GARDENER:
+			working = state == State.UNLOAD
 		Job.FEEDER, Job.BUILDER:
 			working = state == State.UNLOAD and carrying
 	if _outfit != null and _outfit.action != &"":
@@ -434,8 +471,9 @@ func _tick_harvester(delta: float) -> void:
 			_timer = 0.3 / level_mult()
 			# v5: harvest until full, then carry the load to where it is used.
 			# With nowhere to put it the harvester does not pick at all.
-			if not stack.is_full() and _field.has_ripe() and (stack.total() > 0 or pick_delivery(item_id) != null):
-				go_to(_field.nearest_ripe(global_position))
+			var field := Field.nearest_with_ripe(get_tree(), item_id, global_position)
+			if not stack.is_full() and field != null and (stack.total() > 0 or pick_delivery(item_id) != null):
+				go_to(field.nearest_ripe(global_position, item_id))
 				_set_state(State.MOVE_TO_SOURCE)
 			elif stack.total() > 0:
 				_deliver()
@@ -447,8 +485,9 @@ func _tick_harvester(delta: float) -> void:
 			_timer -= delta
 			if _timer > 0.0:
 				return
-			if stack.has_space_for(item_id) and _field.harvest_near(global_position, Config.HARVEST_RADIUS):
-				stack.push(item_id, _field.last_harvest_position)
+			var here := Field.nearest_with_ripe(get_tree(), item_id, global_position)
+			if here != null and stack.has_space_for(item_id) and here.harvest_near(global_position, Config.HARVEST_RADIUS, item_id) != &"":
+				stack.push(item_id, here.last_harvest_position)
 			_timer = 0.0
 			_set_state(State.IDLE)
 		State.MOVE_TO_TARGET:
@@ -457,6 +496,122 @@ func _tick_harvester(delta: float) -> void:
 				_set_state(State.UNLOAD)
 		State.UNLOAD:
 			_unload(delta)
+
+
+# ---------------------------------------------------------------- gardener (play-test 4)
+## Works the cells the farm has already grown something in: digs a worn-out
+## cell, fetches Scraps (bins, pens, hórreos) to compost it, then plants the
+## crop that grew there before, paying for the packet. New wild cells are left
+## to the farmer, who chooses what to grow.
+func _tick_gardener(delta: float) -> void:
+	match state:
+		State.IDLE:
+			velocity = Vector3.ZERO
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = 0.5 / level_mult()
+			_cell = _claim_cell()
+			if _cell.is_empty():
+				return
+			var f: Field = _cell[0]
+			var i: int = _cell[1]
+			if f.cell_state(i) == Field.DUG and stack.count(&"scraps") == 0:
+				var src := GameState.find_source(&"scraps", global_position)
+				if src == null:
+					_release_cell()
+					return
+				_src = src
+				go_to(src.access_position())
+				_set_state(State.MOVE_TO_SOURCE)
+				return
+			go_to(f.to_global(f.cell_position(i)))
+			_set_state(State.MOVE_TO_TARGET)
+		State.MOVE_TO_SOURCE:
+			if walk(delta):
+				_timer = action_interval()
+				_set_state(State.LOAD)
+		State.LOAD:
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = action_interval() * 0.5
+			if _src != null and _src.count(&"scraps") > 0 and stack.has_space_for(&"scraps"):
+				_src.pop_id(&"scraps")
+				stack.push(&"scraps", _src.last_pop_position)
+				return
+			_set_state(State.IDLE)
+		State.MOVE_TO_TARGET:
+			if _cell.is_empty() or walk(delta):
+				_timer = action_interval()
+				_set_state(State.UNLOAD)
+		State.UNLOAD:
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = action_interval()
+			if _cell.is_empty() or not is_instance_valid(_cell[0]):
+				_set_state(State.IDLE)
+				return
+			var f: Field = _cell[0]
+			var i: int = _cell[1]
+			var at := f.to_global(f.cell_position(i)) + Vector3(0, 0.2, 0)
+			match f.cell_state(i):
+				Field.WILD:
+					f.dig(i)
+				Field.DUG:
+					if stack.count(&"scraps") == 0:
+						_set_state(State.IDLE)
+						return
+					stack.pop_id(&"scraps")
+					Fx.fly_item(&"scraps", stack.last_pop_position, at)
+					f.compost(i)
+				Field.FED:
+					var crop := f.wanted_crop(i)
+					var price := SeedStall.seed_price(crop)
+					if crop == &"" or not SeedStall.crop_open(crop) or not GameState.spend(price):
+						_release_cell()
+						_set_state(State.IDLE)
+						return
+					Fx.float_text("-" + GameState.format_money(price), at + Vector3(0, 1.0, 0))
+					f.plant(i, crop)
+					loops_done += 1
+					_release_cell()
+					_set_state(State.IDLE)
+				_:
+					_release_cell()
+					_set_state(State.IDLE)
+
+
+## The nearest cell needing a gardener that no other gardener has taken.
+func _claim_cell() -> Array:
+	var mine: Variant = _claims.get(get_instance_id())
+	if mine is Array and not (mine as Array).is_empty() and is_instance_valid(mine[0]):
+		var f: Field = mine[0]
+		var s := f.cell_state(mine[1])
+		if s == Field.WILD or s == Field.DUG or s == Field.FED:
+			return mine
+	var taken: Array = []
+	for k in _claims:
+		if k != get_instance_id():
+			taken.append(_claims[k])
+	var found := Field.needs_gardener(get_tree(), global_position, taken)
+	# A composted cell whose crop cannot be paid for or is not sold yet waits.
+	if not found.is_empty():
+		var f: Field = found[0]
+		var crop := f.wanted_crop(found[1])
+		if f.cell_state(found[1]) == Field.FED and (not SeedStall.crop_open(crop) or GameState.money < SeedStall.seed_price(crop)):
+			found = []
+	if found.is_empty():
+		_claims.erase(get_instance_id())
+	else:
+		_claims[get_instance_id()] = found
+	return found
+
+
+func _release_cell() -> void:
+	_claims.erase(get_instance_id())
+	_cell = []
 
 
 # ---------------------------------------------------------------- gatherer (lumberjack, quarry worker)
@@ -600,6 +755,15 @@ func pick_delivery(id: StringName, commit: bool = false) -> ItemContainer:
 	for site: RestorationSite in tree.get_nodes_in_group("restoration_sites"):
 		if site.is_active() and site.needed_items().has(id) and site.sink != null and site.sink.has_space_for(id):
 			options.append(site.sink)
+	if id == &"cut_grass":
+		# Play-test 5: cut grass goes into a Compost Bin that has room for scraps.
+		var near: DisposalBin = null
+		for bin: DisposalBin in tree.get_nodes_in_group("bins"):
+			if bin.is_visible_in_tree() and bin.wants_grass() and (near == null
+					or bin.global_position.distance_squared_to(global_position) < near.global_position.distance_squared_to(global_position)):
+				near = bin
+		if near != null:
+			options.append(near)
 	var best: ItemContainer = null
 	var best_turn := 0
 	for c in options:
@@ -607,7 +771,7 @@ func pick_delivery(id: StringName, commit: bool = false) -> ItemContainer:
 		if best == null or turn < best_turn:
 			best = c
 			best_turn = turn
-	if best == null:
+	if best == null and id != &"cut_grass":      # grass is cut when it is wanted, never stored
 		best = Horreo.best_for(tree, id, global_position)
 	if best != null and commit:
 		_turn += 1
@@ -877,7 +1041,9 @@ func _wake() -> void:
 func _route_text() -> String:
 	match job:
 		Job.HARVESTER:
-			return "%s field -> shelf, workshop or storage" % Tappable.item_name(item_id)
+			return "%s on the farm blocks -> shelf, workshop or storage" % Tappable.item_name(item_id)
+		Job.GARDENER:
+			return "Digs, composts and replants worn-out cells"
 		Job.CARRIER:
 			if _building != null:
 				return "%s -> shelf, workshop or storage" % String(_building.name).capitalize()

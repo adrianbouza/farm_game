@@ -8,7 +8,14 @@ var accept_ids: Array[StringName] = []  # empty = anything
 var grid: Vector2i = Vector2i(2, 2)
 var spacing: Vector2 = Vector2(0.42, 0.42)
 var layer_height: float = 0.22
-var base_height: float = 0.1
+## Height of the bottom layer. Play-test 4 fix: saved items are restored in
+## _ready, before Furniture lifts the pile onto its table; changing the height
+## moves items already there, so they are not left inside the furniture.
+var base_height: float = 0.1:
+	set(v):
+		base_height = v
+		if not items.is_empty():
+			_relayout(0)
 
 
 func get_capacity() -> int:

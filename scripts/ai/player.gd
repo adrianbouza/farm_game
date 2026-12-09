@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## The farmer. Everything is done by walking: harvesting is automatic on ripe
 ## tiles, and zones/pads react to the player standing in them.
 
+var _pack: Node3D          # play-test 8: the carrying frame on the back
 var stack: ItemStack
 var model: CharacterRig
 ## Set by tests / demo bots: world position to walk towards (null = use input).
@@ -13,6 +14,9 @@ var _pitch_steps: int = 0
 var _pitch_idle: float = 0.0
 var _step_timer: float = 0.0
 var _barrow: Node3D
+var _bike: Node3D
+var _hop: float = 0.0
+var _fence_free: Array = []          # wooden fence bodies the bicycle passes through
 var _ring: MeshInstance3D
 var _arrow: Node3D
 var _session_time: float = 0.0
@@ -39,17 +43,22 @@ func _ready() -> void:
 	_build_marker()
 	stack = ItemStack.new()
 	stack.name = "Stack"
-	stack.capacity_getter = func() -> int: return int(GameState.get_stat("player_capacity"))
+	stack.capacity_getter = func() -> int: return int(GameState.get_stat("player_capacity")) + int(Config.VEHICLE_CAPACITY.get(GameState.vehicle(), 0))
 	stack.show_labels = true
 	stack.body = self
 	stack.position = Vector3(0, 0.62, -0.44)
 	add_child(stack)
+	# Play-test 8: what the farmer carries sits on a frame on their back.
+	_pack = MeshKit.model("backpack")
+	_pack.name = "Backpack"
+	add_child(_pack)
 	# The camera is far away (orthographic), so 3D sounds are heard from here.
 	var listener := AudioListener3D.new()
 	listener.position.y = 1.0
 	add_child(listener)
 	listener.make_current()
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _refresh_barrow())
+	EventBus.vehicle_changed.connect(func(_id: StringName) -> void: _refresh_barrow())
 	_refresh_barrow()
 
 
@@ -135,17 +144,23 @@ func _tick_marker(delta: float) -> void:
 
 ## Called by a Woodlot/Quarry node while the player works it.
 func on_gathering(id: StringName, at: Vector3) -> void:
-	model.play(&"chop" if id == &"log" else &"mine")
+	# Tall grass is cut with a swing (the same sweep as digging).
+	model.play(&"swipe" if id == &"cut_grass" else (&"chop" if id == &"log" else &"mine"))
 	if velocity.length() < 0.5:
 		var to := at - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 0.2)
 
 
+## Pushing the wheelbarrow (play-test 4: taken from and parked at the Farmhouse).
 func has_wheelbarrow() -> bool:
-	return GameState.get_stat("wheelbarrow") > 0.0
+	return GameState.vehicle() == &"wheelbarrow" and GameState.owns_vehicle(&"wheelbarrow")
 
 
-## Wheelbarrow upgrade: the stack moves into a barrow pushed in front.
+func riding_bike() -> bool:
+	return GameState.vehicle() == &"bicycle" and GameState.owns_vehicle(&"bicycle")
+
+
+## The stack moves into the barrow pushed in front, or the bicycle's basket.
 func _refresh_barrow() -> void:
 	var on := has_wheelbarrow()
 	if on and _barrow == null:
@@ -154,8 +169,51 @@ func _refresh_barrow() -> void:
 		add_child(_barrow)
 	if _barrow != null:
 		_barrow.visible = on
-	stack.pile = on
-	stack.position = Vector3(0, 0.55, 1.1) if on else Vector3(0, 0.62, -0.44)
+	var bike := riding_bike()
+	if bike and _bike == null:
+		_bike = MeshKit.model("bicycle")
+		add_child(_bike)
+	if _bike != null:
+		_bike.visible = bike
+	stack.pile = on or bike
+	if on:
+		stack.position = Vector3(0, 0.55, 1.1)
+	elif bike:
+		stack.position = Vector3(0, 0.95, 0.78)
+	else:
+		stack.position = Vector3(0, 0.62, -0.44)
+	if _pack != null:
+		_pack.visible = not on and not bike
+	model.position.y = 0.32 if bike else 0.0
+	_set_fence_hopping(bike)
+
+
+## While riding, wooden fences do not stop the farmer (they are hopped over).
+func _set_fence_hopping(on: bool) -> void:
+	for b in _fence_free:
+		if is_instance_valid(b):
+			remove_collision_exception_with(b)
+	_fence_free.clear()
+	if not on or not is_inside_tree():
+		return
+	for b in get_tree().get_nodes_in_group("wood_fences"):
+		add_collision_exception_with(b)
+		_fence_free.append(b)
+
+
+## True when a wooden fence is right under the farmer (the bicycle is hopping it).
+func _over_fence() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.45
+	q.shape = sph
+	q.transform = Transform3D(Basis(), global_position + Vector3(0, 0.6, 0))
+	q.collision_mask = 1
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 6):
+		var c: Object = hit["collider"]
+		if c is Node and (c as Node).is_in_group("wood_fences"):
+			return true
+	return false
 
 
 func _input_vector() -> Vector2:
@@ -189,6 +247,20 @@ func _physics_process(delta: float) -> void:
 	var input := _input_vector()
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
 	var speed: float = GameState.get_stat("player_speed") * GameState.boost("speed")
+	if riding_bike():
+		speed *= Config.BIKE_SPEED_MULT
+		# A hop over a wooden fence: up and down again.
+		if _hop <= 0.0 and _over_fence():
+			_hop = Config.BIKE_HOP_TIME
+			AudioManager.play("pop", 0.6, -8.0)
+		if _hop > 0.0:
+			_hop -= delta
+			var k := clampf(1.0 - _hop / Config.BIKE_HOP_TIME, 0.0, 1.0)
+			var lift := sin(k * PI) * 0.7
+			model.position.y = 0.32 + lift
+			if _bike != null:
+				_bike.position.y = lift
+			stack.position.y = 0.95 + lift
 	# v5 (9.3): paths are faster (play-test 3: no combo or momentum boost any
 	# more, a steady cruise speed instead).
 	var travel := Travel.instance()
@@ -201,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-delta * 14.0))
 	var carry := CharacterRig.Carry.NONE
-	if has_wheelbarrow():
+	if has_wheelbarrow() or riding_bike():
 		carry = CharacterRig.Carry.FRONT
 	elif stack.total() > 0 and not model.is_playing(&"swipe") and not model.is_playing(&"chop") and not model.is_playing(&"mine"):
 		carry = CharacterRig.Carry.STACK
@@ -219,6 +291,7 @@ func _physics_process(delta: float) -> void:
 			break
 		_pickup_timer -= interval
 	_pickup_timer = minf(_pickup_timer, interval)
+	_tend(delta)
 
 	_pitch_idle += delta
 	if _pitch_idle > Config.PICKUP_PITCH_RESET:
@@ -231,29 +304,97 @@ func _physics_process(delta: float) -> void:
 
 
 func _try_harvest() -> bool:
-	for f: Field in get_tree().get_nodes_in_group("fields"):
-		if not f.is_visible_in_tree():
+	if stack.is_full():
+		return false
+	for f in Field.owned(get_tree()):
+		var id := f.harvest_near(global_position, Config.HARVEST_RADIUS)
+		if id == &"":
 			continue
-		var id: StringName = f.item_id()
-		if stack.has_space_for(id) and f.harvest_near(global_position, Config.HARVEST_RADIUS):
-			stack.push(id, f.last_harvest_position)
-			model.play(&"swipe")
-			on_item_picked()
-			var fun := Engagement.instance()
-			if fun != null:
-				fun.harvested(id, f.last_harvest_position)
-			# Wide Scythe: also takes every other ripe tile within its radius.
-			var level := int(GameState.get_stat("scythe_level"))
-			if level > 0:
-				var radius := Config.SCYTHE_BASE + Config.SCYTHE_STEP * (level - 1)
-				var guard := 0
-				while guard < 24 and stack.has_space_for(id) and f.harvest_near(global_position, radius):
-					guard += 1
-					stack.push(id, f.last_harvest_position)
-					if fun != null:
-						fun.harvested(id, f.last_harvest_position)
-			return true
+		stack.push(id, f.last_harvest_position)
+		model.play(&"swipe")
+		on_item_picked()
+		var fun := Engagement.instance()
+		if fun != null:
+			fun.harvested(id, f.last_harvest_position)
+		# Wide Scythe: also takes every other ripe cell within its radius.
+		var level := int(GameState.get_stat("scythe_level"))
+		if level > 0:
+			var radius := Config.SCYTHE_BASE + Config.SCYTHE_STEP * (level - 1)
+			var guard := 0
+			while guard < 24 and not stack.is_full():
+				guard += 1
+				var more := f.harvest_near(global_position, radius)
+				if more == &"":
+					break
+				stack.push(more, f.last_harvest_position)
+				if fun != null:
+					fun.harvested(more, f.last_harvest_position)
+		return true
 	return false
+
+
+# ---------------------------------------------------------------- play-test 4: tending the farmland
+var _tend_cool: float = 0.0
+var _dig_swing: float = 0.0
+var _wrong_seed_cool: float = 0.0
+
+
+## The cell under the farmer: wild ground is dug by standing on it, a dug
+## cell takes Scraps from the stack, a composted one the topmost seed packet.
+func _tend(delta: float) -> void:
+	_tend_cool -= delta
+	_dig_swing -= delta
+	_wrong_seed_cool -= delta
+	var hit := Field.cell_under(get_tree(), global_position)
+	if hit.is_empty():
+		return
+	var f: Field = hit[0]
+	var i: int = hit[1]
+	var at := f.to_global(f.cell_position(i)) + Vector3(0, 0.2, 0)
+	match f.cell_state(i):
+		Field.WILD:
+			if _dig_swing <= 0.0:
+				_dig_swing = 0.32
+				model.play(&"swipe")
+			if f.dig(i, delta):
+				AudioManager.play("pop", 0.7, -8.0)
+		Field.DUG:
+			if _tend_cool <= 0.0 and stack.count(&"scraps") > 0:
+				_tend_cool = 0.12
+				stack.pop_id(&"scraps")
+				Fx.fly_item(&"scraps", stack.last_pop_position, at)
+				f.compost(i)
+				AudioManager.play("pop", 0.8, -6.0)
+		Field.FED:
+			var seed := seed_for(f)
+			if seed == &"" and top_seed() != &"" and _wrong_seed_cool <= 0.0:
+				# The block already grows something else.
+				_wrong_seed_cool = 2.5
+				Fx.float_text(tr("This block grows %s") % tr(Tappable.item_name(f._item_of_crop(f.block_crop()))), at + Vector3(0, 1.2, 0), Color("ffe9a8"))
+			if _tend_cool <= 0.0 and seed != &"":
+				_tend_cool = 0.12
+				stack.pop_id(seed)
+				Fx.fly_item(seed, stack.last_pop_position, at)
+				f.plant(i, Field.crop_of_seed(seed))
+				AudioManager.play("pop", 1.1, -6.0)
+
+
+## The packet to plant in a block: its own crop's when it grows one, else the
+## topmost packet (&"" if the stack has none that fits).
+func seed_for(f: Field) -> StringName:
+	var c := f.block_crop()
+	if c == &"":
+		return top_seed()
+	var s := Field.seed_of(c)
+	return s if stack.count(s) > 0 else &""
+
+
+## The seed packet nearest the top of the stack (&"" if none).
+func top_seed() -> StringName:
+	for k in range(stack.items.size() - 1, -1, -1):
+		if Field.crop_of_seed(stack.items[k]) != &"":
+			return stack.items[k]
+	return &""
 
 
 ## Pop sound whose pitch climbs while items keep arriving.

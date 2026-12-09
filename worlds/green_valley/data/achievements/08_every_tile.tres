@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = &"every_tile"
 group = "Growing"
-display_name = "Every Tile"
-condition = "Buy every tile of every field"
+display_name = "Every Block"
+condition = "Own all ten farm blocks with every cell planted"
 kind = &"fields_full"
 param = &""
 target = 0

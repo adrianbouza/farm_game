@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_building.gd" id="1"]
+
+[node name="SeedHut" type="Node3D"]
+script = ExtResource("1")
+size = Vector2(7.6, 5.4)
+style = "seed_shed"
+title = "Seed Hut"
+back_height = 2.6
+door_x = 1.2
+door_width = 2.0
+description = "Seed packets for every crop. Stand on a counter's mat to buy them."

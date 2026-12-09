@@ -6,7 +6,11 @@
 
 [node name="Loom" type="Node3D"]
 script = ExtResource("1")
-model_id = "loom"
+model_id = "loom_frame"
 recipes = Array[ExtResource("2")]([ExtResource("r0")])
 display_name = "Loom"
-collider_size = Vector3(2.6, 2, 2.1)
+speed_stat = "loom_speed_mult"
+collider_size = Vector3(2.2, 2, 1.5)
+tray_x = -1.75
+tray_pitch = 1.9
+out_x = 1.95

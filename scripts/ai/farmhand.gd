@@ -129,15 +129,14 @@ func _move(n: FarmDirector.Need, really: bool) -> bool:
 			src.pop_id(id)
 			c.push(id, src.last_pop_position, true)
 		return true
-	# Straight from the field when a tile is ripe.
-	for f in get_tree().get_nodes_in_group("fields"):
-		var field := f as Field
-		if field != null and field.is_visible_in_tree() and field.item_id() == id and field.has_ripe():
-			if not really:
-				return true
-			if field.take_ripe():
-				c.push(id, field.last_harvest_position, true)
-				return true
+	# Straight from a farm block when a cell of it is ripe.
+	var field := Field.nearest_with_ripe(get_tree(), id, global_position)
+	if field != null:
+		if not really:
+			return true
+		if field.take_ripe(id) != &"":
+			c.push(id, field.last_harvest_position, true)
+			return true
 	return false
 
 

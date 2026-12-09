@@ -21,3 +21,4 @@ material_costs = {}
 description = "Cash on the pad flies to you from further and further away."
 early_costs = PackedInt32Array(40, 60, 85)
 requires = &"helper_hut"
+also_requires = Array[StringName]([])

@@ -12,3 +12,5 @@ extends Resource
 @export var model: String = "wood_tree"
 @export var depleted_model: String = "wood_stump"
 @export var sound: String = "chop"
+## False for nodes the farmer walks through (tall grass).
+@export var solid: bool = true

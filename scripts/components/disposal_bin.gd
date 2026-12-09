@@ -1,10 +1,17 @@
 class_name DisposalBin
 extends ItemContainer
 ## Compost Bin: standing on its pad for a moment dumps the stack from the top,
-## one item at a time, paying back a share of each item's price. Once pigs are
-## owned it also turns the dumped items into Scraps (pig feed).
+## one item at a time, paying back a share of each item's price, and turns the
+## dumped items into Scraps. Play-test 4: scraps are the farmland's compost.
+## Play-test 5: a bin makes nothing on its own. Cut grass from the tall grass
+## becomes scraps one for one (other items two for one). Play-test 7: a bin
+## takes everything, whatever its scraps pile holds (cut grass first).
 
 const PIG_UNLOCK := &"pig_pen"
+
+## Play-test 7: the scraps pile in front of the drop pad instead of beside the
+## bin, so the bin, its pad and its pile fit a narrow strip in a corner.
+@export var scraps_ahead: bool = false
 
 var scraps: PileContainer
 var dumped_total: int = 0
@@ -28,6 +35,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("bins")
 	add_to_group("item_sources")
+	access_offset = Vector3(0, 0, 1.45)      # helpers stand on the drop pad
 	add_child(MeshKit.model("compost_bin"))
 	_lid = Node3D.new()
 	_lid.position = Vector3(0, 1.0, -0.55)
@@ -65,24 +73,30 @@ func _ready() -> void:
 	_area.add_child(a_shape)
 	_area.add_child(MeshKit.ground_quad(Vector2(1.9, 1.6), Color(0.45, 0.3, 0.15, 0.4), 0.025))
 	add_child(_area)
-	# Scraps output (appears with the pigs).
+	# Scraps output.
 	scraps = PileContainer.new()
 	scraps.name = "Scraps"
 	scraps.capacity = Config.BIN_SCRAP_CAP
 	scraps.grid = Vector2i(3, 2)
 	scraps.spacing = Vector2(0.5, 0.48)
 	scraps.set_item_type(&"scraps")
-	scraps.position = Vector3(2.0, 0, 0)
-	scraps.access_offset = Vector3(1.35, 0, 0)
+	scraps.position = Vector3(0, 0, 3.3) if scraps_ahead else Vector3(2.0, 0, 0)
+	scraps.access_offset = Vector3(0, 0, 1.2) if scraps_ahead else Vector3(1.35, 0, 0)
 	add_child(scraps)
 	Furniture.dress_output(scraps, &"scraps")
-	scraps.add_child(TransferZone.create(scraps, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.8)))
+	var take := TransferZone.create(scraps, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.8))
+	# The farmer picks up only the scraps the fields can use.
+	take.take_limit = func(_stack: ItemStack) -> int: return Field.scraps_needed(get_tree())
+	scraps.add_child(take)
 	var badge := Badge.new()
 	badge.set_icon(UiKit.item_icon(&"scraps"))
 	badge.position.y = 1.4
 	scraps.add_child(badge)
-	scraps.changed.connect(func() -> void: badge.set_count(scraps.total(), scraps.get_capacity()))
-	badge.set_count(scraps.total(), scraps.get_capacity())
+	# Play-test 7: the count only, never a FULL stamp: it read as "the bin
+	# takes nothing", and a bin takes trash whatever its scraps pile holds.
+	var show := func() -> void: badge.set_text("%d/%d" % [scraps.total(), scraps.get_capacity()])
+	scraps.changed.connect(show)
+	show.call()
 	Tappable.attach(self, Vector3(1.5, 1.6, 1.4), _info)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_scraps())
 	_refresh_scraps()
@@ -104,7 +118,7 @@ func _decal(height: float) -> Sprite3D:
 
 
 func makes_scraps() -> bool:
-	return GameState.is_unlocked(PIG_UNLOCK)
+	return true
 
 
 func _refresh_scraps() -> void:
@@ -136,13 +150,22 @@ func push(id: StringName, from: Variant = null, _meta: Variant = null) -> void:
 			_float_timer = 0.45
 		_float_accum += whole
 	if makes_scraps() and id != &"scraps":
-		_half += 1
+		_half += Config.BIN_ITEMS_PER_SCRAP if id == &"cut_grass" else 1
 		if _half >= Config.BIN_ITEMS_PER_SCRAP:
-			_half = 0
+			_half -= Config.BIN_ITEMS_PER_SCRAP
 			if scraps.has_space_for(&"scraps"):
 				scraps.push(&"scraps", global_position + Vector3(0, 0.9, 0))
+				GameState.record_production(&"scraps")
 	_lid_open = 0.35
 	changed.emit()
+
+
+## True while the bin has room for the scraps more cut grass would make.
+var _grass_visit: bool = false
+
+
+func wants_grass() -> bool:
+	return makes_scraps() and scraps.has_space_for(&"scraps")
 
 
 func _physics_process(delta: float) -> void:
@@ -160,8 +183,13 @@ func _physics_process(delta: float) -> void:
 	if player == null or player.stack.total() == 0:
 		if player == null:
 			_stand = 0.0
+			_grass_visit = false
 		_timer = 0.0
 		return
+	# Play-test 7: a bin takes everything, always (full scraps or not). Cut
+	# grass goes in first, then the rest of the stack.
+	if player.stack.count(&"cut_grass") > 0:
+		_grass_visit = true
 	_stand += delta
 	if _stand < Config.BIN_STAND_DELAY:
 		return
@@ -170,7 +198,8 @@ func _physics_process(delta: float) -> void:
 	while _timer >= Config.BIN_DUMP_INTERVAL and guard < 32:
 		guard += 1
 		_timer -= Config.BIN_DUMP_INTERVAL
-		var id := player.stack.pop_matching(func(_x: StringName) -> bool: return true)
+		var grass_first := player.stack.count(&"cut_grass") > 0
+		var id := player.stack.pop_matching(func(x: StringName) -> bool: return not grass_first or x == &"cut_grass")
 		if id == &"":
 			break
 		push(id, player.stack.last_pop_position)
@@ -189,5 +218,5 @@ func _info() -> Dictionary:
 	else:
 		rows.append(Tappable.row("Scraps", "once you own pigs"))
 	return {"title": "Compost Bin",
-		"description": "Stand on the pad to dump your stack from the top. Step off to stop. Every %d dumped items become 1 Scraps for the pigs." % Config.BIN_ITEMS_PER_SCRAP,
+		"description": "Stand on the pad to dump your stack from the top. Step off to stop. Cut grass becomes scraps one for one, and only the grass is taken while you carry any; every %d other items become 1 Scraps." % Config.BIN_ITEMS_PER_SCRAP,
 		"rows": rows}
