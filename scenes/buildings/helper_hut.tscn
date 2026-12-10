@@ -14,4 +14,5 @@ grow_sizes = PackedVector2Array(5, 4.4, 7.6, 5.2, 10.6, 6, 12.4, 6.6)
 grow_levels = PackedInt32Array(0, 1, 3, 5)
 grow_heights = PackedFloat32Array(2.3, 2.5, 2.7, 2.9)
 grow_names = PackedStringArray("Cabin", "Cottage", "Stone House", "Bunkhouse")
+look_upgrades = PackedStringArray("bigger_hut", "team_spirit")
 description = "Where the workers live: a bed for each of them. Workers are hired, trained and given more beds here."

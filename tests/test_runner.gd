@@ -30,7 +30,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -41,6 +41,30 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--v5"):
 		# Quick run of the v5 tests only.
 		await V5Tests.new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p13"):
+		# Quick run of the play-test 13 tests only.
+		await preload("res://tests/playtest13_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p12"):
+		# Quick run of the play-test 12 tests only.
+		await preload("res://tests/playtest12_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p11"):
+		# Quick run of the play-test 11 tests only.
+		await preload("res://tests/playtest11_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -362,11 +386,11 @@ func _test_v3_front_end() -> void:
 
 	print("\n[v3] settings live in the profile")
 	ProfileManager.set_setting("music_volume", 35)
-	ProfileManager.set_setting("joystick", "left")
+	ProfileManager.set_setting("vibration", false)
 	ProfileManager.load_profile()
-	check(int(ProfileManager.get_setting("music_volume")) == 35 and String(ProfileManager.get_setting("joystick")) == "left", "settings survive a restart (profile.json)")
+	check(int(ProfileManager.get_setting("music_volume")) == 35 and not bool(ProfileManager.get_setting("vibration")), "settings survive a restart (profile.json)")
 	check(int(ProfileManager.DEFAULT_SETTINGS["music_volume"]) == 60 and int(ProfileManager.DEFAULT_SETTINGS["sfx_volume"]) == 80
-		and String(ProfileManager.DEFAULT_SETTINGS["joystick"]) == "floating" and not bool(ProfileManager.DEFAULT_SETTINGS["show_fps"]), "setting defaults match the spec")
+		and not ProfileManager.DEFAULT_SETTINGS.has("joystick") and not bool(ProfileManager.DEFAULT_SETTINGS["show_fps"]), "setting defaults match the spec")
 	# v5: the profile forgets worlds and learns a language.
 	check(ProfileManager.language == "", "a new profile has no language chosen yet")
 	ProfileManager.set_language("es")
@@ -381,7 +405,7 @@ func _test_v3_front_end() -> void:
 	pf.store_string(JSON.stringify(old_profile))
 	pf.close()
 	ProfileManager.load_profile()
-	check(ProfileManager.language == "" and int(ProfileManager.get_setting("music_volume")) == 35 and String(ProfileManager.get_setting("joystick")) == "left"
+	check(ProfileManager.language == "" and int(ProfileManager.get_setting("music_volume")) == 35 and not bool(ProfileManager.get_setting("vibration"))
 		and not ProfileManager.settings.has("language"), "a v4 profile (with world lists, without a language) loads with its settings")
 	ProfileManager.save_profile()
 	var rewritten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProfileManager.path()))
@@ -690,6 +714,16 @@ func _unit_tests() -> void:
 				all_ok = false
 				print("    bought without materials: ", u.id)
 			continue
+		# Play-test 12: levels that also take materials (tested in playtest12)
+		# refuse without them; here only their prices and effects are checked.
+		var mat_levels: Array = u.material_levels
+		if not mat_levels.is_empty():
+			if _player != null:
+				_player.stack.clear()
+			if GameState.buy_upgrade(u.id) and not GameState.upgrade_materials(u, 0).is_empty():
+				all_ok = false
+				print("    bought a level without its materials: ", u.id)
+			u.material_levels = []
 		for lvl in u.max_level:
 			# v4: the first levels have fixed cheap prices, then the last of them grows.
 			var early := u.early_costs.size()
@@ -712,6 +746,7 @@ func _unit_tests() -> void:
 				print("    stat mismatch: ", u.id, " level ", lvl, " ", before_stat, " -> ", after_stat)
 		if GameState.buy_upgrade(u.id):
 			all_ok = false   # must refuse above max level
+		u.material_levels = mat_levels
 	check(all_ok, "every upgrade: cheap first levels then cost x growth^level, stat changes immediately, stops at max")
 	GameState.reset_state()
 	GameState.money = 1 << 50
@@ -1019,6 +1054,15 @@ func _test_full_sequence_and_helpers() -> void:
 
 	print("\n[accept] close and reopen: money, unlocks, upgrades, containers restored; offline earnings capped")
 	Engine.time_scale = 1.0
+	# (the gardeners may be between two plantings of Block 1 right now: one
+	# cell is planted for the growing-cells check below)
+	var b1_now: Field = _node("World/Fields/Block1")
+	if b1_now.count_state(Field.GROWING) + b1_now.ripe_count(&"") == 0:
+		for i in b1_now.cell_count():
+			b1_now.dig(i)
+			b1_now.compost(i)
+			if b1_now.plant(i, &"carrot"):
+				break
 	SaveManager.save_game()
 	var money := GameState.money
 	var unlocked := GameState.unlocked.size()
@@ -1162,8 +1206,8 @@ func _test_v2_bin_storage_cards() -> void:
 		_player.stack.push(&"carrot")
 	_teleport((bin.get("_area") as Area3D).global_position)
 	await _sim(0.3)
-	check(_player.stack.total() == 6, "nothing is dumped during the first 0.5 s on the pad")
-	await _sim(1.2)
+	check(_player.stack.total() == 6, "nothing is dumped while the bar first runs round the pad")
+	await _sim(2.0)
 	check(_player.stack.total() == 0 and bin.dumped_total == 6, "the whole stack is dumped (6 items)")
 	check(GameState.money == 2, "20%% of the value is paid back ($%d for 6 carrots)" % GameState.money)
 	# Play-test 4: scraps are the fields' compost, so a bin makes them from the start.

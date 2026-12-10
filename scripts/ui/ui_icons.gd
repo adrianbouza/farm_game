@@ -61,8 +61,10 @@ static func draw(c: CanvasItem, kind: String, center: Vector2, size: float, ink:
 				_line(c, center, u, [-13, 13], [13, -13], w * float(col[1]), col[0])
 		"back":
 			_poly(c, center, u, w, [[-24, 0], [-2, -22], [-2, -9], [24, -9], [24, 9], [-2, 9], [-2, 22]], Color("fff6e3"), ink)
-		"play":
+		"play", "next":
 			_poly(c, center, u, w, [[-14, -22], [22, 0], [-14, 22]], Color("fff6e3"), ink)
+		"prev":
+			_poly(c, center, u, w, [[14, -22], [-22, 0], [14, 22]], Color("fff6e3"), ink)
 		"dice":
 			_rot_rect(c, center, u, w, Vector2(0, 0), Vector2(40, 40), 0.25, Color("fff6e3"), ink)
 			for p: Array in [[-9, -9], [9, 9], [0, 0], [-9, 9], [9, -9]]:

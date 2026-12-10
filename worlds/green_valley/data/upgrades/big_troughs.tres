@@ -18,6 +18,7 @@ effect_per_level = 10
 extra_effects = {}
 effect_text = "Trough capacity {from} to {to}"
 material_costs = {}
+material_levels = [{"plank": 8}, {"plank": 12, "brick": 6}, {"brick": 15}]
 description = "Feed and water troughs hold more."
 early_costs = PackedInt32Array(600, 1300, 2800)
 requires = &"chicken_pen"

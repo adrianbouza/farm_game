@@ -32,6 +32,9 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest8_tests.gd").new().run(t)
 	await preload("res://tests/playtest9_tests.gd").new().run(t)
 	await preload("res://tests/playtest10_tests.gd").new().run(t)
+	await preload("res://tests/playtest11_tests.gd").new().run(t)
+	await preload("res://tests/playtest12_tests.gd").new().run(t)
+	await preload("res://tests/playtest13_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -256,7 +259,6 @@ func _adaptive() -> void:
 	await t._fresh(1.0)
 	A.neutral = false
 	A.enabled = true
-	ProfileManager.settings["pace"] = "normal"
 	A.reset()
 	t.check(A.level() == 2 and A.mood() == "Steady", "a new game starts at Busy level 2 (mood: Steady)")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
@@ -327,14 +329,8 @@ func _adaptive() -> void:
 			downs = i
 	t.check(A.level() == 2 and downs >= 60, "overwhelmed for 60 s: the level goes down one step (after %d s, score %.2f)" % [downs, A.score])
 	Engine.time_scale = 1.0
-	# Pace setting.
-	A.force_level(1)
-	ProfileManager.set_setting("pace", "busy")
-	t.check(A.level() == 3 and A.level_range() == [3, 5], "Pace Busy keeps the level between 3 and 5")
-	A.force_level(5)
-	ProfileManager.set_setting("pace", "relaxed")
-	t.check(A.level() == 3 and A.level_range() == [1, 3], "Pace Relaxed keeps it between 1 and 3")
-	ProfileManager.set_setting("pace", "normal")
+	# Play-test 13: no Pace setting; the level adapts over the whole range.
+	t.check(A.level_range() == [1, 5] and not ProfileManager.DEFAULT_SETTINGS.has("pace"), "no Pace setting: the level moves from 1 to 5 as the player plays")
 	# Each slot remembers its level.
 	A.force_level(4)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
@@ -594,6 +590,7 @@ func _stages() -> void:
 	G.unlock(&"seeds_wheat")
 	G.unlock(&"wheat_shelf")
 	G.unlock(&"stone_mill")
+	G.unlock(&"gate_woodlot")       # play-test 12: the Farm Stall is built of logs from the Woodlot
 	await t._sim(0.3)
 	t.check(G.shelves_owned() == 2 and not G.prerequisites_met(G.unlocks[&"flour_shelf"]), "with 2 shelves the Roadside Stand is full: the Flour Shelf pad waits")
 	# The next stage is in sight before it can be paid: shown locked, saying what it needs.
@@ -616,6 +613,8 @@ func _stages() -> void:
 	var on_nav := NavigationServer3D.map_get_closest_point(map, pad.global_position)
 	t.check(on_nav.distance_to(pad.global_position) < 0.6, "the pad stands on walkable ground (%.2f m off)" % on_nav.distance_to(pad.global_position))
 	# Paying it half way puts scaffolding up and the stand keeps selling.
+	for k in int(stall.material_costs.get("log", 0)):
+		t._player.stack.push(&"log")
 	G.money = stall.money_cost / 2
 	t._teleport(pad.global_position)
 	await t._sim(1.5)
@@ -1069,17 +1068,26 @@ func _languages() -> void:
 	hud.call("_open_sub", "settings")
 	await _wait(0.6)
 	var settings: Node = hud.get("_settings")
-	var buttons: Array = []
-	var box := settings.find_child("Languages", true, false)
-	if box != null:
-		buttons = box.get_children()
-	t.check(buttons.size() == 6 and (buttons[1] as Button).text == "Español" and (buttons[1] as Button).auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
-		"Settings has the Language list")
-	if buttons.size() == 6:
-		(buttons[2] as Button).pressed.emit()
+	# Play-test 13: a ‹ name › selector, each language in its own name.
+	var shown := settings.find_child("LangName", true, false) as Label
+	var next := settings.find_child("LangNext", true, false) as BaseButton
+	var prev := settings.find_child("LangPrev", true, false) as BaseButton
+	t.check(shown != null and next != null and prev != null and shown.text == "English" and shown.auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
+		"Settings has a Language selector (%s)" % (shown.text if shown != null else "none"))
+	if shown != null:
+		next.pressed.emit()
+		await _wait(0.3)
+		t.check(Loc.current == "es" and shown.text == "Español", "› steps to the next language, in its own name (%s)" % shown.text)
+		next.pressed.emit()
 		await _wait(0.3)
 		t.check(Loc.current == "de" and ProfileManager.language == "de" and TranslationServer.get_locale().begins_with("de"), "choosing one applies it and stores it in the profile")
-		(buttons[0] as Button).pressed.emit()
+		prev.pressed.emit()
+		prev.pressed.emit()
+		await _wait(0.3)
+		prev.pressed.emit()
+		await _wait(0.2)
+		t.check(Loc.current == Loc.LANGUAGES[Loc.LANGUAGES.size() - 1][0], "‹ before the first goes round to the last (%s)" % Loc.current)
+		next.pressed.emit()
 		await _wait(0.3)
 	# Pseudo-language: every string 40% longer with accents, and nothing is cut off.
 	Loc.set_pseudo(true)
@@ -1088,6 +1096,11 @@ func _languages() -> void:
 	t.check(pseudo != "Farm overview" and pseudo.length() >= int(ceil("Farm overview".length() * 1.4)), "the pseudo-language stretches every string by 40%% and adds accents (%s)" % pseudo)
 	var cut: Array = Loc.cut_texts(settings)
 	t.check(cut.is_empty(), "Settings: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	settings.call("show_page", "hud")
+	await _wait(0.3)
+	cut = Loc.cut_texts(settings)
+	t.check(cut.is_empty(), "Settings > HUD: no text is cut off (%s)" % str(cut.slice(0, 4)))
+	settings.call("show_page", "main")
 	settings.call("close")
 	await _wait(0.5)
 	hud.call("_close_sub")

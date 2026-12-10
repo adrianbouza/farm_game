@@ -75,6 +75,10 @@ var _body: FadeScroll
 var _tab: PanelContainer
 var _tab_label: Label
 var _close: WoodBadge
+## Play-test 13: a Back button, top-left, on a panel reached from another one
+## (Settings from the pause menu, a building's upgrades from the Upgrades menu).
+var _back: WoodBadge
+var _back_action: Callable = Callable()
 var _tween: Tween
 var _open: bool = false
 var _place_queued: bool = false
@@ -109,6 +113,13 @@ func _init() -> void:
 	_lead.custom_minimum_size = Vector2(CLOSE_SIZE, CLOSE_SIZE)
 	_lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.add_child(_lead)
+	_back = WoodBadge.new("back", CLOSE_SIZE, "wood")
+	_back.name = "Back"
+	_back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_back.visible = false
+	_back.pressed.connect(go_back)
+	_header.add_child(_back)
+	_header.move_child(_back, 0)
 	var holder := CenterContainer.new()
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -216,6 +227,32 @@ func is_open() -> bool:
 
 func close_button() -> WoodBadge:
 	return _close
+
+
+## Play-test 13: shows the Back button; pressing it closes this panel and calls
+## `action` (which opens the panel it came from). An empty Callable hides it.
+func set_back(action: Callable) -> void:
+	_back_action = action
+	_back.visible = action.is_valid()
+	if _open:
+		_lead.visible = show_close and not UiScale.is_phone() and not _back.visible
+	_queue_place()
+
+
+func back_button() -> WoodBadge:
+	return _back
+
+
+func has_back() -> bool:
+	return _back_action.is_valid()
+
+
+func go_back() -> void:
+	var action := _back_action
+	AudioManager.play("click")
+	close()
+	if action.is_valid():
+		action.call()
 
 
 ## The scrolling body with its scroll hints (null when `body_scrolls` is off).
@@ -358,7 +395,7 @@ func _place() -> void:
 		if b is Button and b.has_meta("_wrap_min_w"):
 			UiKit.wrap_words(b as Button)      # the language may have changed
 	# A phone has no room for a spacer that mirrors the close button.
-	_lead.visible = show_close and not UiScale.is_phone()
+	_lead.visible = show_close and not UiScale.is_phone() and not _back.visible
 	var view := get_viewport_rect().size
 	var m := UiKit.safe_margins(get_viewport())
 	var safe := Rect2(m.x, m.y, maxf(view.x - m.x - m.z, 1.0), maxf(view.y - m.y - m.w, 1.0))
@@ -384,7 +421,9 @@ func _place() -> void:
 	# Title: one line, cut with an ellipsis when the card is narrow.
 	var room := w - sb.get_minimum_size().x - 60.0
 	if show_close:
-		room -= (CLOSE_SIZE + 8.0) * (2.0 if _lead.visible else 1.0)
+		room -= CLOSE_SIZE + 8.0
+	if _lead.visible or _back.visible:
+		room -= CLOSE_SIZE + 8.0
 	# v5 (10.2): measured in the language on screen; a long title gets smaller letters first.
 	var shown := _tab_label.atr(title)
 	var wanted := UiKit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x + 14.0

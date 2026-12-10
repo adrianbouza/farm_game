@@ -4,6 +4,18 @@ extends Node3D
 ## barn, a few animals, helpers walking) under a slowly orbiting camera.
 ## It is not a save and runs no gameplay, so it loads fast. Each world has its
 ## own showcase.tscn that only sets the lists below.
+## Play-test 13: one tidy farm, coherent from every angle of the orbit: the
+## paths cross in the middle; each field has its own fence with a gate on the
+## path; the farmhouse, barn and windmill stand to the north-east, the hut to
+## the south-west, the animals in their own pen to the south-east (it used to
+## stand on the pumpkin field, its fence cutting across the crops); grass
+## reaches past every edge the camera sees.
+
+## Where things stand (x, z). Fields: centre; buildings: centre and turn.
+const FIELD_SPOTS := [Vector3(-12, 0, -4), Vector3(-12, 0, -11.5), Vector3(5.5, 0, 11.5), Vector3(-10, 0, 11.5)]
+const FIELD_SIZE := Vector2(10.6, 5.4)
+const PEN_CENTER := Vector3(17.5, 0, 11.5)
+const PEN_HALF := Vector2(4.2, 3.0)
 
 @export var crop_models: PackedStringArray = []
 @export var building_models: PackedStringArray = []
@@ -64,22 +76,23 @@ func _slab(r: Rect2, top: float, col: Color) -> Dictionary:
 
 func _ground() -> void:
 	var ground := GameState.palette("ground", Config.COL_GRASS)
-	var parts: Array = [_slab(Rect2(-120, -120, 240, 240), -0.04, GameState.palette("border", Config.COL_BORDER)), _slab(Rect2(-24, -17, 48, 34), 0.0, ground)]
-	for i in 12:
+	var parts: Array = [_slab(Rect2(-120, -120, 240, 240), -0.04, ground)]
+	for i in 30:
 		if i % 2 == 0:
-			parts.append(_slab(Rect2(-24 + i * 4.0, -17, 4, 34), 0.004, ground.lerp(GameState.palette("ground_2", Config.COL_GRASS_2), 0.22)))
+			parts.append(_slab(Rect2(-60 + i * 4.0, -60, 4, 120), 0.004, ground.lerp(GameState.palette("ground_2", Config.COL_GRASS_2), 0.22)))
 	var path := GameState.palette("path", Config.COL_PATH)
-	parts.append(_slab(Rect2(-24, 3.4, 48, 2.6), 0.012, path))
-	parts.append(_slab(Rect2(-1.3, -17, 2.6, 21), 0.012, path))
+	parts.append(_slab(Rect2(-60, 3.4, 120, 2.6), 0.012, path))
+	parts.append(_slab(Rect2(-1.3, -60, 2.6, 63.4), 0.012, path))
 	var mi := MeshKit.instance(parts, "", "flat")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
 func _fields() -> void:
-	var spots := [Vector3(-12, 0, -4), Vector3(-12, 0, -11.5), Vector3(8.5, 0, 10.5), Vector3(-9, 0, 11)]
+	var spots := FIELD_SPOTS
 	for i in mini(spots.size(), crop_models.size()):
 		var origin: Vector3 = spots[i]
+		_field_fence(origin)
 		var soil := MeshKit.instance([
 			MeshKit.box(Vector3(10.6, 0.06, 5.4), origin + Vector3(0, 0.01, 0), Config.COL_SOIL_BORDER),
 			MeshKit.box(Vector3(10.0, 0.08, 4.8), origin + Vector3(0, 0.02, 0), Config.COL_SOIL)], "", "flat")
@@ -96,35 +109,70 @@ func _fields() -> void:
 				add_child(crop)
 
 
+## A low rail fence round a field, open on the side facing the cross path.
+func _field_fence(origin: Vector3) -> void:
+	var half := FIELD_SIZE * 0.5 + Vector2(0.45, 0.45)
+	var gate_side := 1.0 if origin.z < 3.4 else -1.0      # the field's side towards the east-west path
+	var parts: Array = []
+	var post := func(x: float, z: float) -> void:
+		parts.append(MeshKit.box(Vector3(0.14, 0.7, 0.14), origin + Vector3(x, 0.35, z), Config.COL_WOOD_DARK))
+	var rail := func(a: Vector2, b: Vector2) -> void:
+		var mid := (a + b) * 0.5
+		var size := Vector3(absf(b.x - a.x) + 0.08, 0.08, absf(b.y - a.y) + 0.08)
+		for y: float in [0.28, 0.56]:
+			parts.append(MeshKit.box(size, origin + Vector3(mid.x, y, mid.y), Config.COL_WOOD))
+	var gate := 1.4        # half the gate's width, in the middle of the path side
+	rail.call(Vector2(-half.x, -half.y * gate_side), Vector2(half.x, -half.y * gate_side))
+	rail.call(Vector2(-half.x, -half.y), Vector2(-half.x, half.y))
+	rail.call(Vector2(half.x, -half.y), Vector2(half.x, half.y))
+	rail.call(Vector2(-half.x, half.y * gate_side), Vector2(-gate, half.y * gate_side))
+	rail.call(Vector2(gate, half.y * gate_side), Vector2(half.x, half.y * gate_side))
+	for x: float in [-half.x, -half.x * 0.5, -gate, gate, half.x * 0.5, half.x]:
+		post.call(x, half.y * gate_side)
+	for x: float in [-half.x, -half.x * 0.5, 0.0, half.x * 0.5, half.x]:
+		post.call(x, -half.y * gate_side)
+	for z: float in [-half.y * 0.5, half.y * 0.5]:
+		post.call(-half.x, z)
+		post.call(half.x, z)
+	add_child(MeshKit.instance(parts))
+
+
 func _buildings() -> void:
-	var spots := [[Vector3(9, 0, -9), 0.0], [Vector3(17, 0, -3), -25.0], [Vector3(-19, 0, 9), 20.0], [Vector3(2.5, 0, -13), 0.0]]
-	for i in mini(spots.size(), building_models.size()):
-		var b := MeshKit.model(building_models[i])
-		b.position = spots[i][0]
-		b.rotation_degrees.y = spots[i][1]
+	# Farmhouse, barn and windmill to the north-east, the hut to the south-west.
+	var spots := {
+		"farmhouse": [Vector3(6.0, 0, -12.0), 0.0], "old_barn": [Vector3(13.5, 0, -5.5), -12.0],
+		"windmill": [Vector3(19.5, 0, -13.0), -25.0], "helper_hut": [Vector3(-21.0, 0, 10.5), 20.0],
+	}
+	var extra_at := -1
+	for i in building_models.size():
+		var id := String(building_models[i])
+		if not spots.has(id):
+			continue
+		var b := MeshKit.model(id)
+		b.position = spots[id][0]
+		b.rotation_degrees.y = spots[id][1]
 		add_child(b)
-	# v5 (8.4): once a farm has the Grand Farmhouse, the home screen shows it.
-	if bool(ProfileManager.notices.get("grand_farmhouse", false)):
-		var house := Node3D.new()
+		if id == "farmhouse":
+			extra_at = b.get_index()
+	# v5 (8.4): once a farm has the Grand Farmhouse, the home screen shows it,
+	# on the farmhouse's own spot.
+	if extra_at >= 0 and bool(ProfileManager.notices.get("grand_farmhouse", false)):
+		var house := get_child(extra_at) as Node3D
 		house.name = "GrandFarmhouse"
-		house.add_child(MeshKit.model("farmhouse"))
 		var extra: Array = []
 		for lv in range(1, 4):
 			extra.append_array(StageBuilding.house_parts(lv))
 		house.add_child(MeshKit.instance(extra))
-		house.position = Vector3(-9, 0, -10)
-		house.rotation_degrees.y = 15.0
-		add_child(house)
 
 
 ## A little fenced pen with wandering animals.
 func _pen() -> void:
-	var c := Vector3(14, 0, 9.5)
-	var half := Vector2(4.5, 3.0)
+	var c := PEN_CENTER
+	var half := PEN_HALF
 	var parts: Array = []
-	for x in range(-4, 6, 2):
+	for x: float in [-half.x, -half.x * 0.5, 0.0, half.x * 0.5, half.x]:
 		for z: float in [-half.y, half.y]:
-			parts.append(MeshKit.box(Vector3(0.16, 0.9, 0.16), c + Vector3(x - 0.5, 0.45, z), Config.COL_WOOD_DARK))
+			parts.append(MeshKit.box(Vector3(0.16, 0.9, 0.16), c + Vector3(x, 0.45, z), Config.COL_WOOD_DARK))
 	for z in range(-3, 4, 2):
 		for x: float in [-half.x, half.x]:
 			parts.append(MeshKit.box(Vector3(0.16, 0.9, 0.16), c + Vector3(x, 0.45, z), Config.COL_WOOD_DARK))
@@ -167,12 +215,13 @@ func _scenery() -> void:
 
 
 func _helpers() -> void:
+	# Along the paths and round the fields, never through a fence or a wall.
 	var routes := [
 		[Vector3(-16, 0, 4.6), Vector3(16, 0, 4.6)],
 		[Vector3(0, 0, -15), Vector3(0, 0, 4.4), Vector3(8, 0, 4.8)],
-		[Vector3(-12, 0, -7.6), Vector3(-5, 0, -7.6), Vector3(-5, 0, 3.6), Vector3(-17, 0, 3.6)],
-		[Vector3(4, 0, 5.4), Vector3(4, 0, 13.6), Vector3(13, 0, 13.6), Vector3(13, 0, 5.4)],
-		[Vector3(14, 0, -5), Vector3(3, 0, -5), Vector3(3, 0, 3.8)],
+		[Vector3(-12, 0, -7.7), Vector3(-5.6, 0, -7.7), Vector3(-5.6, 0, 3.8), Vector3(-12, 0, 3.8)],
+		[Vector3(5.5, 0, 6.8), Vector3(11.8, 0, 6.8), Vector3(11.8, 0, 15.2), Vector3(-0.8, 0, 15.2), Vector3(-0.8, 0, 6.8)],
+		[Vector3(13.5, 0, -2.6), Vector3(2.4, 0, -2.6), Vector3(2.4, 0, 3.8)],
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11

@@ -215,6 +215,11 @@ func _hut_room() -> void:
 	var hire := row.find_child("Buy", true, false) as Button if row != null else null
 	t.check(room != null and room.text == "Workers 3/3" and hire != null and hire.disabled, "the panel says Workers 3/3 and its Hire button waits")
 	var hut := t._node("World/Buildings/HelperHut") as Node3D
+	# Play-test 12: its first level also takes a few logs.
+	var mats := GameState.upgrade_materials(GameState.upgrade_defs[&"bigger_hut"], 0)
+	for item: String in mats:
+		for k in int(mats[item]):
+			t._player.stack.push(StringName(item))
 	t.check(GameState.buy_upgrade(&"bigger_hut"), "the Bigger Hut is sold at the hut")
 	await t._sim(0.2)
 	t.check(GameState.worker_slots() == 6 and GameState.can_hire(next), "a Bigger Hut makes room for 3 more workers")

@@ -239,6 +239,15 @@ func _input_vector() -> Vector2:
 	return GameState.joystick_vector.limit_length(1.0)
 
 
+## Play-test 12: the farmer walks on the ground, or on a raised floor where a
+## building has one (the Train Station's ramp and platform).
+func _floor_y() -> float:
+	var y := 0.0
+	for f: Node in get_tree().get_nodes_in_group("raised_floors"):
+		y = maxf(y, float(f.call("floor_height", global_position)))
+	return y
+
+
 func is_moving() -> bool:
 	return velocity.length() > 0.3
 
@@ -269,7 +278,7 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.move_toward(dir * speed, speed / Config.PLAYER_ACCEL_TIME * delta)
 	velocity.y = 0.0
 	move_and_slide()
-	position.y = 0.0
+	position.y = _floor_y()
 	if dir.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-delta * 14.0))
 	var carry := CharacterRig.Carry.NONE

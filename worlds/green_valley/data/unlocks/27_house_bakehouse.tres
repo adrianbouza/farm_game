@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"house_bakehouse"
+display_name = "Bakehouse"
+kind = &"building"
+order = 27
+money_cost = 400
+material_costs = {}
+prerequisites = Array[StringName]([&"seeds_pumpkin"])
+target_node = NodePath("World/Buildings/Bakehouse")
+heart_cost = 0
+track = &"main"
+description = "The Farmhouse's other wing: a stone bakehouse with room for the Bakery's oven. The house is an L now."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

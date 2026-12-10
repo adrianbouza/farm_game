@@ -231,6 +231,7 @@ func _rebuild_visuals() -> void:
 			_sign.visible = false
 		else:
 			_built.add_child(MeshKit.model(data.model))
+			_custom_body()
 		return
 	var s := stage()
 	_ruin.visible = s == 0
@@ -262,6 +263,33 @@ func _reveal(animate: bool) -> void:
 			tw.tween_property(mi, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			AudioManager.play("thud", randf_range(0.8, 1.0), -5.0)
 		_shown += 1
+
+
+## Play-test 12: a finished building walked into (the Train Station) collides
+## with its walls only, not with one box round it.
+func _custom_body() -> void:
+	add_to_group("raised_floors")
+	var parts := ModelsV2.colliders(data.model)
+	if parts.is_empty() or _body.has_meta("custom"):
+		return
+	_body.set_meta("custom", true)
+	for c in _body.get_children():
+		c.queue_free()
+	for part: Array in parts:
+		var shape := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = part[0]
+		shape.shape = b
+		shape.transform = part[1]
+		_body.add_child(shape)
+
+
+## Play-test 12: the height of the finished building's floor under `world_pos`
+## (-1 off it); the farmer walks on it (see Player).
+func floor_height(world_pos: Vector3) -> float:
+	if not _done or not is_visible_in_tree():
+		return -1.0
+	return ModelsV2.floor_height(data.model, to_local(world_pos))
 
 
 func _set_body(on: bool) -> void:

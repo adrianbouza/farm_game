@@ -1,4 +1,6 @@
-# Harvest Haul
+# Sementeira
+
+(Called "Harvest Haul" until play-test 13.)
 
 A casual 3D isometric carry-and-deliver farm tycoon built in Godot 4 (GDScript only).
 Harvest crops onto a wobbling back stack, stock the Farm Stand, serve customers, scoop up
@@ -88,8 +90,8 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   times as fast); there is still one queue and one cash pad.
 - **Stand looks are open frames** (posts, rafters, signs, floors): a closed roof would hide the
   shelves from the camera.
-- **Busy Day** is earned at the top Busy level of the player's own pace, so a Relaxed player
-  can reach 100% as the document also demands.
+- **Busy Day** is earned at the top Busy level (play-test 13: there is no Pace setting any
+  more, the level always ranges from 1 to 5).
 - **Helpers take turns** between the places that want a product (shelf, workshop, pen,
   building site) instead of always serving the shelf first, which starved the workshops.
 - **Bins:** 13, one per pick-up area, to keep every pick-up spot within 10 m of one.
@@ -620,6 +622,133 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   farmer steps off, so a player on the wrong pad sees it at once.
 - **Tests:** `tests/playtest10_tests.gd` (`-- --test --p10`).
 
+### Changes after the eleventh play-test
+
+- **Better soil on every farm block.** A block's card has an "Improve soil" button. Each of
+  its four levels gives more harvests per planting (+2, +5, +10). At the top level the
+  crops regrow on their own and a planted cell never needs digging again. Crops already
+  in the ground get the extra harvests at once. The price rises with each level
+  ($150, $600, $2,500, $10,000) and is 15% higher for every later block. The level is
+  saved with the block (`Field.soil_level`, `harvests_here`, `improve_soil`).
+- **One item at a time on a pad.** A bin's pad and a seed mat no longer empty or fill the
+  stack in a rush. A bar runs round the pad's border; when it is full the top item is
+  dumped (or one packet is bought), and the bar starts again for the next one. Each
+  item loads faster than the one before while the farmer stands still (0.55 s, then
+  28% less each time, down to 0.08 s). Walking on the pad pauses the bar and loses the
+  speed, and stepping off and on again starts from the first, slow load
+  (`PadLoader`). On a seed mat the bar waits, red, when there is no money for a packet.
+- **The farmland's bins stand clear of the blocks.** The farmland is 0.6 m wider on each
+  side. Each of its two bins stands against the outer fence with its pad to the north
+  and its scraps pile to the south, in one row (`DisposalBin.side_pad`). A walkway of
+  about 1.4 m runs between the row and the blocks. A new world check confirms that every
+  farmland bin's pad and scraps pile can be reached without crossing a planted block.
+- **A tap on a building opens its upgrades.** Tapping a building that has an upgrade
+  station (the Farm Stand's till, a workshop, the Old Barn) opens its upgrade panel
+  straight away. The panel's "Details" button shows the building's card. Things inside a
+  building, such as the seed counters or a hórreo, still open their own cards.
+- **No upgrade pads at the Farm Stand.** The four upgrade pads from play-test 10 are
+  gone; the stand's upgrades are bought in its menu, like every other building's. Only
+  restoring and building happen on a pad.
+- **A clearer guide.** The guide is one card in the top-left corner, where the goal note
+  was (the note hides while the card shows). Its top line names the goal beside a "Got
+  it" button; the step is written under them, left-aligned across the whole card, so it
+  wraps cleanly on a phone. The card keeps out of the middle of the screen: if it would
+  reach there, its words get smaller, and on a phone held sideways it becomes a column
+  on the left. A toast with no room beside the card shows over it for its two seconds
+  while the card fades out. "Got it" replaces the cross: it puts the step away and
+  leaves the guide on, and the first time a banner says "Tap ? to see the guide again".
+  The next step comes up by itself during the first steps. Turning the guide off is only
+  in Settings > "Guide and tips".
+- **Tests:** `tests/playtest11_tests.gd` (`-- --test --p11`).
+
+### Changes after the twelfth play-test
+
+- **Buildings are built from materials.** Every building pad now asks for logs and
+  stones as well as money. The first ones ask for only a few: the Seed Hut and the Stone
+  Mill 8, the first hórreo 12, the house kitchen and the
+  Loading Bay 16. Later wings take planks (the bakehouse, after the Sawmill is restored)
+  and bricks (the jam room, after the Kiln). The Woodlot and the Quarry open early, for
+  $25 each, right after the second farm block, so there is wood and stone to build with.
+  Prices were solved again with the materials in the plan: the Seed Hut is $30, the
+  Workers Hut $30, the Stone Mill $40, the kitchen $90, tomato seeds $30 (was $80), the
+  bakery $110 (was $400).
+- **Upgrades have material levels too.** The Bigger Hut, the hórreos' capacity and every
+  "faster" upgrade take materials at each level: logs and stone at first, then planks,
+  then bricks (`UpgradeData.material_levels`, `GameState.upgrade_materials`). The upgrade
+  panel says what else a level needs.
+- **The guide shows where materials come from.** Short of logs or stone, its step points
+  to a tree or a rock ("Stand next to a tree to chop logs"); short of planks or bricks, to
+  the building that makes them.
+- **The Seed Hut is built, not handed over.** Buying wheat seeds opens the wheat counter
+  in the open, beside the carrots'. The hut is a pad of its own (4 logs, 4 stones, $30)
+  in front of the counters, out once the Woodlot and the Quarry are open.
+- **A sign you can read.** A board on two posts stands in front of the Seed Hut, turned to
+  the camera, with the hut's name and its five seed packets.
+- **Through the Train Station to the platform.** The farm's north wall has a gap behind the
+  station, and the station has a back door. The farmer walks in at the front, out at
+  the back and up a ramp onto the platform, which is raised 0.46 m (raised floors:
+  `ModelsV2.floor_height`). The platform's ends and the track's edge stop the farmer.
+  Tourists come out of the front door.
+- **Less blinking.** Roofs come off and go back at once when the farmer walks in or out.
+  Their 0.25 s "fade" never showed (the toon shader is opaque), and meanwhile the roof was
+  drawn in the transparent pass, without depth. The roof comes off only once the farmer
+  is past the wall, not in the doorway (`InteriorBuilding.on_floor`). The faded badges of a
+  settled chain hide beyond 12 m from the farmer but show again only within 10 m, so
+  walking about 12 m away no longer makes them blink.
+- **Tests:** `tests/playtest12_tests.gd` (`-- --test --p12`).
+
+### Changes after the thirteenth play-test
+
+- **The game is called Sementeira** (a seedbed). The project, the Android and iOS
+  exports, the credits and the home screen's wooden sign carry the new name; the sign
+  is painted again by `devtools/build_theme.tscn -- --logo` (only the sign). The Android
+  package id stays `com.example.harvesthaul`, so an installed copy updates in place. On a
+  computer Godot keeps a game's files in a folder named after it: the first start under
+  the new name copies the farms and settings from the old "Harvest Haul" folder, once,
+  and leaves that folder as it was (`ProfileManager._bring_old_saves`; never in tests).
+- **A clear glass joystick.** It is a faint disc with a thin light rim and a frosted knob,
+  so the farm shows through it. It always floats under the thumb: the "Joystick side"
+  setting is gone.
+- **No Pace setting.** The farm's busyness already adapts to how the player is doing
+  (the hidden Busy level, `Adaptive`); it now always moves over the whole range, 1 to 5.
+- **Settings has a HUD page.** The main page has the volumes, vibration, graphics quality,
+  the language and a "HUD" button. The HUD page has the map's pad labels, the guide and
+  tips, and the FPS counter.
+- **Back buttons.** A panel reached from another one has a Back button at the top left,
+  across from the close button: Settings from the pause menu (Back returns to the pause
+  menu; the cross goes straight back to the farm), the HUD page (back to Settings), a
+  building's upgrades opened from the Upgrades menu (back to the menu), and a building's
+  card opened with "Details" (back to its upgrades). `FitPanel.set_back`.
+- **The language is a selector:** ‹ Español ›, each language in its own name, round the list.
+- **The Workers Hut is early again.** Play-test 12 had made it wait for the Woodlot and 5
+  logs, so a new farm had neither the hut nor its pad. Its pad is back right after the
+  wheat seeds, for money only ($30): there is no wood that early. Its Bigger Hut levels
+  take the materials.
+- **A building goes up for money, its upgrades take materials.** Every building pad (the
+  Seed Hut, the Workers Hut, the Stone Mill, the house's kitchen, bakehouse and jam room,
+  the Loading Bay, every hórreo) is money only again, as before play-test 12. What
+  goes up is a poor wooden hut that already works: weathered boards, a plank roof, open
+  shutters (`BuildingLook`). Every upgrade sold at a building then asks for materials
+  as well as money, a few logs at first, then stone, planks and bricks (the Seed Hut's
+  four, the Workers Hut's two, every "faster" workshop, Bigger Hórreos, Better Deals,
+  Big Troughs and the Bakery's recipes). The first level rebuilds it in stone (dust,
+  confetti, "Seed Hut rebuilt in stone!"); with four levels bought it gets flower pots
+  and a pennant. The house's wings stay stone, as part of the house (the Farmhouse's
+  restoration rebuilds that). The Farm Stand grows by its stages and the Farmhouse's
+  upgrades are for the farmer: those stay money only. The build sites (Hay Baler, Dairy,
+  Loom) still take their materials: building them is the point.
+- **The Farmhouse's works open early.** They waited for the Footbridge, which waited for
+  the Old Barn's three stages and the pumpkins, so no one reached them in the first hour.
+  They now open with the Workers Hut and the Quarry: $150, 10 logs and 10 stones for the
+  first stage, then $600 and 30 planks, then $2,500, 40 bricks and 10 hearts. The new roof
+  and its +10% prices come with the last stage.
+- **A tidy home screen.** The farm behind the menu had its animal pen standing on the
+  pumpkin field, a fence across the crops, and its barn was missing (an old model name).
+  Now the paths cross in the middle, every field has its own fence with a gate on the
+  path, the buildings stand to one side and the pen on its own, and the grass reaches past
+  every edge the orbiting camera sees.
+- **Tests:** `tests/playtest13_tests.gd` (`-- --test --p13`).
+
 ## v5: platform fixes (M24.5)
 
 First milestone of the v5 requirements (Sections 10.1 and 10.3 to 10.5). Languages (10.2)
@@ -983,7 +1112,8 @@ v3 changes how the game looks and how it is organised; rules and balance are tho
   seed-packet upgrade rows, wooden capacity signs, a red FULL stamp, rope-and-peg unlock
   pads with a price tag on a signpost.
 - **Settings** are global (`user://profile.json`): music and sound volume, vibration,
-  joystick side, graphics quality (shadows, outlines, particle count), show FPS.
+  graphics quality (shadows, outlines, particle count), the language, and on a HUD page
+  the map's pad labels, the guide and tips, and show FPS.
 
 A v2 save is moved into slot 1 on first launch ("My Farm", Green Valley, preset farmer 1);
 the old file is kept as `save_v2_backup.json` and its sound settings go to the profile.
@@ -1167,8 +1297,8 @@ in `audio/` keeping the names.
 
 ## Saving
 
-- `user://profile.json`: version, settings (music_volume, sfx_volume, vibration, joystick,
-  graphics, show_fps), last_slot, language ("" until a language is chosen), notices.
+- `user://profile.json`: version, settings (music_volume, sfx_volume, vibration,
+  graphics, show_fps, pad_labels, guide; older "joystick" and "pace" values are ignored), last_slot, language ("" until a language is chosen), notices.
   v5 dropped `unlocked_worlds` and `completed_worlds`.
 - `user://slots/slot_N.json` (N = 1..5, version 4; v4 adds the tiles of each field and the
   number sold of each product; see "Saves from v3"): everything v2 saved (money, unlocked,
@@ -1214,7 +1344,10 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest7_tests.gd`), `-- --test --p8` only the play-test 8 ones
 (`tests/playtest8_tests.gd`), `-- --test --p9` only the play-test 9 ones
 (`tests/playtest9_tests.gd`), `-- --test --p10` only the play-test 10 ones
-(`tests/playtest10_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
+(`tests/playtest10_tests.gd`), `-- --test --p11` only the play-test 11 ones
+(`tests/playtest11_tests.gd`), `-- --test --p12` only the play-test 12 ones
+(`tests/playtest12_tests.gd`), `-- --test --p13` only the play-test 13 ones
+(`tests/playtest13_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
 

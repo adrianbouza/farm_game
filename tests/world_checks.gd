@@ -27,7 +27,7 @@ const STALL_TO_WORKSHOP := 36.0
 ## choice), across the farm from the Sheep Meadow: the wool need only get there.
 const LOOM_IN_HOUSE := 120.0
 ## Play-test 4: bins stand in the farmland's corners, so the middle blocks are a little further.
-const BLOCK_BIN_REACH := 12.0
+const BLOCK_BIN_REACH := 12.5         # (play-test 11: the farmland is 1.2 m wider, its bins at the strips' outer fence)
 const BAY_TO_HUB := 10.0
 const FRONT := 1.5              # clear walkable ground in front of everything
 ## Documented deviation (README, "v5 layout"): the stand holds all 18 shelves,
@@ -369,9 +369,6 @@ func _check_pads() -> void:
 		pads.append([String(_main.get_path_to(stall)) + " mat", stall.global_transform, SeedStall.MAT_SIZE, &"", stall])
 	for cash: CashPad in tree.get_nodes_in_group("cash_pads"):
 		pads.append([String(_main.get_path_to(cash)), cash.global_transform, CashPad.HALF * 2.0, &"", cash])
-	# Play-test 10: the Farm Stand's upgrade pads.
-	for up: UpgradePad in tree.get_nodes_in_group(UpgradePad.GROUP):
-		pads.append([String(_main.get_path_to(up)), up.global_transform, up.footprint, &"", up])
 	var bad: Array = []
 	var points: Array = []      # [name, position, owner node]
 	for n: Node3D in _main.get_node("World/Decor").get_children():
@@ -442,7 +439,7 @@ func _check_pads() -> void:
 	# (with what kind of pad each is: the pads are freed once bought)
 	_pads_at_start = []
 	for p: Array in pads:
-		var kind := "unlock" if p[4] is UnlockPad else ("seed" if p[4] is SeedStall else ("upgrade" if p[4] is UpgradePad else "other"))
+		var kind := "unlock" if p[4] is UnlockPad else ("seed" if p[4] is SeedStall else "other")
 		var needs: StringName = (p[4] as SeedStall).requires if p[4] is SeedStall else &""
 		_pads_at_start.append([p[0], p[1], p[2], p[3], kind, needs])
 
@@ -499,14 +496,10 @@ func _check_pad_access() -> void:
 	var checked := 0
 	for p: Array in _pads_at_start:
 		var id: StringName = p[3]
-		var k := 0       # (an upgrade pad: checked on the new farm)
-		if p[4] == "unlock":
-			if id == &"" or not GameState.unlocks.has(id):
-				continue
-			k = order.find(id)
-			if k < 0:
-				continue
-		elif p[4] != "upgrade":
+		if p[4] != "unlock" or id == &"" or not GameState.unlocks.has(id):
+			continue
+		var k := order.find(id)
+		if k < 0:
 			continue
 		# The farm as it is while this pad is on show: everything before it in
 		# the guided order bought (the closest a plain list can come).
@@ -527,8 +520,6 @@ func _check_pad_access() -> void:
 				blocked.append((rect_of.call(q) as Rect2).grow(-0.1))
 			elif q[4] == "seed" and (q[5] == &"" or state.has(String(q[5]))):
 				blocked.append(rect_of.call(q))
-			elif q[4] == "upgrade":
-				blocked.append((rect_of.call(q) as Rect2).grow(-0.1))
 		var goal: Rect2 = (rect_of.call(p) as Rect2).grow(0.2)
 		var mask := walk.duplicate()
 		for r: Rect2 in blocked:
@@ -550,7 +541,7 @@ func _check_pad_access() -> void:
 			failed.append(String(p[0]))
 	for f: String in failed:
 		_add(false, "pad access: %s can only be reached across a planted block or another pad" % f)
-	_add(failed.is_empty(), "%d unlock and upgrade pads can be reached without crossing a planted block or another pad" % checked)
+	_add(failed.is_empty(), "%d unlock pads can be reached without crossing a planted block or another pad" % checked)
 	# From every track between two blocks the farmer walks straight out of the
 	# farmland, north and south, without crossing a block (play-test 10: the
 	# fence's gaps were behind the blocks).
@@ -581,6 +572,39 @@ func _check_pad_access() -> void:
 				var straight := absf(out_z - key)
 				if steps < 0 or steps * ACCESS_CELL > straight + 3.0:
 					long_ways.append("x=%.1f z=%.1f -> z=%.1f: %s" % [x, key, out_z, "no way" if steps < 0 else "%.1f m (straight %.1f)" % [steps * ACCESS_CELL, straight]])
+	# Play-test 11: the farmland's bins: each one's pad and scraps pile are
+	# reached with every block planted (they sat where only a block led to
+	# them). (Bins elsewhere are measured along the paths in _check_distances.)
+	var farm := Rect2()
+	for bid: StringName in fields:
+		farm = fields[bid] if farm.size == Vector2.ZERO else farm.merge(fields[bid])
+	farm = farm.grow(5.0)
+	var bin_bad: Array = []
+	var bins := 0
+	for bin: DisposalBin in tree.get_nodes_in_group("bins"):
+		if not bin.is_visible_in_tree():
+			continue
+		var spots := {"pad": bin.to_global(bin.access_offset)}
+		if bin.scraps != null and bin.scraps.is_visible_in_tree():
+			spots["scraps"] = bin.scraps.access_position()
+		for k: String in spots:
+			var at: Vector3 = spots[k]
+			if not farm.has_point(Vector2(at.x, at.z)):
+				continue
+			bins += 1
+			# (the spot itself may sit just off the walkable ground: any cell
+			# within 0.7 m of it will do)
+			var ok := false
+			for dj in range(-2, 3):
+				for di in range(-2, 3):
+					var c: int = cell_of.call(at.x + di * ACCESS_CELL, at.z + dj * ACCESS_CELL)
+					if not ok and all_blocks[c] == 1 and _steps(all_blocks, w, h, start, c) >= 0:
+						ok = true
+			if not ok:
+				bin_bad.append("%s %s" % [bin.name, k])
+	for l: String in bin_bad:
+		_add(false, "bin access: %s can only be reached across a block" % l)
+	_add(bin_bad.is_empty() and bins > 0, "the farmland's bins: %d pads and scraps piles are reached without crossing a block" % bins)
 	for l: String in long_ways:
 		_add(false, "farmland exit: " + l)
 	_add(long_ways.is_empty(), "from every track between two blocks the farmer walks straight out of the farmland, north and south, over no block")

@@ -14,9 +14,6 @@ const MIN_LEVEL := 1
 const MAX_LEVEL := 5
 const START_LEVEL := 2
 const MOODS := ["Quiet", "Steady", "Lively", "Busy", "Packed"]
-## Pace setting -> the range the level may move in (4.2).
-const PACES := {"relaxed": [1, 3], "normal": [1, 5], "busy": [3, 5]}
-const PACE_NAMES := {"relaxed": "Relaxed", "normal": "Normal", "busy": "Busy"}
 
 const WINDOW_S := 180.0             # rolling window of active play
 const SAMPLE_S := 1.0
@@ -70,7 +67,6 @@ var _log_t: float = 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE       # menus do not count
 	EventBus.customer_left.connect(func(happy: bool) -> void: _event("customer", 1.0 if happy else 0.0))
-	ProfileManager.settings_changed.connect(clamp_to_pace)
 	reset()
 
 
@@ -83,13 +79,10 @@ func mood() -> String:
 	return MOODS[level() - 1]
 
 
-func pace() -> String:
-	var p := String(ProfileManager.settings.get("pace", "normal"))
-	return p if PACES.has(p) else "normal"
-
-
+## Play-test 13: there is no Pace setting any more; the level always adapts
+## over the whole range.
 func level_range() -> Array:
-	return PACES[pace()]
+	return [MIN_LEVEL, MAX_LEVEL]
 
 
 ## Forgets everything measured (new game, load). The level is kept.
@@ -107,12 +100,12 @@ func reset() -> void:
 	_cooldown = 0.0
 	_rich_t = 0.0
 	_needs = -1
-	clamp_to_pace()
+	clamp_to_range()
 	_eff = float(level())
 
 
-## The Pace setting changed, or a slot was loaded: bring the level into range.
-func clamp_to_pace() -> void:
+## A slot was loaded: bring the level into range.
+func clamp_to_range() -> void:
 	var r := level_range()
 	var want := clampi(level(), int(r[0]), int(r[1]))
 	if want != GameState.busy_level:
@@ -399,7 +392,7 @@ func _physics_process(delta: float) -> void:
 
 ## Score, level and every signal (debug overlay and pacing log).
 func debug_text() -> String:
-	var lines: Array[String] = ["Busy level %d (%s), levers at %.2f, pace %s" % [level(), mood(), _eff, PACE_NAMES[pace()]],
+	var lines: Array[String] = ["Busy level %d (%s), levers at %.2f" % [level(), mood(), _eff],
 		"score %+.2f  bored %d s  swamped %d s%s" % [score, int(_bored_t), int(_swamped_t), ("  [held: %s]" % frozen) if frozen != "" else ""]]
 	for key: String in signals:
 		lines.append("%s %+.2f (%s)" % [key, float(signals[key]), String(detail.get(key, ""))])

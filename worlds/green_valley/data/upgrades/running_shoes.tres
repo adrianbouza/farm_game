@@ -18,6 +18,7 @@ effect_per_level = 0.25
 extra_effects = {}
 effect_text = "Speed {from} to {to} m/s"
 material_costs = {}
+material_levels = []
 description = "Walk faster."
 early_costs = PackedInt32Array(28, 48, 80)
 requires = &""

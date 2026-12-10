@@ -219,6 +219,32 @@ CARRIERS = [
 # v3 upgrade ids that became another upgrade (levels carry over on migration).
 RENAMED_UPGRADES = {"bigger_sign": "stand_level", "coffee_machine": "team_spirit"}
 UPGRADE_MATS = {"wheelbarrow": {"plank": 30}, "bicycle": {"plank": 10, "brick": 10}, "water_pump": {"brick": 20}}
+# Play-test 12: a building's upgrades rebuild it bit by bit, so each level asks
+# for materials as well as money: a few logs or stones for the first levels,
+# then planks, then bricks (one entry per level; the last one repeats).
+WOOD_TO_BRICK = [{"log": 3}, {"log": 4, "stone": 4}, {"plank": 8}, {"plank": 10, "brick": 6}, {"brick": 15}]
+UPGRADE_MAT_LEVELS = {
+    "bigger_hut": [{"log": 4}, {"log": 6, "stone": 4}, {"plank": 10}, {"plank": 14, "brick": 6}, {"brick": 15}, {"brick": 20}, {"brick": 25}],
+    "horreo_capacity": [{"log": 6}, {"stone": 8}, {"plank": 10}, {"plank": 14, "stone": 10}, {"brick": 12}, {"brick": 18}],
+}
+for (_bid, _node, _title, _costs) in WORKSHOP_SPEED:
+    UPGRADE_MAT_LEVELS[_bid + "_speed"] = WOOD_TO_BRICK
+# Play-test 13: every upgrade sold at a building rebuilds it, so each takes
+# materials too (the Farm Stand grows by its stages, the Farmhouse by its
+# restoration: their upgrades stay money only).
+PLANK_TO_BRICK = [{"log": 6, "stone": 4}, {"plank": 8}, {"plank": 10, "brick": 6}, {"brick": 15}]
+for _uid in ("fertiliser", "hardy_seeds", "seed_deals", "team_spirit"):
+    UPGRADE_MAT_LEVELS[_uid] = WOOD_TO_BRICK
+for _uid in ("golden_crops", "better_deals"):
+    UPGRADE_MAT_LEVELS[_uid] = PLANK_TO_BRICK
+UPGRADE_MAT_LEVELS["big_troughs"] = [{"plank": 8}, {"plank": 12, "brick": 6}, {"brick": 15}]
+UPGRADE_MATS.update({"pie_recipe": {"plank": 6}, "cake_recipe": {"brick": 12, "plank": 10}})
+# Which upgrades rebuild which building (BuildingLook): node name -> ids.
+LOOK_UPGRADES = {
+    "SeedHut": ["fertiliser", "hardy_seeds", "seed_deals", "golden_crops"],
+    "HelperHut": ["bigger_hut", "team_spirit"],
+    "StoneMill": ["stone_mill_speed"],
+}
 UPGRADE_TEXT = {
     "bigger_basket": "Carry a taller stack.", "running_shoes": "Walk faster.", "quick_hands": "Pick up and drop items faster.",
     "bigger_hut": "Beds for three more workers in the Workers Hut.",
@@ -268,6 +294,7 @@ HARBOUR_N = ROAD_S + 1.0       # the harbour yard's north wall
 # Play-test 5: the Train Station has its own yard east of the Quarry, behind a
 # fence, with an access road up from lane L4.
 STATION_FENCE_X = 25.0
+STATION_X = 35.5               # the Train Station (its restoration site)
 STATION_ROAD_X = 31.1
 SX = 3.0                       # x of the market hall and of the farmland's middle plot
 PLOT_PITCH = 5.4
@@ -278,7 +305,9 @@ PLOT_PITCH = 5.4
 PLOT_X = [SX + k * PLOT_PITCH for k in (0, -1, 1, -2, 2)]
 BED = 4.2                      # every plot is a 4.2 m square bed; the tiles start 0.6 m in from its south edge
 BED_S, BED_N = 1.3, -2.9       # south (hall) and north (workshop) edge of the beds
-FARMLAND = (-11.7, -4.1, 29.4, 8.5)   # the fenced block (x, z, w, d): a farm track around and between the beds
+# Play-test 11: 0.6 m wider each side, so the strips beside the blocks hold a
+# bin, its pad and its scraps with a walkway past them.
+FARMLAND = (-12.3, -4.1, 30.6, 8.5)   # the fenced block (x, z, w, d): a farm track around and between the beds
 FL_X0, FL_Z0 = FARMLAND[0], FARMLAND[1]
 FL_X1, FL_Z1 = FL_X0 + FARMLAND[2], FL_Z0 + FARMLAND[3]
 L1 = (FL_Z1, 6.4)              # east-west lanes (z from, to): farmland | hall
@@ -332,7 +361,9 @@ GATE_RECTS = {"sheep_meadow": (40.5, -12.0, 26.0, 18.5)}
 CAMERA_RECTS = {}
 # The road runs far past anything the camera can show (see SpawnPlanner).
 ROAD = (-130, ROAD_N, 280, ROAD_S - ROAD_N)
-WALK = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), HARBOUR_N + 13.5 - (NORTH - 0.5))   # down to the harbour yard (fences keep the rest out)
+# (play-test 12: 2 m past the north wall, for the Train Station's platform; the
+# wall, with its one gap behind the station, keeps the rest of that strip out)
+WALK = (WEST - 0.5, NORTH - 2.5, 67.0 - (WEST - 0.5), HARBOUR_N + 13.5 - (NORTH - 2.5))   # down to the harbour yard (fences keep the rest out)
 FARM_RECT = (WEST - 0.5, NORTH - 0.5, 67.0 - (WEST - 0.5), ROAD_S + 0.5 - (NORTH - 0.5))   # the farm without the harbour yard (scenery stays out)
 HARBOUR_YARD = (30.5, HARBOUR_N, 10.5, 14.0)
 HARBOUR_GAP_X = 34.0                                  # the opening in the south fence
@@ -464,7 +495,8 @@ FARM_SIDE_GAP_Z = -2.3
 # the harbour yard and the Sheep Meadow); the fences inside stay wooden.
 STONE_FENCES = [
     # the edge of the farm (the east wall opens for the water mill and for the footbridge's gate)
-    ("z", WEST, NORTH, SOUTH, []), ("x", NORTH, WEST, EAST, []), ("z", EAST, NORTH, SOUTH, [opening(MILL[1], 1.5), 0.1]),
+    # Play-test 12: a gap behind the Train Station, its back door's way to the platform.
+    ("z", WEST, NORTH, SOUTH, []), ("x", NORTH, WEST, EAST, [opening(STATION_X, 0.85)]), ("z", EAST, NORTH, SOUTH, [opening(MILL[1], 1.5), 0.1]),
     ("x", SOUTH, WEST, HALL_WEST - 1.4, []), ("x", SOUTH, 31.5, EAST, []),
     ("x", HARBOUR_N, WEST, 41.0, [HARBOUR_GAP_X]), ("x", HARBOUR_N, 41.0, 47.0, []),
     # the harbour yard (the river side is the quay: the ship's slots are on it)
@@ -615,15 +647,16 @@ def _horreo_pos(row, col, base=(28.2, 7.55)):
 HORREO_POS = [_horreo_pos(r, c) for r in range(3) for c in range(2)] + [_horreo_pos(r, -1) for r in range(3)]
 # id, money, materials, extra prerequisites (each also needs the one before it)
 HORREOS = [
+    # Play-test 13: money only (a plain wooden hórreo); Bigger Hórreos rebuilds them in granite.
     ("horreo_1", 800, {}, ["gate_woodlot"]),
     ("horreo_2", 1500, {}, []),
-    ("horreo_3", 3000, {"stone": 20}, ["gate_quarry"]),
-    ("horreo_4", 6000, {"stone": 30, "plank": 30}, ["restore_old_barn"]),
-    ("horreo_5", 10000, {"stone": 40, "brick": 30}, []),
-    ("horreo_6", 15000, {"stone": 50, "plank": 40, "brick": 40}, []),
-    ("horreo_7", 20000, {"stone": 60, "plank": 50, "brick": 40}, []),
-    ("horreo_8", 26000, {"stone": 70, "plank": 50, "brick": 50}, []),
-    ("horreo_9", 34000, {"stone": 80, "plank": 60, "brick": 60}, []),
+    ("horreo_3", 3000, {}, ["gate_quarry"]),
+    ("horreo_4", 6000, {}, ["restore_old_barn"]),
+    ("horreo_5", 10000, {}, []),
+    ("horreo_6", 15000, {}, []),
+    ("horreo_7", 20000, {}, []),
+    ("horreo_8", 26000, {}, []),
+    ("horreo_9", 34000, {}, []),
 ]
 
 F = "World/Fields/"
@@ -760,9 +793,21 @@ unlock("block_3", "Farm Block 3", "field", BLOCK_PRICES[2], {}, ["block_2", "see
 unlock("seeds_wheat", "Wheat Seeds", "seeds", 60, {}, ["block_2"], seed_pad("wheat"),
        text="Wheat seeds in the Seed Hut. The Stone Mill grinds wheat into flour.")
 unlock("wheat_shelf", "Wheat Shelf", "shelf", 25, {}, ["seeds_wheat"], shelf("wheat"))
+# Play-test 12: every building is built from what the farm gathers, a little at
+# first. The Seed Hut no longer rises with the wheat seeds: their counter stands
+# in the open beside the carrots' until the hut is built round them, on a pad
+# inside its door.
+# Play-test 13: every building is first put up for money alone, as a poor
+# wooden hut that already works; its own upgrades (money and materials)
+# rebuild it in stone (BuildingLook).
+unlock("seed_hut", "Seed Hut", "building", 40, {}, ["seeds_wheat"],
+       dict(target="", pad=(SEED_HUT[0] + SEED_HUT_DOOR_X, SEED_HUT[1] + 1.5), fp=(2.2, 1.6)),
+       text="A plain wooden shed round the seed counters. Its upgrades rebuild it in stone.")
 # Play-test 6: the hut's pad is the cabin's own ground (the rope shows where it will stand).
+# Play-test 13: back to right after the wheat seeds, for money only (there is
+# no wood that early); its Bigger Hut levels take the logs, stone and bricks.
 unlock("helper_hut", "Workers Hut", "building", 40, {}, ["seeds_wheat"], dict(target=B + "HelperHut", pad=(HUT[0], HUT[1]), fp=(HUT_SIZE[0] + 0.6, HUT_SIZE[1] + 0.6)),
-       text="A stone cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: Bigger Hut rebuilds it bigger.")
+       text="A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger.")
 hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["seeds_wheat"], "HarvesterCarrot1", "carrot", PLOT_X[0] + 2.7, HIRE_Z)
 unlock("cashier", "Cashier", "worker", 80, {}, ["wheat_shelf", "helper_hut"], worker(cashier("Cashier", 17.0, 8.0)),
        text="Serves the checkout so you never have to stand there.")
@@ -828,12 +873,7 @@ hire_runner("carrier_jam_shelf", "Runner: Jam Cottage", 10000, ["harvester_straw
 # Shop comes from the pacing plan; the Stall has no planks in it because the
 # Woodlot only opens at minute 15 and the Stall is due around minute 6.
 STAND_PAD = (STAND[0] - 6.0, STAND[1] + 7.7)    # in front of the hall, west of its door
-# Play-test 10: the Farm Stand's upgrades also have pads, in a row in front of
-# the hall, east of its door (the Stand Level nearest the door: it is on offer
-# from the start). Each shows while its upgrade is on offer and not maxed.
-STAND_UPGRADE_PADS = [(uid, (STAND[0] + 4.0 + 2.6 * k, STAND_PAD[1]))
-                      for k, uid in enumerate(["stand_level", "wide_shelves", "piggy_bank", "premium_labels"])]
-stage("stand_stall", "Farm Stall", "stand", 400, {}, [], STAND_PAD, requires={"stand_level": 3},
+stage("stand_stall", "Farm Stall", "stand", 400, {"log": 8}, ["gate_woodlot"], STAND_PAD, requires={"stand_level": 3},
       text="A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale.",
       effects={"shelf_slots": 4.0, "queue_max": 2.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
 stage("stand_shop", "Farm Shop", "stand", pacing_plan.stage_money("stand_shop", 6000), {"plank": 40, "brick": 30}, ["stand_stall"], STAND_PAD,
@@ -957,9 +997,13 @@ RESTORATIONS = [
      ["restore_old_barn", "stone_mill"], "The Stone Mill works twice as fast.",
      {"mill_speed_mult": 1.0}, "windmill", False,
      (PLOT_X[0], WORKSHOP_Z, 0), (0, 0, 3.3), (2.2, 3.0), True, "Its sails need new cloth."),
-    ("farmhouse", "Farmhouse", [dict(materials={"stone": 40}, piece_count=8), dict(materials={"plank": 80}, piece_count=14),
-                                dict(materials={"brick": 60}, hearts=10, piece_count=12)],
-     ["restore_river_bridge"], "A new roof and an upper floor. Offline cap +2 h and every price +10%.", {"offline_cap_hours": 2.0, "price_mult": 0.1}, "roof_works", True,
+    # Play-test 13: the Farmhouse's works open early (they waited for the
+    # Footbridge, past an hour in): money and a few logs and stones first, then
+    # planks, then bricks.
+    ("farmhouse", "Farmhouse", [dict(money=150, materials={"log": 10, "stone": 10}, piece_count=8),
+                                dict(money=600, materials={"plank": 30}, piece_count=14),
+                                dict(money=2500, materials={"brick": 40}, hearts=10, piece_count=12)],
+     ["helper_hut", "gate_quarry"], "A new roof and an upper floor. Offline cap +2 h and every price +10%.", {"offline_cap_hours": 2.0, "price_mult": 0.1}, "roof_works", True,
      # Play-test 5: the house is lived in from the start; the works stand in its garden
      # (scaffolding, tiles and beams) and are cleared away once the roof is done.
      (HOUSE_E + 1.8, JAM_ROOM[1] + 2.4, 0), (2.4, 0, 0), (2.2, 2.4), True, "Home. It deserves a new roof and an upper floor."),
@@ -973,7 +1017,7 @@ RESTORATIONS = [
     ("train_station", "Train Station", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"brick": 60, "stone": 50}, piece_count=14),
                                         dict(hearts=15, piece_count=8)],
      ["restore_farmhouse", "restore_windmill"], "The Grand Opening: tourist trains bring visitors to the store.", {}, "station", False,
-     (35.5, -24.6, 0), (-4.4, 0, 0), (2.2, 3.0), True, "The branch line still runs past the farm."),
+     (STATION_X, -24.6, 0), (-4.4, 0, 0), (2.2, 3.0), True, "The branch line still runs past the farm."),
 ]
 SITE_POS = {r[0]: r for r in RESTORATIONS}
 # id, name, slots (min, max), items (min, max), per slot, categories, items, time, cooldown, multiplier, hearts, model, text
@@ -999,6 +1043,7 @@ ORDERS_BOARD = (29.2, 19.0)
 GIFT_CRATE = (YARD_X + 0.9, 15.4)
 # node, x, z, yaw, gate unlock id ("" = always there). The drop pad is on the
 # bin's local +Z side. v5 (2.4): one at the start, one more in every area.
+FARM_BIN_Z = 1.5
 BINS = [
     # Play-test 4: bins stand in corners, at least 8 m apart and never on a lane: the
     # farmland's two inner south corners (the scraps pile on the strip beside the
@@ -1006,7 +1051,11 @@ BINS = [
     # away from lane L4.
     # Play-test 7: in the strips beside the blocks, against the south fence, the pad
     # and then the scraps pile to the north (clear of the blocks and the fence).
-    ("BinFarmEast", FL_X1 - 1.05, FL_Z1 - 0.75, 180, "", True), ("BinFarmWest", FL_X0 + 1.05, FL_Z1 - 0.75, 180, "block_3", True),
+    # Play-test 11: the bin in the middle of a row along the outer fence, its pad
+    # to the north (at the end of the track between the two rows of blocks)
+    # and its scraps to the south, with a walkway between the row and the
+    # blocks: nothing there is reached across a block.
+    ("BinFarmEast", FL_X1 - 0.85, FARM_BIN_Z, -90, "", "side", 1.0), ("BinFarmWest", FL_X0 + 0.85, FARM_BIN_Z, -90, "block_3", "side", -1.0),
     # Play-test 8: no bin by the Seed Hut any more.
     # Play-test 7: no bin by the Old Windmill any more (the tall grass goes to the
     # farmland's). The Farmhouse has its own, in the garden corner by the
@@ -1088,7 +1137,7 @@ def extras(animal, pen_name, noun, start, maximum, cost, prereq):
 
 
 V2 = dict(track="v2")
-unlock("gate_woodlot", "Woodlot", "expansion", 1500, {}, ["helper_hut"], gate("GateWoodlot", -22.5, NORTH_ROW + 1.75),
+unlock("gate_woodlot", "Woodlot", "expansion", 1500, {}, ["block_2"], gate("GateWoodlot", -22.5, NORTH_ROW + 1.75),
        text="Twelve trees to chop for logs, and grandpa's old sawmill.", **V2)
 unlock("loading_bay", "Loading Bay", "building", 1000, {}, ["helper_hut"], place(O + "PickupBay", 19.5, 20.4, 3.4, 2.2),
        text="Vehicles park here with orders. Fill one in time for bonus cash and hearts.", **V2)
@@ -1356,7 +1405,7 @@ DECOR_V2 = [
 ]
 DECOR = [
     ("flower_pot", STAND[0] + 13.0, L1[1] + 0.6, 0, 1.0), ("flower_pot", STAND[0] + 2.8, STAND[1] + 6.9, 0, 1.0),
-    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 14.4, STAND[1] + 8.0, 0, 1.0), ("barrel", STAND[0] + 13.9, STAND[1] + 6.6, 10, 1.0),
+    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 6.4, STAND[1] + 7.6, 0, 1.0), ("barrel", STAND[0] + 10.6, STAND[1] + 7.2, 10, 1.0),
 ]
 
 # ============================================================ writers
@@ -1496,6 +1545,7 @@ stage_group = &"%s"
         body += ["order = %d" % i, "max_level = %d" % max_level, "base_cost = %d" % base, "growth = %s" % num(growth),
                  'stat_key = "%s"' % stat, "effect_per_level = %s" % num(effect), "extra_effects = %s" % gdict(extra),
                  'effect_text = "%s"' % text, "material_costs = %s" % gdict(UPGRADE_MATS.get(uid, {})),
+                 "material_levels = [%s]" % ", ".join(gdict(m) for m in UPGRADE_MAT_LEVELS.get(uid, [])),
                  'description = "%s"' % UPGRADE_TEXT[uid],
                  "early_costs = PackedInt32Array(%s)" % ", ".join(str(c) for c in pacing_plan.early_costs(uid, early)),
                  'requires = &"%s"' % pacing_plan.UPGRADE_REQUIRES.get(uid, ""),
@@ -1618,6 +1668,8 @@ def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, coll
     body.append('display_name = "%s"' % title)
     if speed_stat:
         body.append('speed_stat = "%s"' % speed_stat)
+    if name in LOOK_UPGRADES:
+        body.append("look_upgrades = PackedStringArray(%s)" % ", ".join('"%s"' % x for x in LOOK_UPGRADES[name]))
     if collider:
         body.append("collider_size = Vector3(%s, %s, %s)" % tuple(num(float(c)) for c in collider))
     if compact:
@@ -1646,12 +1698,12 @@ def gen_scenes():
     script_scene("scenes/market/checkout.tscn", "Checkout", "Node3D", "scripts/market/checkout.gd")
     script_scene("scenes/market/cash_pad.tscn", "CashPad", "Node3D", "scripts/market/cash_pad.gd")
     script_scene("scenes/unlock/unlock_pad.tscn", "UnlockPad", "Node3D", "scripts/unlock/unlock_pad.gd")
-    script_scene("scenes/unlock/upgrade_pad.tscn", "UpgradePad", "Node3D", "scripts/unlock/upgrade_pad.gd")
     script_scene("scenes/unlock/build_site.tscn", "BuildSite", "Node3D", "scripts/unlock/unlock_pad.gd", {"site_style": "true"})
     script_scene("scenes/unlock/zone_gate.tscn", "ZoneGate", "Node3D", "scripts/unlock/zone_gate.gd")
     script_scene("scenes/world/ground.tscn", "Ground", "Node3D", "scripts/world/ground.gd")
     script_scene("scenes/world/fence.tscn", "Fence", "Node3D", "scripts/world/fence.gd")
     script_scene("scenes/world/scenery.tscn", "Scenery", "Node3D", "scripts/world/scenery.gd")
+    looks = lambda node: "PackedStringArray(%s)" % ", ".join('"%s"' % x for x in LOOK_UPGRADES[node])
     vec2s = lambda vs: "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(a)), num(float(b))) for a, b in vs)
     script_scene("scenes/buildings/helper_hut.tscn", "HelperHut", "Node3D", "scripts/world/interior_building.gd",
                  {"size": "Vector2(%s, %s)" % HUT_SIZE, "style": '"hut"', "title": '"Workers Hut"', "back_height": num(HUT_HEIGHTS[0]), "door_width": "1.6",
@@ -1659,6 +1711,7 @@ def gen_scenes():
                   "grow_levels": "PackedInt32Array(%s)" % ", ".join(str(x) for x in HUT_LEVELS),
                   "grow_heights": "PackedFloat32Array(%s)" % ", ".join(num(float(x)) for x in HUT_HEIGHTS),
                   "grow_names": "PackedStringArray(%s)" % ", ".join('"%s"' % x for x in HUT_NAMES),
+                  "look_upgrades": looks("HelperHut"),
                   "description": '"Where the workers live: a bed for each of them. Workers are hired, trained and given more beds here."'})
     # Play-test 6: the Farmhouse's wings (see COTTAGE); play-test 7: four, round a square.
     house = {"style": '"farmhouse"', "link": '&"farmhouse"'}
@@ -1683,7 +1736,8 @@ def gen_scenes():
                       east_door_z=num(JAM_DOOR_Z), east_door_width="2.0",
                       description='"The Farmhouse\'s jam room, where the Jam Cottage\'s stove stands. Its east door is the house\'s front door."'))
     script_scene("scenes/buildings/seed_hut.tscn", "SeedHut", "Node3D", "scripts/world/interior_building.gd",
-                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Seed Hut"', "back_height": "2.6", "appears_with": '&"seeds_wheat"',
+                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Seed Hut"', "back_height": "2.6", "appears_with": '&"seed_hut"',
+                  "look_upgrades": looks("SeedHut"),
                   "door_x": num(SEED_HUT_DOOR_X), "door_width": "2.0",
                   "description": '"Seed packets for every crop. Stand on a counter\'s mat to buy them."'})
     script_scene("scenes/farm/seed_stall.tscn", "SeedStall", "Node3D", "scripts/farm/seed_stall.gd")
@@ -2064,7 +2118,10 @@ def gen_main():
     bin_scene = res("compost_bin", "PackedScene", "scenes/world/compost_bin.tscn")
     for b in BINS:
         props = {"transform": xform(b[1], b[2], b[3])}
-        if len(b) > 5 and b[5]:
+        if len(b) > 5 and b[5] == "side":
+            props["side_pad"] = "true"
+            props["walk_side"] = num(float(b[6]))
+        elif len(b) > 5 and b[5]:
             props["scraps_ahead"] = "true"
         node(b[0], "World/Bins", inst=bin_scene, props=props)
 
@@ -2103,11 +2160,6 @@ def gen_main():
         node("Pad_" + u["id"], "World/Pads", inst=site_scene if u["mats"] else pad_scene, props={
             "transform": xform(u["pad"][0], u["pad"][1]), "unlock_id": '&"%s"' % u["id"],
             "footprint": "Vector2(%s, %s)" % (num(float(u["fp"][0])), num(float(u["fp"][1])))})
-
-    upgrade_pad_scene = res("upgrade_pad", "PackedScene", "scenes/unlock/upgrade_pad.tscn")
-    for (uid, (x, z)) in STAND_UPGRADE_PADS:
-        node("UpgradePad_" + uid, "World/Pads", inst=upgrade_pad_scene, props={
-            "transform": xform(x, z), "upgrade_id": '&"%s"' % uid, "footprint": "Vector2(2.2, 2.2)"})
 
     # The upgrade stations (a marker on each building that sells upgrades).
     node("Stations", "World", ntype="Node3D")
@@ -2207,7 +2259,7 @@ def gen_worlds():
 [node name="Showcase" type="Node3D"]
 script = ExtResource("1")
 crop_models = PackedStringArray("crop_carrot", "crop_wheat", "crop_pumpkin", "crop_tomato")
-building_models = PackedStringArray("old_barn_done", "windmill", "helper_hut", "farmhouse")
+building_models = PackedStringArray("old_barn", "windmill", "helper_hut", "farmhouse")
 animal_models = PackedStringArray("animal_chicken", "animal_cow", "animal_sheep")
 animal_styles = PackedStringArray("chicken", "cow", "sheep")
 helper_jobs = PackedStringArray("harvester", "carrier", "builder", "feeder", "lumberjack")

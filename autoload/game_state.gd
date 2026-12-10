@@ -675,16 +675,31 @@ func upgrade_available(u: UpgradeData) -> bool:
 	return u.requires == &"" or is_unlocked(u.requires)
 
 
+## The materials the next level of `u` takes (or level `lvl` + 1).
+func upgrade_materials(u: UpgradeData, lvl: int = -1) -> Dictionary:
+	if lvl < 0:
+		lvl = get_upgrade_level(u.id)
+	if u.material_levels.is_empty():
+		return u.material_costs
+	return u.material_levels[mini(lvl, u.material_levels.size() - 1)]
+
+
+## True if the materials for the next level of `u` are carried or stored.
+func has_upgrade_materials(u: UpgradeData) -> bool:
+	if is_god_mode():
+		return true     # god mode: materials are waived
+	var mats := upgrade_materials(u)
+	for item_id in mats:
+		if count_materials(StringName(item_id)) < int(mats[item_id]):
+			return false
+	return true
+
+
 func can_buy_upgrade(u: UpgradeData) -> bool:
 	var lvl := get_upgrade_level(u.id)
 	if lvl >= u.max_level or money < upgrade_cost(u, lvl) or not upgrade_available(u):
 		return false
-	if is_god_mode():
-		return true     # god mode: materials are waived
-	for item_id in u.material_costs:
-		if count_materials(StringName(item_id)) < int(u.material_costs[item_id]):
-			return false
-	return true
+	return has_upgrade_materials(u)
 
 
 ## Items of one type the player can pay with: carried + in the hórreos.
@@ -725,9 +740,11 @@ func buy_upgrade(id: StringName) -> bool:
 	if u == null or not can_buy_upgrade(u):
 		return false
 	var lvl := get_upgrade_level(id)
+	var mats := upgrade_materials(u, lvl)
 	add_money(-upgrade_cost(u, lvl))
-	for item_id in u.material_costs:
-		take_materials(StringName(item_id), int(u.material_costs[item_id]))
+	if not is_god_mode():
+		for item_id in mats:
+			take_materials(StringName(item_id), int(mats[item_id]))
 	upgrades[String(id)] = lvl + 1
 	_stat_cache.clear()
 	EventBus.upgrade_bought.emit(id, lvl + 1)

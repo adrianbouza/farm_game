@@ -11,7 +11,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	for line: Array in [
-		["Harvest Haul", "HeaderLabel", 30],
+		["Sementeira", "HeaderLabel", 30],
 		["A carry-and-deliver farm game.", "", 19],
 		["Made with Godot Engine (MIT licence).", "", 19],
 		["Font: Baloo 2, by Ek Type, under the SIL Open Font Licence.", "", 19],

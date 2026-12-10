@@ -151,11 +151,12 @@ func _bins() -> void:
 			return Vector2((b as Node3D).global_position.x - at.x, (b as Node3D).global_position.z - at.z).length() < 6.0)
 		t.check(near.is_empty(), "no bin next to %s" % site.get_file())
 	var bin := t._node("World/Bins/BinFarmEast") as DisposalBin
-	t.check(bin != null and bin.scraps_ahead and bin.is_visible_in_tree(), "the farmland's bin stands in its south-east corner, its scraps ahead of it")
+	# (play-test 11: by the east fence, its pad and its scraps either side of it)
+	t.check(bin != null and bin.side_pad and bin.is_visible_in_tree(), "the farmland's bin stands by its east fence, its pad and its scraps either side")
 	var blocks_clear := true
 	for f: Node in t.get_tree().get_nodes_in_group("fields"):
 		var fp := (f as Node3D).global_position
-		for spot: Vector3 in [bin.global_position, bin.scraps.global_position, bin.to_global(Vector3(0, 0, 1.45))]:
+		for spot: Vector3 in [bin.global_position, bin.scraps.global_position, bin.to_global(bin.access_offset)]:
 			if absf(spot.x - fp.x) < 2.1 and absf(spot.z - fp.z) < 2.1:
 				blocks_clear = false
 	t.check(blocks_clear, "the bin, its pad and its scraps lie clear of the farm blocks")
@@ -165,7 +166,7 @@ func _bins() -> void:
 	player.stack.clear()
 	for k in 3:
 		player.stack.push(&"carrot")
-	t._teleport(bin.to_global(Vector3(0, 0, 1.45)))
+	t._teleport(bin.to_global(bin.access_offset))
 	await t._sim(2.5)
 	t.check(player.stack.total() == 0, "a bin whose scraps pile is full still takes the trash")
 	t._teleport(Vector3(0, 0, 14))

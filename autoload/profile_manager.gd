@@ -7,14 +7,15 @@ extends Node
 signal settings_changed
 
 const VERSION := 1
-const JOYSTICK_MODES := ["floating", "left", "right"]
 const GRAPHICS_LEVELS := ["low", "medium", "high"]
 ## Volume settings: shown and stored as whole numbers from 0 to 100.
 const VOLUME_KEYS := ["music_volume", "sfx_volume"]
 const VOLUME_STEP := 5
 const DEFAULT_SETTINGS := {
-	"music_volume": 60, "sfx_volume": 80, "vibration": true, "joystick": "floating",
-	"graphics": "auto", "show_fps": false, "pace": "normal",
+	# Play-test 13: no "joystick" side (it always floats) and no "pace" (the
+	# farm's busyness always adapts); old profiles' values are read past.
+	"music_volume": 60, "sfx_volume": 80, "vibration": true,
+	"graphics": "auto", "show_fps": false,
 	# Play-test 3: the small info badges over pads, shelves and outputs.
 	"pad_labels": true,
 	# Play-test 7: the guide's line at the bottom and the tip cards. Each has a
@@ -31,8 +32,27 @@ var language: String = ""
 var notices: Dictionary = {}
 
 
+## Play-test 13: the game was called "Harvest Haul". On a computer Godot keeps
+## a game's files in a folder named after it, so the farms stayed behind in
+## the old one: copied over once (the old folder is left as it was).
+const OLD_FOLDER_NAME := "Harvest Haul"
+
+
 func _ready() -> void:
+	_bring_old_saves()
 	load_profile()
+
+
+func _bring_old_saves() -> void:
+	if not Config.save_enabled or Config.save_dir != "user://" or not OS.has_feature("pc"):
+		return     # tests use their own folder; phones and the web keep theirs
+	var here := OS.get_user_data_dir()
+	var old := here.get_base_dir().path_join(OLD_FOLDER_NAME)
+	if old == here or FileAccess.file_exists(here.path_join("profile.json")) or not FileAccess.file_exists(old.path_join("profile.json")):
+		return
+	DirAccess.make_dir_recursive_absolute(here)
+	for f in DirAccess.get_files_at(old):
+		DirAccess.copy_absolute(old.path_join(f), here.path_join(f))
 
 
 func path() -> String:

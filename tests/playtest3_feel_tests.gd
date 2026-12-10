@@ -273,7 +273,8 @@ func _badges() -> void:
 	var settings: Node = load("res://menus/settings.tscn").instantiate()
 	t.add_child(settings)
 	await t.get_tree().process_frame
-	t.check((settings.get("_toggles") as Dictionary).has("pad_labels"), "Settings has a Pad labels switch")
+	settings.call("show_page", "hud")      # play-test 13: on the HUD page
+	t.check((settings.get("_toggles") as Dictionary).has("pad_labels"), "Settings > HUD has a Pad labels switch")
 	settings.queue_free()
 
 

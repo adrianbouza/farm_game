@@ -19,6 +19,9 @@ extends Node3D
 @export var tray_x: float = -2.9
 @export var tray_pitch: float = 2.0
 @export var out_x: float = 3.1
+## Play-test 13: the upgrades whose levels rebuild it (BuildingLook); empty =
+## it always looks the same.
+@export var look_upgrades: PackedStringArray = PackedStringArray()
 
 var trays: Dictionary = {}     # item_id -> PileContainer
 var outputs: Dictionary = {}   # item_id -> PileContainer
@@ -34,14 +37,17 @@ var _audio: AudioStreamPlayer3D
 var _anim: float = 0.0
 var _status: StatusIcon
 var _slow: float = 0.0
+var _look: int = -1
 
 
 func _ready() -> void:
 	add_to_group("buildings")
 	add_to_group("item_sources")
 	add_to_group("producers")
-	_model = MeshKit.model(model_id)
-	add_child(_model)
+	_build_model()
+	if not look_upgrades.is_empty():
+		EventBus.upgrade_bought.connect(func(_id: StringName, _lv: int) -> void: _on_upgrade())
+		EventBus.pads_changed.connect(_build_model)
 	if Models.has(model_id + "_spinner"):
 		_spinner = MeshKit.model(model_id + "_spinner")
 		_spinner.position = Models.SPINNER_POS.get(model_id, Vector3.ZERO)
@@ -309,3 +315,33 @@ func _info() -> Dictionary:
 			rows.append(Tappable.bar("Out: " + Tappable.item_name(id), outputs[id].total(), outputs[id].get_capacity(), UiKit.item_icon(id)))
 	rows.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
 	return {"title": display_name if display_name != "" else name.capitalize(), "description": text, "rows": rows}
+
+
+# ---------------------------------------------------------------- its look (play-test 13)
+## The tier of its look now (BuildingLook.SHACK, BUILT or FINE).
+func look_tier() -> int:
+	return BuildingLook.tier(look_upgrades)
+
+
+## Builds its model for the look it has now (again only when that changed).
+func _build_model() -> void:
+	var t := look_tier()
+	if _model != null and t == _look:
+		return
+	_look = t
+	if _model != null:
+		remove_child(_model)
+		_model.queue_free()
+	_model = BuildingLook.model(model_id, t)
+	_model.name = "Model"
+	add_child(_model)
+	move_child(_model, 0)
+
+
+func _on_upgrade() -> void:
+	var was := _look
+	_build_model()
+	if _look != was and is_inside_tree() and is_visible_in_tree():
+		BuildingLook.cheer(self, 2.5)
+		if _look == BuildingLook.BUILT:
+			EventBus.banner.emit(tr("%s rebuilt!") % (display_name if display_name != "" else tr("Building")))
