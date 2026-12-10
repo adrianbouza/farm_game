@@ -18,6 +18,7 @@ effect_per_level = 6
 extra_effects = {}
 effect_text = "Shelf capacity {from} to {to}"
 material_costs = {}
+material_levels = []
 description = "Shelves hold more stock."
 early_costs = PackedInt32Array(35, 50, 70)
 requires = &"wheat_shelf"

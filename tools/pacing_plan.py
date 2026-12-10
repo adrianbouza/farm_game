@@ -41,6 +41,11 @@ PLAN = [
     # comes right after its seeds.
     ("block_2", 75),
     ("seeds_wheat", 150),                # wheat at 2:30
+    # Play-test 12: buildings take logs and stone from the start, so the Woodlot
+    # and the Quarry open early (they were at 15:00 and 17:00).
+    ("gate_woodlot", 170),
+    ("gate_quarry", 215),
+    ("seed_hut", 250),                   # built round the seed counters: 4 logs and 4 stones
     ("block_3", 195),                    # ... and the wheat block
     ("wheat_shelf", 235),
     ("helper_hut", 270),
@@ -57,9 +62,7 @@ PLAN = [
     ("house_kitchen", 775),              # play-test 6: the Farmhouse Kitchen, then its range
     ("sauce_kitchen", 800),
     ("sauce_shelf", 850),
-    ("gate_woodlot", 900),               # Woodlot at 15:00, the Sawmill right after
     ("harvester_tomato_1", 960),
-    ("gate_quarry", 1020),               # v5: early enough for the bricks of the Farm Shop (8.3, about minute 25)
     ("loading_bay", 1090),
     ("carrier_sauce_shelf", 1150),       # Runner: Sauce Kitchen
     ("horreo_1", 1230),
@@ -171,6 +174,7 @@ START_MONEY = 0
 FREE_TILES = {"carrot": 1}
 TRACK_CAP = 3
 STEP = 0.5
+SOLVER_VERSION = "pt12"     # play-test 12: planned pads with materials are bought too
 
 
 def _upgrade_price(up, level, growth):
@@ -224,7 +228,9 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
                 if n >= TRACK_CAP:
                     continue
                 shown[p["track"]] = n + 1
-                if p["mats"] or p["hearts"]:
+                # (play-test 12: the planned buildings take a few logs and stones,
+                # gathered on the way; other material pads are side builds)
+                if (p["mats"] and p["id"] not in _TIMES) or p["hearts"]:
                     continue
                 offers.append((p["cost"], "pad", p["id"]))
             for c in crops:
@@ -284,7 +290,8 @@ def solve(pads, crops, upgrades, tile_growth):
     import json
     import os
     by_id = {p["id"]: p for p in pads}
-    key = hashlib.sha1(json.dumps([INCOME, PLAN, TRACK_CAP, tile_growth, crops, upgrades,
+    # (SOLVER_VERSION: bumped when simulate() changes, so the cache is solved again)
+    key = hashlib.sha1(json.dumps([SOLVER_VERSION, INCOME, PLAN, TRACK_CAP, tile_growth, crops, upgrades,
                                    [(p["id"], p["prereqs"], p["track"], bool(p["mats"]), p["hearts"], p["kind"], p.get("requires_upgrade")) for p in pads],
                                    OWNED_AT, SHELF_SLOTS, STAGE_MONEY, WORKER_SLOTS],
                                   sort_keys=True, default=str).encode()).hexdigest()
@@ -360,7 +367,9 @@ def early_costs(uid, fallback):
 # v5 (8.3): stand stages with materials. (moment, seconds of income)
 STAGE_MONEY = {"stand_shop": (1680, 40)}
 # Pads with materials the plan cannot buy, and when a player has them.
-OWNED_AT = {"stand_shop": 1700, "stand_store": 3700}
+# (play-test 12: the Bakehouse waits for the Sawmill's planks, the Jam Room for
+# the Kiln's bricks)
+OWNED_AT = {"stand_shop": 1700, "stand_store": 3700, "restore_sawmill": 960, "restore_kiln": 2400}
 SHELF_SLOTS = {"stand_stall": 4, "stand_shop": 4, "stand_store": 8}
 
 

@@ -1006,7 +1006,7 @@ func _gap_limit(at: float) -> float:
 func _finish() -> void:
 	Engine.time_scale = 1.0
 	var failed := 0
-	var lines: Array = ["Harvest Haul pacing bot: %d min at x%d, profile %s, adaptive difficulty on" % [int(_minutes), int(_speed), _profile], ""]
+	var lines: Array = ["Sementeira pacing bot: %d min at x%d, profile %s, adaptive difficulty on" % [int(_minutes), int(_speed), _profile], ""]
 	lines.append("%-22s %8s %8s %7s" % ["Milestone", "target", "bot", "diff"])
 	for t: Array in TARGETS:
 		var want := float(t[1])

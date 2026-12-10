@@ -84,6 +84,7 @@ func open(t: Tappable, read_only: bool = false) -> void:
 	_signature = ""
 	_shown = true
 	_refresh(true)
+	_paper.set_back(Callable())      # play-test 13: set again by whoever opened it from a panel
 	_paper.open()
 
 

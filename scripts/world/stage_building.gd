@@ -539,13 +539,11 @@ func _set_roof_hidden(on: bool) -> void:
 	if not is_inside_tree():
 		_roof.visible = not on
 		return
-	_roof_tween = _roof.create_tween()
-	if on:
-		_roof_tween.tween_property(_roof, "transparency", 1.0, 0.25)
-		_roof_tween.tween_callback(func() -> void: _roof.visible = false)
-	else:
-		_roof.visible = true
-		_roof_tween.tween_property(_roof, "transparency", 0.0, 0.3)
+	# Play-test 12: on and off at once. The roof's toon shader is opaque, so
+	# the old 0.25 s "fade" on `transparency` showed nothing and then popped,
+	# and it put the roof in the transparent pass (no depth writes) meanwhile.
+	_roof.transparency = 0.0
+	_roof.visible = not on
 
 
 ## The hall's walls block the way (doors are open), from the Farm Stall on.

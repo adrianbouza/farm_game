@@ -21,6 +21,7 @@ const MAX_LEAVES := 10
 const ROW_MIN_HEIGHT := 72.0
 const BUY_MIN := Vector2(96, 56)
 
+var _from_menu: bool = false     # play-test 13: the open building was picked in the menu
 var _group: String = "Player"
 var _tabs: Array = []
 var _station: UpgradeStation
@@ -68,26 +69,71 @@ func _ready() -> void:
 			_rebuild())
 
 
-## Opens the panel of one building, on its first tab.
-func open_station(station: UpgradeStation) -> void:
+## Opens the panel of one building, on its first tab. `from_menu`: reached
+## from the Upgrades menu, so it has a Back button to it (play-test 13).
+func open_station(station: UpgradeStation, from_menu: bool = false) -> void:
+	_from_menu = from_menu
+	set_back(go_back if from_menu else Callable())
 	_station = station
 	_tabs = station.panel_tabs() if station != null else TABS.duplicate()
 	_group = _tabs[0] if not _tabs.is_empty() else ""
 	set_title(station.title if station != null else "Upgrades")
 	_build_tabs()
+	_build_footer()
 	open()
+
+
+## Play-test 11: a tap on a building opens this panel; its card (what it
+## makes, its stage...) is one button away.
+func _build_footer() -> void:
+	for c in footer.get_children():
+		footer.remove_child(c)
+		c.queue_free()
+	var card := _station.building_card() if _station != null else null
+	footer.visible = card != null
+	if card == null:
+		return
+	var b := UiKit.button("Details", "", Vector2(0, 56), 20)
+	b.name = "Details"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := _station
+	var from_menu := _from_menu
+	b.pressed.connect(func() -> void:
+		AudioManager.play("click")
+		close()
+		EventBus.show_info.emit(card)
+		# Play-test 13: Back on the card returns to these upgrades.
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud != null and hud.has_method("info_card"):
+			(hud.call("info_card") as InfoCard).paper().set_back(func() -> void:
+				if is_instance_valid(st):
+					open_station(st, from_menu)))
+	footer.add_child(b)
 
 
 ## Play-test 5: the Upgrades menu (the toolbar's hammer): every building that
 ## sells upgrades, with what can be bought there now. A row opens that
 ## building's panel.
 func open_menu() -> void:
+	_from_menu = false
+	set_back(Callable())
 	_station = null
 	_tabs = [MENU]
 	_group = MENU
 	set_title("Upgrades")
 	_build_tabs()
+	_build_footer()
 	open()
+
+
+## Back from a building's panel reached from the menu: the menu again, in the
+## same panel.
+func go_back() -> void:
+	if _from_menu:
+		AudioManager.play("click")
+		open_menu()
+		return
+	super.go_back()
 
 
 func is_menu() -> bool:
@@ -232,7 +278,7 @@ func _build_menu() -> void:
 		b.text = "Open"
 		b.pressed.connect(func() -> void:
 			AudioManager.play("click", 1.05)
-			open_station(s))
+			open_station(s, true))
 		_menu_buttons[String(s.name)] = b
 		var row := _row(s.icon(), _name_label(s.title, narrow), lines, b, narrow)
 		row.name = "Station" + String(s.name)
@@ -277,11 +323,14 @@ func _make_packet(u: UpgradeData) -> Control:
 	var name_label := _name_label(u.display_name, narrow)
 	var effect := UiKit.wrapped(effect_text(u, lvl), 16 if narrow else 17, "MutedLabel")
 	effect.custom_minimum_size.x = 80.0 if narrow else 120.0
-	if lvl < u.max_level and not u.material_costs.is_empty():
+	# (play-test 12: what the next level takes, a building's levels rising from
+	# logs and stone to planks and bricks)
+	var mats := GameState.upgrade_materials(u, lvl)
+	if lvl < u.max_level and not mats.is_empty():
 		var needs: Array = []
-		for key in u.material_costs:
-			needs.append("%d %s (have %d)" % [int(u.material_costs[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))])
-		effect.text += "\nAlso needs " + ", ".join(needs) + ", carried or in the hórreos"
+		for key in mats:
+			needs.append(tr("%d %s (have %d)") % [int(mats[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))])
+		effect.text = tr(effect.text) + "\n" + tr("Also needs ") + ", ".join(needs) + tr(", carried or in the hórreos")
 	# The Buy button: on the right of the row.
 	var buy := _row_button(narrow)
 	buy.name = "Buy"

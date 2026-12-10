@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"feeder_sheep"
+display_name = "Feeder: Sheep"
+kind = &"worker"
+order = 92
+money_cost = 2500
+material_costs = {}
+prerequisites = Array[StringName]([&"sheep_pen", &"helper_hut"])
+target_node = NodePath("World/Helpers/FeederSheep")
+heart_cost = 0
+track = &"v2"
+description = "Keeps the sheep's troughs full and takes the wool to the Loom or its shelf."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

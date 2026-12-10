@@ -101,7 +101,7 @@ func _tall_grass() -> void:
 	for k in 3:
 		player.stack.push(&"cut_grass")
 	player.stack.push(&"carrot")
-	t._teleport(bin.to_global(Vector3(0, 0, 1.45)))
+	t._teleport(bin.to_global(bin.access_offset))
 	await t._sim(3.0)
 	t.check(player.stack.total() == 0, "the bin takes the cut grass and the rest of the stack")
 	t._teleport(Vector3(0, 0, 14))

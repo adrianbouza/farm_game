@@ -18,6 +18,7 @@ effect_per_level = 1
 extra_effects = {}
 effect_text = "Ride fast, hop wooden fences, a basket for 12"
 material_costs = {"plank": 10, "brick": 10}
+material_levels = []
 description = "A farm bicycle: fast, hops over wooden fences and carries a basket. Take it and leave it at the Farmhouse."
 early_costs = PackedInt32Array()
 requires = &"restore_sawmill"

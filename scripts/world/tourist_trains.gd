@@ -58,7 +58,13 @@ func _rail_z() -> float:
 const EXIT_OFFSET := Vector3(-6.3, 0, 3.4)
 
 func exit_point() -> Vector3:
+	# Play-test 12: out of the station's front door (they walk through it from
+	# the platform).
 	var p := platform() + EXIT_OFFSET
+	for s in get_tree().get_nodes_in_group("restoration_sites"):
+		var site := s as Node3D
+		if site != null and site.get("data") != null and (site.get("data") as RestorationData).id == STATION:
+			p = site.to_global(Vector3(0, 0, 2.6))
 	var main := GameState.world()
 	if main != null:
 		p = NavigationServer3D.map_get_closest_point(main.get_world_3d().navigation_map, p)

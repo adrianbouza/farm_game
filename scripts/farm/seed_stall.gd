@@ -21,11 +21,11 @@ var _counter: Node3D
 var _body: StaticBody3D
 var _tap: Tappable
 var _price_label: Label3D
-var _timer: float = 0.0
 var _open: bool = false
 ## Play-test 10: the border lights up (and fills with the farmer's basket) while
 ## the farmer stands on the mat; red when the farm cannot pay for a packet.
 var border: PadBorder
+var loader := PadLoader.new()
 
 
 func _ready() -> void:
@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(_mat)
 	border = PadBorder.make(MAT_SIZE + Vector2(0.1, 0.1))
 	border.name = "Border"
+	border.follow_rate = 60.0
 	add_child(border)
 	_area = Area3D.new()
 	_area.collision_layer = 0
@@ -146,21 +147,28 @@ func _physics_process(delta: float) -> void:
 	if not _open:
 		border.show_state(false, false, 0.0)
 		return
-	_timer -= delta
 	var player: Player = null
 	for b in _area.get_overlapping_bodies():
 		if b is Player:
 			player = b
 	if player == null:
+		loader.reset()
 		border.show_state(false, false, 0.0)
 		return
-	var cap := maxi(1, player.stack.get_capacity())
-	var broke := not free_when_broke(crop_id) and GameState.money < price() and player.stack.has_space_for(seed_id())
-	border.show_state(true, true, float(player.stack.total()) / cap, broke)
-	if _timer > 0.0:
+	# Play-test 11: one packet at a time, the bar running round the mat for
+	# each (see PadLoader). It waits (red when it is the money) while no
+	# packet can be bought.
+	var broke := not free_when_broke(crop_id) and GameState.money < price()
+	var room := player.stack.has_space_for(seed_id())
+	if broke or not room:
+		loader.elapsed = 0.0
+		border.show_state(true, true, 0.0, broke and room)
 		return
-	_timer = Config.SEED_BUY_INTERVAL
-	buy_into(player.stack)
+	var n := loader.step(delta, PadLoader.is_still(player))
+	border.show_state(true, true, loader.progress())
+	for k in n:
+		if not buy_into(player.stack):
+			break
 
 
 ## Buys one packet into `stack` if it has room and the farm has the money.

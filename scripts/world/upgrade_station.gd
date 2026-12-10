@@ -195,6 +195,29 @@ static func for_building(node: Node) -> UpgradeStation:
 	return null
 
 
+## Play-test 11: the open station whose building is exactly `node` (a tap on
+## the building opens its upgrades; things inside it, such as the seed
+## counters or a hórreo, keep their own cards).
+static func of_building(node: Node) -> UpgradeStation:
+	if node == null or not node.is_inside_tree():
+		return null
+	for s: UpgradeStation in node.get_tree().get_nodes_in_group(GROUP):
+		if s.tap_size == Vector3.ZERO and s.is_open() and s.building() == node:
+			return s
+	return null
+
+
+## The building's own card (its Tappable), if it has one.
+func building_card() -> Tappable:
+	var b := building()
+	if b == null:
+		return null
+	for c in b.get_children():
+		if c is Tappable and c != _building_tap:
+			return c
+	return null
+
+
 ## Every station that is open, in map order (the Upgrades menu lists them).
 static func open_stations(tree: SceneTree) -> Array:
 	var out: Array = []

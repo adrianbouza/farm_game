@@ -18,6 +18,7 @@ effect_per_level = 2
 extra_effects = {}
 effect_text = "Capacity {from} to {to}"
 material_costs = {}
+material_levels = []
 description = "Carry a taller stack."
 early_costs = PackedInt32Array(24, 40, 65)
 requires = &""

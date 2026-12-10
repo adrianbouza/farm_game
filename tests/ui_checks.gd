@@ -370,6 +370,14 @@ func _hud_problems(with_banner: bool) -> Array:
 	var view := _view()
 	var safe := _safe_rect()
 	var rects: Dictionary = _hud.call("layout_rects")
+	# Play-test 11: while the guide's card is up the note is hidden (the card
+	# is in its place); a toast with no room beside the card shows over it as
+	# the card fades out.
+	if not (_hud.get("_note") as Control).visible and not (_hud.get("_note_badge") as Control).visible:
+		rects.erase("journal")
+	var coach: Control = _hud.call("coach")
+	if coach.visible and not (with_banner and _hud.call("guide_yields")):
+		rects["guide"] = coach.get_global_rect()
 	if with_banner:
 		rects["banner"] = (_hud.call("banner_box") as Control).get_global_rect()
 	var fps := _hud.get("_fps") as Control
@@ -382,7 +390,10 @@ func _hud_problems(with_banner: bool) -> Array:
 		var r: Rect2 = rects[names[i]]
 		if not safe.grow(0.5).encloses(r):
 			problems.append("%s outside the safe area: %s (safe %s)" % [names[i], r, safe])
-		if r.intersects(middle) or (String(names[i]) == "banner" and r.end.y > view.y * 0.45):
+		# (the guide's card may reach a little way into the middle, like a toast,
+		# so long as it ends above 45% of the height: the farmer stands at 50%)
+		var guide_ok := String(names[i]) == "guide" and r.end.y <= view.y * 0.45
+		if (r.intersects(middle) and not guide_ok) or (String(names[i]) == "banner" and r.end.y > view.y * 0.45):
 			problems.append("%s reaches the middle of the screen: %s" % [names[i], r])
 		for j in range(i + 1, names.size()):
 			if r.intersects(rects[names[j]]):

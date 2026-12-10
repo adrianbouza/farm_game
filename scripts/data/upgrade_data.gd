@@ -27,4 +27,8 @@ extends Resource
 @export var effect_text: String = "{from} to {to}"
 ## Materials taken from the hórreos or the player's stack: item_id -> count.
 @export var material_costs: Dictionary = {}
+## Play-test 12: materials by level (a building rebuilt bit by bit): entry n is
+## what level n + 1 takes; past the end the last entry repeats. Empty: every
+## level takes `material_costs`.
+@export var material_levels: Array = []
 @export_multiline var description: String = ""

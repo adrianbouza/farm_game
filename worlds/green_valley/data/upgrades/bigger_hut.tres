@@ -18,6 +18,7 @@ effect_per_level = 3
 extra_effects = {}
 effect_text = "Workers {from} to {to}"
 material_costs = {}
+material_levels = [{"log": 4}, {"log": 6, "stone": 4}, {"plank": 10}, {"plank": 14, "brick": 6}, {"brick": 15}, {"brick": 20}, {"brick": 25}]
 description = "Beds for three more workers in the Workers Hut."
 early_costs = PackedInt32Array(60, 120, 300)
 requires = &"helper_hut"

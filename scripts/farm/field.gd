@@ -11,6 +11,9 @@ extends Node3D
 ## The farm starts with Block1; the others are bought at their own pad.
 ## Play-test 8: every block grows one crop, set by the generator (`crop`), shown
 ## on its sign from the start; the first packet no longer decides it.
+## Play-test 11: a block's soil is improved level by level (its card's button):
+## every level gives more harvests per planting, and at the top level the
+## crops regrow on their own, never wearing the cell out.
 
 enum { WILD, DUG, FED, GROWING, RIPE }
 
@@ -23,6 +26,13 @@ const COL_FED := Color("6b4428")
 const COL_EDGE := Color("8c6a45")
 ## Play-test 8: height of the crop's picture on the block's sign (was 0.44 m).
 const SIGN_ICON := 0.78
+## Play-test 11: soil levels. Extra harvests per planting at each level (the
+## last level: the crops regrow for ever), and the price of each level.
+const SOIL_BONUS := [0, 2, 5, 10]
+const SOIL_MAX := 4
+const SOIL_COSTS := [150, 600, 2500, 10000]
+## A cell that regrows for ever counts this many harvests left (never lowered).
+const FOREVER := 99
 
 ## Display number of the block (1-10).
 @export var block: int = 1
@@ -118,9 +128,59 @@ func count_state(s: int) -> int:
 	return n
 
 
-## Harvests from one planting.
+## Harvests from one planting (on unimproved soil).
 static func harvests_per_planting() -> int:
 	return Config.CELL_HARVESTS + int(GameState.get_stat("hardy_seeds"))
+
+
+# ---------------------------------------------------------------- soil (play-test 11)
+func soil_level() -> int:
+	return clampi(int(state().get("soil", 0)), 0, SOIL_MAX)
+
+
+## True once the soil is at its top level: crops regrow on their own.
+func regrows() -> bool:
+	return soil_level() >= SOIL_MAX
+
+
+## Harvests from one planting on this block.
+func harvests_here() -> int:
+	if regrows():
+		return FOREVER
+	return harvests_per_planting() + int(SOIL_BONUS[soil_level()])
+
+
+## The price of the next soil level (0 at the top). Later blocks cost a little more.
+func soil_cost() -> int:
+	var lvl := soil_level()
+	if lvl >= SOIL_MAX:
+		return 0
+	return GameState.round_sig(int(SOIL_COSTS[lvl] * (1.0 + 0.15 * (block - 1))), 2)
+
+
+func can_improve_soil() -> bool:
+	return soil_level() < SOIL_MAX and GameState.money >= soil_cost()
+
+
+## Buys the next soil level. Crops already in the ground get the extra harvests too.
+func improve_soil() -> bool:
+	if not can_improve_soil():
+		return false
+	var before := harvests_here()
+	GameState.add_money(-soil_cost())
+	state()["soil"] = soil_level() + 1
+	var after := harvests_here()
+	for i in cell_count():
+		if _state[i] >= GROWING:
+			_left[i] = FOREVER if after == FOREVER else mini(FOREVER - 1, _left[i] + after - before)
+	_save_state()
+	_update_sign()
+	GameState.bump("soil_improved")
+	AudioManager.play("kaching", 1.1, -4.0)
+	Fx.sparkle(global_position + Vector3(0, 0.4, 0))
+	EventBus.level_up.emit(global_position, tr("Crops regrow on their own!") if regrows() else tr("Richer soil: %d harvests per planting") % after)
+	SaveManager.save_game()
+	return true
 
 
 ## The crop a seed packet item grows (&"" if `id` is not a packet).
@@ -192,7 +252,7 @@ func plant(i: int, crop_id: StringName) -> bool:
 		return false
 	_state[i] = GROWING
 	_crop[i] = crop_id
-	_left[i] = harvests_per_planting()
+	_left[i] = harvests_here()
 	_start_growing(i)
 	GameState.bump("planted")
 	GameState.bump("planted_" + String(crop_id))
@@ -241,7 +301,8 @@ func _harvest(i: int) -> StringName:
 		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
 		Fx.sparkle(last_harvest_position)
 		AudioManager.play("kaching", 1.4, -8.0)
-	_left[i] = maxi(0, _left[i] - 1)
+	if not regrows():
+		_left[i] = maxi(0, _left[i] - 1)
 	if _left[i] > 0:
 		_state[i] = GROWING
 		_start_growing(i)
@@ -598,11 +659,20 @@ func _info() -> Dictionary:
 		rows_out.append(Tappable.row("Need scraps", "%d" % dug))
 	if fed > 0:
 		rows_out.append(Tappable.row("Ready to plant", "%d" % fed))
-	rows_out.append(Tappable.row("Harvests per planting", "%d" % harvests_per_planting()))
+	var lvl := soil_level()
+	rows_out.append(Tappable.row("Soil level", "%d/%d" % [lvl, SOIL_MAX]))
+	rows_out.append(Tappable.row("Harvests per planting", tr("For ever") if regrows() else "%d" % harvests_here()))
+	var buttons: Array = []
+	if lvl < SOIL_MAX:
+		var next := harvests_per_planting() + int(SOIL_BONUS[lvl + 1]) if lvl + 1 < SOIL_MAX else FOREVER
+		rows_out.append(Tappable.row("Next level", tr("Crops regrow on their own") if next == FOREVER else tr("%d harvests per planting") % next))
+		buttons.append({"text": tr("Improve soil: %s") % GameState.format_money(soil_cost()), "action": improve_soil, "disabled": not can_improve_soil()})
 	rows_out.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
+	var how := "Crops here regrow on their own: a planted cell never needs digging again." if regrows() else \
+		"Crops grow back %d times before the cell needs digging again. Improve the soil for more harvests, and at the top level the crops regrow on their own." % harvests_here()
 	return {"title": "Farm Block %d" % block, "icon": UiKit.item_icon(&"seed_carrot"),
-		"description": "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows one crop: the first packet sets it. Crops grow back %d times before the cell needs digging again." % harvests_per_planting(),
-		"rows": rows_out}
+		"description": tr("Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows the crop on its sign.") + " " + tr(how),
+		"rows": rows_out, "buttons": buttons}
 
 
 ## A block has no basket: helpers carry the harvest straight to where it is used.

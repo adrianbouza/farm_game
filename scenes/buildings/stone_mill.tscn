@@ -11,4 +11,5 @@ recipes = Array[ExtResource("2")]([ExtResource("r0")])
 grind_sound = true
 display_name = "Stone Mill"
 speed_stat = "mill_speed_mult"
+look_upgrades = PackedStringArray("stone_mill_speed")
 collider_size = Vector3(2.8, 2, 4)

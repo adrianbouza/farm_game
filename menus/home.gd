@@ -1,5 +1,5 @@
 extends MenuScreen
-## Home screen: the "Harvest Haul" wooden sign swinging at the top, and the
+## Home screen: the "Sementeira" wooden sign swinging at the top, and the
 ## stacked buttons in the lower half. Continue is hidden until a save exists.
 
 const SETTINGS := preload("res://menus/settings.tscn")
@@ -75,6 +75,8 @@ func _ready() -> void:
 
 	_settings = SETTINGS.instantiate()
 	add_child(_settings)
+	# Play-test 13: Back returns to the home screen.
+	_settings.call("set_outer_back", func() -> void: pass)
 	_credits = CREDITS.instantiate()
 	add_child(_credits)
 	_arrange()

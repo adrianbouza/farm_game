@@ -8,6 +8,8 @@ extends Node
 
 const FADE_OPACITY := 0.4           # badges of a settled area
 const FADE_HIDE_M := 12.0           # and hidden beyond this distance from the farmer
+const FADE_SHOW_M := 10.0           # (play-test 12) shown again only within this one, so
+									# walking about 12 m away does not make them blink
 const FLAG_GOLD := Color("f2c14e")
 
 var chains: Array[ChainData] = []
@@ -191,8 +193,11 @@ func _process(delta: float) -> void:
 		var opacity := 1.0
 		if settled:
 			opacity = FADE_OPACITY
-			if player != null and player.global_position.distance_to(node.global_position) > FADE_HIDE_M:
-				opacity = 0.0
+			if player != null:
+				var far := player.global_position.distance_to(node.global_position)
+				var hidden := float(node.get_meta("badge_opacity", 1.0)) == 0.0
+				if far > FADE_HIDE_M or (hidden and far > FADE_SHOW_M):
+					opacity = 0.0
 		if is_equal_approx(float(node.get_meta("badge_opacity", 1.0)), opacity):
 			continue
 		node.set_meta("badge_opacity", opacity)

@@ -58,6 +58,9 @@ extends Node3D
 @export var grow_levels: PackedInt32Array = PackedInt32Array()
 @export var grow_heights: PackedFloat32Array = PackedFloat32Array()
 @export var grow_names: PackedStringArray = PackedStringArray()
+## Play-test 13: the upgrades whose levels rebuild it (BuildingLook: a wooden
+## shack, then stone, then flower pots and a pennant). Empty = always stone.
+@export var look_upgrades: PackedStringArray = PackedStringArray()
 
 const WALL := 0.3
 const PARTITION_DOOR_Z := 2.05
@@ -94,6 +97,7 @@ var _shell: Node3D
 ## What stands on the ground before the building does.
 var _before: Node3D
 var _standing: bool = true
+var _look: int = BuildingLook.BUILT
 
 
 func _ready() -> void:
@@ -104,6 +108,7 @@ func _ready() -> void:
 		_south_z = position.z + size.y * 0.5
 		_tier = grow_tier()
 		_resize(_tier)
+	_look = BuildingLook.tier(look_upgrades)
 	_standing = appears_with == &"" or GameState.is_unlocked(appears_with)
 	_build_shell()
 	_show_standing(false)
@@ -113,8 +118,13 @@ func _ready() -> void:
 				_set_standing(true, true))
 		# (a save loaded, or the game reset, after this building was set up)
 		EventBus.pads_changed.connect(func() -> void: _set_standing(GameState.is_unlocked(appears_with), false))
-	if style == "hut":
+	if style == "hut" or not look_upgrades.is_empty():
 		EventBus.upgrade_bought.connect(func(_id: StringName, _lv: int) -> void: _on_upgrade())
+	if not look_upgrades.is_empty():
+		EventBus.pads_changed.connect(func() -> void:
+			if BuildingLook.tier(look_upgrades) != _look:
+				_look = BuildingLook.tier(look_upgrades)
+				_build_shell())
 	if style == "farmhouse":
 		EventBus.restoration_finished.connect(func(_id: StringName) -> void: _build_roof())
 		EventBus.unlocked.connect(func(_id: StringName) -> void: _build_roof())
@@ -133,7 +143,7 @@ func _build_shell() -> void:
 		_shell = Node3D.new()
 		_shell.name = "Shell"
 		add_child(_shell)
-	_wall_mesh = MeshKit.instance(_wall_parts(), "interior_%s_%s_%d_%d_%s" % [style, room, int(size.x * 10), int(size.y * 10), wall_off])
+	_wall_mesh = MeshKit.instance(_wall_parts(), "interior_%s_%s_%d_%d_%s_%d" % [style, room, int(size.x * 10), int(size.y * 10), wall_off, _look])
 	_wall_mesh.name = "WallMesh"
 	_shell.add_child(_wall_mesh)
 	_body = StaticBody3D.new()
@@ -154,6 +164,8 @@ func _build_shell() -> void:
 	if style == "hut":
 		_beds_shown = -1
 		_build_beds()
+	if style == "seed_shed":
+		_build_seed_sign()
 	_tap = null
 	if title != "":
 		_tap = Tappable.attach(self, Vector3(size.x + 0.6, back_height, size.y + 0.6), _info)
@@ -219,17 +231,56 @@ func _show_standing(animate: bool) -> void:
 			get_tree().call_group("main", "rebake_navigation"))
 
 
+## Play-test 12: the Seed Hut's sign. The strip over its door was too small to
+## make out under the eave: a board on two posts stands in front of the hut,
+## turned towards the camera, with the hut's name and its seed packets.
+const SEED_SIGN_CROPS := [&"carrot", &"wheat", &"tomato", &"pumpkin", &"strawberry"]
+
+func _build_seed_sign() -> void:
+	var old := _shell.get_node_or_null("SeedSign")
+	if old != null:
+		_shell.remove_child(old)
+		old.queue_free()
+	var K := MeshKit
+	var sign := K.instance([
+		K.box(Vector3(0.1, 1.5, 0.1), Vector3(-0.85, 0.75, 0), Models.WOOD_D),
+		K.box(Vector3(0.1, 1.5, 0.1), Vector3(0.85, 0.75, 0), Models.WOOD_D),
+		K.box(Vector3(2.0, 1.05, 0.07), Vector3(0, 1.75, 0), Models.CREAM),
+		K.box(Vector3(2.12, 0.08, 0.1), Vector3(0, 2.3, 0), Models.WOOD_D),
+		K.box(Vector3(2.12, 0.08, 0.1), Vector3(0, 1.2, 0), Models.WOOD_D)], "seed_hut_sign_v12b")
+	sign.name = "SeedSign"
+	# (clear of the eave: turned to the camera, its east end comes towards the wall)
+	sign.position = Vector3(-size.x * 0.5 + 1.4, 0, size.y * 0.5 + 1.2)
+	sign.rotation.y = deg_to_rad(Config.CAMERA_YAW_DEG)       # facing the camera
+	var name_label := UiKit.ink_label3d(title, 38)
+	name_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	name_label.no_depth_test = false
+	name_label.double_sided = false
+	name_label.pixel_size = 0.0055
+	name_label.position = Vector3(0, 2.02, 0.045)
+	sign.add_child(name_label)
+	for i in SEED_SIGN_CROPS.size():
+		var icon := UiKit.sprite3d(UiKit.item_icon(StringName("seed_" + String(SEED_SIGN_CROPS[i]))), 0.38)
+		icon.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		icon.no_depth_test = false
+		icon.double_sided = false
+		icon.position = Vector3(-0.76 + i * 0.38, 1.5, 0.045)
+		sign.add_child(icon)
+	_shell.add_child(sign)
+
+
 ## What stands on the building's ground before it is built.
 func _before_parts() -> Array:
 	var K := MeshKit
 	var M := ModelsV2
 	var out: Array = []
 	if style == "seed_shed":
-		# An open-air seed counter: a plank deck round the first counter (the
-		# carrots'), a striped parasol beside it (not over it: a roof would hide
-		# the counter's sign) and a few seed sacks.
+		# An open-air seed counter: a plank deck round the first counters (the
+		# carrots' and, play-test 12, the wheat's: the hut is built round them
+		# later), a striped parasol beside them (not over them: a roof would
+		# hide the counters' signs) and a few seed sacks.
 		var x0 := -2.3
-		var x1 := 0.5
+		var x1 := 1.8
 		var zb := -size.y * 0.5 + 0.1
 		var zf := -size.y * 0.5 + 2.6
 		# (low: the counter's mat lies on it)
@@ -331,8 +382,28 @@ func _resize(t: int) -> void:
 	position.z = _south_z - size.y * 0.5
 
 
+## Its look now (BuildingLook.SHACK, BUILT or FINE).
+func look_tier() -> int:
+	return _look
+
+
+func _shack() -> bool:
+	return _look == BuildingLook.SHACK
+
+
 func _on_upgrade() -> void:
+	var look := BuildingLook.tier(look_upgrades)
 	var t := grow_tier()
+	if look != _look and (t == _tier or t < 0):
+		# Rebuilt in its new look (the same size).
+		_look = look
+		_build_shell()
+		if is_inside_tree() and is_visible_in_tree() and _standing and _on:
+			BuildingLook.cheer(self, back_height)
+			if look == BuildingLook.BUILT:
+				EventBus.banner.emit(tr("%s rebuilt in stone!") % tr(title))
+		return
+	_look = look
 	if t != _tier and t >= 0:
 		_tier = t
 		_resize(t)
@@ -442,7 +513,7 @@ func _house_state() -> int:
 ## What the roof depends on: the house's state (and, for the Kitchen, whether
 ## the Jam Room's roof continues its own).
 func _roof_key() -> int:
-	var key := _house_state() * 2
+	var key := _house_state() * 2 + _look * 100
 	if room == "kitchen" and GameState.is_unlocked(&"house_jam_room"):
 		key += 1
 	return key
@@ -464,7 +535,6 @@ func _build_roof() -> void:
 	(_roof as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_roof.name = "Roof"
 	_roof.visible = not _roof_hidden
-	_roof.transparency = 1.0 if _roof_hidden else 0.0
 	_shell.add_child(_roof)
 
 
@@ -580,10 +650,14 @@ static func stone_face(along_x: bool, a0: float, a1: float, fixed: float, y0: fl
 ## Play-test 6: the Farmhouse, the Workers Hut and the Seed Hut are stone:
 ## irregular rubble with moss outside, whitewash inside.
 func _stone() -> bool:
-	return style == "farmhouse" or style == "hut" or style == "seed_shed"
+	return (style == "farmhouse" or style == "hut" or style == "seed_shed") and not _shack()
 
 
 func _colours() -> Dictionary:
+	if _shack():
+		# Play-test 13: a poor wooden hut (weathered boards, a plank roof).
+		return {"wall": BuildingLook.BOARDS[2], "wall_d": BuildingLook.BOARDS[0], "trim": BuildingLook.BOARDS[3], "base": Color("6b6158"),
+			"floor": Color("9c7f57"), "roof": BuildingLook.BOARDS[1], "roof_d": BuildingLook.BOARDS[0]}
 	if style == "barn":
 		return {"wall": Color("b5432f"), "wall_d": Color("8e3324"), "trim": Color("f4ecd8"), "base": Color("8a7f72"),
 			"floor": Color("d9b77a"), "roof": Color("7a5a3c"), "roof_d": Color("5e4430")}
@@ -618,7 +692,7 @@ func _wall_parts() -> Array:
 			p.append_array(_farmhouse_skin(seg, h, tall))
 		p.append(K.box(Vector3(seg[2] + 0.04, 0.3, seg[3] + 0.04), Vector3(seg[0], 0.15, seg[1]), c["base"]))
 		p.append(K.box(Vector3(seg[2] + 0.06, 0.1, seg[3] + 0.06), Vector3(seg[0], h + 0.05, seg[1]), c["trim"]))
-		if style == "barn":
+		if style == "barn" or _shack():
 			# Vertical boards.
 			var along_x: bool = seg[2] > seg[3]
 			var span: float = seg[2] if along_x else seg[3]
@@ -649,9 +723,11 @@ func _wall_parts() -> Array:
 		p.append_array(_room_parts())
 	if style == "seed_shed":
 		p.append_array(_seed_hut_parts())
+	if _look == BuildingLook.FINE and style != "farmhouse":
+		p.append_array(BuildingLook.fine_parts(AABB(Vector3(-w, 0, -d), Vector3(w * 2.0, back_height + 1.4, d * 2.0))))
 	if (style == "seed_shed" or style == "hut") and not "n" in wall_off:
 		for wx in [-size.x * 0.3, size.x * 0.3]:
-			p.append(K.box(Vector3(1.0, 0.8, 0.06), Vector3(wx, 1.7, -d + WALL * 0.5 + 0.03), Color("9fc6d9")))
+			p.append(K.box(Vector3(1.0, 0.8, 0.06), Vector3(wx, 1.7, -d + WALL * 0.5 + 0.03), _glass()))
 			p.append(K.box(Vector3(1.1, 0.08, 0.1), Vector3(wx, 1.26, -d + WALL * 0.5 + 0.05), c["trim"]))
 	# Door frames.
 	if door_width > 0.0:
@@ -1196,7 +1272,17 @@ func _roof_parts() -> Array:
 		out.append(K.box(Vector3(1.0, 0.7, 0.07), Vector3(door_x, back_height + 0.35, fz + 0.05), Models.WOOD_D))
 		return out
 	out.append(K.box(Vector3(door_width, door_h - front_height, 0.06), Vector3(door_x, front_height + (door_h - front_height) * 0.5, fz), Models.WOOD_D))
+	if _shack():
+		# Play-test 13: boards up the front wall, a patch nailed over a gap.
+		for i in int((size.x + WALL * 2.0) / 0.6):
+			var bx := sx0 + 0.3 + i * 0.6
+			if absf(bx - door_x) < door_width * 0.5 + 0.1:
+				continue
+			out.append(K.box(Vector3(0.05, fh, 0.04), Vector3(bx, fy, fz), c["wall_d"]))
+		out.append(K.box(Vector3(0.9, 0.5, 0.05), Vector3(sx1 - 1.0, back_height - 0.45, fz + 0.03), c["trim"], Vector3(0, 0, 8)))
 	var shutter: Color = Color("4f7a4a") if style == "seed_shed" else (ModelsV2.WOOD_SHUTTER if style == "hut" else c["trim"])
+	if _shack():
+		shutter = c["wall_d"]
 	var xs: Array = []
 	var span := size.x * 0.5 - 0.9
 	var k := -span
@@ -1205,7 +1291,7 @@ func _roof_parts() -> Array:
 			xs.append(k)
 		k += 2.2
 	for wx: float in xs:
-		out.append(K.box(Vector3(0.8, 0.7, 0.04), Vector3(wx, 1.65, fz), Color("9fc6d9")))
+		out.append(K.box(Vector3(0.8, 0.7, 0.04), Vector3(wx, 1.65, fz), _glass()))
 		out.append(K.box(Vector3(0.9, 0.1, 0.08), Vector3(wx, 1.25, fz + 0.02), c["trim"]))
 		out.append(K.box(Vector3(0.36, 0.76, 0.05), Vector3(wx - 0.6, 1.65, fz + 0.01), shutter))
 		out.append(K.box(Vector3(0.36, 0.76, 0.05), Vector3(wx + 0.6, 1.65, fz + 0.01), shutter))
@@ -1222,14 +1308,22 @@ func farmer_inside() -> bool:
 	var p := GameState.player()
 	if p == null or not p.is_inside_tree() or not is_visible_in_tree():
 		return false
-	if contains(p.global_position):
+	if on_floor(p.global_position):
 		return true
 	if link != &"":
 		for other: Node in get_tree().get_nodes_in_group("interiors"):
 			var ib := other as InteriorBuilding
-			if ib != null and ib != self and ib.link == link and ib.is_visible_in_tree() and ib.contains(p.global_position):
+			if ib != null and ib != self and ib.link == link and ib.is_visible_in_tree() and ib.on_floor(p.global_position):
 				return true
 	return false
+
+
+## Play-test 12: the farmer is in only once past the wall, on the floor. A
+## path that cut across a doorway outside opened the whole house for a moment
+## and shut it again: a flash of light over half the screen.
+func on_floor(world_pos: Vector3) -> bool:
+	var local := to_local(world_pos)
+	return absf(local.x) < size.x * 0.5 - 0.15 and absf(local.z) < size.y * 0.5 - 0.15
 
 
 func contains(world_pos: Vector3) -> bool:
@@ -1291,13 +1385,11 @@ func _set_roof_hidden(on: bool) -> void:
 	if not is_inside_tree():
 		_roof.visible = not on
 		return
-	_roof_tween = _roof.create_tween()
-	if on:
-		_roof_tween.tween_property(_roof, "transparency", 1.0, 0.25)
-		_roof_tween.tween_callback(func() -> void: _roof.visible = false)
-	else:
-		_roof.visible = true
-		_roof_tween.tween_property(_roof, "transparency", 0.0, 0.3)
+	# Play-test 12: on and off at once. The roof's toon shader is opaque, so
+	# the old 0.25 s "fade" on `transparency` showed nothing and then popped,
+	# and it put the roof in the transparent pass (no depth writes) meanwhile.
+	_roof.transparency = 0.0
+	_roof.visible = not on
 
 
 func _info() -> Dictionary:
@@ -1317,3 +1409,8 @@ func _info() -> Dictionary:
 				rows.append(Tappable.row("Rebuilt bigger at", "Bigger Hut %d" % nxt))
 		return {"title": title, "description": description, "rows": rows}
 	return {"title": title, "description": description, "rows": []}
+
+
+## Window glass (a shack has open holes with shutters, no glass).
+func _glass() -> Color:
+	return Color("3b3026") if _shack() else Color("9fc6d9")

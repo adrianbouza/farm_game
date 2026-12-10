@@ -212,6 +212,17 @@ func coach_step() -> Dictionary:
 				return _step("First: %s", _missing_name(u), pad)
 			if u.material_costs.is_empty() and u.heart_cost <= 0 and GameState.money < GameState.remaining_cost(u):
 				return _step_earn(from)
+			# Play-test 12: a building's materials are fetched first (chopped,
+			# mined or made), then carried to its pad.
+			if not u.material_costs.is_empty() and GameState.remaining_cost(u) <= GameState.money:
+				var missing := {}
+				for key in u.material_costs:
+					var need := GameState.material_needed(u, StringName(key))
+					if need > 0:
+						missing[key] = need
+				var step := _step_gather(missing, from, pad)
+				if not step.is_empty():
+					return step
 			return _step("Stand on the marked pad to pay for: %s", u.display_name, pad)
 		&"restore":
 			var r: RestorationData = GameState.restorations.get(g.target)
@@ -222,10 +233,33 @@ func coach_step() -> Dictionary:
 			var up: UpgradeData = GameState.upgrade_defs.get(g.target)
 			if up == null:
 				return {}
-			if not GameState.can_buy_upgrade(up) and up.material_costs.is_empty():
+			if not GameState.has_upgrade_materials(up):
+				return _step_gather(GameState.upgrade_materials(up), from, null)
+			if not GameState.can_buy_upgrade(up):
 				return _step_earn(from)
 			var st := UpgradeStation.for_tab(get_tree(), up.tab)
 			return _step("Tap this building and buy: %s", up.display_name, st.global_position if st != null and st.is_open() else null)
+	return {}
+
+
+## Play-test 12: where to get the first material in `mats` (item id -> count)
+## the farmer does not carry enough of: a tree, a rock or the workshop that
+## makes it. {} when everything is carried or stored (the pad is next).
+func _step_gather(mats: Dictionary, from: Vector3, _pad: Variant = null) -> Dictionary:
+	for key in mats:
+		var id := StringName(key)
+		if GameState.count_materials(id) >= int(mats[key]):
+			continue
+		var it: ItemData = GameState.items.get(id)
+		var name := it.display_name if it != null else String(id)
+		for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+			if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)):
+				var at: Variant = a.nearest_ready(from) if a.has_ready() else a.global_position
+				return _step("Stand next to a tree to chop logs" if id == &"log" else "Stand next to a rock to mine stone" if id == &"stone" else "Collect %s here", name, at, id)
+		for b: ProcessingBuilding in get_tree().get_nodes_in_group("buildings"):
+			if b.is_visible_in_tree() and b.recipes.any(func(r: RecipeData) -> bool: return r.output != null and r.output.id == id):
+				return _step("Make %s here", name, b.global_position, id)
+		return _step("First: %s", name, null, id)
 	return {}
 
 

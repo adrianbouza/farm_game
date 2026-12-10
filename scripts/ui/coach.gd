@@ -11,6 +11,12 @@ extends PanelContainer
 ## Play-test 8: the tutorial ends with the first customer served. From then on
 ## the guide comes up only when asked: the "?" badge (bottom left, while the
 ## line is hidden) keeps it on, step after step, until its cross is tapped.
+## Play-test 11: one card, where the goal note was (the note hides while the
+## card is up): the goal on a small first line, then what to do now, left
+## aligned. Its button says "Got it": it puts this step away, nothing more (the
+## cross had read as "turn all help off"). The next step comes up as usual
+## during the first steps; the "?" badge brings a step back. Turning the guide
+## off is in Settings > "Guide and tips".
 
 const POLL := 0.35
 ## How long the line stays up after the goal note is tapped (play-test 8:
@@ -20,10 +26,24 @@ const SHOW_TIME := 14.0
 ## the checkout sets the flag itself, so it ends even with the guide off).
 const LAST_FIRST_STEP := "counter_served_1"
 const MAX_WIDTH := 560.0
+## Play-test 11: the step's text size, and the smaller one when the card
+## would reach the middle of the screen (where the farmer stands).
+const TEXT := 19
+const TEXT_SMALL := 16
+const OK_HEIGHT := 40.0
+## The card ends above this share of the screen's height, or else it narrows
+## to a column left of this share of its width (a phone on its side).
+const MIDDLE_TOP := 0.38
+const MIDDLE_LEFT := 0.35
 const HELP_SIZE := 64.0
 
 var _icon: TextureRect
 var _label: Label
+## The goal this step belongs to (small, over the step).
+var _goal: Label
+var _ok: Button
+## The step put away with "Got it" (it stays away until the step changes).
+var _dismissed: String = ""
 var _hand: Control
 var _poll: float = 0.0
 var _key: String = ""
@@ -37,37 +57,60 @@ var help: WoodBadge
 
 
 func _ready() -> void:
-	theme_type_variation = "TagPanel"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme_type_variation = "NotePanel"        # the goal note's paper: it takes the note's place
+	mouse_filter = Control.MOUSE_FILTER_STOP     # (taps on the card do not reach the farm)
 	visible = false
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	# The goal and "Got it" on top, the step under them across the whole card
+	# (beside the button, the words were squeezed a word a line on a phone).
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(head)
+	_goal = UiKit.label("", 16, "MutedLabel")
+	_goal.name = "Goal"
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # (two lines at most)
+	_goal.max_lines_visible = 2
+	_goal.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_goal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_goal)
+	_ok = UiKit.button("Got it", "green", Vector2(0, OK_HEIGHT), 17)
+	_ok.name = "GotIt"
+	_ok.tooltip_text = "Hide this step"
+	_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ok.pressed.connect(got_it)
+	head.add_child(_ok)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(row)
+	col.add_child(row)
 	_hand = Control.new()
-	_hand.custom_minimum_size = Vector2(34, 34)
+	_hand.custom_minimum_size = Vector2(30, 30)
+	_hand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hand.draw.connect(func() -> void:
 		# A gold arrow pointing at the words' subject: "here".
 		var c := _hand.size * 0.5
-		var pts := PackedVector2Array([c + Vector2(13, 0), c + Vector2(-7, -11), c + Vector2(-3, 0), c + Vector2(-7, 11)])
+		var pts := PackedVector2Array([c + Vector2(12, 0), c + Vector2(-6, -10), c + Vector2(-2, 0), c + Vector2(-6, 10)])
 		_hand.draw_colored_polygon(pts, UiKit.GOLD)
 		pts.append(pts[0])
 		_hand.draw_polyline(pts, UiKit.INK, 3.0, true))
 	row.add_child(_hand)
-	_icon = UiKit.icon_rect(null, 34)
+	_icon = UiKit.icon_rect(null, 32)
+	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_icon.visible = false
 	row.add_child(_icon)
-	_label = UiKit.wrapped("", 20)
+	_label = UiKit.wrapped("", TEXT)
 	_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_label)
-	var off := UiKit.close_button("Turn off the guide")
-	off.name = "Off"
-	off.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	off.pressed.connect(turn_off)
-	row.add_child(off)
 	EventBus.goal_changed.connect(func() -> void: _poll = 0.0)
 	Loc.language_changed.connect(func(_code: String) -> void: _key = "")
 	help = WoodBadge.new("help", HELP_SIZE)
@@ -90,6 +133,7 @@ func ask() -> void:
 	if not enabled():
 		ProfileManager.set_setting("guide", true)
 	follow = true
+	_dismissed = ""
 	_key = ""
 	_poll = 0.0
 
@@ -99,9 +143,24 @@ static func enabled() -> bool:
 	return bool(ProfileManager.get_setting("guide"))
 
 
-## The cross on the line. During the tutorial: no more guide or tips until
+## Play-test 11: "Got it" puts this step away (the farmer has read it). The
+## next step comes up by itself during the first steps; after them the guide
+## waits for the "?" again. The guide stays on.
+func got_it() -> void:
+	AudioManager.play("click")
+	_dismissed = _key
+	follow = false
+	_left = 0.0
+	if not GameState.flags.has("guide_got_it"):
+		GameState.flags["guide_got_it"] = true
+		EventBus.banner.emit(tr("Tap ? to see the guide again"))
+	visible = false
+
+
+## Turns the guide off. During the tutorial: no more guide or tips until
 ## Settings (or the "?" badge) turns them on. After it: the line goes until the
-## "?" is tapped again.
+## "?" is tapped again. (Play-test 11: the card no longer has a button for
+## this; Settings > "Guide and tips" does it.)
 func turn_off() -> void:
 	AudioManager.play("click")
 	follow = false
@@ -129,6 +188,7 @@ func target() -> Variant:
 ## Brings the current step back up (the goal note was tapped).
 func remind() -> void:
 	_left = SHOW_TIME
+	_dismissed = ""
 	_key = ""
 	_poll = 0.0
 
@@ -148,7 +208,7 @@ func _process(delta: float) -> void:
 		ring.scale = Vector3(s, 1.0, s)
 		arrow.position.y = 2.3 + 0.22 * absf(sin(_t * 3.2))
 		arrow.rotation.y += real * 2.0
-	_place()
+	_place(real)
 
 
 func _refresh() -> void:
@@ -173,15 +233,25 @@ func _refresh() -> void:
 		_label.text = tr(text)
 		_icon.texture = UiKit.item_icon(step["icon"]) if step["icon"] != &"" else null
 		_icon.visible = _icon.texture != null
-		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
+		modulate.a = 0.0           # (fades in, in _place)
 		if first_steps():
 			AudioManager.play("pop", 1.25, -10.0)
 		_guide_to(pos)
 	_pos = pos
+	_goal.text = _goal_text()
+	_goal.visible = _goal.text != ""
 	var on := first_steps() or follow or _left > 0.0
-	visible = on
-	_show_beacon(pos if on else null)
+	# (put away with "Got it": the marker on the ground stays during the first steps)
+	visible = on and key != _dismissed
+	_show_beacon(pos if on and (visible or first_steps()) else null)
+
+
+## The goal this step is for, as the goal note says it ("" when there is none).
+func _goal_text() -> String:
+	var g := GoalTracker.current()
+	if g == null:
+		return ""
+	return tr(GoalTracker.text(g))
 
 
 func _hide() -> void:
@@ -256,24 +326,63 @@ static func _make_beacon() -> Node3D:
 	return root
 
 
-## Bottom centre of the HUD, above the tip card when one is up.
-func _place() -> void:
+## Play-test 11: top left, where the goal note is (the HUD hides the note
+## while the card is up), as wide as the HUD allows.
+func _place(real: float = 0.0) -> void:
 	_place_help()
 	if not visible:
 		return
 	var parent := get_parent() as Control
 	if parent == null:
 		return
-	var area := parent.size
 	var hud := get_tree().get_first_node_in_group("hud")
-	var free: Rect2 = hud.call("coach_area") if hud != null and hud.has_method("coach_area") else Rect2(Vector2.ZERO, area)
-	var w := minf(MAX_WIDTH, free.size.x)
+	# Play-test 11: a toast that finds no room beside the card shows over it,
+	# the card faded out until it is gone (about 2 s).
+	var yields: bool = hud != null and hud.has_method("guide_yields") and hud.call("guide_yields")
+	modulate.a = move_toward(modulate.a, 0.0 if yields else 1.0, real * 5.0)
+	_ok.mouse_filter = Control.MOUSE_FILTER_IGNORE if yields else Control.MOUSE_FILTER_STOP
+	var slot: Rect2 = hud.call("guide_slot") if hud != null and hud.has_method("guide_slot") else Rect2(Vector2(16, 90), Vector2(parent.size.x * 0.6, 0))
+	var w := minf(MAX_WIDTH, slot.size.x)
+	# Play-test 11: kept out of the middle of the screen. Too tall, it uses
+	# smaller words; on a phone on its side it becomes a column on the left.
+	var view := get_viewport().get_visible_rect().size
+	var origin := parent.global_position + slot.position
+	var px := TEXT
+	if origin.y + _height(w, TEXT) > view.y * MIDDLE_TOP:
+		px = TEXT_SMALL
+		if view.x > view.y and origin.y + _height(w, TEXT_SMALL) > view.y * MIDDLE_TOP:
+			w = clampf(view.x * MIDDLE_LEFT - 6.0 - origin.x, 200.0, w)
+	if _label.get_theme_font_size("font_size") != px:
+		_label.add_theme_font_size_override("font_size", px)
 	custom_minimum_size.x = w
-	# Room for the arrow, the icon and the Off cross beside the words.
-	_label.custom_minimum_size.x = maxf(80.0, w - 200.0)
+	_label.custom_minimum_size.x = _text_width(w)
+	_goal.custom_minimum_size.x = _goal_width(w)
 	reset_size()
 	size.x = w
-	position = Vector2(free.position.x + (free.size.x - w) * 0.5, free.end.y - size.y)
+	position = slot.position
+
+
+## Width of the step's words in a card `w` wide (beside the arrow and the icon).
+func _text_width(w: float) -> float:
+	var chrome := get_theme_stylebox("panel").get_minimum_size().x if has_theme_stylebox("panel") else 24.0
+	return maxf(80.0, w - chrome - 38.0 - (40.0 if _icon.visible else 0.0) - 2.0)
+
+
+## Width of the goal beside the "Got it" button.
+func _goal_width(w: float) -> float:
+	var chrome := get_theme_stylebox("panel").get_minimum_size().x if has_theme_stylebox("panel") else 24.0
+	return maxf(60.0, w - chrome - _ok.get_combined_minimum_size().x - 10.0)
+
+
+## Height of the card `w` wide with its words at `px`.
+func _height(w: float, px: int) -> float:
+	var chrome := get_theme_stylebox("panel").get_minimum_size().y if has_theme_stylebox("panel") else 24.0
+	var font := _label.get_theme_font("font")
+	var text_h := font.get_multiline_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, _text_width(w), px).y
+	text_h += maxf(0.0, text_h / maxf(1.0, font.get_height(px)) - 1.0) * float(_label.get_theme_constant("line_spacing"))
+	var goal_font := _goal.get_theme_font("font")
+	var goal_h := minf(goal_font.get_multiline_string_size(_goal.text, HORIZONTAL_ALIGNMENT_LEFT, _goal_width(w), 16).y, goal_font.get_height(16) * 2.0)
+	return chrome + maxf(OK_HEIGHT, goal_h) + 2.0 + maxf(text_h, 32.0)
 
 
 ## Play-test 8: the "?" sits at the bottom left of the guide's space while the
@@ -281,11 +390,10 @@ func _place() -> void:
 func _place_help() -> void:
 	if help == null or help.get_parent() == null:
 		return
-	var want := GameState.world() != null and not visible and (not first_steps() or not enabled())
+	# (play-test 11: also during the first steps, once a step was put away)
+	var want := GameState.world() != null and not visible
 	help.visible = want
 	if not want:
 		return
-	var parent := get_parent() as Control
 	var hud := get_tree().get_first_node_in_group("hud")
-	var free: Rect2 = hud.call("coach_area") if hud != null and hud.has_method("coach_area") else Rect2(Vector2.ZERO, parent.size)
-	help.position = Vector2(free.position.x, free.end.y - HELP_SIZE)
+	help.position = hud.call("help_spot") if hud != null and hud.has_method("help_spot") else Vector2(16, 160)

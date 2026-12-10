@@ -11,11 +11,16 @@ extends ItemContainer
 ## Pad centres, metres from the hórreo's centre across its long axis.
 const PAD_OFFSET := 2.0
 const PAD_SIZE := Vector3(1.1, 2.0, 1.8)
+## Play-test 13: a new hórreo is a plain wooden one; the hórreos' upgrade
+## rebuilds them all in granite (BuildingLook).
+const LOOK_UPGRADES := ["horreo_capacity"]
 
 var push_zone: TransferZone
 var pull_zone: TransferZone
 
 var _icons: Node3D
+var _model: Node3D
+var _look: int = -1
 
 
 func _ready() -> void:
@@ -25,7 +30,13 @@ func _ready() -> void:
 	if save_id == "":
 		save_id = String(name).to_snake_case()
 	access_offset = Vector3(PAD_OFFSET, 0, 0)
-	add_child(MeshKit.model("horreo"))
+	_build_model()
+	EventBus.upgrade_bought.connect(func(_id: StringName, _lv: int) -> void:
+		var was := _look
+		_build_model()
+		if _look != was:
+			BuildingLook.cheer(self, 2.6))
+	EventBus.pads_changed.connect(_build_model)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -160,3 +171,18 @@ static func overview_info() -> Dictionary:
 		"title": "Hórreos",
 		"description": "Each hórreo holds one kind of item. Push items in at the east side, pull them out at the west side.",
 		"rows": rows}
+
+
+## Its model for the look it has now (built again only when that changed).
+func _build_model() -> void:
+	var t := BuildingLook.tier(PackedStringArray(LOOK_UPGRADES))
+	if _model != null and t == _look:
+		return
+	_look = t
+	if _model != null:
+		remove_child(_model)
+		_model.queue_free()
+	_model = BuildingLook.model("horreo", t)
+	_model.name = "Model"
+	add_child(_model)
+	move_child(_model, 0)

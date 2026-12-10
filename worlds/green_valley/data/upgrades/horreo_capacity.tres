@@ -16,6 +16,7 @@ effect_per_level = 20
 extra_effects = {}
 effect_text = "Hórreo capacity {from} to {to}"
 material_costs = {}
+material_levels = [{"log": 6}, {"stone": 8}, {"plank": 10}, {"plank": 14, "stone": 10}, {"brick": 12}, {"brick": 18}]
 description = "Longer granaries: every hórreo holds 20 more."
 early_costs = PackedInt32Array(210, 300, 450)
 requires = &"horreo_1"

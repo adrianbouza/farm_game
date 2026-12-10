@@ -107,6 +107,78 @@ static func granite_walls(w: float, d: float, h: float, y0: float = 0.0, c: Vect
 ## of the wall; the track runs 2.4 m beyond it). A raised granite platform
 ## with a paved top, a white edge and a yellow safety line, a canopy on iron
 ## posts, two lamps, a bench and the name board.
+## Play-test 12: the station's ramp, from the wall's gap up to the platform
+## (local z -2.95 at the ground to -3.95 at the platform's 0.46 m).
+const STATION_RAMP := Vector2(1.0, 0.46)            # (run, rise)
+const STATION_RAMP_MID := Vector3(0, 0.23, -3.45)   # middle of its top face
+const STATION_RAMP_TILT := 0.4311                   # atan(0.46 / 1.0)
+const STATION_RAMP_UP := Vector3(0, 0.9086, 0.4176) # its top face's normal
+
+
+## The station's brick walls with a doorway in the front and in the back.
+static func _station_walls() -> Array:
+	var K := MeshKit
+	var out: Array = []
+	var rows := 5
+	var rh := 2.0 / rows
+	for r in rows:
+		var col := Models.BRICK if r % 2 == 0 else BRICK_D
+		var y := 0.08 + rh * (r + 0.5)
+		for zz: float in [0.62, -1.82]:
+			if y > 1.85:
+				out.append(K.box(v(2.6, rh, 0.16), v(0, y, zz), col))      # over the doorway
+			else:
+				for sx: float in [-1.0, 1.0]:
+					out.append(K.box(v(0.75, rh, 0.16), v(sx * 0.925, y, zz), col))
+		for sx2: float in [-1.0, 1.0]:
+			out.append(K.box(v(0.16, rh, 2.28), v(sx2 * 1.22, y, -0.6), col))
+	# Door frames.
+	for zz2: float in [0.62, -1.82]:
+		for sx3: float in [-1.0, 1.0]:
+			out.append(K.box(v(0.08, 1.8, 0.2), v(sx3 * 0.57, 0.98, zz2), Models.WOOD_D))
+		out.append(K.box(v(1.22, 0.1, 0.2), v(0, 1.88, zz2), Models.WOOD_D))
+	return out
+
+
+## Play-test 12: collision boxes of a model that is walked into or onto
+## ([size, Transform3D] each, local); empty for the others (one box round it).
+static func colliders(id: String) -> Array:
+	var out: Array = []
+	var box := func(size: Vector3, at: Vector3, basis: Basis = Basis()) -> void:
+		out.append([size, Transform3D(basis, at)])
+	match id:
+		"station":
+			for sx: float in [-1.0, 1.0]:
+				box.call(Vector3(0.2, 2.2, 2.6), Vector3(sx * 1.22, 1.1, -0.6))        # side walls
+				for zz: float in [0.62, -1.82]:
+					box.call(Vector3(0.75, 2.2, 0.2), Vector3(sx * 0.925, 1.1, zz))   # beside the doors
+				box.call(Vector3(0.2, 2.0, 0.2), Vector3(sx * 1.4, 1.0, 1.8))         # porch posts
+			box.call(Vector3(1.2, 0.6, 0.45), Vector3(-0.8, 0.3, 1.6))                  # the bench
+			# The ramp and the platform are floors (see floor_height); their two
+			# ends and the track's edge stop the farmer, and what stands on it.
+			box.call(Vector3(9.6, 1.6, 0.2), Vector3(0, 0.8, -5.5))
+			for ex: float in [-1.0, 1.0]:
+				box.call(Vector3(0.2, 1.6, 2.4), Vector3(ex * 4.6, 0.8, -4.4))
+			var top := 0.46
+			box.call(Vector3(1.3, 0.5, 0.45), Vector3(1.4, top + 0.25, -4.27))         # the bench
+			for px: float in [-2.8, 2.8]:
+				box.call(Vector3(0.18, 2.0, 0.18), Vector3(px, top + 1.0, -4.12))      # canopy posts
+			for px2: float in [-2.0, -0.6]:
+				box.call(Vector3(0.15, 2.0, 0.15), Vector3(px2, top + 1.0, -4.07))     # the name board's posts
+	return out
+
+
+## Play-test 12: the height of a model's walkable floor at `local` (x, z), or
+## -1 where it has none (the farmer is otherwise always on the ground).
+static func floor_height(id: String, local: Vector3) -> float:
+	if id == "station":
+		if absf(local.x) < 4.5 and local.z <= -3.87 and local.z >= -5.4:
+			return 0.46                                                   # the platform
+		if absf(local.x) < 0.7 and local.z < -2.95 and local.z > -3.95:
+			return clampf((-2.95 - local.z) / STATION_RAMP.x, 0.0, 1.0) * STATION_RAMP.y    # the ramp
+	return -1.0
+
+
 static func _station_platform() -> Array:
 	var K := MeshKit
 	var p: Array = []
@@ -122,7 +194,7 @@ static func _station_platform() -> Array:
 		for k in 2:
 			p.append(K.box(v(0.3, top * (2 - k) / 3.0, 1.3), v(sx * (4.65 + k * 0.3), top * (2 - k) / 6.0, z + 0.05), GRANITE[2]))
 	# The canopy over the middle.
-	for x: float in [-2.8, 0.0, 2.8]:
+	for x: float in [-2.8, 2.8]:      # (play-test 12: none in the middle, where the ramp arrives)
 		p.append(K.cyl(0.06, 0.07, 2.3, v(x, top + 1.15, z + 0.5), NAVY, v(0, 0, 0), 8))
 		p.append(K.box(v(0.1, 0.1, 0.9), v(x, top + 2.2, z + 0.05), NAVY, v(-12, 0, 0)))
 	p.append(K.box(v(6.6, 0.1, 1.6), v(0, top + 2.4, z - 0.05), Color("2a4266"), v(-8, 0, 0)))
@@ -1144,9 +1216,16 @@ static func parts(id: String) -> Array:
 			p.append(K.sph(0.08, v(-0.2, 0.5, 2.26), FLOWERS[0]))
 			return p
 		"station":
-			var p: Array = [K.box(v(3.2, 0.3, 4.2), v(0, 0.15, 0), STONE)]
-			p.append_array(walls(2.6, 2.6, 2.0, Models.BRICK, BRICK_D, 5, 0.3, v(0, 0, -0.6)))
-			p.append(K.box(v(0.8, 1.3, 0.1), v(0, 0.95, 0.72), Models.WOOD_D)); p.append(K.box(v(0.5, 0.5, 0.1), v(0.85, 1.5, 0.72), Color("bfe3f5")))
+			# Play-test 12: the farmer walks through the station, in at its
+			# front door and out at the back, through a gap in the farm's wall
+			# and up a ramp onto the platform (see colliders()).
+			var p: Array = [K.box(v(3.2, 0.08, 4.2), v(0, 0.04, 0), STONE)]
+			p.append_array(_station_walls())
+			p.append(K.box(v(0.5, 0.5, 0.1), v(0.85, 1.5, 0.72), Color("bfe3f5")))
+			# Out at the back: flagstones to the wall's gap, then the ramp.
+			for k in 3:
+				p.append(K.box(v(1.3, 0.04, 0.34), v(0, 0.02, -2.25 - k * 0.38), GRANITE[k % 4]))
+			p.append(K.box(v(1.3, 0.1, STATION_RAMP.length()), STATION_RAMP_MID - STATION_RAMP_UP * 0.05, GRANITE[1], v(rad_to_deg(STATION_RAMP_TILT), 0, 0)))
 			for i in 4:
 				var k := i / 4.0
 				p.append(K.box(v(3.4 * (1.0 - k * 0.5), 0.24, 3.6 * (1.0 - k * 0.5)), v(0, 2.42 + i * 0.24, -0.4), NAVY if i % 2 == 0 else Color("2a4266")))

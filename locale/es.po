@@ -4295,3 +4295,75 @@ msgstr "Cada parcela da un solo cultivo: el de su cartel."
 
 msgid "Stand on the pad to buy the next level"
 msgstr "Ponte en la marca para comprar el siguiente nivel"
+
+msgid "%d harvests per planting"
+msgstr "%d cosechas por siembra"
+
+msgid "Crops grow back %d times before the cell needs digging again. Improve the soil for more harvests, and at the top level the crops regrow on their own."
+msgstr "Los cultivos vuelven a crecer %d veces antes de que haya que cavar la celda de nuevo. Mejora la tierra para tener más cosechas; en el nivel máximo los cultivos vuelven a crecer solos."
+
+msgid "Crops here regrow on their own: a planted cell never needs digging again."
+msgstr "Aquí los cultivos vuelven a crecer solos: una celda plantada nunca hay que volver a cavarla."
+
+msgid "Crops regrow on their own!"
+msgstr "¡Los cultivos vuelven a crecer solos!"
+
+msgid "Crops regrow on their own"
+msgstr "Los cultivos vuelven a crecer solos"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "For ever"
+msgstr "Para siempre"
+
+msgid "Got it"
+msgstr "Entendido"
+
+msgid "Hide this step"
+msgstr "Ocultar este paso"
+
+msgid "Improve soil: %s"
+msgstr "Mejorar la tierra: %s"
+
+msgid "Next level"
+msgstr "Siguiente nivel"
+
+msgid "Richer soil: %d harvests per planting"
+msgstr "Tierra más rica: %d cosechas por siembra"
+
+msgid "Soil level"
+msgstr "Nivel de la tierra"
+
+msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows the crop on its sign."
+msgstr "Ponte sobre la tierra salvaje para cavarla, pasa por encima con restos y luego con un sobre de semillas. Cada parcela da el cultivo de su cartel."
+
+msgid "Tap ? to see the guide again"
+msgstr "Toca ? para volver a ver la guía"
+
+msgid "Stand next to a tree to chop logs"
+msgstr "Ponte junto a un árbol para cortar troncos"
+
+msgid "Stand next to a rock to mine stone"
+msgstr "Ponte junto a una roca para sacar piedra"
+
+msgid "Collect %s here"
+msgstr "Recoge %s aquí"
+
+msgid "Timber walls on a stone footing round the seed counters, with a slate roof."
+msgstr "Paredes de madera sobre un zócalo de piedra alrededor de los mostradores de semillas, con tejado de pizarra."
+
+msgid "Sementeira"
+msgstr "Sementeira"
+
+msgid "%s rebuilt in stone!"
+msgstr "¡%s reconstruida en piedra!"
+
+msgid "%s rebuilt!"
+msgstr "¡%s reconstruido!"
+
+msgid "A plain wooden shed round the seed counters. Its upgrades rebuild it in stone."
+msgstr "Un cobertizo sencillo de madera alrededor de los mostradores de semillas. Sus mejoras lo reconstruyen en piedra."
+
+msgid "A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger."
+msgstr "Una cabaña de madera donde viven los trabajadores. Tócala (o usa el menú Mejoras) para contratar, entrenar y hacer sitio a más: sus mejoras la reconstruyen en piedra y más grande."

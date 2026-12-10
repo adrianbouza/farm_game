@@ -42,6 +42,10 @@ var armed: bool = false
 ## True if the pad cannot take anything now (no money): the fill turns red.
 var stuck: bool = false
 
+## Play-test 11: how fast the shown fill catches up (a pad loading one item at
+## a time sets this high, so the bar follows each item's load exactly).
+var follow_rate: float = 2.5
+
 var _mat: ShaderMaterial
 var _shown: float = 0.0
 var _shown_progress: float = 0.0
@@ -112,7 +116,7 @@ func _process(delta: float) -> void:
 	_t += real
 	# While arming, the fill sweeps up to what is already paid.
 	var target := progress if armed else 0.0
-	_shown_progress = move_toward(_shown_progress, target, real * 2.5) if target > _shown_progress else target
+	_shown_progress = move_toward(_shown_progress, target, real * follow_rate) if target > _shown_progress else target
 	_mat.set_shader_parameter("shown", _shown)
 	_mat.set_shader_parameter("progress", _shown_progress)
 	_mat.set_shader_parameter("pulse", 0.0 if armed else 0.5 + 0.5 * sin(_t * 9.0))

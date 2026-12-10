@@ -177,6 +177,11 @@ func _customers() -> void:
 	for i in 6:
 		GameState.buy_upgrade(&"wide_shelves")
 	t.check(is_equal_approx(GameState.get_stat("shelf_capacity"), 42.0), "Wide Shelves: +6 per level, from 6 up to 42 (v5)")
+	# (play-test 13: an upgrade sold at a building takes materials too)
+	var mats := GameState.upgrade_materials(GameState.upgrade_defs[&"team_spirit"] as UpgradeData, 0)
+	for k in mats:
+		for n in int(mats[k]):
+			t._player.stack.push(StringName(k))
 	GameState.buy_upgrade(&"team_spirit")
 	t.check(is_equal_approx(GameState.get_stat("helper_speed_mult"), 1.05), "Team Spirit: helpers 5% faster per level")
 	stand.set_process(true)

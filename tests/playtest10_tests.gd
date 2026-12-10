@@ -2,9 +2,9 @@ extends RefCounted
 ## Play-test 10: the Farmhouse and the Seed Hut are built as the farm grows
 ## (a plot and an open-air counter at first); the farmland's gaps open onto
 ## the tracks between the blocks; the Farmhouse's front wings are one storey
-## under one lean-to roof falling to the road, with no glazed galería; the
-## Farm Stand's upgrades have pads; every pad's border lights up and fills
-## while the farmer stands on it.
+## under one lean-to roof falling to the road, with no glazed galería; every
+## pad's border lights up and fills while the farmer stands on it. (The Farm
+## Stand's upgrade pads went again in play-test 11.)
 ## Called by tests/v5_tests.gd (also with --v5); `--p10` runs only these.
 
 var t: Node          # the test runner (check, _fresh, _sim, _teleport, _node)
@@ -15,7 +15,6 @@ func run(runner: Node) -> void:
 	await _start_buildings()
 	await _farmland_gaps()
 	await _house()
-	await _upgrade_pads()
 	await _borders()
 
 
@@ -40,9 +39,11 @@ func _start_buildings() -> void:
 	await t._sim(1.0)
 	t.check(house.is_standing() and (house.get_node("Shell") as Node3D).visible and not house.get_node("Before").visible
 		and (house.get("_body") as StaticBody3D).collision_layer != 0, "the Farmhouse is built with its Kitchen")
-	GameState.unlock(&"seeds_wheat")
+	# (play-test 12: the wheat seeds no longer raise it: it is built on its own
+	# pad, from logs and stone; see playtest12_tests.gd)
+	GameState.unlock(&"seed_hut")
 	await t._sim(1.0)
-	t.check(hut.is_standing() and (hut.get_node("Shell") as Node3D).visible, "the Seed Hut is built with the wheat seeds")
+	t.check(hut.is_standing() and (hut.get_node("Shell") as Node3D).visible, "the Seed Hut is built on its pad")
 
 
 func _farmland_gaps() -> void:
@@ -111,40 +112,6 @@ func _roof_y(b: InteriorBuilding, x: float, z: float) -> float:
 		if hit != null and (hit as Vector3).y < 5.0:
 			best = maxf(best, (hit as Vector3).y)
 	return best
-
-
-func _upgrade_pads() -> void:
-	print("\n[play-test 10] the Farm Stand's upgrades have pads")
-	await t._fresh(1.0, true, false)
-	await t._sim(0.7)
-	var pads: Array = t.get_tree().get_nodes_in_group(UpgradePad.GROUP)
-	t.check(pads.size() == 4, "four upgrade pads stand by the market (%d)" % pads.size())
-	t.check(pads.all(func(p: UpgradePad) -> bool: return not p.is_shown()), "none shows during the first steps (the first $10 is for Farm Block 1)")
-	await t._fresh(1.0)
-	GameState.money = 5000
-	await t._sim(0.7)
-	var level_pad := t._node("World/Pads/UpgradePad_stand_level") as UpgradePad
-	var shelves_pad := t._node("World/Pads/UpgradePad_wide_shelves") as UpgradePad
-	t.check(level_pad.is_shown() and not shelves_pad.is_shown(), "the Stand Level pad shows; Wide Shelves waits for the wheat shelf")
-	var before := GameState.money
-	var price := level_pad.cost()
-	t._teleport(level_pad.global_position)
-	await t._sim(0.25)
-	t.check(level_pad.border.active, "standing on it lights its border")
-	var waited := 0.0
-	while GameState.get_upgrade_level(&"stand_level") < 1 and waited < 4.0:
-		await t._sim(0.1)
-		waited += 0.1
-	t.check(GameState.get_upgrade_level(&"stand_level") == 1 and GameState.money == before - price,
-		"standing on it buys the next level (%s, after %.1f s)" % [GameState.format_money(price), waited])
-	t._teleport(level_pad.global_position + Vector3(0, 0, 4.0))
-	await t._sim(0.25)
-	t.check(not level_pad.border.active, "stepping off puts the border out")
-	GameState.money = 1
-	t._teleport(level_pad.global_position)
-	await t._sim(2.5)
-	t.check(GameState.get_upgrade_level(&"stand_level") == 1 and level_pad.border.stuck,
-		"with too little money it buys nothing and the border turns red")
 
 
 func _borders() -> void:

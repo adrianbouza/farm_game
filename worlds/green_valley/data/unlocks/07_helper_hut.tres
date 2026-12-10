@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"helper_hut"
+display_name = "Workers Hut"
+kind = &"building"
+order = 7
+money_cost = 30
+material_costs = {}
+prerequisites = Array[StringName]([&"seeds_wheat"])
+target_node = NodePath("World/Buildings/HelperHut")
+heart_cost = 0
+track = &"main"
+description = "A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

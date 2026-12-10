@@ -30,6 +30,10 @@ func _ready() -> void:
 	_font = fv
 	if "--theme" in OS.get_cmdline_user_args():
 		_build_theme()
+	elif "--logo" in OS.get_cmdline_user_args():
+		# Play-test 13: only the title sign (the game's name changed).
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+		await _paint("logo_sign", Vector2i(720, 300), func(c: CanvasItem) -> void: _logo(c))
 	else:
 		await _paint_all()
 	get_tree().quit()
@@ -325,7 +329,8 @@ func _heart_patch(c: CanvasItem) -> void:
 	c.draw_polyline(outline, INK, 2.0, true)
 
 
-## "Harvest Haul" painted on a wooden sign (our own lettering and layout).
+## "Sementeira" painted on a wooden sign (our own lettering and layout).
+## Play-test 13: the game's new name, on one line, as large as the board allows.
 func _logo(c: CanvasItem) -> void:
 	_box(c, Rect2(14, 22, 692, 262), 34, Color(0, 0, 0, 0.25), Color.TRANSPARENT, 0)
 	for i in 3:
@@ -335,17 +340,21 @@ func _logo(c: CanvasItem) -> void:
 	for p: Vector2 in [Vector2(40, 40), Vector2(680, 40), Vector2(40, 240), Vector2(680, 240)]:
 		c.draw_circle(p, 8, INK)
 		c.draw_circle(p - Vector2(1.5, 1.5), 4.5, Color("d9d9d9"))
-	var lines := [["Harvest", 128, Color("fff6e3"), 122.0], ["Haul", 128, Color("ffd23f"), 236.0]]
-	for line: Array in lines:
-		var text: String = line[0]
-		var size: int = line[1]
-		var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var pos := Vector2(360 - w * 0.5, line[3])
-		c.draw_string_outline(_font, pos + Vector2(0, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
-		c.draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
-		c.draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, line[2])
-	# A little sprout between the words.
-	c.draw_set_transform(Vector2(590, 168), 0.0, Vector2(1.6, 1.6))
+	var text := "Sementeira"
+	var size := 128
+	while size > 60 and _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 590.0:
+		size -= 2
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos := Vector2(360 - w * 0.5, 140.0 + size * 0.36)
+	c.draw_string_outline(_font, pos + Vector2(0, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
+	c.draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
+	# Cream, with the last letters in gold.
+	var head := text.substr(0, 7)
+	c.draw_string(_font, pos, head, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff6e3"))
+	var head_w := _font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	c.draw_string(_font, pos + Vector2(head_w, 0), text.substr(7), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ffd23f"))
+	# A sprout springing from the top of the word.
+	c.draw_set_transform(Vector2(360 + w * 0.5 - 18, 140.0 - size * 0.42), -0.3, Vector2(1.5, 1.5))
 	_leaf(c, LEAF, LEAF_D.darkened(0.3))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

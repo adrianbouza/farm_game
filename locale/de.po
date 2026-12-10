@@ -4295,3 +4295,75 @@ msgstr "Jeder Feldblock trägt eine Pflanze: die auf seinem Schild."
 
 msgid "Stand on the pad to buy the next level"
 msgstr "Stell dich auf das Feld, um die nächste Stufe zu kaufen"
+
+msgid "%d harvests per planting"
+msgstr "%d Ernten pro Aussaat"
+
+msgid "Crops grow back %d times before the cell needs digging again. Improve the soil for more harvests, and at the top level the crops regrow on their own."
+msgstr "Die Pflanzen wachsen %d-mal nach, bevor die Zelle wieder umgegraben werden muss. Verbessere den Boden für mehr Ernten; auf der höchsten Stufe wachsen die Pflanzen von selbst nach."
+
+msgid "Crops here regrow on their own: a planted cell never needs digging again."
+msgstr "Hier wachsen die Pflanzen von selbst nach: Eine bepflanzte Zelle muss nie wieder umgegraben werden."
+
+msgid "Crops regrow on their own!"
+msgstr "Die Pflanzen wachsen von selbst nach!"
+
+msgid "Crops regrow on their own"
+msgstr "Die Pflanzen wachsen von selbst nach"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "For ever"
+msgstr "Für immer"
+
+msgid "Got it"
+msgstr "Verstanden"
+
+msgid "Hide this step"
+msgstr "Diesen Schritt ausblenden"
+
+msgid "Improve soil: %s"
+msgstr "Boden verbessern: %s"
+
+msgid "Next level"
+msgstr "Nächste Stufe"
+
+msgid "Richer soil: %d harvests per planting"
+msgstr "Reicherer Boden: %d Ernten pro Aussaat"
+
+msgid "Soil level"
+msgstr "Bodenstufe"
+
+msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows the crop on its sign."
+msgstr "Stell dich auf wildes Land, um es umzugraben, geh mit Abfällen darüber und dann mit einer Samentüte. Ein Feldblock trägt die Pflanze auf seinem Schild."
+
+msgid "Tap ? to see the guide again"
+msgstr "Tippe auf ?, um die Anleitung wieder zu sehen"
+
+msgid "Stand next to a tree to chop logs"
+msgstr "Stell dich neben einen Baum, um Holz zu hacken"
+
+msgid "Stand next to a rock to mine stone"
+msgstr "Stell dich neben einen Felsen, um Stein abzubauen"
+
+msgid "Collect %s here"
+msgstr "Sammle hier %s"
+
+msgid "Timber walls on a stone footing round the seed counters, with a slate roof."
+msgstr "Holzwände auf einem Steinsockel rund um die Samentheken, mit einem Schieferdach."
+
+msgid "Sementeira"
+msgstr "Sementeira"
+
+msgid "%s rebuilt in stone!"
+msgstr "%s in Stein neu gebaut!"
+
+msgid "%s rebuilt!"
+msgstr "%s neu gebaut!"
+
+msgid "A plain wooden shed round the seed counters. Its upgrades rebuild it in stone."
+msgstr "Ein schlichter Holzschuppen um die Saatguttheken. Seine Verbesserungen bauen ihn in Stein neu."
+
+msgid "A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger."
+msgstr "Eine Holzhütte, in der die Arbeiter wohnen. Tippe sie an (oder nutze das Menü Verbesserungen), um anzuheuern, zu trainieren und Platz für mehr zu schaffen: Ihre Verbesserungen bauen sie in Stein und größer neu."

@@ -12,6 +12,15 @@ const PIG_UNLOCK := &"pig_pen"
 ## Play-test 7: the scraps pile in front of the drop pad instead of beside the
 ## bin, so the bin, its pad and its pile fit a narrow strip in a corner.
 @export var scraps_ahead: bool = false
+## Play-test 11: the bin in the middle, its pad on one side (local -x) and its
+## scraps pile on the other (local +x), all in one row along a narrow strip,
+## with room to walk past on the `walk_side` (local +z = 1, -z = -1).
+@export var side_pad: bool = false
+@export var walk_side: float = 1.0
+
+const SIDE_PAD := Vector3(-1.55, 0, 0)
+const SIDE_PAD_SIZE := Vector2(1.6, 1.5)      # (local x along the row, z across it)
+const SIDE_SCRAPS := Vector3(1.95, 0, 0)
 
 var scraps: PileContainer
 var dumped_total: int = 0
@@ -25,6 +34,9 @@ var _half: int = 0
 var _float_accum: int = 0
 var _float_timer: float = 0.0
 var _lid_open: float = 0.0
+## Play-test 11: one item at a time, with a bar round the pad.
+var loader := PadLoader.new()
+var border: PadBorder
 
 
 func _init() -> void:
@@ -35,7 +47,9 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("bins")
 	add_to_group("item_sources")
-	access_offset = Vector3(0, 0, 1.45)      # helpers stand on the drop pad
+	var pad_at := SIDE_PAD if side_pad else Vector3(0, 0, 1.45)
+	var pad_size := SIDE_PAD_SIZE if side_pad else Vector2(1.9, 1.6)
+	access_offset = pad_at      # helpers stand on the drop pad
 	add_child(MeshKit.model("compost_bin"))
 	_lid = Node3D.new()
 	_lid.position = Vector3(0, 1.0, -0.55)
@@ -64,14 +78,18 @@ func _ready() -> void:
 	_area.collision_layer = 0
 	_area.collision_mask = 2
 	_area.monitorable = false
-	_area.position = Vector3(0, 0, 1.45)
+	_area.position = pad_at
 	var a_shape := CollisionShape3D.new()
 	var a_box := BoxShape3D.new()
-	a_box.size = Vector3(1.9, 2.0, 1.6)
+	a_box.size = Vector3(pad_size.x, 2.0, pad_size.y)
 	a_shape.shape = a_box
 	a_shape.position.y = 1.0
 	_area.add_child(a_shape)
-	_area.add_child(MeshKit.ground_quad(Vector2(1.9, 1.6), Color(0.45, 0.3, 0.15, 0.4), 0.025))
+	_area.add_child(MeshKit.ground_quad(pad_size, Color(0.45, 0.3, 0.15, 0.4), 0.025))
+	border = PadBorder.make(pad_size)
+	border.name = "Border"
+	border.follow_rate = 60.0
+	_area.add_child(border)
 	add_child(_area)
 	# Scraps output.
 	scraps = PileContainer.new()
@@ -82,6 +100,9 @@ func _ready() -> void:
 	scraps.set_item_type(&"scraps")
 	scraps.position = Vector3(0, 0, 3.3) if scraps_ahead else Vector3(2.0, 0, 0)
 	scraps.access_offset = Vector3(0, 0, 1.2) if scraps_ahead else Vector3(1.35, 0, 0)
+	if side_pad:
+		scraps.position = SIDE_SCRAPS
+		scraps.access_offset = Vector3(0, 0, 1.0 * walk_side)
 	add_child(scraps)
 	Furniture.dress_output(scraps, &"scraps")
 	var take := TransferZone.create(scraps, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.8))
@@ -184,20 +205,21 @@ func _physics_process(delta: float) -> void:
 		if player == null:
 			_stand = 0.0
 			_grass_visit = false
+			loader.reset()
 		_timer = 0.0
+		border.show_state(player != null, false, 0.0)
 		return
 	# Play-test 7: a bin takes everything, always (full scraps or not). Cut
 	# grass goes in first, then the rest of the stack.
 	if player.stack.count(&"cut_grass") > 0:
 		_grass_visit = true
-	_stand += delta
-	if _stand < Config.BIN_STAND_DELAY:
-		return
-	_timer += delta
+	# Play-test 11: the bar runs round the pad for every item (see PadLoader).
+	var n := loader.step(delta, PadLoader.is_still(player))
+	border.show_state(true, true, loader.progress())
 	var guard := 0
-	while _timer >= Config.BIN_DUMP_INTERVAL and guard < 32:
+	while n > 0 and guard < 32:
 		guard += 1
-		_timer -= Config.BIN_DUMP_INTERVAL
+		n -= 1
 		var grass_first := player.stack.count(&"cut_grass") > 0
 		var id := player.stack.pop_matching(func(x: StringName) -> bool: return not grass_first or x == &"cut_grass")
 		if id == &"":

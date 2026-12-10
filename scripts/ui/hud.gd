@@ -76,6 +76,9 @@ var _arrow: Control
 var _banner_box: VBoxContainer
 var _ticket_box: VBoxContainer
 var _banner: PanelContainer
+## Play-test 11: the toast at the top has no room beside the guide's card
+## (see guide_yields).
+var _guide_hit: bool = false
 var _banner_label: Label
 var _banner_tween: Tween
 var _upgrade_panel: FitPanel
@@ -93,6 +96,7 @@ var _press_ms: int = -100000
 var _arrow_target: Variant = null    # world position the arrow leads to
 var _slow: float = 0.0
 var _sub_screen: bool = false        # settings / outfit opened from the pause menu
+var _sub_dismissed: bool = false     # play-test 13: closed with its X, not Back
 var _banners_queued: bool = false
 var _tips: TipCard
 var _coach: Coach
@@ -302,6 +306,10 @@ func _ready() -> void:
 	_pause.connect("outfit_requested", _open_sub.bind("outfit"))
 	_pause.connect("home_requested", _save_and_go_home)
 	_settings.closed.connect(_close_sub)
+	# Play-test 13: Back returns to the pause menu; the close button goes
+	# straight back to the farm.
+	_settings.call("set_outer_back", func() -> void: pass)
+	_settings.dismissed.connect(func() -> void: _sub_dismissed = true)
 
 	if Config.debug_overlay_enabled:
 		_debug = DebugOverlay.new()
@@ -437,8 +445,10 @@ func layout_rects() -> Dictionary:
 ## True if a screen position is on a HUD element. The joystick ignores
 ## touches that start there, and so do taps on the world.
 func covers(pos: Vector2) -> bool:
-	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar, _tips]:
-		if c.visible and c.get_global_rect().has_point(pos):
+	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar, _tips, _coach, _coach.help]:
+		if c == _coach and guide_yields():
+			continue
+		if c != null and c.visible and c.get_global_rect().has_point(pos):
 			return true
 	return _card.covers(pos)
 
@@ -504,6 +514,18 @@ func _place_banners() -> void:
 		obstacles.append(_note)
 	if _note_badge.visible:
 		obstacles.append(_note_badge)
+	# Play-test 11: the guide's card is taller than the note was. A toast goes
+	# beside it if there is room, or else over it while the card fades out.
+	_guide_hit = false
+	if _coach != null and _coach.visible:
+		var card := Rect2(_coach.position, _coach.size)
+		if Rect2(x, y, box.x, maxf(box.y, 44.0)).grow(6.0).intersects(card):
+			if card.end.x + 14.0 + box.x <= row_to:
+				x = card.end.x + 14.0
+			else:
+				_guide_hit = true
+		if not _guide_hit:
+			obstacles.append(_coach)
 	for attempt in obstacles.size() + 1:
 		var moved := false
 		var r := Rect2(x, y, box.x, maxf(box.y, 44.0)).grow(6.0)
@@ -666,11 +688,44 @@ func _refresh_goal() -> void:
 func _set_note_open(open: bool) -> void:
 	_note_open = open
 	_note_idle = 0.0
-	var has_goal := GoalTracker.current() != null
-	_note.visible = open and has_goal
-	_note_tack.visible = open and has_goal
-	_note_badge.visible = not open and has_goal
+	_sync_note()
 	_queue_banners()
+
+
+## Play-test 11: the guide's card takes the note's place while it is up (one
+## box at a time: the card says the goal too).
+func _sync_note() -> void:
+	var has_goal := GoalTracker.current() != null
+	var guide_up := _coach != null and _coach.visible
+	var want := [_note_open and has_goal and not guide_up, _note_open and has_goal and not guide_up, not _note_open and has_goal and not guide_up]
+	if [_note.visible, _note_tack.visible, _note_badge.visible] == want:
+		return
+	_note.visible = want[0]
+	_note_tack.visible = want[1]
+	_note_badge.visible = want[2]
+	_queue_banners()
+
+
+## Where the guide's card goes: the note's place, under the plank, at most
+## NOTE_SHARE of the screen wide (or the width between the edge and the menu).
+func guide_slot() -> Rect2:
+	var view := get_viewport().get_visible_rect().size
+	var area := _area.size
+	var w := minf(maxf(view.x * NOTE_SHARE, 300.0), _menu_btn.position.x - 14.0 - EDGE)
+	if _ticket_box.get_child_count() > 0 and _ticket_box.visible:
+		w = minf(w, maxf(260.0, _ticket_box.position.x - 12.0 - EDGE))
+	return Rect2(_note.position, Vector2(minf(w, area.x - EDGE * 2.0), 0.0))
+
+
+## Where the guide's "?" badge waits: under the note (or its notebook badge).
+func help_spot() -> Vector2:
+	var below := _note.position.y + (_note.size.y if _note.visible else NOTE_BADGE) + 10.0
+	return Vector2(EDGE, below)
+
+
+## True while a toast shows over the guide's card (the card fades out).
+func guide_yields() -> bool:
+	return _guide_hit and _banner != null and _banner.visible
 
 
 func journal_open() -> bool:
@@ -783,6 +838,10 @@ func _close_sub() -> void:
 	if not _sub_screen:
 		return
 	_sub_screen = false
+	if _sub_dismissed:
+		_sub_dismissed = false
+		SceneRouter.set_pause("menu", false)
+		return
 	if _editor != null:
 		_editor_host.visible = false
 		_editor.queue_free()
@@ -879,6 +938,7 @@ func _process(delta: float) -> void:
 		_note_idle += real
 		if _note_idle >= JOURNAL_IDLE:
 			_set_note_open(false)
+	_sync_note()
 	_slow += real
 	if _slow >= 0.5:
 		_slow = 0.0
@@ -940,9 +1000,15 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Opens the card of whatever is under `screen_pos`; tapping empty ground closes it.
 func tap(screen_pos: Vector2) -> Tappable:
 	var hit := pick(screen_pos)
+	# Play-test 11: a building that sells upgrades opens them at once (its
+	# card is a button away in the panel: "Details").
+	var station := UpgradeStation.of_building(hit.get_parent()) if hit != null else null
 	if hit != null and hit.on_tap.is_valid():
 		_card.close()
 		hit.on_tap.call()
+	elif station != null:
+		AudioManager.play("click", 1.05)
+		open_station(station)
 	elif hit != null:
 		_card.open(hit)
 	else:
