@@ -26,6 +26,9 @@ func _ready() -> void:
 		var full := MeshKit.model(node_data.model)
 		full.position = pos
 		full.rotation.y = fmod(i * 2.399, TAU)
+		# Play-test 9: a woodland, not a row of copies: the trees differ in height.
+		if node_data.model == "wood_tree":
+			full.scale = Vector3.ONE * (0.88 + 0.24 * fposmod(sin(i * 12.9898) * 43758.5453, 1.0))
 		add_child(full)
 		var stump := MeshKit.model(node_data.depleted_model)
 		stump.position = pos

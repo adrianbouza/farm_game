@@ -349,17 +349,81 @@ static func parts(id: String) -> Array:
 				K.box(v(0.34, 0.34, 0.26), v(0, 0.26, 0), Config.COL_HEART, v(0, 0, 45)),
 			]
 		# ------------------------------------------------------------ gathering
+		# Play-test 9: the trees to fell are eucalyptus, after the player's
+		# drawing: a tall, slender, pale trunk flared brown at the foot, with
+		# grey-brown patches of peeling bark; branches that fork up and out; and
+		# drooping, ragged teal clumps of leaves at their tips.
 		"wood_tree":
-			return [
-				K.cyl(0.2, 0.28, 1.5, v(0, 0.75, 0), Color("8a5a36"), v(0, 0, 0), 8),
-				K.sph(0.85, v(0, 2.1, 0), LEAF, v(1, 0.95, 1)),
-				K.sph(0.55, v(0.5, 1.75, 0.3), Models.GREEN_D), K.sph(0.5, v(-0.5, 1.8, -0.25), Models.GREEN_L),
+			var bark := Color("ece4d2")
+			var patch := Color("b9a68a")
+			var foot := Color("94704a")
+			var leaf := Color("5c9c8a")
+			var leaf_d := Color("44806f")
+			var leaf_l := Color("86bcaa")
+			# A limb from a to b (a cylinder turned along the line).
+			var limb := func(a: Vector3, b: Vector3, r_end: float, r_start: float) -> Dictionary:
+				var d := (b - a).normalized()
+				var e := Basis(Quaternion(Vector3.UP, d)).get_euler()
+				return K.cyl(r_end, r_start, a.distance_to(b), (a + b) * 0.5, bark, v(rad_to_deg(e.x), rad_to_deg(e.y), rad_to_deg(e.z)), 6)
+			var p: Array = [
+				# The flared foot and the trunk.
+				K.cyl(0.15, 0.26, 0.4, v(0, 0.2, 0), foot, v(0, 0, 0), 8),
+				K.cyl(0.12, 0.15, 0.5, v(0, 0.65, 0), Color("c7ad8a"), v(0, 0, 0), 8),
+				K.cyl(0.085, 0.12, 2.8, v(0, 2.3, 0), bark, v(0, 0, 0), 8),
+				K.cyl(0.05, 0.085, 1.5, v(0.04, 4.45, 0), bark, v(0, 0, 3), 7),
+				# Roots.
+				K.box(v(0.38, 0.1, 0.11), v(0.2, 0.05, 0.04), foot, v(0, 15, -12)),
+				K.box(v(0.11, 0.1, 0.34), v(-0.05, 0.05, 0.2), foot, v(12, -20, 0)),
+				K.box(v(0.32, 0.09, 0.1), v(-0.19, 0.045, -0.09), foot, v(0, -30, 12)),
+				# Peeling bark.
+				K.box(v(0.04, 0.6, 0.1), v(0.1, 1.55, 0.05), patch, v(0, 25, 2)),
+				K.box(v(0.04, 0.45, 0.09), v(-0.09, 2.35, 0.06), patch, v(0, -40, -2)),
+				K.box(v(0.04, 0.5, 0.08), v(0.05, 3.1, -0.07), patch, v(0, 70, 3)),
+				K.box(v(0.035, 0.35, 0.07), v(-0.06, 3.7, 0.04), patch, v(0, -15, -2)),
+				# Branches, forking up and out.
+				limb.call(v(0, 2.5, 0), v(0.95, 3.7, 0.12), 0.035, 0.07),
+				limb.call(v(0, 2.15, 0), v(-0.9, 3.25, -0.15), 0.035, 0.07),
+				limb.call(v(0.02, 3.55, 0), v(-0.5, 4.4, 0.4), 0.03, 0.06),
+				limb.call(v(0.02, 3.8, 0), v(0.62, 4.55, -0.35), 0.03, 0.06),
+				limb.call(v(0.45, 3.05, 0.06), v(0.15, 3.0, 0.62), 0.025, 0.04),
 			]
+			# Leaf clumps at the tips: a feathery tuft of narrow strands that fan
+			# out and droop, darker below, lighter on top.
+			var k := 0
+			for c: Array in [[v(0.05, 5.1, 0.0), 0.75], [v(0.98, 3.8, 0.12), 0.65], [v(-0.92, 3.35, -0.15), 0.6],
+					[v(-0.52, 4.5, 0.4), 0.58], [v(0.64, 4.65, -0.36), 0.58], [v(0.15, 3.05, 0.66), 0.42]]:
+				var at: Vector3 = c[0]
+				var r: float = c[1]
+				p.append(K.sph(r * 0.55, at - v(0, r * 0.05, 0), leaf_d, v(1.0, 0.5, 1.0)))
+				p.append(K.sph(r * 0.42, at + v(0, r * 0.1, 0), leaf, v(1.0, 0.5, 1.0)))
+				# Lower ring: long, hanging strands.
+				for j in 8:
+					var yaw := j * 45.0 + k * 17.0
+					var droop := 48.0 + 8.0 * float(j % 2)
+					var length := r * (1.05 + 0.15 * float((j + k) % 3))
+					var dir := Basis.from_euler(Vector3(deg_to_rad(droop), deg_to_rad(yaw), 0)) * Vector3(0, 0, 1)
+					p.append(K.box(v(0.17, 0.035, length), at + dir * length * 0.5 - v(0, r * 0.08, 0), leaf_d if j % 2 == 0 else leaf, v(droop, yaw, 0)))
+				# Upper ring: shorter, flatter strands.
+				for j in 6:
+					var yaw2 := j * 60.0 + 30.0 + k * 11.0
+					var length2 := r * 0.8
+					var dir2 := Basis.from_euler(Vector3(deg_to_rad(22.0), deg_to_rad(yaw2), 0)) * Vector3(0, 0, 1)
+					p.append(K.box(v(0.16, 0.035, length2), at + dir2 * length2 * 0.5 + v(0, r * 0.12, 0), leaf if j % 2 == 0 else leaf_l, v(22.0, yaw2, 0)))
+				# A tuft standing up in the middle.
+				p.append(K.box(v(0.1, 0.035, r * 0.55), at + v(0, r * 0.32, 0), leaf_l, v(-60, k * 40.0, 0)))
+				k += 1
+			return p
 		"wood_stump":
 			return [
-				K.cyl(0.26, 0.3, 0.35, v(0, 0.175, 0), Color("8a5a36"), v(0, 0, 0), 8),
-				K.cyl(0.22, 0.22, 0.02, v(0, 0.36, 0), Color("e3c08a"), v(0, 0, 0), 8),
-				K.sph(0.12, v(0.2, 0.42, 0.1), Models.GREEN_L, v(1, 0.5, 1)),
+				K.cyl(0.22, 0.34, 0.42, v(0, 0.21, 0), Color("94704a"), v(0, 0, 0), 8),
+				K.cyl(0.21, 0.21, 0.02, v(0, 0.43, 0), Color("e8c999"), v(0, 0, 0), 8),
+				K.cyl(0.13, 0.13, 0.02, v(0, 0.445, 0), Color("d4ac76"), v(0, 0, 0), 8),
+				K.cyl(0.05, 0.05, 0.02, v(0, 0.455, 0), Color("b98a5e"), v(0, 0, 0), 8),
+				K.box(v(0.5, 0.12, 0.14), v(0.3, 0.06, 0.05), Color("94704a"), v(0, 15, -12)),
+				K.box(v(0.14, 0.12, 0.45), v(-0.06, 0.06, 0.3), Color("94704a"), v(12, -20, 0)),
+				K.box(v(0.4, 0.11, 0.13), v(-0.28, 0.05, -0.12), Color("94704a"), v(0, -30, 12)),
+				K.box(v(0.18, 0.05, 0.07), v(0.42, 0.03, 0.35), Color("e8c999"), v(0, 35, 0)),
+				K.box(v(0.14, 0.05, 0.06), v(-0.35, 0.03, 0.32), Color("e8c999"), v(0, -50, 0)),
 			]
 		"rock":
 			return [

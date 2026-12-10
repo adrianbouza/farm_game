@@ -118,7 +118,7 @@ msgstr ""
 msgid "waiting %d%%, hauling %d%%"
 msgstr ""
 
-#: autoload/game_state.gd:735
+#: autoload/game_state.gd:737
 msgid "%s: full grown!"
 msgstr ""
 
@@ -1042,7 +1042,7 @@ msgstr ""
 msgid "Barn"
 msgstr ""
 
-#: scenes/buildings/farmhouse.tscn:17
+#: scenes/buildings/farmhouse.tscn:18
 msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."
 msgstr ""
 
@@ -1078,7 +1078,7 @@ msgstr ""
 msgid "Seed Hut"
 msgstr ""
 
-#: scenes/buildings/seed_hut.tscn:13
+#: scenes/buildings/seed_hut.tscn:14
 msgid "Seed packets for every crop. Stand on a counter's mat to buy them."
 msgstr ""
 
@@ -1374,75 +1374,75 @@ msgstr ""
 msgid "Water"
 msgstr ""
 
-#: scripts/farm/field.gd:586
+#: scripts/farm/field.gd:590
 msgid "%d cells"
 msgstr ""
 
-#: scripts/farm/field.gd:599
+#: scripts/farm/field.gd:603
 msgid "Farm Block %d"
 msgstr ""
 
-#: scripts/farm/field.gd:597
+#: scripts/farm/field.gd:601
 msgid "Harvests per planting"
 msgstr ""
 
-#: scripts/farm/field.gd:594
+#: scripts/farm/field.gd:598
 msgid "Need scraps"
 msgstr ""
 
-#: scripts/farm/field.gd:596
+#: scripts/farm/field.gd:600
 msgid "Ready to plant"
 msgstr ""
 
-#: scripts/farm/field.gd:587
+#: scripts/farm/field.gd:591
 msgid "Ripe now"
 msgstr ""
 
-#: scripts/farm/field.gd:600
+#: scripts/farm/field.gd:604
 msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed packet. A block grows one crop: the first packet sets it. Crops grow back %d times before the cell needs digging again."
 msgstr ""
 
-#: scripts/farm/field.gd:592
+#: scripts/farm/field.gd:596
 msgid "To dig"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:219
+#: scripts/farm/gather_area.gd:222
 msgid "%d %s each"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:219
+#: scripts/farm/gather_area.gd:222
 msgid "Gives"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:222
+#: scripts/farm/gather_area.gd:225
 msgid "Ready now"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:221
+#: scripts/farm/gather_area.gd:224
 msgid "Regrows in"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:193
+#: scripts/farm/seed_stall.gd:205
 msgid "%s Seeds"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:133
+#: scripts/farm/seed_stall.gd:140
 msgid "Free"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:198
+#: scripts/farm/seed_stall.gd:210
 msgid "Harvests per packet"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:194
+#: scripts/farm/seed_stall.gd:206
 msgid "Not for sale yet: buy the %s seeds on the pad in front of this counter."
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:197
+#: scripts/farm/seed_stall.gd:209
 msgid "Packet"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:196
+#: scripts/farm/seed_stall.gd:208
 msgid "Stand on the mat to buy packets. Each packet plants one composted cell."
 msgstr ""
 
@@ -1754,6 +1754,10 @@ msgstr ""
 msgid "Digs worn-out cells, adds scraps and plants the same crop again."
 msgstr ""
 
+#: scripts/ui/tip_card.gd:19
+msgid "Each block grows one crop: the one on its sign."
+msgstr ""
+
 #: scripts/ui/tip_card.gd:28
 msgid "Faster than walking, it hops over wooden fences (not stone walls) and carries 12 items in its basket. Take and park it by the Farmhouse."
 msgstr ""
@@ -1784,10 +1788,6 @@ msgstr ""
 
 #: scripts/ui/tip_card.gd:28
 msgid "The bicycle"
-msgstr ""
-
-#: scripts/ui/tip_card.gd:19
-msgid "The first seed you plant in a block sets its crop: one crop per block."
 msgstr ""
 
 #: scripts/ui/tip_card.gd:21
@@ -1958,84 +1958,96 @@ msgstr ""
 msgid "Your helpers kept selling for %s"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:571
+#: scripts/unlock/restoration_site.gd:580
 msgid " restored"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:337
+#: scripts/unlock/restoration_site.gd:342
 msgid "#hearts"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:339
+#: scripts/unlock/restoration_site.gd:344
 msgid "#money"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:545
+#: scripts/unlock/restoration_site.gd:554
 msgid "%d of %d"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:417
+#: scripts/unlock/restoration_site.gd:422
 msgid "%s restored!"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:361
+#: scripts/unlock/restoration_site.gd:366
 msgid "Clear %d%%"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:543
+#: scripts/unlock/restoration_site.gd:552
 msgid "Needs first"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:540
+#: scripts/unlock/restoration_site.gd:549
 msgid "Not ready yet"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:538
+#: scripts/unlock/restoration_site.gd:547
 msgid "Restored"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:545
+#: scripts/unlock/restoration_site.gd:554
 msgid "Stage"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:346
+#: scripts/unlock/restoration_site.gd:351
 msgid "Stage %d/%d"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:547
+#: scripts/unlock/restoration_site.gd:556
 msgid "Stand on the pad to clear the rubble"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:547
+#: scripts/unlock/restoration_site.gd:556
 msgid "To do"
 msgstr ""
 
-#: scripts/unlock/restoration_site.gd:557
+#: scripts/unlock/restoration_site.gd:566
 msgid "When finished"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:388
+#: scripts/unlock/unlock_pad.gd:430
 msgid " (God mode supplies everything)"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:381
+#: scripts/unlock/unlock_pad.gd:423
 msgid "Hearts"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:388
+#: scripts/unlock/unlock_pad.gd:430
 msgid "How"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:387
+#: scripts/unlock/unlock_pad.gd:429
 msgid "Needs"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:379
+#: scripts/unlock/unlock_pad.gd:421
 msgid "Price"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:388
+#: scripts/unlock/unlock_pad.gd:430
 msgid "Stand on the pad to pay"
+msgstr ""
+
+#: scripts/unlock/unlock_pad.gd:80
+msgid "Unlock"
+msgstr ""
+
+#: scripts/unlock/upgrade_pad.gd:202
+msgid "Next"
+msgstr ""
+
+#: scripts/unlock/upgrade_pad.gd:203
+msgid "Stand on the pad to buy the next level"
 msgstr ""
 
 #: scripts/world/chain_tracker.gd:143
@@ -2114,23 +2126,23 @@ msgstr ""
 msgid "Welcome gift"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1179
+#: scripts/world/interior_building.gd:1312
 msgid "%d of %d taken"
 msgstr ""
 
-#: scripts/world/interior_building.gd:236
+#: scripts/world/interior_building.gd:343
 msgid "%s rebuilt: %s!"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1179
+#: scripts/world/interior_building.gd:1312
 msgid "Beds"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1184
+#: scripts/world/interior_building.gd:1317
 msgid "Bigger Hut %d"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1184
+#: scripts/world/interior_building.gd:1317
 msgid "Rebuilt bigger at"
 msgstr ""
 
@@ -2192,10 +2204,6 @@ msgstr ""
 
 #: scripts/world/stage_building.gd:681
 msgid "Home. It grows as the farm does."
-msgstr ""
-
-#: scripts/world/stage_building.gd:685
-msgid "Next"
 msgstr ""
 
 #: scripts/world/stage_building.gd:64
@@ -3986,11 +3994,11 @@ msgstr ""
 msgid "The grocer's van takes a mixed load."
 msgstr ""
 
-#: worlds/green_valley/map.tscn:530
+#: worlds/green_valley/map.tscn:531
 msgid "Barnyard"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:542
+#: worlds/green_valley/map.tscn:543
 msgid "Sheep Meadow"
 msgstr ""
 

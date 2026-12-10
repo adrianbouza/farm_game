@@ -558,9 +558,11 @@ func waiting_for(u: UnlockData) -> String:
 		var need := int(u.requires_upgrade[up])
 		if get_upgrade_level(StringName(up)) < need:
 			var def: UpgradeData = upgrade_defs.get(StringName(up))
+			# Play-test 9: the name is translated before the level is added
+			# ("Stand Level 3" is no text of its own to translate).
 			if def != null and def.max_level == 1:
-				return def.display_name      # a one-off upgrade (a recipe): just its name
-			return "%s %d" % [def.display_name if def != null else String(up), need]
+				return tr(def.display_name)      # a one-off upgrade (a recipe): just its name
+			return "%s %d" % [tr(def.display_name) if def != null else String(up), need]
 	return ""
 
 

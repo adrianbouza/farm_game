@@ -29,6 +29,8 @@ var _built: Node3D            # finished stages + pieces of the current one
 var _pieces: Array = []       # per stage: Array of part lists
 var _shown: int = 0
 var _pad: Node3D
+## Play-test 10: the progress bar along the pad's border.
+var border: PadBorder
 var _area: Area3D
 var _tag: Node3D
 var _badges: Dictionary = {}  # key -> Badge
@@ -276,6 +278,9 @@ func _build_pad() -> void:
 	add_child(_pad)
 	_pad.add_child(MeshKit.ground_quad(pad_size, Color(1.0, 0.75, 0.4, 0.28), 0.02))
 	_pad.add_child(UnlockPad.rope_outline(pad_size, Config.COL_SITE))
+	border = PadBorder.make(pad_size)
+	border.name = "Border"
+	_pad.add_child(border)
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = 2
@@ -453,6 +458,8 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not is_active():
+		if border != null:
+			border.show_state(false, false, 0.0)
 		return
 	var player: Player = null
 	for b in _area.get_overlapping_bodies():
@@ -461,7 +468,9 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		_stand = 0.0
 		_pay = 0.0
+		border.show_state(false, false, 0.0)
 		return
+	border.show_state(true, _stand >= Config.UNLOCK_STAND_DELAY, stage_progress())
 	if _stand < Config.UNLOCK_STAND_DELAY:
 		if player.velocity.length() < GameState.get_stat("player_speed") * 0.5:
 			_stand += delta

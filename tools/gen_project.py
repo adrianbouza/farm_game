@@ -451,12 +451,13 @@ def opening(centre, half=1.2):
     return (centre, half)
 
 
-# The farmland's gaps line up with the hall's north doors (south side). On the
-# north side there is one behind every plot, straight across lane L3 to its
-# workshop's trays: crops go from the bed to the trays without a detour round
-# the beds (gaps between the beds made the walk 2 m longer each way).
-FARM_DOORS_X = [SX - 8.1, SX, SX + 8.1]
-FARM_BACK_X = sorted(PLOT_X)
+# Play-test 10: every gap in the farmland's fence opens onto a track between
+# two blocks, north and south, never onto a block (the blocks reach almost to
+# the fence: a gap behind a block made the farmer walk over it to get out).
+# The hall's west and east north doors face two of the south gaps; its middle
+# door is half a block from the next ones, along the lane.
+FARM_DOORS_X = [(a + b) / 2 for a, b in zip(sorted(PLOT_X), sorted(PLOT_X)[1:])]
+FARM_BACK_X = FARM_DOORS_X
 FARM_SIDE_GAP_Z = -2.3
 # fences: (axis, fixed coordinate, from, to, [gate centres or opening(centre, half)])
 # Play-test 4: the property's limits are Galician stone walls (the farm's edge,
@@ -482,7 +483,7 @@ WOOD_FENCES = [
     ("z", BARN_YARD[0] + BARN_YARD[2], BARN_YARD[1], BARN_YARD[1] + BARN_YARD[3], []),
     ("z", LANE_A[0], BARNYARD_N, L1[0], [-0.5]), ("x", L1[0], WEST, LANE_A[0], [BACK_DOOR_X]),
     # the farmland: one fenced block with gaps to the hall, the tall grass and the side lanes
-    ("x", FL_Z1, FL_X0, FL_X1, [opening(x) for x in FARM_DOORS_X]),
+    ("x", FL_Z1, FL_X0, FL_X1, [opening(x, 1.0) for x in FARM_DOORS_X]),
     ("x", FL_Z0, FL_X0, FL_X1, [opening(x, 1.0) for x in FARM_BACK_X]),
     # Play-test 7: the side gaps open on the north half of the strips (the bins'
     # pads and scraps piles fill the south half).
@@ -827,6 +828,11 @@ hire_runner("carrier_jam_shelf", "Runner: Jam Cottage", 10000, ["harvester_straw
 # Shop comes from the pacing plan; the Stall has no planks in it because the
 # Woodlot only opens at minute 15 and the Stall is due around minute 6.
 STAND_PAD = (STAND[0] - 6.0, STAND[1] + 7.7)    # in front of the hall, west of its door
+# Play-test 10: the Farm Stand's upgrades also have pads, in a row in front of
+# the hall, east of its door (the Stand Level nearest the door: it is on offer
+# from the start). Each shows while its upgrade is on offer and not maxed.
+STAND_UPGRADE_PADS = [(uid, (STAND[0] + 4.0 + 2.6 * k, STAND_PAD[1]))
+                      for k, uid in enumerate(["stand_level", "wide_shelves", "piggy_bank", "premium_labels"])]
 stage("stand_stall", "Farm Stall", "stand", 400, {}, [], STAND_PAD, requires={"stand_level": 3},
       text="A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale.",
       effects={"shelf_slots": 4.0, "queue_max": 2.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
@@ -1350,7 +1356,7 @@ DECOR_V2 = [
 ]
 DECOR = [
     ("flower_pot", STAND[0] + 13.0, L1[1] + 0.6, 0, 1.0), ("flower_pot", STAND[0] + 2.8, STAND[1] + 6.9, 0, 1.0),
-    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 6.4, STAND[1] + 7.6, 0, 1.0), ("barrel", STAND[0] + 10.6, STAND[1] + 7.2, 10, 1.0),
+    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 14.4, STAND[1] + 8.0, 0, 1.0), ("barrel", STAND[0] + 13.9, STAND[1] + 6.6, 10, 1.0),
 ]
 
 # ============================================================ writers
@@ -1640,6 +1646,7 @@ def gen_scenes():
     script_scene("scenes/market/checkout.tscn", "Checkout", "Node3D", "scripts/market/checkout.gd")
     script_scene("scenes/market/cash_pad.tscn", "CashPad", "Node3D", "scripts/market/cash_pad.gd")
     script_scene("scenes/unlock/unlock_pad.tscn", "UnlockPad", "Node3D", "scripts/unlock/unlock_pad.gd")
+    script_scene("scenes/unlock/upgrade_pad.tscn", "UpgradePad", "Node3D", "scripts/unlock/upgrade_pad.gd")
     script_scene("scenes/unlock/build_site.tscn", "BuildSite", "Node3D", "scripts/unlock/unlock_pad.gd", {"site_style": "true"})
     script_scene("scenes/unlock/zone_gate.tscn", "ZoneGate", "Node3D", "scripts/unlock/zone_gate.gd")
     script_scene("scenes/world/ground.tscn", "Ground", "Node3D", "scripts/world/ground.gd")
@@ -1656,11 +1663,11 @@ def gen_scenes():
     # Play-test 6: the Farmhouse's wings (see COTTAGE); play-test 7: four, round a square.
     house = {"style": '"farmhouse"', "link": '&"farmhouse"'}
     script_scene("scenes/buildings/farmhouse.tscn", "Farmhouse", "Node3D", "scripts/world/interior_building.gd",
-                 dict(house, size="Vector2(%s, %s)" % COTTAGE_SIZE, title='"Farmhouse"', back_height="3.0", room='"loom"',
+                 dict(house, size="Vector2(%s, %s)" % COTTAGE_SIZE, title='"Farmhouse"', back_height="3.0", room='"loom"', appears_with='&"house_kitchen"',
                       door_x=num(COTTAGE_DOOR_X), door_width="1.4", east_door_z="0.8", east_door_width="1.6",
                       description='"Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."'))
     script_scene("scenes/buildings/farmhouse_kitchen.tscn", "FarmhouseKitchen", "Node3D", "scripts/world/interior_building.gd",
-                 dict(house, size="Vector2(%s, %s)" % HOUSE_KITCHEN_SIZE, title='"Farmhouse Kitchen"', back_height="2.7", room='"kitchen"',
+                 dict(house, size="Vector2(%s, %s)" % HOUSE_KITCHEN_SIZE, title='"Farmhouse Kitchen"', back_height="2.4", room='"kitchen"',
                       wall_off='"n"', roof_along_z="true", upper_floor="false", door_width="0.0",
                       east_door_z=num(KITCHEN_DOOR_Z), east_door_width="2.0",
                       description='"The Farmhouse\'s kitchen, where the Sauce Kitchen\'s range stands."'))
@@ -1671,12 +1678,12 @@ def gen_scenes():
                       east_door_z=num(BAKEHOUSE_EAST_DOOR_Z), east_door_width="2.0",
                       description='"The Farmhouse\'s bakehouse, where the Bakery\'s oven stands."'))
     script_scene("scenes/buildings/jam_room.tscn", "JamRoom", "Node3D", "scripts/world/interior_building.gd",
-                 dict(house, size="Vector2(%s, %s)" % JAM_ROOM_SIZE, title='"Jam Room"', back_height="2.7", room='"jam"',
+                 dict(house, size="Vector2(%s, %s)" % JAM_ROOM_SIZE, title='"Jam Room"', back_height="2.4", room='"jam"',
                       wall_off='"nw"', roof_along_z="true", upper_floor="false", door_width="0.0",
                       east_door_z=num(JAM_DOOR_Z), east_door_width="2.0",
                       description='"The Farmhouse\'s jam room, where the Jam Cottage\'s stove stands. Its east door is the house\'s front door."'))
     script_scene("scenes/buildings/seed_hut.tscn", "SeedHut", "Node3D", "scripts/world/interior_building.gd",
-                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Seed Hut"', "back_height": "2.6",
+                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Seed Hut"', "back_height": "2.6", "appears_with": '&"seeds_wheat"',
                   "door_x": num(SEED_HUT_DOOR_X), "door_width": "2.0",
                   "description": '"Seed packets for every crop. Stand on a counter\'s mat to buy them."'})
     script_scene("scenes/farm/seed_stall.tscn", "SeedStall", "Node3D", "scripts/farm/seed_stall.gd")
@@ -2096,6 +2103,11 @@ def gen_main():
         node("Pad_" + u["id"], "World/Pads", inst=site_scene if u["mats"] else pad_scene, props={
             "transform": xform(u["pad"][0], u["pad"][1]), "unlock_id": '&"%s"' % u["id"],
             "footprint": "Vector2(%s, %s)" % (num(float(u["fp"][0])), num(float(u["fp"][1])))})
+
+    upgrade_pad_scene = res("upgrade_pad", "PackedScene", "scenes/unlock/upgrade_pad.tscn")
+    for (uid, (x, z)) in STAND_UPGRADE_PADS:
+        node("UpgradePad_" + uid, "World/Pads", inst=upgrade_pad_scene, props={
+            "transform": xform(x, z), "upgrade_id": '&"%s"' % uid, "footprint": "Vector2(2.2, 2.2)"})
 
     # The upgrade stations (a marker on each building that sells upgrades).
     node("Stations", "World", ntype="Node3D")

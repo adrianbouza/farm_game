@@ -193,6 +193,8 @@ static func _primitive(part: Dictionary) -> PrimitiveMesh:
 		PRISM:
 			var pr := PrismMesh.new()
 			pr.size = part["size"]
+			# (0 or 1: a right-angled wedge, its tall side on the left or the right)
+			pr.left_to_right = float(part.get("ltr", 0.5))
 			return pr
 		SPHERE, DOME:
 			var s := SphereMesh.new()

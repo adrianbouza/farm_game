@@ -10,6 +10,7 @@ size = Vector2(8.0, 6.0)
 title = "Farmhouse"
 back_height = 3.0
 room = "loom"
+appears_with = &"house_kitchen"
 door_x = 2.2
 door_width = 1.4
 east_door_z = 0.8

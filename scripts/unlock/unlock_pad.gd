@@ -33,6 +33,8 @@ var _mat_timer: float = 0.0
 var _tween: Tween
 var _tap: Tappable
 var ring: ProgressRing
+## Play-test 10: the progress bar along the border (lit while the farmer is on the pad).
+var border: PadBorder
 var _mat_streak: int = 0
 ## Shown, but waiting for an upgrade level (GameState.waiting_for): it takes nothing yet.
 var _locked: bool = false
@@ -60,6 +62,9 @@ func _build() -> void:
 	var orange := site_style or not data.material_costs.is_empty()
 	_root.add_child(MeshKit.ground_quad(footprint, Color(1.0, 0.75, 0.4, 0.26) if orange else Color(1, 1, 1, 0.2), 0.02))
 	_root.add_child(rope_outline(footprint, Config.COL_SITE if orange else ROPE))
+	border = PadBorder.make(footprint)
+	border.name = "Border"
+	_root.add_child(border)
 	if site_style:
 		_root.add_child(site_props(footprint, data.material_costs.keys()))
 	# Where to stand.
@@ -71,11 +76,15 @@ func _build() -> void:
 
 	# "unlock" hint lying on the ground.
 	var hint := Label3D.new()
-	hint.text = "unlock"
+	# (play-test 9: "Unlock", a word the translations know; Label3D translates it)
+	hint.text = "Unlock"
 	hint.font = UiKit.font()
 	hint.font_size = 56
 	# Play-test 5: smaller on small pads, so the word stays inside the rope.
 	hint.pixel_size = 0.0047 if minf(footprint.x, footprint.y) < 2.6 else 0.006
+	# A longer word in another language ("Desbloquear") is set smaller, to fit
+	# where the six letters of "unlock" did.
+	hint.pixel_size *= minf(1.0, 6.5 / maxf(1.0, float(tr("Unlock").length())))
 	# A soft brown outline keeps the word readable on the ring's pale band,
 	# on grass and on the dirt road.
 	hint.outline_size = 12
@@ -318,8 +327,35 @@ func _process(_delta: float) -> void:
 	_title.visible = Badge.label_shown(global_position)
 
 
+## 0..1: how much of the whole price (money, hearts and every material) is paid.
+func paid_fraction() -> float:
+	if data == null:
+		return 0.0
+	var parts := 0.0
+	var paid := 0.0
+	if data.money_cost > 0:
+		parts += 1.0
+		paid += 1.0 - float(GameState.remaining_cost(data)) / data.money_cost
+	if data.heart_cost > 0:
+		parts += 1.0
+		paid += 1.0 - float(GameState.remaining_hearts(data)) / data.heart_cost
+	for key in data.material_costs:
+		var need := int(data.material_costs[key])
+		if need > 0:
+			parts += 1.0
+			paid += minf(1.0, float(GameState.material_delivered(data, StringName(key))) / need)
+	return paid / parts if parts > 0.0 else 1.0
+
+
+## True if the farmer stands on this pad (it may still be arming).
+func player_on() -> bool:
+	return border != null and border.active
+
+
 func _physics_process(delta: float) -> void:
 	if not _shown or _done or _locked:
+		if border != null:
+			border.show_state(false, false, 0.0)
 		return
 	var player: Player = null
 	for b in _area.get_overlapping_bodies():
@@ -329,9 +365,14 @@ func _physics_process(delta: float) -> void:
 		_stand_time = 0.0
 		_pay_accum = 0.0
 		_mat_streak = 0
+		border.show_state(false, false, 0.0)
 		return
+	var armed := _stand_time >= Config.UNLOCK_STAND_DELAY
+	# (red when nothing more can go in: no money left and no material carried)
+	var broke := armed and GameState.remaining_cost(data) > 0 and GameState.money <= 0 and data.material_costs.is_empty()
+	border.show_state(true, armed, paid_fraction(), broke)
 	# Walking across the pad does not count as standing on it.
-	if _stand_time < Config.UNLOCK_STAND_DELAY:
+	if not armed:
 		if player.velocity.length() < GameState.get_stat("player_speed") * 0.5:
 			_stand_time += delta
 		return
@@ -339,6 +380,7 @@ func _physics_process(delta: float) -> void:
 	_drain_hearts(delta)
 	_pull_materials(delta, player)
 	if GameState.is_paid_up(data):
+		border.show_state(true, true, 1.0)
 		_complete()
 
 

@@ -815,7 +815,8 @@ func _audio() -> void:
 	print("\n[v4 audio] music")
 	var player := AudioManager.music_player()
 	var stream := load(AudioManager.MUSIC_PATH) as AudioStreamOggVorbis
-	check(stream != null and stream.loop and absf(stream.get_length() - 17.78) < 0.2, "music is an OGG Vorbis file that loops")
+	# Play-test 10: about two minutes (52 bars at 108 bpm), not an 18-second loop.
+	check(stream != null and stream.loop and absf(stream.get_length() - 115.56) < 0.3, "music is a two-minute OGG Vorbis file that loops (%.1f s)" % (stream.get_length() if stream != null else 0.0))
 	var world := GameState.world_data
 	check(world != null and world.music != null and world.music.resource_path == AudioManager.MUSIC_PATH and not ResourceLoader.exists("res://audio/music.wav"),
 		"Green Valley points at music.ogg; the old WAV is gone")
@@ -987,7 +988,7 @@ func _audio() -> void:
 	# Step 4: the debug lines. The playback position must keep growing.
 	var line := AudioManager.debug_line()
 	check(line.contains("music playing: yes") and line.contains("bus: 60%") and line.contains("last: "), "debug overlay line: music playing, bus volume, last audio event")
-	check(line.contains("pos: ") and line.contains(" of 17.8 s") and line.contains("(%.1f dB" % linear_to_db(0.6)), "debug overlay line: playback position, stream length, Music bus volume in dB")
+	check(line.contains("pos: ") and line.contains(" of %.1f s" % (load(AudioManager.MUSIC_PATH) as AudioStream).get_length()) and line.contains("(%.1f dB" % linear_to_db(0.6)), "debug overlay line: playback position, stream length, Music bus volume in dB")
 	var pos_a := AudioManager.music_position()
 	await _wait(0.5)
 	check(AudioManager.music_position() > pos_a, "the playback position grows while the music plays (%.2f to %.2f s)" % [pos_a, AudioManager.music_position()])

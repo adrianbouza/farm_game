@@ -1,6 +1,6 @@
 """Encodes the music loop as OGG Vorbis (v4, Section 3.2: 96 to 128 kbps).
 
-The track itself is written by tools/gen_audio.py as a 17.78 s mono WAV
+The track itself is written by tools/gen_audio.py as a mono WAV (play-test 10: 52 bars, 115.6 s)
 (tools/music_src/music.wav). This script turns it into audio/music.ogg with
 Blender's built-in FFmpeg, so no other encoder has to be installed:
 
@@ -29,7 +29,7 @@ KBPS = 112
 with wave.open(SRC, "rb") as w:
     frames, src_rate = w.getnframes(), w.getframerate()
 
-# The loop is 8 bars at 108 bpm = 160/9 s. At 9 frames per second that is a
+# A bar at 108 bpm lasts 20/9 s. At 9 frames per second that is a
 # whole number of frames, so the mixdown has exactly the length of the loop.
 FPS = 9
 length = frames * FPS / src_rate

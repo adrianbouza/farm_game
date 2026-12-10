@@ -4286,3 +4286,12 @@ msgstr "Metti 3 carote al mercato"
 
 msgid "Serve your first customer"
 msgstr "Servi il tuo primo cliente"
+
+msgid "Unlock"
+msgstr "Sblocca"
+
+msgid "Each block grows one crop: the one on its sign."
+msgstr "Ogni appezzamento dà una sola coltura: quella sul suo cartello."
+
+msgid "Stand on the pad to buy the next level"
+msgstr "Mettiti sulla piazzola per comprare il livello successivo"

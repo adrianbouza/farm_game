@@ -16,7 +16,7 @@ const TIPS := {
 	# cycle step by step; these cards only add what a new thing changes, in
 	# a sentence or two.
 	"regrow": ["Crops grow back", "A planted cell gives %d harvests, then it goes wild again.", &"carrot"],
-	"block": ["A new farm block", "The first seed you plant in a block sets its crop: one crop per block.", &"seed_wheat"],
+	"block": ["A new farm block", "Each block grows one crop: the one on its sign.", &"seed_wheat"],
 	"new_seeds": ["New seeds", "%s seeds are on sale in the Seed Hut.", &"seed_wheat"],
 	"gardener": ["The Gardener", "Digs worn-out cells, adds scraps and plants the same crop again.", &"scraps"],
 	"mower": ["The Mower", "Cuts the tall grass and carries it to a Compost Bin.", &"cut_grass"],

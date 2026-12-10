@@ -168,9 +168,10 @@ func _train() -> void:
 	q.collision_mask = 1
 	var hits: Array = (t._main as Node3D).get_world_3d().direct_space_state.intersect_shape(q, 4)
 	t.check(hits.is_empty(), "nothing solid where they step off (%s)" % [hits.map(func(h: Dictionary) -> String: return (h["collider"] as Node).get_parent().name)])
-	var stand := _stand()
-	var path := NavigationServer3D.map_get_path((t._main as Node3D).get_world_3d().navigation_map, at, stand.entry_position(), true)
-	var end_ok := path.size() > 1 and path[path.size() - 1].distance_to(stand.entry_position()) < 1.5
+	# (to a market table: entry_position() is a random point on the road)
+	var goal := (t._node("World/FarmStand/ShelfCarrot") as Node3D).global_position + Vector3(0, 0, 1.2)
+	var path := NavigationServer3D.map_get_path((t._main as Node3D).get_world_3d().navigation_map, at, goal, true)
+	var end_ok := path.size() > 1 and path[path.size() - 1].distance_to(goal) < 1.5
 	t.check(end_ok, "from there they can walk to the market")
 
 

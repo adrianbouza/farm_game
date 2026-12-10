@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Play-test 5: the hall's back wall holds the bakery and dairy units, so the
 ## produce tables stand a row further in.
-const FIELD_TO_USE := 12.0      # field edge -> its shelf or a processing input
+const FIELD_TO_USE := 12.5      # field edge -> its shelf or a processing input (play-test 10: the farmland's gaps are on the tracks)
 const SHELF_TO_TILL := 7.0      # shelf -> checkout and -> cash pad
 ## v5 (2.4): a Compost Bin within this walk of every spot where things are picked up.
 const BIN_REACH := 10.0
@@ -55,6 +55,9 @@ const MAP_AREAS := {
 }
 
 var _lines: Array = []
+## Play-test 10: every pad as a new farm has them ([name, transform, size, unlock id, node]).
+var _pads_at_start: Array = []
+var _start_at := Vector3.ZERO
 var _map: RID
 var _main: Node3D
 
@@ -70,6 +73,7 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	# Fresh-game checks first (what a new player sees).
 	_check_spawns("new game")
 	_check_pads()
+	_start_at = (main.get_node("Player") as Node3D).global_position
 	for u in GameState.unlock_order:
 		GameState.unlock(u.id)
 	for r in GameState.restoration_order:
@@ -87,6 +91,7 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	_check_fronts()
 	_check_reserved()
 	_check_spawns("everything open")
+	_check_pad_access()
 	return _lines
 
 
@@ -364,6 +369,9 @@ func _check_pads() -> void:
 		pads.append([String(_main.get_path_to(stall)) + " mat", stall.global_transform, SeedStall.MAT_SIZE, &"", stall])
 	for cash: CashPad in tree.get_nodes_in_group("cash_pads"):
 		pads.append([String(_main.get_path_to(cash)), cash.global_transform, CashPad.HALF * 2.0, &"", cash])
+	# Play-test 10: the Farm Stand's upgrade pads.
+	for up: UpgradePad in tree.get_nodes_in_group(UpgradePad.GROUP):
+		pads.append([String(_main.get_path_to(up)), up.global_transform, up.footprint, &"", up])
 	var bad: Array = []
 	var points: Array = []      # [name, position, owner node]
 	for n: Node3D in _main.get_node("World/Decor").get_children():
@@ -431,6 +439,198 @@ func _check_pads() -> void:
 	for line: String in bad:
 		_add(false, "pad: " + line)
 	_add(bad.is_empty(), "%d pads lie on clear ground (no fence, wall, decoration, pile or other pad)" % pads.size())
+	# (with what kind of pad each is: the pads are freed once bought)
+	_pads_at_start = []
+	for p: Array in pads:
+		var kind := "unlock" if p[4] is UnlockPad else ("seed" if p[4] is SeedStall else ("upgrade" if p[4] is UpgradePad else "other"))
+		var needs: StringName = (p[4] as SeedStall).requires if p[4] is SeedStall else &""
+		_pads_at_start.append([p[0], p[1], p[2], p[3], kind, needs])
+
+
+# ---------------------------------------------------------------- play-test 10: reaching every pad
+const ACCESS_CELL := 0.35
+
+## Every unlock pad can be walked to from the farmer's start without stepping
+## on a farm block that is already planted (walking over one digs, plants or
+## harvests it) or on another pad that is on show at the same time. Measured on
+## the finished farm's walls and paths (a wall may only be in the way later,
+## when the pad is long gone, so this errs on the strict side).
+func _check_pad_access() -> void:
+	var tree := _main.get_tree()
+	var fields: Dictionary = {}          # unlock id -> Rect2 of the block's cells
+	for f: Field in tree.get_nodes_in_group("fields"):
+		var n := float(Field.SIZE)
+		var r := Rect2(f.global_position.x - n * 0.5, f.global_position.z - n * 0.5, n, n)
+		fields[StringName("block_" + String(f.name).trim_prefix("Block"))] = r
+	var rect_of := func(p: Array) -> Rect2:
+		var t: Transform3D = p[1]
+		var sz: Vector2 = p[2]
+		if absf(t.basis.x.x) < 0.7:
+			sz = Vector2(sz.y, sz.x)
+		return Rect2(t.origin.x - sz.x * 0.5, t.origin.z - sz.y * 0.5, sz.x, sz.y)
+	# The walkable ground, once.
+	var lo := Vector2(_start_at.x, _start_at.z)
+	var hi := lo
+	for p: Array in _pads_at_start:
+		var o: Vector3 = (p[1] as Transform3D).origin
+		lo = Vector2(minf(lo.x, o.x), minf(lo.y, o.z))
+		hi = Vector2(maxf(hi.x, o.x), maxf(hi.y, o.z))
+	lo -= Vector2(12, 12)
+	hi += Vector2(12, 12)
+	var w := int((hi.x - lo.x) / ACCESS_CELL) + 1
+	var h := int((hi.y - lo.y) / ACCESS_CELL) + 1
+	var walk := PackedByteArray()
+	walk.resize(w * h)
+	for j in h:
+		for i in w:
+			var at := Vector3(lo.x + i * ACCESS_CELL, 0, lo.y + j * ACCESS_CELL)
+			var c := NavigationServer3D.map_get_closest_point(_map, at)
+			walk[j * w + i] = 1 if Vector2(c.x - at.x, c.z - at.z).length() < 0.08 else 0
+	var cell_of := func(x: float, z: float) -> int:
+		var i := clampi(int(round((x - lo.x) / ACCESS_CELL)), 0, w - 1)
+		var j := clampi(int(round((z - lo.y) / ACCESS_CELL)), 0, h - 1)
+		return j * w + i
+	var start: int = cell_of.call(_start_at.x, _start_at.z)
+	var saved: Dictionary = GameState.unlocked.duplicate()
+	var order: Array = []
+	for u in GameState.unlock_order:
+		order.append(u.id)
+	var failed: Array = []
+	var checked := 0
+	for p: Array in _pads_at_start:
+		var id: StringName = p[3]
+		var k := 0       # (an upgrade pad: checked on the new farm)
+		if p[4] == "unlock":
+			if id == &"" or not GameState.unlocks.has(id):
+				continue
+			k = order.find(id)
+			if k < 0:
+				continue
+		elif p[4] != "upgrade":
+			continue
+		# The farm as it is while this pad is on show: everything before it in
+		# the guided order bought (the closest a plain list can come).
+		var state := {}
+		for m in k:
+			state[String(order[m])] = true
+		GameState.unlocked = state
+		var shown := GameState.visible_pad_ids()
+		GameState.unlocked = saved
+		var blocked: Array[Rect2] = []
+		for bid: StringName in fields:
+			if state.has(String(bid)):
+				blocked.append(fields[bid])
+		for q: Array in _pads_at_start:
+			if q == p:
+				continue
+			if q[4] == "unlock" and shown.has(q[3]):
+				blocked.append((rect_of.call(q) as Rect2).grow(-0.1))
+			elif q[4] == "seed" and (q[5] == &"" or state.has(String(q[5]))):
+				blocked.append(rect_of.call(q))
+			elif q[4] == "upgrade":
+				blocked.append((rect_of.call(q) as Rect2).grow(-0.1))
+		var goal: Rect2 = (rect_of.call(p) as Rect2).grow(0.2)
+		var mask := walk.duplicate()
+		for r: Rect2 in blocked:
+			if r.intersects(goal):
+				continue
+			for j in range(maxi(0, int((r.position.y - lo.y) / ACCESS_CELL)), mini(h, int((r.end.y - lo.y) / ACCESS_CELL) + 2)):
+				for i in range(maxi(0, int((r.position.x - lo.x) / ACCESS_CELL)), mini(w, int((r.end.x - lo.x) / ACCESS_CELL) + 2)):
+					var c := Vector2(lo.x + i * ACCESS_CELL, lo.y + j * ACCESS_CELL)
+					if r.has_point(c):
+						mask[j * w + i] = 0
+		# The pad's own ground is walkable (its building may stand there later).
+		for j in range(maxi(0, int((goal.position.y - lo.y) / ACCESS_CELL)), mini(h, int((goal.end.y - lo.y) / ACCESS_CELL) + 2)):
+			for i in range(maxi(0, int((goal.position.x - lo.x) / ACCESS_CELL)), mini(w, int((goal.end.x - lo.x) / ACCESS_CELL) + 2)):
+				if goal.has_point(Vector2(lo.x + i * ACCESS_CELL, lo.y + j * ACCESS_CELL)):
+					mask[j * w + i] = 2
+		mask[start] = 1
+		checked += 1
+		if not _reach(mask, w, h, start):
+			failed.append(String(p[0]))
+	for f: String in failed:
+		_add(false, "pad access: %s can only be reached across a planted block or another pad" % f)
+	_add(failed.is_empty(), "%d unlock and upgrade pads can be reached without crossing a planted block or another pad" % checked)
+	# From every track between two blocks the farmer walks straight out of the
+	# farmland, north and south, without crossing a block (play-test 10: the
+	# fence's gaps were behind the blocks).
+	var all_blocks := walk.duplicate()
+	var rows := {}
+	var z_min := INF
+	var z_max := -INF
+	for bid: StringName in fields:
+		var r: Rect2 = fields[bid]
+		for j in range(maxi(0, int((r.position.y - lo.y) / ACCESS_CELL)), mini(h, int((r.end.y - lo.y) / ACCESS_CELL) + 2)):
+			for i in range(maxi(0, int((r.position.x - lo.x) / ACCESS_CELL)), mini(w, int((r.end.x - lo.x) / ACCESS_CELL) + 2)):
+				if r.has_point(Vector2(lo.x + i * ACCESS_CELL, lo.y + j * ACCESS_CELL)):
+					all_blocks[j * w + i] = 0
+		var key := snappedf(r.get_center().y, 0.1)
+		if not rows.has(key):
+			rows[key] = []
+		(rows[key] as Array).append(r.get_center().x)
+		z_min = minf(z_min, r.position.y)
+		z_max = maxf(z_max, r.end.y)
+	var long_ways: Array = []
+	for key: float in rows:
+		var xs: Array = rows[key]
+		xs.sort()
+		for k in xs.size() - 1:
+			var x: float = (xs[k] + xs[k + 1]) * 0.5
+			for out_z: float in [z_min - 1.2, z_max + 1.2]:      # the lanes just past the fence
+				var steps := _steps(all_blocks, w, h, cell_of.call(x, key), cell_of.call(x, out_z))
+				var straight := absf(out_z - key)
+				if steps < 0 or steps * ACCESS_CELL > straight + 3.0:
+					long_ways.append("x=%.1f z=%.1f -> z=%.1f: %s" % [x, key, out_z, "no way" if steps < 0 else "%.1f m (straight %.1f)" % [steps * ACCESS_CELL, straight]])
+	for l: String in long_ways:
+		_add(false, "farmland exit: " + l)
+	_add(long_ways.is_empty(), "from every track between two blocks the farmer walks straight out of the farmland, north and south, over no block")
+
+
+## Grid steps from `start` to `goal` (-1 if it cannot be reached).
+func _steps(mask: PackedByteArray, w: int, h: int, start: int, goal: int) -> int:
+	var dist := PackedInt32Array()
+	dist.resize(w * h)
+	dist.fill(-1)
+	var queue := PackedInt32Array([start])
+	dist[start] = 0
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		if c == goal:
+			return dist[c]
+		var ci := c % w
+		for n: int in [c - 1, c + 1, c - w, c + w]:
+			if n < 0 or n >= w * h or dist[n] >= 0 or (mask[n] == 0 and n != goal):
+				continue
+			if (n == c - 1 and ci == 0) or (n == c + 1 and ci == w - 1):
+				continue
+			dist[n] = dist[c] + 1
+			queue.append(n)
+	return -1
+
+
+## Breadth-first walk over the grid: true once a cell marked 2 is reached.
+func _reach(mask: PackedByteArray, w: int, h: int, start: int) -> bool:
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var queue := PackedInt32Array([start])
+	seen[start] = 1
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		if mask[c] == 2:
+			return true
+		var ci := c % w
+		for n: int in [c - 1, c + 1, c - w, c + w]:
+			if n < 0 or n >= w * h or seen[n] == 1 or mask[n] == 0:
+				continue
+			if (n == c - 1 and ci == 0) or (n == c + 1 and ci == w - 1):
+				continue
+			seen[n] = 1
+			queue.append(n)
+	return false
 
 
 ## True if unlock `later` can only be bought after `first` (directly or not).

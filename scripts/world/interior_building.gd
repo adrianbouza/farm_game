@@ -41,6 +41,11 @@ extends Node3D
 @export var upper_floor: bool = true
 ## The roof's ridge runs along z (the Bakehouse, the L's leg).
 @export var roof_along_z: bool = false
+## Play-test 10: the building only stands once this unlock is bought ("" =
+## from the start). Until then its ground shows what is to come: the
+## Farmhouse's footings, or the Seed Hut's first counter in the open under an
+## awning. What stands inside (the seed counters) is there all along.
+@export var appears_with: StringName = &""
 ## Metres of roof left off the west end (a neighbour's eave is there).
 ## Play-test 7: 0.41 on the Bakehouse, so its gable board sits back to back
 ## with the cottage's instead of overlapping it (the seam flickered).
@@ -84,6 +89,11 @@ var _tap: Tappable
 var _south_z: float = 0.0
 var _tier: int = -1
 var _on: bool = true
+## Play-test 10: the walls, the roof and their colliders (hidden until `appears_with`).
+var _shell: Node3D
+## What stands on the ground before the building does.
+var _before: Node3D
+var _standing: bool = true
 
 
 func _ready() -> void:
@@ -94,7 +104,15 @@ func _ready() -> void:
 		_south_z = position.z + size.y * 0.5
 		_tier = grow_tier()
 		_resize(_tier)
+	_standing = appears_with == &"" or GameState.is_unlocked(appears_with)
 	_build_shell()
+	_show_standing(false)
+	if appears_with != &"":
+		EventBus.unlocked.connect(func(id: StringName) -> void:
+			if id == appears_with:
+				_set_standing(true, true))
+		# (a save loaded, or the game reset, after this building was set up)
+		EventBus.pads_changed.connect(func() -> void: _set_standing(GameState.is_unlocked(appears_with), false))
 	if style == "hut":
 		EventBus.upgrade_bought.connect(func(_id: StringName, _lv: int) -> void: _on_upgrade())
 	if style == "farmhouse":
@@ -109,14 +127,18 @@ func _ready() -> void:
 func _build_shell() -> void:
 	for old: Node in [_wall_mesh, _body, _tap]:
 		if old != null:
-			remove_child(old)
+			old.get_parent().remove_child(old)
 			old.queue_free()
+	if _shell == null:
+		_shell = Node3D.new()
+		_shell.name = "Shell"
+		add_child(_shell)
 	_wall_mesh = MeshKit.instance(_wall_parts(), "interior_%s_%s_%d_%d_%s" % [style, room, int(size.x * 10), int(size.y * 10), wall_off])
 	_wall_mesh.name = "WallMesh"
-	add_child(_wall_mesh)
+	_shell.add_child(_wall_mesh)
 	_body = StaticBody3D.new()
 	_body.name = "Walls"
-	add_child(_body)
+	_shell.add_child(_body)
 	for seg: Array in _segments() + _furniture_boxes():
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -124,7 +146,8 @@ func _build_shell() -> void:
 		shape.shape = box
 		shape.position = Vector3(seg[0], 1.0, seg[1])
 		_body.add_child(shape)
-	if not _on:
+	if not _on or not _standing:
+		_body.set_meta("orig_layer", _body.collision_layer)
 		_body.collision_layer = 0
 	_roof_state = -1
 	_build_roof()
@@ -153,9 +176,93 @@ func set_unlocked(on: bool, animate: bool) -> void:
 		if not co.has_meta("orig_layer"):
 			co.set_meta("orig_layer", co.collision_layer)
 		co.collision_layer = int(co.get_meta("orig_layer")) if on else 0
+	if not _standing and _body != null:
+		_body.collision_layer = 0
 	if on and animate:
 		_step_out()
 		_rise()
+
+
+# ---------------------------------------------------------------- appearing (play-test 10)
+func is_standing() -> bool:
+	return _standing
+
+
+func _set_standing(on: bool, animate: bool) -> void:
+	if on == _standing:
+		return
+	_standing = on
+	_show_standing(animate)
+
+
+func _show_standing(animate: bool) -> void:
+	_shell.visible = _standing
+	if _body != null:
+		if not _body.has_meta("orig_layer"):
+			_body.set_meta("orig_layer", _body.collision_layer)
+		_body.collision_layer = int(_body.get_meta("orig_layer")) if _standing and _on else 0
+	if not _standing and _before == null:
+		_before = MeshKit.instance(_before_parts(), "interior_before_%s_%s_%d_%d" % [style, room, int(size.x * 10), int(size.y * 10)])
+		_before.name = "Before"
+		add_child(_before)
+	if _before != null:
+		_before.visible = not _standing
+	if _standing and animate and is_inside_tree():
+		_step_out()
+		_shell.scale = Vector3(1.0, 0.05, 1.0)
+		var tw := _shell.create_tween()
+		tw.tween_property(_shell, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Fx.dust(global_position + Vector3(0, 0.3, 0))
+		Fx.confetti(global_position + Vector3(0, back_height, 0))
+		AudioManager.play("thud", 0.9, -4.0)
+		get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+			get_tree().call_group("main", "rebake_navigation"))
+
+
+## What stands on the building's ground before it is built.
+func _before_parts() -> Array:
+	var K := MeshKit
+	var M := ModelsV2
+	var out: Array = []
+	if style == "seed_shed":
+		# An open-air seed counter: a plank deck round the first counter (the
+		# carrots'), a striped parasol beside it (not over it: a roof would hide
+		# the counter's sign) and a few seed sacks.
+		var x0 := -2.3
+		var x1 := 0.5
+		var zb := -size.y * 0.5 + 0.1
+		var zf := -size.y * 0.5 + 2.6
+		# (low: the counter's mat lies on it)
+		out.append(K.box(Vector3(x1 - x0, 0.016, zf - zb), Vector3((x0 + x1) * 0.5, 0.008, (zb + zf) * 0.5), Color("c49a62")))
+		for i in int((x1 - x0) / 0.5):
+			out.append(K.box(Vector3(0.03, 0.018, zf - zb), Vector3(x0 + 0.5 * (i + 1), 0.009, (zb + zf) * 0.5), Color("a77f4d")))
+		var pole := Vector3(-2.2, 0, -size.y * 0.5 + 0.45)
+		out.append(K.cyl(0.04, 0.05, 2.5, pole + Vector3(0, 1.25, 0), Models.WOOD_D, Vector3.ZERO, 6))
+		out.append(K.cyl(0.25, 0.3, 0.1, pole + Vector3(0, 0.05, 0), Models.WOOD_D, Vector3.ZERO, 8))
+		for i in 8:
+			var ang := TAU * i / 8.0
+			var col := Color("f2ede1") if i % 2 == 0 else Color("5f9a5b")
+			out.append(K.box(Vector3(0.42, 0.04, 0.8), pole + Vector3(sin(ang) * 0.42, 2.36, cos(ang) * 0.42), col, Vector3(-16, rad_to_deg(ang), 0)))
+		out.append(K.sph(0.07, pole + Vector3(0, 2.55, 0), Models.WOOD_D))
+		for sack: Array in [[Vector3(0.25, 0.22, -size.y * 0.5 + 0.45), Color("d9c49a")], [Vector3(0.05, 0.2, -size.y * 0.5 + 0.85), Color("c9b48c")]]:
+			out.append(K.sph(0.24, sack[0], sack[1], Vector3(1.0, 0.95, 0.85)))
+			out.append(K.cyl(0.08, 0.12, 0.12, sack[0] + Vector3(0, 0.24, 0), (sack[1] as Color).darkened(0.15), Vector3.ZERO, 6))
+		return out
+	# The Farmhouse's plot: its footings, a heap of granite and a stack of
+	# beams, pegs and string where the walls will stand.
+	var k := 0
+	for seg: Array in _segments():
+		if seg.size() > 4:
+			continue
+		out.append(K.box(Vector3(seg[2], 0.32, seg[3]), Vector3(seg[0], 0.16, seg[1]), M.GRANITE[1 + k % 3]))
+		out.append(K.box(Vector3(seg[2] + 0.06, 0.06, seg[3] + 0.06), Vector3(seg[0], 0.33, seg[1]), M.GRANITE_L))
+		k += 1
+	out.append(K.box(Vector3(size.x - 0.2, 0.03, size.y - 0.2), Vector3(0, 0.015, 0), Color("b08a5c")))
+	for st: Array in [[Vector3(-1.6, 0.18, -1.2), 0.0], [Vector3(-1.2, 0.18, -1.35), 20.0], [Vector3(-1.4, 0.45, -1.25), 8.0], [Vector3(-1.9, 0.18, -0.85), -15.0]]:
+		out.append(K.box(Vector3(0.5, 0.32, 0.4), st[0], M.GRANITE[2], Vector3(0, st[1], 0)))
+	for i in 3:
+		out.append(K.box(Vector3(2.4, 0.16, 0.18), Vector3(1.3, 0.09 + i * 0.17, 1.2 + (i % 2) * 0.05), Models.WOOD if i % 2 == 0 else Models.WOOD_D, Vector3(0, 4.0 * i, 0)))
+	return out
 
 
 ## Play-test 6: a building put up (or rebuilt bigger) round the farmer, who
@@ -325,31 +432,40 @@ func _furniture_boxes() -> Array:
 
 
 ## How far the Farmhouse has come: 0 = the old roof, 1 = restored (a new roof
-## and an upper floor), 2.. = 1 + its stage (3: second chimney, 4: the galería).
+## and an upper floor), 2.. = 1 + its stage (3: second chimney).
 func _house_state() -> int:
 	if style != "farmhouse":
 		return 0
 	return 1 + GameState.stage_level(&"farmhouse") if GameState.restoration_done(&"farmhouse") else 0
 
 
+## What the roof depends on: the house's state (and, for the Kitchen, whether
+## the Jam Room's roof continues its own).
+func _roof_key() -> int:
+	var key := _house_state() * 2
+	if room == "kitchen" and GameState.is_unlocked(&"house_jam_room"):
+		key += 1
+	return key
+
+
 func _build_roof() -> void:
-	var state := _house_state()
+	var state := _roof_key()
 	if _roof != null and state == _roof_state:
 		return
 	_roof_state = state
 	if _roof != null:
 		if _roof_tween != null and _roof_tween.is_valid():
 			_roof_tween.kill()
-		remove_child(_roof)
+		_roof.get_parent().remove_child(_roof)
 		_roof.queue_free()
-	_roof = MeshKit.instance(_roof_parts(), "interior_roof_%s_%d_%d_%d" % [style, int(size.x * 10), int(size.y * 10), state])
+	_roof = MeshKit.instance(_roof_parts(), "interior_roof_%s_%s_%d_%d_%d" % [style, room, int(size.x * 10), int(size.y * 10), state])
 	# The roof throws no shadow: the room would be dark until the roof had
 	# faded away, then jump to bright.
 	(_roof as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_roof.name = "Roof"
 	_roof.visible = not _roof_hidden
 	_roof.transparency = 1.0 if _roof_hidden else 0.0
-	add_child(_roof)
+	_shell.add_child(_roof)
 
 
 # ---------------------------------------------------------------- Workers Hut beds
@@ -799,8 +915,8 @@ func _bakehouse_parts() -> Array:
 
 ## The Farmhouse from outside: before its restoration low houses under old
 ## patched roofs; restored, an upper floor under new tiles on the cottage and
-## the Bakehouse; then a second chimney, and at the end a glazed gallery (a
-## galería) over the Bakehouse's garden door.
+## the Bakehouse; then a second chimney. (Play-test 10: no glazed galería: the
+## back range is two storeys, the front wings one, under a lean-to.)
 ## Play-test 6: one wing of the house (see `room`); the Kitchen, the L's leg,
 ## has its ridge along z (_leg_roof_parts).
 func _farmhouse_roof_parts() -> Array:
@@ -880,31 +996,14 @@ func _farmhouse_roof_parts() -> Array:
 			out.append(K.box(Vector3(WALL, up + 0.05, od), Vector3(x0 + WALL * 0.5, (y0 + y1) * 0.5, 0), M.GRANITE[1]))
 		out.append_array(stone_face(true, x0, ex, sz + 0.012, y0, y1, 53))
 		out.append(K.box(Vector3(ow + 0.1, 0.1, 0.1), Vector3(cx, y0, sz + 0.04), M.GRANITE_L))             # string course
-		var gallery := state >= 4 and room == "bakehouse"
+		# (play-test 10: no glazed galería any more)
 		k = -size.x * 0.5 + 1.3
 		while k <= size.x * 0.5 - 1.0:
-			if not gallery or absf(k - door_x) > 3.2:
-				out.append_array(M.window(Vector3(k, y0 + up * 0.52, sz + 0.03), 0.7, 0.7, false, 1.0, M.WOOD_SHUTTER, false))
+			out.append_array(M.window(Vector3(k, y0 + up * 0.52, sz + 0.03), 0.7, 0.7, false, 1.0, M.WOOD_SHUTTER, false))
 			k += 2.9
 		if not "e" in wall_off:
 			out.append_array(M.window(Vector3(ex + 0.03, y0 + up * 0.52, -1.3), 0.7, 0.7, true, 1.0, M.WOOD_SHUTTER, false))
 			out.append_array(M.window(Vector3(ex + 0.03, y0 + up * 0.52, 1.3), 0.7, 0.7, true, 1.0, M.WOOD_SHUTTER, false))
-		if gallery:
-			# The galería: white frames and many panes, on granite corbels.
-			var gw := 5.2
-			var gx := clampf(door_x, -size.x * 0.5 + gw * 0.5 + 0.2, size.x * 0.5 - gw * 0.5 - 0.2)
-			var gz := sz + 0.32
-			out.append(K.box(Vector3(gw + 0.2, 0.14, 0.7), Vector3(gx, y0 + 0.02, gz), M.GRANITE_L))
-			for cxx: float in [-gw * 0.5 + 0.2, 0.0, gw * 0.5 - 0.2]:
-				out.append(K.box(Vector3(0.18, 0.2, 0.62), Vector3(gx + cxx, y0 - 0.14, gz - 0.02), M.GRANITE[3]))
-			out.append(K.box(Vector3(gw, up - 0.24, 0.5), Vector3(gx, y0 + 0.09 + (up - 0.24) * 0.5, gz), M.GLASS))
-			for i in 11:
-				out.append(K.box(Vector3(0.07, up - 0.2, 0.07), Vector3(gx - gw * 0.5 + i * gw / 10.0, y0 + 0.09 + (up - 0.24) * 0.5, gz + 0.26), Models.WHITE))
-			for gy: float in [0.12, 0.5, up - 0.19]:
-				out.append(K.box(Vector3(gw + 0.06, 0.06, 0.07), Vector3(gx, y0 + gy, gz + 0.26), Models.WHITE))
-			for e: float in [-1.0, 1.0]:
-				out.append(K.box(Vector3(0.07, up - 0.2, 0.56), Vector3(gx + e * gw * 0.5, y0 + 0.09 + (up - 0.24) * 0.5, gz), Models.WHITE))
-			out.append(K.box(Vector3(gw + 0.3, 0.08, 0.8), Vector3(gx, y0 + up - 0.06, gz + 0.06), M.HORREO_TILE, Vector3(12, 0, 0)))
 	# Chimneys: over the cottage's hearth, over the Bakehouse's oven (and, with
 	# the pantry stage, a second one at the Bakehouse's east end).
 	var chimneys: Array = []
@@ -941,46 +1040,79 @@ func _chimney(cpos: Vector3, eave: float, rise: float, half: float, restored: bo
 	return out
 
 
-## Play-test 6: the Farmhouse Kitchen, the L's leg south of the cottage. Its
-## ridge runs north to south and its north end tucks under the cottage's eave;
-## its gable faces south (the range's chimney rises by the north wall). The door is in the
-## east wall, onto the garden.
+## Play-test 10: the Farmhouse's front wings (the Kitchen and the Jam Room)
+## are one storey under a single lean-to roof that falls to the road: one
+## plane from under the back range's eaves down to their south walls (the two
+## gables side by side made a W). Both wings use the same heights, so their
+## roofs meet in one plane; the Kitchen leaves its east end bare once the Jam
+## Room is built against it (see _roof_key).
+const LEAN_HIGH := 3.25         # the roof's underside where it meets the back range's wall
+
+
+## The roof of one front wing.
 func _leg_roof_parts() -> Array:
 	var K := MeshKit
 	var M := ModelsV2
 	var state := _house_state()
-	var eave := back_height + 0.05
-	var rise := 1.5
 	var tile: Color = M.HORREO_TILE if state >= 1 else Color("94705a")
 	var tile_d: Color = M.HORREO_TILE_D if state >= 1 else Color("775646")
-	var nz := -size.y * 0.5               # the north neighbour's south face
-	var sz := size.y * 0.5 + WALL         # the gable end
+	var nz := -size.y * 0.5               # the back range's south face
+	var sz := size.y * 0.5 + WALL         # the south face
 	var ex := size.x * 0.5 + WALL
-	# Play-test 7: the Jam Room has no west wall (the Kitchen's is there): its
-	# roof and gable start at the Kitchen's east face, so the two gables never
-	# lie in one plane (they flickered where they overlapped).
 	var wx := -size.x * 0.5 if "w" in wall_off else -ex
-	var mx := (wx + ex) * 0.5
-	var halfx := (ex - wx) * 0.5 + 0.35
-	var z0 := nz - 0.7
-	var z1 := sz + 0.3
-	var out: Array = M.gable_roof(z1 - z0, halfx, eave, rise, Vector3(mx, 0, (z0 + z1) * 0.5), tile, tile_d, true, 4, M.GRANITE_L)
-	# The attic (under the roof, inside the gable).
-	out.append(M.prism(sz - nz - 0.06, ex - wx - 0.06, rise * (ex - wx) * 0.5 / halfx - 0.04, Vector3(mx, eave - 0.02, (sz + nz) * 0.5), M.GRANITE[1], true))
-	# The south (gable) face: stone from the low wall up to the eaves.
+	var low := back_height + 0.05         # the roof's underside on the south wall
+	var tan_a := (LEAN_HIGH - low) / (sz - nz)
+	var ang := atan(tan_a)
+	var under := func(z: float) -> float: return low + (sz - z) * tan_a
+	# The roof's ends: the Kitchen's east end stops at its wall when the Jam
+	# Room continues the plane; the Jam Room starts at that wall.
+	var joined := room == "kitchen" and GameState.is_unlocked(&"house_jam_room")
+	var r0 := wx if "w" in wall_off else wx - 0.3
+	var r1 := ex if joined else ex + 0.3
+	var z0 := nz - 0.35                   # tucked under the back range's eaves
+	var z1 := sz + 0.35
+	var t := 0.14
+	var slope := (z1 - z0) / cos(ang)
+	var nrm := Vector3(0, cos(ang), sin(ang))
+	var mid_z := (z0 + z1) * 0.5
+	var at := func(z: float, off: float) -> Vector3: return Vector3((r0 + r1) * 0.5, under.call(z), z) + nrm * off
+	var out: Array = []
+	out.append(K.box(Vector3(r1 - r0, t, slope), at.call(mid_z, t * 0.5), tile, Vector3(rad_to_deg(ang), 0, 0)))
+	for i in 4:
+		var z := lerpf(z0, z1, (i + 1.0) / 5.0)
+		out.append(K.box(Vector3(r1 - r0 + 0.02, 0.05, 0.1), at.call(z, t + 0.02), tile_d, Vector3(rad_to_deg(ang), 0, 0)))
+	# The flashing where the roof meets the back range, and the gutter board on the low edge.
+	out.append(K.box(Vector3(r1 - r0, 0.1, 0.24), at.call(z0 + 0.12, t + 0.04), M.GRANITE_L, Vector3(rad_to_deg(ang), 0, 0)))
+	out.append(K.box(Vector3(r1 - r0 + 0.04, 0.2, 0.08), Vector3((r0 + r1) * 0.5, under.call(z1) + 0.02, z1 + 0.02), Models.WHITE))
+	# Barge boards on the open ends.
+	var ends: Array = []
+	if not "w" in wall_off:
+		ends.append(r0 - 0.035)
+	if not joined:
+		ends.append(r1 + 0.035)
+	for xe: float in ends:
+		out.append(K.box(Vector3(0.07, t + 0.1, slope), Vector3(xe, under.call(mid_z) + t * 0.5 - 0.02, mid_z), Models.WHITE, Vector3(rad_to_deg(ang), 0, 0)))
+	# The space under the roof: one wedge over the whole wing (its walls end
+	# at back_height; this fills them up to the slope).
+	var wedge_h := LEAN_HIGH - back_height - 0.02
+	var wedge := K.prism(Vector3(sz - nz - 0.06, wedge_h, ex - wx - 0.06), Vector3((wx + ex) * 0.5, back_height + wedge_h * 0.5, (sz + nz) * 0.5), M.GRANITE[1], Vector3(0, 90, 0))
+	wedge["ltr"] = 1.0
+	out.append(wedge)
+	# The south face: stone from the low wall up to the eaves.
 	var gz := sz - WALL * 0.5
-	out.append(K.box(Vector3(ex - wx, back_height - front_height, WALL), Vector3(mx, (back_height + front_height) * 0.5, gz), Rubble.JOINT))
+	out.append(K.box(Vector3(ex - wx, back_height - front_height, WALL), Vector3((wx + ex) * 0.5, (back_height + front_height) * 0.5, gz), Rubble.JOINT))
 	out.append_array(stone_face(true, wx, ex, sz + 0.012, front_height, back_height, 67))
+	var mx := (wx + ex) * 0.5
 	for wpos: float in ([-1.4] if room == "kitchen" else [mx - 2.6, mx + 2.6]):
-		out.append_array(M.window(Vector3(wpos, 1.75, sz + 0.03), 0.8, 0.8, false, 1.0, M.WOOD_SHUTTER, state >= 2))
-	out.append_array(Rubble.quoins(ex, sz, 1.0, 1.0, 0.0, eave - 0.05))
+		out.append_array(M.window(Vector3(wpos, 1.5, sz + 0.03), 0.8, 0.8, false, 1.0, M.WOOD_SHUTTER, state >= 2))
+	out.append_array(Rubble.quoins(ex, sz, 1.0, 1.0, 0.0, back_height))
 	if room == "kitchen":
 		# The range's chimney: up from its hood against the north wall, out
-		# through the roof past the ridge (play-test 7: the range left the middle).
+		# through the roof (play-test 7: the range left the middle).
 		var cx := RANGE_X
 		var cz := nz + 0.32
 		var base := back_height - 0.1
-		var top := eave + rise + 0.7
+		var top: float = under.call(cz) + 1.1
 		out.append(K.box(Vector3(0.95, top - base, 0.6), Vector3(cx, (top + base) * 0.5, cz), Rubble.JOINT))
 		out.append_array(Rubble.face(true, cx - 0.47, cx + 0.47, cz + 0.3, base, top, 73, 1.0, 0.8))
 		out.append(K.box(Vector3(1.1, 0.1, 0.75), Vector3(cx, top + 0.05, cz), M.GRANITE_L))
@@ -988,7 +1120,7 @@ func _leg_roof_parts() -> Array:
 			out.append(K.box(Vector3(0.12, 0.22, 0.6), Vector3(cx + dx, top + 0.21, cz), M.GRANITE[3]))
 		out.append(K.box(Vector3(1.2, 0.07, 0.85), Vector3(cx, top + 0.35, cz), M.GRANITE_L))
 	# The east face with its door onto the garden.
-	var door_h := minf(2.3, back_height - 0.3)
+	var door_h := minf(2.1, back_height - 0.25)
 	var ew := ex - WALL * 0.5
 	if east_door_width > 0.0:
 		for span: Vector2 in [Vector2(nz, east_door_z - east_door_width * 0.5), Vector2(east_door_z + east_door_width * 0.5, sz)]:
@@ -997,8 +1129,9 @@ func _leg_roof_parts() -> Array:
 		out.append(K.box(Vector3(WALL + PROUD * 2.0, back_height - door_h, east_door_width), Vector3(ew + PROUD, (back_height + door_h) * 0.5, east_door_z), Rubble.JOINT))
 		out.append(K.box(Vector3(0.12, 0.3, east_door_width + 0.5), Vector3(ex + 0.03, door_h + 0.15, east_door_z), M.GRANITE_L))
 	if state == 0:
-		var ang := atan2(rise, halfx)
-		out.append(K.box(Vector3(1.1, 0.05, 1.3), Vector3(mx + halfx * 0.4, eave + rise * 0.6 + 0.2, 0.6), Color("5d6b78"), Vector3(0, 0, -rad_to_deg(ang))))
+		# The old roof: a tarpaulin over a patch where tiles have slipped.
+		var pz := lerpf(z0, z1, 0.55)
+		out.append(K.box(Vector3(1.1, 0.05, 1.3), Vector3(mx + (r1 - r0) * 0.2, under.call(pz) + t + 0.05, pz), Color("5d6b78"), Vector3(rad_to_deg(ang), 0, 0)))
 	return out
 
 
