@@ -492,7 +492,11 @@ func _build_visuals() -> void:
 	_sign.rotation.y = deg_to_rad(45.0)       # towards the camera
 	_sign_icon = UiKit.sprite3d(null, SIGN_ICON)
 	_sign_icon.no_depth_test = false
-	_sign_icon.position = Vector3(0, 1.22, 0.09)
+	# Play-test 9: painted flat on the board. Turned towards the camera, its top
+	# leaned back into the board and was cut off.
+	_sign_icon.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	_sign_icon.double_sided = false
+	_sign_icon.position = Vector3(0, 1.22, 0.045)
 	_sign.add_child(_sign_icon)
 	_sign.visible = false
 	add_child(_sign)

@@ -167,6 +167,17 @@ func _anything_stocked() -> bool:
 	return false
 
 
+## Play-test 9: the tutorial's first customer starts on the road a few steps
+## from the market's south door, not at a hidden point at the edge of the map.
+const FIRST_CUSTOMER_SPEED := 1.6
+const FIRST_CUSTOMER_OFFSET := Vector3(5.0, 0, 0)
+
+
+func first_customer_point() -> Vector3:
+	var road_z := road_ends[0].z if not road_ends.is_empty() else global_position.z + 10.0
+	return Vector3(global_position.x, 0, road_z) + FIRST_CUSTOMER_OFFSET
+
+
 func exit_position() -> Vector3:
 	return entry_position()
 
@@ -181,7 +192,15 @@ func _process(delta: float) -> void:
 	if not tutorial_done():
 		if customer_count() == 0 and _anything_stocked():
 			_spawn_timer = 0.0
-			spawn()
+			# Play-test 9: from the road by the south door, and brisk, so the
+			# tutorial does not wait on a long walk in from the edge of the map.
+			var c := spawn(first_customer_point())
+			if c != null:
+				c.speed = Config.CUSTOMER_SPEED * FIRST_CUSTOMER_SPEED
+				var body := c.get("model") as Node3D
+				if body != null:
+					body.scale = Vector3.ONE * 0.05
+					c.create_tween().tween_property(body, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
 	if _spawn_timer < spawn_interval():
 		return

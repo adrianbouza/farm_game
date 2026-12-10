@@ -23,6 +23,9 @@ var _tap: Tappable
 var _price_label: Label3D
 var _timer: float = 0.0
 var _open: bool = false
+## Play-test 10: the border lights up (and fills with the farmer's basket) while
+## the farmer stands on the mat; red when the farm cannot pay for a packet.
+var border: PadBorder
 
 
 func _ready() -> void:
@@ -47,7 +50,8 @@ func _ready() -> void:
 	sign.position = Vector3(0, 2.0, COUNTER_Z - 0.2)
 	_counter.add_child(sign)
 	_price_label = UiKit.label3d("", 72)
-	_price_label.position = Vector3(0, 1.42, COUNTER_Z - 0.1)
+	# (play-test 10: in front of the packet display, which hid half of it)
+	_price_label.position = Vector3(0, 1.3, COUNTER_Z + 0.5)
 	_counter.add_child(_price_label)
 	# Inside a building: the roof hides the sign and the price from outside.
 	sign.no_depth_test = false
@@ -56,6 +60,9 @@ func _ready() -> void:
 		MeshKit.box(Vector3(MAT_SIZE.x - 0.2, 0.045, MAT_SIZE.y - 0.2), Vector3(0, 0.025, 0), ModelsV2.SEED_COLOURS.get(String(crop_id), Color.WHITE))],
 		"seed_mat_" + String(crop_id))
 	add_child(_mat)
+	border = PadBorder.make(MAT_SIZE + Vector2(0.1, 0.1))
+	border.name = "Border"
+	add_child(border)
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = 2
@@ -137,15 +144,20 @@ func _refresh_price() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _open:
+		border.show_state(false, false, 0.0)
 		return
 	_timer -= delta
-	if _timer > 0.0:
-		return
 	var player: Player = null
 	for b in _area.get_overlapping_bodies():
 		if b is Player:
 			player = b
 	if player == null:
+		border.show_state(false, false, 0.0)
+		return
+	var cap := maxi(1, player.stack.get_capacity())
+	var broke := not free_when_broke(crop_id) and GameState.money < price() and player.stack.has_space_for(seed_id())
+	border.show_state(true, true, float(player.stack.total()) / cap, broke)
+	if _timer > 0.0:
 		return
 	_timer = Config.SEED_BUY_INTERVAL
 	buy_into(player.stack)

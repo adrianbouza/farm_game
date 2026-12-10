@@ -137,11 +137,99 @@ def sfx():
     save("grind", out, 0.6)
 
 
+NOTE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def hz(name):
+    """'A4' -> 440.0 (naturals only: the tune stays in C major / A minor)."""
+    return 440.0 * 2 ** ((NOTE_NAMES[name[0]] + 12 * (int(name[1:]) + 1) - 69) / 12.0)
+
+
+def third_below(name):
+    """The diatonic third under a note (for the harmony line)."""
+    order = "CDEFGAB"
+    i = order.index(name[0]) - 2
+    octave = int(name[1:])
+    if i < 0:
+        i += 7
+        octave -= 1
+    return order[i] + str(octave)
+
+
+def whistle(f, dur, breathy=0.03):
+    m = int(dur * SR)
+    out, phase = [], 0.0
+    for i in range(m):
+        t = i / SR
+        vib = 1.0 + 0.006 * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t * 6)
+        phase += 2 * math.pi * f * vib / SR
+        a = min(1.0, t / 0.04) * min(1.0, (dur - t) / 0.06)
+        out.append((math.sin(phase) + 0.12 * math.sin(2 * phase) + random.uniform(-1, 1) * breathy) * a)
+    return out
+
+
+def mallet(f, dur):
+    """A soft marimba-like note: a quick knock, a round body, a short ring."""
+    m = int(dur * SR)
+    out, phase = [], 0.0
+    for i in range(m):
+        t = i / SR
+        phase += 2 * math.pi * f / SR
+        a = min(1.0, t / 0.003) * math.exp(-t * 7.0) * min(1.0, (dur - t) / 0.03)
+        out.append((math.sin(phase) + 0.22 * math.sin(4 * phase) * math.exp(-t * 30.0)) * a)
+    return out
+
+
+def fiddle(f, dur):
+    """A bowed voice: a few harmonics, a slow bow, a late vibrato."""
+    m = int(dur * SR)
+    out, phase = [], 0.0
+    for i in range(m):
+        t = i / SR
+        vib = 1.0 + 0.008 * math.sin(2 * math.pi * 5.0 * t) * min(1.0, max(0.0, t - 0.15) * 3)
+        phase += 2 * math.pi * f * vib / SR
+        a = min(1.0, t / 0.09) * min(1.0, (dur - t) / 0.08)
+        v = math.sin(phase) + 0.45 * math.sin(2 * phase) + 0.25 * math.sin(3 * phase) + 0.12 * math.sin(4 * phase)
+        out.append(v * a)
+    return out
+
+
 def music():
+    """Play-test 10: about two minutes (the 18-second loop grew repetitive fast).
+
+    52 bars at 108 bpm, looping back to the start:
+      intro (4)  guitar and a mallet arpeggio
+      A (8)      the whistled tune (the old loop)
+      A2 (8)     the tune again, with a harmony a third below and a fuller beat
+      B (8)      a second tune on the mallets, in A minor
+      break (4)  bass, shaker and picked notes
+      C (8)      a bridge on the fiddle
+      A3 (8)     the tune on the mallets, the whistle in harmony
+      outro (4)  back to the intro's chords, ending on G to lead into it
+    """
     bpm = 108.0
     beat = 60.0 / bpm
-    bars = 8
-    n = int(bars * 4 * beat * SR)
+    C4, D4, E4, F4, G4, A4, B4, C5, D5 = (hz(x) for x in ("C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"))
+    chords = {
+        "C": [G4, C4, E4, C5],
+        "G": [G4, D4, G4, B4],
+        "Am": [A4, C4, E4, A4],
+        "F": [A4, C4, F4, A4],
+        "Dm": [A4, D4, F4, D5],
+    }
+    roots = {"C": 130.81, "G": 98.0, "Am": 110.0, "F": 87.31, "Dm": 146.83}
+    sections = [
+        ("intro", ["C", "C", "F", "G"]),
+        ("A", ["C", "G", "Am", "F", "C", "G", "F", "G"]),
+        ("A2", ["C", "G", "Am", "F", "C", "G", "F", "G"]),
+        ("B", ["Am", "F", "C", "G", "Am", "F", "G", "G"]),
+        ("break", ["Am", "F", "C", "G"]),
+        ("C", ["F", "C", "G", "Am", "F", "C", "Dm", "G"]),
+        ("A3", ["C", "G", "Am", "F", "C", "G", "F", "G"]),
+        ("outro", ["C", "F", "C", "G"]),
+    ]
+    bars = sum(len(prog) for _, prog in sections)
+    n = int(round(bars * 4 * beat * SR))
     buf = [0.0] * n
 
     def add(track, start, g=1.0):
@@ -149,56 +237,115 @@ def music():
         for i, v in enumerate(track):
             buf[(s + i) % n] += v * g   # wrap the tails so the loop is seamless
 
-    G4, C4, D4, E4, F4, A4, B4, C5 = 392.0, 261.63, 293.66, 329.63, 349.23, 440.0, 493.88, 523.25
-    chords = {
-        "C": [G4, C4, E4, C5],
-        "G": [G4, D4, G4, B4],
-        "Am": [A4, C4, E4, A4],
-        "F": [A4, C4, F4, A4],
-    }
-    progression = ["C", "G", "Am", "F", "C", "G", "F", "G"]
-    strums = [(0.0, 1.0, False), (1.0, 0.8, False), (1.5, 0.55, True), (2.5, 0.6, True), (3.0, 0.8, False), (3.5, 0.55, True)]
+    tune_a = [
+        (0, "E5", 1), (1, "G5", 1), (2, "C6", 1.5), (3.5, "A5", 0.5),
+        (4, "G5", 1.5), (5.5, "D5", 0.5), (6, "G5", 2),
+        (8, "A5", 1), (9, "C6", 1), (10, "A5", 1), (11, "E5", 1),
+        (12, "F5", 1.5), (13.5, "A5", 0.5), (14, "C6", 2),
+        (16, "E5", 0.5), (16.5, "G5", 0.5), (17, "C6", 1), (18, "G5", 1), (19, "E5", 1),
+        (20, "D5", 1), (21, "G5", 1), (22, "D5", 2),
+        (24, "F5", 1), (25, "A5", 1), (26, "C6", 1), (27, "A5", 1),
+        (28, "G5", 1), (29, "D5", 1), (30, "G5", 1.5),
+    ]
+    tune_b = [
+        (0, "E5", 1), (1, "A5", 1), (2, "C6", 1.5), (3.5, "B5", 0.5),
+        (4, "A5", 1.5), (5.5, "G5", 0.5), (6, "F5", 2),
+        (8, "E5", 1), (9, "G5", 1), (10, "C6", 1), (11, "G5", 1),
+        (12, "D6", 1.5), (13.5, "B5", 0.5), (14, "G5", 2),
+        (16, "C6", 1), (17, "B5", 0.5), (17.5, "A5", 0.5), (18, "E5", 2),
+        (20, "F5", 1), (21, "A5", 1), (22, "C6", 2),
+        (24, "B5", 1), (25, "D6", 1), (26, "B5", 1), (27, "G5", 1),
+        (28, "A5", 1), (29, "B5", 1), (30, "D6", 2),
+    ]
+    tune_c = [
+        (0, "A4", 2), (2, "C5", 1), (3, "F5", 1),
+        (4, "E5", 2), (6, "G4", 2),
+        (8, "D5", 1.5), (9.5, "B4", 0.5), (10, "G4", 2),
+        (12, "C5", 1), (13, "E5", 1), (14, "A5", 2),
+        (16, "A5", 1.5), (17.5, "G5", 0.5), (18, "F5", 1), (19, "C5", 1),
+        (20, "E5", 1), (21, "G5", 1), (22, "C5", 2),
+        (24, "D5", 1), (25, "F5", 1), (26, "A5", 1), (27, "F5", 1),
+        (28, "G5", 2), (30, "D5", 1), (31, "B4", 1),
+    ]
+    strums_full = [(0.0, 1.0, False), (1.0, 0.8, False), (1.5, 0.55, True), (2.5, 0.6, True), (3.0, 0.8, False), (3.5, 0.55, True)]
+    strums_light = [(0.0, 0.8, False), (2.0, 0.6, False), (3.0, 0.45, True)]
     cache = {}
-    for b, name in enumerate(progression):
+
+    def strum(name, at, pattern, g):
         notes = chords[name]
-        for (pos, vol, up) in strums:
+        for (pos, vol, up) in pattern:
             order = list(reversed(notes)) if up else notes
             for k, f in enumerate(order):
                 if f not in cache:
                     cache[f] = pluck(f, 0.9, 0.9955)
-                add(cache[f], (b * 4 + pos) * beat + k * 0.014, vol * 0.5)
-        # soft bass note on beats 1 and 3
-        root = {"C": 130.81, "G": 98.0, "Am": 110.0, "F": 87.31}[name]
-        for pos in (0.0, 2.0):
-            add(tone(root, beat * 1.6, (1.0, 0.4, 0.15), 1.5), (b * 4 + pos) * beat, 0.5)
-        # shaker on the off-beats
-        for pos in (0.5, 1.5, 2.5, 3.5):
-            add(noise(0.05, 0.9, 2.0), (b * 4 + pos) * beat, 0.07)
+                add(cache[f], at + pos * beat + k * 0.014, vol * 0.5 * g)
 
-    # Whistle melody: (beat position within the 8 bars, note, length in beats)
-    E5, G5, A5, D5, C6, F5 = 659.25, 783.99, 880.0, 587.33, 1046.5, 698.46
-    melody = [
-        (0, E5, 1), (1, G5, 1), (2, C6, 1.5), (3.5, A5, 0.5),
-        (4, G5, 1.5), (5.5, D5, 0.5), (6, G5, 2),
-        (8, A5, 1), (9, C6, 1), (10, A5, 1), (11, E5, 1),
-        (12, F5, 1.5), (13.5, A5, 0.5), (14, C6, 2),
-        (16, E5, 0.5), (16.5, G5, 0.5), (17, C6, 1), (18, G5, 1), (19, E5, 1),
-        (20, D5, 1), (21, G5, 1), (22, D5, 2),
-        (24, F5, 1), (25, A5, 1), (26, C6, 1), (27, A5, 1),
-        (28, G5, 1), (29, D5, 1), (30, G5, 1.5),
-    ]
-    for (pos, f, length) in melody:
-        dur = length * beat
-        m = int(dur * SR)
-        track, phase = [], 0.0
-        for i in range(m):
-            t = i / SR
-            vib = 1.0 + 0.006 * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t * 6)
-            phase += 2 * math.pi * f * vib / SR
-            a = min(1.0, t / 0.04) * min(1.0, (dur - t) / 0.06)
-            breath = random.uniform(-1, 1) * 0.03
-            track.append((math.sin(phase) + 0.12 * math.sin(2 * phase) + breath) * a)
-        add(track, pos * beat, 0.22)
+    def bass(name, at, walk):
+        root = roots[name]
+        for pos in ((0.0, 2.0) if not walk else (0.0, 1.0, 2.0, 3.0)):
+            f = root * (1.5 if walk and pos in (1.0, 3.0) else 1.0)
+            add(tone(f, beat * (1.6 if not walk else 0.9), (1.0, 0.4, 0.15), 1.5), at + pos * beat, 0.5)
+
+    def shaker(at, g=0.07, sixteenths=False):
+        steps = [k * 0.25 for k in range(16)] if sixteenths else [0.5, 1.5, 2.5, 3.5]
+        for pos in steps:
+            accent = 1.0 if (pos * 2) % 2 == 1 else 0.55
+            add(noise(0.05, 0.9, 2.0), at + pos * beat, g * accent)
+
+    def arpeggio(name, at, g):
+        notes = sorted(chords[name])
+        for k, pos in enumerate((0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5)):
+            f = notes[[0, 1, 2, 3, 2, 1, 2, 3][k]] * 2.0
+            add(mallet(f, beat * 0.9), at + pos * beat, g)
+
+    def melody(tune, at, voice, g, shift=None, octave=0):
+        for (pos, note, length) in tune:
+            name = shift(note) if shift else note
+            f = hz(name) * (2.0 ** octave)
+            dur = length * beat
+            if voice == "whistle":
+                add(whistle(f, dur), at + pos * beat, g)
+            elif voice == "mallet":
+                add(mallet(f, max(dur, beat * 0.9)), at + pos * beat, g)
+            else:
+                add(fiddle(f, dur), at + pos * beat, g)
+
+    bar0 = 0
+    for label, prog in sections:
+        at = bar0 * 4 * beat
+        for b, name in enumerate(prog):
+            t = at + b * 4 * beat
+            if label in ("intro", "outro"):
+                strum(name, t, strums_light, 0.9)
+                bass(name, t, False)
+                arpeggio(name, t, 0.1)
+                if b >= 2:
+                    shaker(t, 0.05)
+            elif label == "break":
+                bass(name, t, True)
+                shaker(t, 0.06, True)
+                for k, pos in enumerate((0.0, 1.5, 3.0)):
+                    f = sorted(chords[name])[k + 1] * 2.0
+                    if f not in cache:
+                        cache[f] = pluck(f, 0.9, 0.9955)
+                    add(cache[f], t + pos * beat, 0.3)
+            else:
+                strum(name, t, strums_full, 1.0 if label != "B" else 0.8)
+                bass(name, t, label in ("A2", "C"))
+                shaker(t, 0.07, label == "A2")
+        if label == "A":
+            melody(tune_a, at, "whistle", 0.22)
+        elif label == "A2":
+            melody(tune_a, at, "whistle", 0.22)
+            melody(tune_a, at, "whistle", 0.12, shift=third_below)
+        elif label == "B":
+            melody(tune_b, at, "mallet", 0.3)
+        elif label == "C":
+            melody(tune_c, at, "fiddle", 0.13)
+        elif label == "A3":
+            melody(tune_a, at, "mallet", 0.28)
+            melody(tune_a, at, "whistle", 0.1, shift=third_below)
+        bar0 += len(prog)
     # v4: the game plays audio/music.ogg. The WAV is only the encoder's input
     # (see devtools/encode_music.py), kept out of the exported project.
     save("music", buf, 0.7, MUSIC_SRC)

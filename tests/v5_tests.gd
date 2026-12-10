@@ -30,6 +30,8 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest6_tests.gd").new().run(t)
 	await preload("res://tests/playtest7_tests.gd").new().run(t)
 	await preload("res://tests/playtest8_tests.gd").new().run(t)
+	await preload("res://tests/playtest9_tests.gd").new().run(t)
+	await preload("res://tests/playtest10_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:

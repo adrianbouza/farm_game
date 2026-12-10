@@ -562,6 +562,64 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   carrots, customers coming; `_fresh(..., classic = true)`, the default). The play-test 8
   tests (`tests/playtest8_tests.gd`, `-- --test --p8`) start from the real new farm.
 
+### Changes after the ninth play-test
+
+- **Eucalyptus in the Woodlot**, after the player's drawing. The trees to fell (model
+  `wood_tree`) have a tall, slender, pale trunk with a brown flared foot and roots, and
+  grey-brown patches of peeling bark. Their branches fork up and out to feathery,
+  drooping teal clumps of leaves, up to about 5 m. Each tree is a little taller or
+  shorter than the next. A stump shows its pale cut face with rings.
+- **The first customer comes quickly.** During the tutorial the first customer starts on
+  the road a few steps from the market's south door (`FarmStand.first_customer_point`)
+  instead of a hidden point at the edge of the map. They appear with a pop and walk 1.6
+  times as fast, so they wait at the till about 3 seconds after the table is stocked.
+- **Whole pictures on the block signs.** The crop picture is painted flat on the board.
+  Turned towards the camera, its top had leaned back into the board and was cut off.
+- **Translated pad texts.** A pad waiting for an upgrade translates the upgrade's name
+  before adding the level ("Nivel del puesto 3"; "Stand Level 3" is no text of its own).
+  The word on every pad is "Unlock", translated and set smaller when the translation is
+  longer.
+- The "A new farm block" tip no longer says the first seed sets the block's crop.
+- **Tests:** `tests/playtest9_tests.gd` (`-- --test --p9`).
+
+### Changes after the tenth play-test
+
+- **The Farmhouse and the Seed Hut are built as the farm grows.** A new farm has neither.
+  The Farmhouse's ground is a plot: granite footings where its walls will stand, a heap of
+  stone and a stack of beams. The cottage rises with the Farmhouse Kitchen. The carrot
+  seed counter stands in the open on a plank deck, beside a striped parasol. The Seed Hut
+  rises round it with the wheat seeds. (`InteriorBuilding.appears_with`; the walls, the
+  roof and their colliders are in a `Shell` node, the plot or counter in `Before`.) The
+  unlocks and their prices are unchanged. The price on a seed counter now floats in front
+  of its packet display, which hid half of it.
+- **The farmland's gaps open onto the tracks.** Every gap in the farmland's fence, north
+  and south, is on a track between two blocks, never behind a block. A gap behind a block
+  made the farmer walk over it to get out. Two new world checks:
+  - every unlock and upgrade pad can be reached without crossing a planted block or
+    another pad on show;
+  - from every track between two blocks the farmer walks straight out of the farmland.
+- **A longer tune.** The background music is about two minutes long (52 bars: intro, two
+  themes, a bridge, a break and an outro), against 35 seconds before. It still loops
+  without a seam. The sound effects are unchanged.
+- **The Farmhouse's new outside.** The glazed galería is gone. The back range (the cottage
+  and the Bakehouse) has two storeys once the house is restored. The front wings (the
+  Kitchen and the Jam Room) have one storey and share one lean-to roof. That roof is a
+  single plane falling from under the back range's eaves to the road, where the two
+  gables side by side had made a W. The Kitchen's roof stops at its east wall once the
+  Jam Room carries the plane on, so the two never overlap.
+- **Upgrade pads at the Farm Stand.** In front of the market hall, east of its door, four
+  pads sell the next level of Stand Level, Wide Shelves, Piggy Bank and Premium Labels
+  (`UpgradePad`). Each shows once the first steps are done, while its upgrade is on offer
+  and not at its top level. Stand on it a moment and it pays the whole price of the next
+  level. The Upgrades menu and the stand's card still sell the same levels.
+- **Pad borders.** Every pad (unlock pads, building sites, restoration sites, upgrade
+  pads and seed mats) has a progress bar along its border (`PadBorder`). It lights up as
+  soon as the farmer steps on the pad and pulses until the pad starts paying. Then it
+  fills, clockwise from the top corner, with how much is paid. On a seed mat it fills
+  with the basket. It turns red when nothing more can be paid and goes out when the
+  farmer steps off, so a player on the wrong pad sees it at once.
+- **Tests:** `tests/playtest10_tests.gd` (`-- --test --p10`).
+
 ## v5: platform fixes (M24.5)
 
 First milestone of the v5 requirements (Sections 10.1 and 10.3 to 10.5). Languages (10.2)
@@ -1154,7 +1212,9 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest5_tests.gd`), `-- --test --p6` only the play-test 6 ones
 (`tests/playtest6_tests.gd`), `-- --test --p7` only the play-test 7 ones
 (`tests/playtest7_tests.gd`), `-- --test --p8` only the play-test 8 ones
-(`tests/playtest8_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
+(`tests/playtest8_tests.gd`), `-- --test --p9` only the play-test 9 ones
+(`tests/playtest9_tests.gd`), `-- --test --p10` only the play-test 10 ones
+(`tests/playtest10_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
 
