@@ -98,6 +98,18 @@ static func count(slot: String) -> int:
 	return options(slot).size()
 
 
+## Play-test 14: the farmer's name on their card: a ready-made farmer's name
+## when the look is one of them, else "Farmer".
+static func farmer_name(d: Dictionary) -> String:
+	if String(d.get("name", "")) != "":
+		return String(d["name"])
+	var look := from_dict(d)
+	for i in PRESETS.size():
+		if preset(i).equals(look):
+			return String(PRESETS[i]["name"])
+	return "Farmer"
+
+
 static func option_name(id: String) -> String:
 	return NAMES.get(id, id.capitalize())
 

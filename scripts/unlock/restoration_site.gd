@@ -31,6 +31,8 @@ var _shown: int = 0
 var _pad: Node3D
 ## Play-test 10: the progress bar along the pad's border.
 var border: PadBorder
+## Play-test 15: the pad's tile (PadTile).
+var tile: PadTile
 var _area: Area3D
 var _tag: Node3D
 var _badges: Dictionary = {}  # key -> Badge
@@ -175,6 +177,10 @@ func _split_pieces() -> void:
 		_pieces.append(stage_pieces)
 
 
+## The restorations that start as a stone ruin, and its plan. (Not the Old
+## Barn: it is the farm's wooden building, and so is what is left of it.)
+const STONE_RUINS := {"sawmill": "square", "kiln": "round", "windmill": "round", "train_station": "square"}
+
 ## Grey, broken version of the building: its lowest parts plus some rubble.
 ## With a start model: only a neat pile of old boards and stones beside it.
 func _ruin_parts() -> Array:
@@ -187,6 +193,19 @@ func _ruin_parts() -> Array:
 		tidy.append(MeshKit.box(Vector3(0.34, 0.24, 0.3), Vector3(2.4, 0.38, 2.35), Models.GREY_L))
 		return tidy
 	var src: Array = Models.parts(data.model)
+	# Play-test 17: a building's ruin is a Galician one: broken walls of mossy
+	# field stone, ivy up the corner that still stands, a fallen beam (it was
+	# the lower half of the finished model painted grey). A tower's is round.
+	if STONE_RUINS.has(String(data.id)) and not src.is_empty():
+		var box := MeshKit.build(src, "model_" + data.model).get_aabb()
+		var salt := hash(String(data.id)) % 71
+		var hi := clampf(box.size.y * 0.5, 1.5, 2.4)
+		if STONE_RUINS[String(data.id)] == "round":
+			return BuildingLook.round_ruin(clampf(minf(box.size.x, box.size.z) * 0.5, 1.1, 2.2), hi, salt)
+		var w := clampf(box.size.x, 2.4, 7.0)
+		var d := clampf(box.size.z, 2.4, 5.5)
+		var c := box.get_center()
+		return BuildingLook.ruin(Rect2(c.x - w * 0.5, c.z - d * 0.5, w, d), hi, salt)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(data.id))
 	var top := 0.1
@@ -304,11 +323,15 @@ func _build_pad() -> void:
 	_pad = Node3D.new()
 	_pad.position = pad_offset
 	add_child(_pad)
-	_pad.add_child(MeshKit.ground_quad(pad_size, Color(1.0, 0.75, 0.4, 0.28), 0.02))
-	_pad.add_child(UnlockPad.rope_outline(pad_size, Config.COL_SITE))
-	border = PadBorder.make(pad_size)
+	# Play-test 15: a building site's tile, with the project on it.
+	tile = PadTile.make(pad_size, "site")
+	_pad.add_child(tile)
+	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
 	_pad.add_child(border)
+	tile.border = border
+	var icon_path := "res://art/icons/restore_%s.png" % String(data.id)
+	tile.set_icon(load(icon_path) if ResourceLoader.exists(icon_path) else UiKit.item_icon(&"plank"))
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = 2
@@ -368,8 +391,7 @@ func _rebuild_badges() -> void:
 			entries.append([String(key), UiKit.item_icon(StringName(key))])
 		if int(c.get("hearts", 0)) > 0:
 			entries.append(["#hearts", UiKit.item_icon(&"heart")])
-		if int(c.get("money", 0)) > 0:
-			entries.append(["#money", UiKit.item_icon(&"cash")])
+		# (play-test 16: the money left is printed on the pad's tile)
 	for i in entries.size():
 		var badge := Badge.new()
 		badge.set_icon(entries[i][1])
@@ -386,6 +408,11 @@ func _rebuild_badges() -> void:
 func _refresh_badges() -> void:
 	if not _active or _badges.is_empty():
 		return
+	if tile != null:
+		if stage() > 0 and money_left() > 0:
+			tile.set_caption(GameState.format_money(money_left()), UiKit.TEXT_DARK, UiKit.item_icon(&"cash"))
+		else:
+			tile.set_caption("")
 	var c := current()
 	for key: String in _badges:
 		var badge: Badge = _badges[key]

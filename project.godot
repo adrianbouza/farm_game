@@ -22,7 +22,7 @@ run/max_fps=60
 boot_splash/bg_color=Color(0.435, 0.69, 0.263, 1)
 boot_splash/stretch_mode=4
 boot_splash/image="res://ui/theme/loading_bg.png"
-config/icon="res://art/app_icon_1024.png"
+config/icon="res://art/app_icon_128.png"
 
 [audio]
 
@@ -71,4 +71,5 @@ theme/custom_font="res://fonts/Baloo2.ttf"
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/16_bits=false
 environment/defaults/default_clear_color=Color(0.435, 0.69, 0.263, 1)

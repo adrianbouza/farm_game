@@ -135,7 +135,6 @@ func _coach() -> void:
 	t.check(coach.showing() != "" and coach.visible, "the guide's line is on screen (asked for)")
 	var beacon := (t._main as Node).get_node_or_null("CoachBeacon") as Node3D
 	t.check(beacon != null and beacon.visible and beacon.global_position.distance_to(step["pos"]) < 0.2, "a marker stands on the spot")
-	t.check(not TipCard.TIPS.has("farming"), "the long farming card is gone")
 	GameState.goals_done["produce_cut_grass"] = true
 	player.stack.push(&"cut_grass")
 	# (play-test 6: from the grass, where the farmer is when carrying it)
@@ -170,7 +169,7 @@ func _coach() -> void:
 	var stall := t._node("World/Buildings/SeedHut/StallCarrot") as Node3D
 	t.check(String(step["key"]).begins_with("Buy carrot seeds") and (step["pos"] as Vector3).distance_to(stall.global_position) < 0.1, "a composted cell: buy seeds in the Seed Hut")
 	player.stack.push(Field.seed_of(&"carrot"))
-	t.check(_step() == "Walk over the dark, composted cells to plant your seeds", "carrying seeds: plant them")
+	t.check(_step() == "Walk onto a dark, composted cell: one bag sows the whole block", "carrying seeds: plant them")
 	player.stack.clear()
 	f.plant(i, &"carrot")
 	GameState.goals_done["counter_planted_3"] = true
@@ -365,12 +364,6 @@ func _languages() -> void:
 	player.stack.clear()
 	var goal := GoalTracker.current()
 	t.check(GoalTracker.text(goal) == "Corta 3 de hierba alta: 0/3", "a goal with a counter is translated (%s)" % GoalTracker.text(goal))
-	var card := _hud().find_child("TipCard", true, false) as TipCard
-	card.offer("regrow", 4)
-	await t._sim(0.6)
-	var body := (card.get("_text") as Label).text
-	t.check(card.showing() == "regrow" and body == "Una celda plantada da 4 cosechas y luego vuelve a ser salvaje.", "a tip with a number in it is translated (%s)" % body)
-	card.close()
 	for g: String in ["produce_cut_grass", "produce_scraps", "counter_dug_3", "counter_composted_3", "counter_planted_3"]:
 		GameState.goals_done[g] = true
 	GameState.money = 0

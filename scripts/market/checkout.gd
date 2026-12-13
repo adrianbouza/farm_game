@@ -20,7 +20,7 @@ var cash_pad: CashPad
 var queue: Array[Customer] = []
 
 var _zone: Area3D
-var _marker: MeshInstance3D
+var _marker: PadTile
 var _serve_timer: float = 0.0     # seconds of serving done for the front customer (at rate 1)
 var _pulse: float = 0.0
 var _packing: Customer             # whose purchase is on the counter
@@ -59,9 +59,10 @@ func _ready() -> void:
 	zshape.position = Vector3(0, 1.0, -1.25)
 	_zone.add_child(zshape)
 	add_child(_zone)
-	_marker = MeshKit.ground_quad(ZONE, Color(1, 1, 1, 1), 0.025)
-	_marker.material_override = (_marker.material_override as StandardMaterial3D).duplicate()
-	(_marker.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Play-test 18: the same painted outline as every drop zone (it was a
+	# flat milky band across the stand's floor).
+	_marker = PadTile.make(ZONE, "drop")
+	_marker.name = "ServeZone"
 	_marker.position.z = -1.25
 	add_child(_marker)
 
@@ -153,10 +154,10 @@ func _physics_process(delta: float) -> void:
 	var attended := is_attended()
 	# The standing spot pulses when a customer is waiting and nobody serves.
 	_pulse += delta * 6.0
-	var a := 0.22
+	var glow := 0.45 if player_present() else 0.0
 	if waiting and not attended:
-		a = 0.4 + 0.25 * sin(_pulse)
-	(_marker.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, a)
+		glow = 0.6 + 0.4 * sin(_pulse)
+	_marker.set_glow(glow)
 	if _packing != null and (not is_instance_valid(_packing) or queue.is_empty() or queue[0] != _packing):
 		_drop_pack()
 	if not (waiting and attended):

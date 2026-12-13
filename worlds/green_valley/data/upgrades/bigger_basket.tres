@@ -22,4 +22,6 @@ material_levels = []
 description = "Carry a taller stack."
 early_costs = PackedInt32Array(24, 40, 65)
 requires = &""
+building = false
+cap_stat = ""
 also_requires = Array[StringName]([])

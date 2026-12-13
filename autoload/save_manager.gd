@@ -149,6 +149,7 @@ func build_save() -> Dictionary:
 		"material_progress": GameState.material_progress,
 		"upgrades": GameState.upgrades,
 		"helper_levels": GameState.helper_levels,
+		"shelf_levels": GameState.shelf_levels,
 		"containers": GameState.collect_containers(),
 		"cash_pad_value": GameState.cash_pad_value,
 		"income_history": GameState.income_history,
@@ -455,6 +456,9 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 13:
 		_migrate_v13(data)
 		version = 13
+	if version < 14:
+		_migrate_v14(data)
+		version = 14
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
@@ -760,11 +764,13 @@ func _migrate_v9(data: Dictionary) -> void:
 	var fields := {}
 	for k in block_crops.size():
 		var crop: String = block_crops[k]
-		var planted := mini(9, int(tiles_of.call(crop)))
+		# (play-test 14: four big cells, each two of the old tiles)
+		var n := Field.GRID * Field.GRID
+		var planted := mini(n, ceili(int(tiles_of.call(crop)) / float(Field.YIELD)))
 		var cells: Array = []
-		for i in 9:
+		for i in n:
 			# The planted cells are the southern ones (nearest the path).
-			cells.append([4, crop, Config.CELL_HARVESTS] if i >= 9 - planted else [0, "", 0])
+			cells.append([4, crop, Config.CELL_HARVESTS] if i >= n - planted else [0, "", 0])
 		fields["Block%d" % (k + 1)] = {"tiles": [], "paid": 0, "mats": {}, "cells": cells}
 		if k > 0:
 			owned["block_%d" % (k + 1)] = true
@@ -936,6 +942,22 @@ func _migrate_v12(data: Dictionary) -> void:
 	if owned.has("jam_cottage") or int(partial.get("jam_cottage", 0)) > 0:
 		owned["house_jam_room"] = true
 	data["unlocked"] = owned.keys()
+
+
+## v13 -> v14 (play-test 19). The Seed Hut has stages of its own; until now
+## its look followed the levels of what it sells (one level mended it, two
+## built it in stone, four made it fine). A farm keeps the look it had: the
+## stages that look took are given to it. (They also set how far its upgrades
+## go: levels already bought above that are kept.)
+func _migrate_v14(data: Dictionary) -> void:
+	var ups: Dictionary = data.get("upgrades", {}) if data.get("upgrades") is Dictionary else {}
+	var n := 0
+	for id: String in ["fertiliser", "hardy_seeds", "seed_deals", "golden_crops"]:
+		n += int(ups.get(id, 0))
+	var stage := 0 if n == 0 else (1 if n < 2 else (2 if n < 4 else 3))
+	if stage > int(ups.get("seed_hut_build", 0)):
+		ups["seed_hut_build"] = stage
+		data["upgrades"] = ups
 
 
 ## Play-test 8: a farm used to start with Block 1; now it is bought on a pad,
@@ -1130,6 +1152,7 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 		GameState.material_progress[String(id)] = _int_dict(mats[id])
 	GameState.upgrades = _int_dict(data.get("upgrades", {}))
 	GameState.helper_levels = _int_dict(data.get("helper_levels", {}))
+	GameState.shelf_levels = _int_dict(data.get("shelf_levels", {}))
 	var conts: Dictionary = data.get("containers", {})
 	for id in conts:
 		GameState.saved_containers[String(id)] = _int_dict(conts[id])

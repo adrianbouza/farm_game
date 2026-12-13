@@ -363,8 +363,8 @@ func _farm(id: StringName) -> bool:
 	_make_room(id)
 	var fed := _cell(Field.FED, id)
 	if not fed.is_empty():
-		# Buy as many packets as that crop has composted cells, then plant them
-		# (a stack full of packets leaves no room for the scraps).
+		# Buy a bag for every block of that crop with composted cells and no
+		# seed left (play-test 19: a bag sows a block), then sow them.
 		var crop := _plants(fed[0], id)
 		seed = Field.seed_of(crop)
 		# Play-test 6: the Seed Hut is a walk away, so the dug cells (composted
@@ -372,9 +372,11 @@ func _farm(id: StringName) -> bool:
 		var want := 0
 		var soon := 0
 		for f in Field.owned(get_tree()):
-			if _plants(f, id) == crop:
-				want += f.count_state(Field.FED)
-				soon += f.count_state(Field.DUG)
+			if _plants(f, id) == crop and f.seed_left() == 0:
+				if f.count_state(Field.FED) > 0:
+					want += 1
+				elif f.count_state(Field.DUG) > 0:
+					soon += 1
 		want = maxi(want, mini(want + soon, player.stack.get_capacity() / 2))
 		var have := player.stack.count(seed)
 		var stall := _stall(crop)
@@ -406,7 +408,9 @@ func _farm(id: StringName) -> bool:
 ## Where to stand to dump the stack in `bin`: its pad (play-test 7: a bin
 ## takes everything, so there is no stepping off between grass and the rest).
 func _bin_spot(bin: Node3D) -> Vector3:
-	return bin.to_global(Vector3(0, 0, 1.45))
+	# (play-test 11 moved the farmland bins' pads to their side: DisposalBin.side_pad)
+	var off: Variant = bin.get("access_offset")
+	return bin.to_global(off if off is Vector3 else Vector3(0, 0, 1.45))
 
 
 ## The nearest bin with room for the scraps (any bin when none has: cut grass
@@ -429,6 +433,12 @@ func _grass_trip() -> bool:
 	if cut == 0:
 		return false
 	var need := mini(Field.scraps_needed(get_tree()) - player.stack.count(&"scraps"), 8)
+	# (play-test 19: a bin takes one item at a time, so the scraps already
+	# lying by the bins count too; without them the bot dumped one cut grass,
+	# found itself one short and went back to cut it, for ever)
+	for b: DisposalBin in get_tree().get_nodes_in_group("bins"):
+		if b.is_visible_in_tree() and b.scraps != null:
+			need -= b.scraps.total()
 	var grass := _gather(&"cut_grass")
 	if cut < need and grass != null and grass.has_ready() and player.stack.has_space_for(&"cut_grass"):
 		return _walk(grass.nearest_ready(player.global_position), "cut grass")

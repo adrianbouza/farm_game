@@ -81,9 +81,9 @@ func _seed_hut() -> void:
 		board = Vector2(aabb.size.x, aabb.size.y)
 	t.check(sign != null and sign.is_visible_in_tree() and board.x >= 1.9 and board.y >= 2.0,
 		"a signboard stands in front of it, %.1f m wide (the strip over the door was too small to read)" % board.x)
-	var icons := sign.find_children("*", "Sprite3D", false, false).size() if sign != null else 0
+	# (play-test 16: a hanging sign with the name in big letters, no tiny packets)
 	var label := sign.find_children("*", "Label3D", false, false) if sign != null else []
-	t.check(icons == 5 and label.size() == 1, "with the hut's name and its five seed packets")
+	t.check(label.size() == 1 and (label[0] as Label3D).pixel_size * 64.0 >= 0.25, "with the hut's name in big letters")
 
 
 func _upgrade_levels() -> void:

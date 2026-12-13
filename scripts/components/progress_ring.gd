@@ -28,6 +28,9 @@ static var _shader: Shader
 
 var radius: float = 1.0
 var progress: float = 0.0
+## Play-test 15: false keeps only the logic (mood, progress): the pad's tile
+## shows it instead.
+var draw: bool = true
 
 var _mat: ShaderMaterial
 var _t: float = 0.0
@@ -51,7 +54,7 @@ func _ready() -> void:
 
 func set_progress(p: float) -> void:
 	progress = p
-	visible = p >= 0.0
+	visible = p >= 0.0 and draw
 	if _mat != null:
 		_mat.set_shader_parameter("progress", clampf(p, 0.0, 1.0))
 		_mat.set_shader_parameter("fill", Color(0.55, 0.95, 0.4) if p >= 1.0 else Color(1.0, 0.84, 0.3))

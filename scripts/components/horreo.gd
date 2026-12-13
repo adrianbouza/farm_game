@@ -175,7 +175,9 @@ static func overview_info() -> Dictionary:
 
 ## Its model for the look it has now (built again only when that changed).
 func _build_model() -> void:
-	var t := BuildingLook.tier(PackedStringArray(LOOK_UPGRADES))
+	# (A granary on legs is no ruin: it starts mended, its granite legs under
+	# old boards and thatch; play-test 17.)
+	var t := maxi(BuildingLook.tier(PackedStringArray(LOOK_UPGRADES)), BuildingLook.PATCHED)
 	if _model != null and t == _look:
 		return
 	_look = t

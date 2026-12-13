@@ -285,8 +285,65 @@ func _build_menu() -> void:
 		_rows.add_child(row)
 
 
+## Play-test 19: the station whose building grows on a stage pad (the Farm
+## Stand's stall, shop and store; the Farmhouse's porch, pantry and grand house).
+const STAGE_GROUPS := {"Counter": &"stand", "Farmhouse": &"farmhouse"}
+
+
+## The next stage of this panel's building that is on offer (null if none).
+func next_stage() -> UnlockData:
+	if _station == null or not STAGE_GROUPS.has(String(_station.name)):
+		return null
+	for u: UnlockData in GameState.stages_of(STAGE_GROUPS[String(_station.name)]):
+		if GameState.is_unlocked(u.id):
+			continue
+		for p in u.prerequisites:
+			if not GameState.is_unlocked(p):
+				return null
+		return u
+	return null
+
+
+## Play-test 19: the building's next stage heads its panel: what it takes,
+## and a Go button to its pad outside (a stage is paid there, bit by bit).
+func _make_stage(u: UnlockData) -> Control:
+	var narrow := UiScale.is_phone()
+	var needs: Array = [GameState.format_money(GameState.remaining_cost(u))]
+	for key in u.material_costs:
+		needs.append("%d %s" % [int(u.material_costs[key]), tr(Tappable.item_name(StringName(key)))])
+	var wait := GameState.waiting_for(u)
+	var text := tr("Next stage of the building. Paid on its pad outside: %s") % ", ".join(needs)
+	if u.heart_cost > 0:
+		text += "\n" + tr("Also needs %d hearts" % u.heart_cost)
+	if wait != "":
+		text += "\n" + tr("Needs %s") % wait
+	var effect := UiKit.wrapped(text, 16 if narrow else 17, "MutedLabel")
+	effect.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	effect.custom_minimum_size.x = 80.0 if narrow else 120.0
+	var go := _row_button(narrow)
+	go.name = "Go"
+	go.text = "Go"
+	var at: Variant = null
+	for pad: Node3D in get_tree().get_nodes_in_group("unlock_pads"):
+		if pad.get("unlock_id") == u.id:
+			at = pad.global_position
+	go.disabled = at == null
+	go.pressed.connect(func() -> void:
+		AudioManager.play("click")
+		close()
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud != null and hud.has_method("_go_to") and at != null:
+			hud.call("_go_to", at))
+	var row := _row(UnlockPad.icon_for(u), _name_label(u.display_name, narrow), [effect], go, narrow)
+	row.name = "Stage_" + String(u.id)
+	return row
+
+
 func _build_upgrades() -> void:
 	var later: Array = []
+	var stage := next_stage()
+	if stage != null and _group == _tabs[0]:
+		_rows.add_child(_make_stage(stage))
 	for u in GameState.upgrade_order:
 		if u.tab != _group:
 			continue
@@ -329,8 +386,16 @@ func _make_packet(u: UpgradeData) -> Control:
 	if lvl < u.max_level and not mats.is_empty():
 		var needs: Array = []
 		for key in mats:
-			needs.append(tr("%d %s (have %d)") % [int(mats[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))])
+			# (the finished sentence is translated: a template with %d is no key of its own)
+			needs.append(tr("%d %s (have %d)" % [int(mats[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))]))
 		effect.text = tr(effect.text) + "\n" + tr("Also needs ") + ", ".join(needs) + tr(", carried or in the hórreos")
+	# Play-test 19: the building's own stage is also paid on the pad by its
+	# door; what is sold inside waits for the stage that lets it go further.
+	if u.building and lvl < u.max_level:
+		effect.text = tr(effect.text) + "\n" + tr("The building's own stage: also paid on the pad by its door.")
+	var cap := GameState.cap_upgrade(u)
+	if cap != null and GameState.upgrade_capped(u):
+		effect.text = tr(effect.text) + "\n" + tr("Waits for the next stage of the %s.") % tr(cap.display_name)
 	# The Buy button: on the right of the row.
 	var buy := _row_button(narrow)
 	buy.name = "Buy"

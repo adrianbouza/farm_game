@@ -1,4 +1,4 @@
-[gd_scene load_steps=89 format=3]
+[gd_scene load_steps=90 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="main"]
 [ext_resource type="PackedScene" path="res://scenes/world/ground.tscn" id="ground"]
@@ -85,6 +85,7 @@
 [ext_resource type="PackedScene" path="res://scenes/unlock/unlock_pad.tscn" id="unlock_pad"]
 [ext_resource type="PackedScene" path="res://scenes/unlock/build_site.tscn" id="build_site"]
 [ext_resource type="PackedScene" path="res://scenes/world/upgrade_station.tscn" id="upgrade_station"]
+[ext_resource type="PackedScene" path="res://scenes/unlock/upgrade_pad.tscn" id="upgrade_pad"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/player/camera_rig.tscn" id="camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
@@ -534,6 +535,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -0.5)
 zone_name = "Barnyard"
 zone_rect = Rect2(-42, -15.5, 28, 19.9)
 swing = -1.0
+tight = 1.0
 
 [node name="GateBarnyardSouth" parent="World/Zones" instance=ExtResource("zone_gate")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 0, 4.4)
@@ -546,6 +548,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 40.5, 0, 0.1)
 zone_name = "Sheep Meadow"
 zone_rect = Rect2(40.5, -12, 26, 18.5)
 swing = -1.0
+tight = 1.0
 
 [node name="Fields" type="Node3D" parent="World"]
 
@@ -553,7 +556,7 @@ swing = -1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 2.4)
 block = 1
 crop = &"carrot"
-start_cells = [[2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0], [2, "", 0]]
+start_cells = [[0, "", 0], [0, "", 0], [0, "", 0], [0, "", 0]]
 
 [node name="Block2" parent="World/Fields" instance=ExtResource("field")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -2.1)
@@ -845,10 +848,10 @@ pad_size = Vector2(2.2, 3)
 pad_offset = Vector3(0, 0, 3.3)
 
 [node name="SiteFarmhouse" parent="World/Sites" instance=ExtResource("restoration_site")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0, 19.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.3, 0, 15.6)
 data = ExtResource("restore_farmhouse")
-pad_size = Vector2(2.2, 2.4)
-pad_offset = Vector3(2.4, 0, 0)
+pad_size = Vector2(2.2, 2.2)
+pad_offset = Vector3(-3.3, 0, -0.2)
 tidy_start = true
 
 [node name="SiteHarbour" parent="World/Sites" instance=ExtResource("restoration_site")]
@@ -1666,6 +1669,36 @@ tabs = PackedStringArray("Loom")
 title = "Loom"
 building_path = NodePath("../../../World/Buildings/Loom")
 marker_height = 7
+
+[node name="UpgradePad_HutBuild" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.7, 0, -3.7)
+station_path = NodePath("../../../World/Stations/WorkersHut")
+upgrade_id = &"bigger_hut"
+
+[node name="UpgradePad_Hut" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.6, 0, -6.75)
+station_path = NodePath("../../../World/Stations/WorkersHut")
+
+[node name="UpgradePad_SeedHutBuild" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -6.2)
+station_path = NodePath("../../../World/Stations/SeedHut")
+upgrade_id = &"seed_hut_build"
+
+[node name="UpgradePad_SeedHut" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.05, 0, -9.6)
+station_path = NodePath("../../../World/Stations/SeedHut")
+
+[node name="UpgradePad_Barn" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 0, -9.6)
+station_path = NodePath("../../../World/Stations/OldBarn")
+
+[node name="UpgradePad_Farmhouse" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 0, 12.95)
+station_path = NodePath("../../../World/Stations/Farmhouse")
+
+[node name="UpgradePad_Stand" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 8.9)
+station_path = NodePath("../../../World/Stations/Counter")
 
 [node name="Player" parent="." instance=ExtResource("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 10.8)

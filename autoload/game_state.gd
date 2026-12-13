@@ -11,6 +11,7 @@ var partial_payments: Dictionary = {}    # id -> dollars already paid
 var material_progress: Dictionary = {}   # id -> {item_id: count delivered}
 var upgrades: Dictionary = {}            # id -> level
 var helper_levels: Dictionary = {}       # helper node name -> level (1 when missing)
+var shelf_levels: Dictionary = {}        # play-test 19: product id -> how much bigger its shelf is (0 when missing)
 var cash_pad_value: int = 0
 var income_history: Array = []           # automated income per INCOME_BUCKET
 var settings: Dictionary = {}
@@ -176,6 +177,7 @@ func reset_state() -> void:
 	material_progress = {}
 	upgrades = {}
 	helper_levels = {}
+	shelf_levels = {}
 	cash_pad_value = 0
 	income_history = []
 	saved_containers = {}
@@ -697,9 +699,28 @@ func has_upgrade_materials(u: UpgradeData) -> bool:
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
 	var lvl := get_upgrade_level(u.id)
-	if lvl >= u.max_level or money < upgrade_cost(u, lvl) or not upgrade_available(u):
+	if lvl >= u.max_level or money < upgrade_cost(u, lvl) or not upgrade_available(u) or upgrade_capped(u):
 		return false
 	return has_upgrade_materials(u)
+
+
+## Play-test 19: true while the next level of `u` waits for its building's
+## next stage (UpgradeData.cap_stat).
+func upgrade_capped(u: UpgradeData) -> bool:
+	if u.cap_stat == "" or is_god_mode():
+		return false
+	var lvl := get_upgrade_level(u.id)
+	return lvl < u.max_level and lvl >= int(round(get_stat(u.cap_stat)))
+
+
+## The building stage that lifts the cap on `u` (null if it has none).
+func cap_upgrade(u: UpgradeData) -> UpgradeData:
+	if u.cap_stat == "":
+		return null
+	for b in upgrade_order:
+		if b.building and b.stat_key == u.cap_stat:
+			return b
+	return null
 
 
 ## Items of one type the player can pay with: carried + in the hórreos.

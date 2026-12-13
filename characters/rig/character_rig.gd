@@ -10,7 +10,7 @@ extends Node3D
 
 const OVERRIDES := "res://characters/rig/parts/%s_%s.tscn"
 ## One-shot / looping tool animations: name -> seconds per cycle.
-const ACTIONS := {&"swipe": 0.36, &"chop": 0.55, &"mine": 0.7, &"hammer": 0.32, &"pour": 0.9, &"celebrate": 0.6, &"spin": 0.5}
+const ACTIONS := {&"pick": 0.3, &"swipe": 0.36, &"chop": 0.55, &"mine": 0.7, &"hammer": 0.32, &"pour": 0.9, &"celebrate": 0.6, &"spin": 0.5}
 
 enum Carry { NONE, STACK, FRONT }
 
@@ -24,6 +24,12 @@ var arm_l: Node3D
 var arm_r: Node3D
 var leg_l: Node3D
 var leg_r: Node3D
+## Play-test 14: knees (the shin and the boot hang from them).
+var knee_l: Node3D
+var knee_r: Node3D
+## Play-test 18: the arms bend (they were one stiff length each).
+var elbow_l: Node3D
+var elbow_r: Node3D
 var hand_slot: Node3D
 var belt_slot: Node3D
 var back_slot: Node3D
@@ -66,7 +72,21 @@ func _init() -> void:
 	arm_r = _node("ArmR", body)
 	leg_l = _node("LegL", self)
 	leg_r = _node("LegR", self)
-	hand_slot = _node("HandSlot", arm_r, Vector3(0, -CharacterParts.ARM_LEN - 0.04, 0.03))
+	knee_l = _node("KneeL", leg_l, Vector3(0, CharacterParts.KNEE_Y, 0))
+	knee_r = _node("KneeR", leg_r, Vector3(0, CharacterParts.KNEE_Y, 0))
+	# The lower-leg parts are built in hip space: undo the knee's offset.
+	var lower_l := _node("", knee_l, Vector3(0, -CharacterParts.KNEE_Y, 0))
+	var lower_r := _node("", knee_r, Vector3(0, -CharacterParts.KNEE_Y, 0))
+	lower_l.name = "Lower"
+	lower_r.name = "Lower"
+	elbow_l = _node("ElbowL", arm_l, Vector3(0, CharacterParts.ELBOW_Y, 0))
+	elbow_r = _node("ElbowR", arm_r, Vector3(0, CharacterParts.ELBOW_Y, 0))
+	# (As the lower legs: the forearms are built in shoulder space.)
+	var fore_l := _node("", elbow_l, Vector3(0, -CharacterParts.ELBOW_Y, 0))
+	var fore_r := _node("", elbow_r, Vector3(0, -CharacterParts.ELBOW_Y, 0))
+	fore_l.name = "Lower"
+	fore_r.name = "Lower"
+	hand_slot = _node("HandSlot", fore_r, Vector3(0, -CharacterParts.ARM_LEN - 0.04, 0.03))
 	belt_slot = _node("BeltSlot", body, Vector3(0.27, 0.58, 0.08))
 	back_slot = _node("BackSlot", body, Vector3(0, 0.92, -0.3))
 	ear_slot = _node("EarSlot", head, Vector3(0.33, 0.07, 0.02))
@@ -79,10 +99,14 @@ func _init() -> void:
 	_slots["Hat"] = hat_node
 	_slots["SleeveL"] = _node("Sleeve", arm_l)
 	_slots["SleeveR"] = _node("Sleeve", arm_r)
+	_slots["ForearmL"] = _node("Forearm", fore_l)
+	_slots["ForearmR"] = _node("Forearm", fore_r)
 	_slots["LegL"] = _node("Leg", leg_l)
 	_slots["LegR"] = _node("Leg", leg_r)
-	_slots["BootL"] = _node("Boot", leg_l)
-	_slots["BootR"] = _node("Boot", leg_r)
+	_slots["ShinL"] = _node("Shin", lower_l)
+	_slots["ShinR"] = _node("Shin", lower_r)
+	_slots["BootL"] = _node("Boot", lower_l)
+	_slots["BootR"] = _node("Boot", lower_r)
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
 	_face.mesh = CharacterParts.face_mesh()
@@ -94,7 +118,8 @@ func _init() -> void:
 
 func _node(node_name: String, parent: Node, pos: Vector3 = Vector3.ZERO) -> Node3D:
 	var n := Node3D.new()
-	n.name = node_name
+	if node_name != "":
+		n.name = node_name
 	n.position = pos
 	parent.add_child(n)
 	return n
@@ -151,12 +176,17 @@ func apply(p_appearance: AppearanceData, p_outfit: OutfitData = null) -> void:
 	var arm_parts := CharacterParts.arm(top, acc)
 	_set_part("SleeveL", "arm", top, arm_parts, "g" if acc.has("gloves") else "")
 	_set_part("SleeveR", "arm", top, arm_parts, "g" if acc.has("gloves") else "")
-	var leg_parts := CharacterParts.leg(bottom, acc)
-	_set_part("LegL", "leg", bottom, leg_parts, "k" if acc.has("knee_pads") else "")
-	_set_part("LegR", "leg", bottom, leg_parts, "k" if acc.has("knee_pads") else "")
-	var boot_parts := CharacterParts.boot(boots)
-	_set_part("BootL", "boots", boots, boot_parts)
-	_set_part("BootR", "boots", boots, boot_parts)
+	var fore_parts := CharacterParts.forearm(top, acc)
+	_set_part("ForearmL", "forearm", top, fore_parts, "g" if acc.has("gloves") else "")
+	_set_part("ForearmR", "forearm", top, fore_parts, "g" if acc.has("gloves") else "")
+	# (play-test 14: built per side, so pockets and stripes face outwards)
+	var pads := "k" if acc.has("knee_pads") else ""
+	_set_part("LegL", "leg", bottom, CharacterParts.leg(bottom, acc, 1.0), "L")
+	_set_part("LegR", "leg", bottom, CharacterParts.leg(bottom, acc, -1.0), "R")
+	_set_part("ShinL", "shin", bottom, CharacterParts.shin(bottom, acc, 1.0), "L" + pads)
+	_set_part("ShinR", "shin", bottom, CharacterParts.shin(bottom, acc, -1.0), "R" + pads)
+	_set_part("BootL", "boots", boots, CharacterParts.boot(boots, 1.0), "L")
+	_set_part("BootR", "boots", boots, CharacterParts.boot(boots, -1.0), "R")
 	_set_prop(o)
 	_shown_expression = &""
 	_update_face()
@@ -270,7 +300,7 @@ func play(action: StringName, loop: bool = false) -> void:
 	_action = action
 	_action_t = 0.0
 	_action_loop = loop
-	if action != &"celebrate" and action != &"spin":
+	if action != &"celebrate" and action != &"spin" and action != &"pick":
 		_hold_tool(true)
 
 
@@ -300,66 +330,210 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 	_front_blend = move_toward(_front_blend, 1.0 if carry == Carry.FRONT else 0.0, delta * 7.0)
 	_sleep = move_toward(_sleep, 1.0 if _sleeping else 0.0, delta * 3.5)
 	var idle := 1.0 - minf(ratio * 3.0, 1.0)
+	var run := smoothstep(0.35, 0.9, ratio)       # 0 = walking, 1 = running
 
-	# Legs and arms swing while running.
-	var swing := sin(_phase) * 0.95 * ratio
-	var leg_a := swing
-	var leg_b := -swing
-	var arm_lx := -swing * 0.9
-	var arm_rx := swing * 0.9
-	var arm_lz := 0.16
-	var arm_rz := -0.16
-	# Carrying a stack on the back: both arms up, steadying it.
-	arm_lx = lerpf(arm_lx, -2.75 + sin(_phase) * 0.06 * ratio, _carry_blend)
-	arm_rx = lerpf(arm_rx, -2.75 - sin(_phase) * 0.06 * ratio, _carry_blend)
-	arm_lz = lerpf(arm_lz, -0.12, _carry_blend)
-	arm_rz = lerpf(arm_rz, 0.12, _carry_blend)
+	# Play-test 14: a softer gait. The thighs swing less, the knees bend as a
+	# leg comes through (the foot kicks back when running) and stay a little
+	# soft while it carries the body; the chest twists against the hips and
+	# leans into a run. (It was two stiff sticks.)
+	var s := sin(_phase)
+	var c := cos(_phase)
+	var thigh := lerpf(0.55, 0.72, run) * minf(ratio * 1.6, 1.0)
+	var leg_a := s * thigh
+	var leg_b := -s * thigh
+	var bend := lerpf(0.55, 1.45, run) * minf(ratio * 2.0, 1.0)
+	var knee_a := maxf(0.0, -c) * bend + 0.12 * ratio
+	var knee_b := maxf(0.0, c) * bend + 0.12 * ratio
+	var spread := 0.0
+	# Play-test 18: a runner's arms. Each swings against its leg from the
+	# shoulder, the elbow bent: nearly a right angle at a run, the hand
+	# coming up to the chest in front and the elbow driving back behind;
+	# loose and almost straight at a walk. The arms stay close to the body
+	# and turn in a little, so the hands pump towards the middle. (They were
+	# two straight sticks swinging like pendulums, spread wide at a run.)
+	var moving := minf(ratio * 1.6, 1.0)
+	var swing := s * lerpf(0.5, 0.78, run) * moving
+	var arm_lx := -swing + 0.1 * run
+	var arm_rx := swing + 0.1 * run
+	var arm_lz := lerpf(0.16, 0.1, run)
+	var arm_rz := -arm_lz
+	var arm_ly := -0.28 * run
+	var arm_ry := 0.28 * run
+	var bent := 0.1 + lerpf(0.28, 1.2, run) * moving
+	var elbow_a := bent + (maxf(0.0, s) * lerpf(0.3, 0.32, run) - maxf(0.0, -s) * 0.22 * run) * moving
+	var elbow_b := bent + (maxf(0.0, -s) * lerpf(0.3, 0.32, run) - maxf(0.0, s) * 0.22 * run) * moving
+	# Carrying a stack on the back: the hands hold its straps at the chest,
+	# the elbows tucked in, giving a little with the stride. (Play-test 16
+	# held it from below with straight arms behind the back; before that
+	# both arms were up over the head.)
+	arm_lx = lerpf(arm_lx, 0.3 - s * 0.12 * ratio, _carry_blend)
+	arm_rx = lerpf(arm_rx, 0.3 + s * 0.12 * ratio, _carry_blend)
+	arm_lz = lerpf(arm_lz, 0.2, _carry_blend)
+	arm_rz = lerpf(arm_rz, -0.2, _carry_blend)
+	arm_ly = lerpf(arm_ly, -0.38, _carry_blend)
+	arm_ry = lerpf(arm_ry, 0.38, _carry_blend)
+	elbow_a = lerpf(elbow_a, 2.15 + s * 0.1 * ratio, _carry_blend)
+	elbow_b = lerpf(elbow_b, 2.15 - s * 0.1 * ratio, _carry_blend)
 	# Pushing / holding something in front.
 	arm_lx = lerpf(arm_lx, -1.25, _front_blend)
 	arm_rx = lerpf(arm_rx, -1.25, _front_blend)
+	arm_ly = lerpf(arm_ly, 0.0, _front_blend)
+	arm_ry = lerpf(arm_ry, 0.0, _front_blend)
+	elbow_a = lerpf(elbow_a, 0.15, _front_blend)
+	elbow_b = lerpf(elbow_b, 0.15, _front_blend)
 
-	var bob := absf(sin(_phase)) * 0.07 * ratio
-	var lean := 0.12 * ratio
+	# Up at the end of each stride, down as the legs pass; a dip when the
+	# knees are bent.
+	var bob := absf(s) * lerpf(0.03, 0.08, run) * ratio - 0.03 * ratio
+	var lean := lerpf(0.06, 0.24, run) * ratio
+	var twist := -s * lerpf(0.08, 0.16, run) * ratio
+	var roll := c * 0.04 * ratio
+	var squash := 0.0
 	var jump := 0.0
 	var spin := 0.0
+	var dip := 0.0
+	# Idle: breathing and a slow weight shift.
 	var breathe := sin(_time * 2.1) * 0.014 * idle
+	roll += sin(_time * 0.9) * 0.02 * idle
 
-	# Tool actions.
+	# Tool actions (play-test 14: the whole body works: knees, hips, twist).
+	# Play-test 16: an action blends in from the pose it starts in and back out
+	# to the walk or the carry (it snapped there and back: every harvest threw
+	# the arms up and down).
 	if _action != &"":
 		var dur: float = ACTIONS[_action]
 		_action_t += delta
 		var t := clampf(_action_t / dur, 0.0, 1.0)
+		var base := [arm_lx, arm_rx, arm_lz, arm_rz, leg_a, leg_b, knee_a, knee_b, lean, twist, roll, dip, squash, jump, spread,
+			arm_ly, arm_ry, elbow_a, elbow_b]
+		if _action != &"pick":
+			# A working arm is nearly straight, and square to the body.
+			arm_ly = 0.0
+			arm_ry = 0.0
+			elbow_a = 0.15
+			elbow_b = 0.15
 		match _action:
+			&"pick":
+				# One hand reaches down to the plant, a small bob; the other
+				# keeps hold of the load.
+				var reach := sin(t * PI)
+				arm_rx = lerpf(arm_rx, -1.15, reach)
+				arm_rz = lerpf(arm_rz, -0.05, reach)
+				arm_ry = lerpf(arm_ry, 0.0, reach)
+				elbow_b = lerpf(elbow_b, 0.2, reach)
+				lean += 0.32 * reach
+				twist += 0.12 * reach
+				knee_a += 0.3 * reach
+				knee_b += 0.3 * reach
+				dip = 0.06 * reach
 			&"swipe":
-				arm_rx = -1.25
-				arm_rz = lerpf(-1.05, 0.75, smoothstep(0.1, 0.8, t))
-				lean += 0.1
+				# A low sweep: wind up to the right, crouch, sweep across.
+				var sweep := smoothstep(0.15, 0.75, t)
+				var low := sin(t * PI)
+				arm_rx = -1.2 - 0.2 * low
+				arm_rz = lerpf(-1.15, 0.85, sweep)
+				arm_lx = -0.5
+				arm_lz = 0.5
+				elbow_a = 0.7
+				elbow_b = 0.3
+				twist = lerpf(0.4, -0.45, sweep)
+				lean += 0.18 + 0.15 * low
+				leg_a = -0.35 * low
+				leg_b = 0.15 * low
+				knee_a = 0.45 * low
+				knee_b = 0.6 * low
+				dip = 0.07 * low
 			&"chop", &"mine":
+				# Feet apart; raise, a beat at the top, then strike and give at the knees.
 				var strike := smoothstep(0.45, 0.72, t)
 				var raise := smoothstep(0.0, 0.4, t) * (1.0 - strike)
 				arm_rx = lerpf(-0.9, -2.9, raise)
 				arm_lx = lerpf(-0.9, -2.7, raise)
 				arm_rz = 0.22
 				arm_lz = -0.22
-				lean += strike * (0.3 if _action == &"mine" else 0.22) - raise * 0.12
+				elbow_a = 0.15 + 0.55 * raise
+				elbow_b = 0.15 + 0.55 * raise
+				lean += strike * (0.34 if _action == &"mine" else 0.26) - raise * 0.16
+				spread = 0.14
+				leg_a = -0.18
+				leg_b = 0.18
+				var give := strike * (1.0 - smoothstep(0.8, 1.0, t))
+				knee_a = 0.15 + 0.45 * give
+				knee_b = 0.15 + 0.45 * give
+				dip = 0.06 * give - 0.02 * raise
+				squash = -0.05 * give + 0.03 * raise
 			&"hammer":
-				arm_rx = lerpf(-1.75, -0.95, smoothstep(0.35, 0.7, t))
-				lean += 0.12
+				# Half kneeling: one knee down, the hammer bounces.
+				var hit := smoothstep(0.35, 0.7, t)
+				arm_rx = lerpf(-1.9, -0.9, hit)
+				arm_lx = -0.8
+				elbow_a = 0.6
+				elbow_b = lerpf(0.9, 0.2, hit)
+				lean += 0.2 + 0.06 * hit
+				leg_a = -1.0
+				knee_a = 1.1
+				leg_b = 0.4
+				knee_b = 1.5
+				dip = 0.16 + 0.02 * hit
 			&"pour":
+				# A step forward, the can tipping over.
 				arm_rx = -1.35
 				arm_rz = -0.3 - sin(t * PI) * 0.55
-				lean += 0.1
+				arm_lx = -0.4
+				elbow_a = 0.5
+				elbow_b = 0.4
+				lean += 0.14
+				leg_a = -0.3
+				knee_a = 0.3
+				leg_b = 0.15
+				knee_b = 0.1
+				dip = 0.03
+				roll = -0.08 * sin(t * PI)
 			&"celebrate":
-				jump = sin(t * PI) * 0.34
+				# Squat, jump with the knees tucked, land soft.
+				var air := sin(t * PI)
+				var crouch := 1.0 - smoothstep(0.0, 0.25, t) + smoothstep(0.8, 1.0, t)
+				jump = air * 0.38
 				arm_lx = -2.9
 				arm_rx = -2.9
-				arm_lz = 0.5
-				arm_rz = -0.5
-				leg_a = -0.35 * sin(t * PI)
-				leg_b = 0.35 * sin(t * PI)
+				arm_lz = 0.5 + 0.3 * air
+				arm_rz = -0.5 - 0.3 * air
+				leg_a = -0.5 * air
+				leg_b = -0.5 * air
+				knee_a = 1.1 * air + 0.5 * crouch
+				knee_b = 1.1 * air + 0.5 * crouch
+				dip = 0.08 * crouch * (1.0 - air)
+				squash = 0.06 * air - 0.06 * crouch * (1.0 - air)
 			&"spin":
 				spin = t * TAU
 				jump = sin(t * PI) * 0.12
+				arm_lz = 1.2
+				arm_rz = -1.2
+				arm_lx = 0.0
+				arm_rx = 0.0
+		var w := 1.0 if _action_loop else minf(smoothstep(0.0, 0.18, t), 1.0 - smoothstep(0.82, 1.0, t))
+		if _action == &"pick" or _action == &"celebrate" or _action == &"spin":
+			w = 1.0          # (these start and end in the base pose themselves)
+		if w < 1.0:
+			arm_lx = lerpf(base[0], arm_lx, w)
+			arm_rx = lerpf(base[1], arm_rx, w)
+			arm_lz = lerpf(base[2], arm_lz, w)
+			arm_rz = lerpf(base[3], arm_rz, w)
+			leg_a = lerpf(base[4], leg_a, w)
+			leg_b = lerpf(base[5], leg_b, w)
+			knee_a = lerpf(base[6], knee_a, w)
+			knee_b = lerpf(base[7], knee_b, w)
+			lean = lerpf(base[8], lean, w)
+			twist = lerpf(base[9], twist, w)
+			roll = lerpf(base[10], roll, w)
+			dip = lerpf(base[11], dip, w)
+			squash = lerpf(base[12], squash, w)
+			jump = lerpf(base[13], jump, w)
+			spread = lerpf(base[14], spread, w)
+			arm_ly = lerpf(base[15], arm_ly, w)
+			arm_ry = lerpf(base[16], arm_ry, w)
+			elbow_a = lerpf(base[17], elbow_a, w)
+			elbow_b = lerpf(base[18], elbow_b, w)
 		if _action_t >= dur:
 			if _action_loop:
 				_action_t = 0.0
@@ -371,24 +545,35 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 	if _sleep > 0.0:
 		leg_a = lerpf(leg_a, -1.5, _sleep)
 		leg_b = lerpf(leg_b, -1.5, _sleep)
+		knee_a = lerpf(knee_a, 0.15, _sleep)
+		knee_b = lerpf(knee_b, 0.15, _sleep)
 		arm_lx = lerpf(arm_lx, -0.25, _sleep)
 		arm_rx = lerpf(arm_rx, -0.25, _sleep)
+		arm_ly = lerpf(arm_ly, 0.0, _sleep)
+		arm_ry = lerpf(arm_ry, 0.0, _sleep)
+		elbow_a = lerpf(elbow_a, 0.5, _sleep)
+		elbow_b = lerpf(elbow_b, 0.5, _sleep)
 		lean = lerpf(lean, -0.06, _sleep)
+		twist = lerpf(twist, 0.0, _sleep)
+		roll = lerpf(roll, 0.0, _sleep)
 		breathe = lerpf(breathe, sin(_time * 1.3) * 0.02, _sleep)
 	var sit := _sleep * 0.34
 
-	leg_l.rotation.x = leg_a
-	leg_r.rotation.x = leg_b
-	leg_l.position.y = CharacterParts.HIP_Y - sit + jump
-	leg_r.position.y = CharacterParts.HIP_Y - sit + jump
-	body.position.y = bob - sit + jump
-	body.rotation.x = lean
-	body.rotation.y = spin
-	leg_l.rotation.y = spin
-	leg_r.rotation.y = spin
-	body.scale.y = 1.0 + breathe
-	arm_l.rotation = Vector3(arm_lx, 0, arm_lz)
-	arm_r.rotation = Vector3(arm_rx, 0, arm_rz)
+	# A bent leg is shorter: the hips come down with the knees.
+	var drop := dip + 0.06 * minf(minf(knee_a, knee_b), 1.0) * (1.0 - _sleep) * (1.0 if _action != &"" else 0.0)
+	leg_l.rotation = Vector3(leg_a, spin, -spread)
+	leg_r.rotation = Vector3(leg_b, spin, spread)
+	knee_l.rotation.x = knee_a
+	knee_r.rotation.x = knee_b
+	leg_l.position.y = CharacterParts.HIP_Y - sit + jump - drop
+	leg_r.position.y = CharacterParts.HIP_Y - sit + jump - drop
+	body.position.y = bob - sit + jump - drop
+	body.rotation = Vector3(lean, spin + twist, roll)
+	body.scale.y = 1.0 + breathe + squash
+	arm_l.rotation = Vector3(arm_lx, arm_ly, arm_lz)
+	arm_r.rotation = Vector3(arm_rx, arm_ry, arm_rz)
+	elbow_l.rotation.x = -elbow_a
+	elbow_r.rotation.x = -elbow_b
 
 	# Idle look-around.
 	_look_timer -= delta
@@ -396,6 +581,7 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 		_look_timer = randf_range(2.5, 6.0)
 		_look_yaw = randf_range(-0.55, 0.55) if randf() < 0.6 else 0.0
 	var want_yaw := _look_yaw * idle * (1.0 - _sleep) if _action == &"" else 0.0
+	want_yaw -= twist * 0.7          # the head keeps looking ahead
 	head.rotation.y = lerp_angle(head.rotation.y, want_yaw, minf(1.0, delta * 5.0))
 	head.rotation.x = lerpf(-lean * 0.6 - head_tilt, 0.42, _sleep)
 	hat_node.position = Vector3(0, -0.1, 0.07) * _sleep

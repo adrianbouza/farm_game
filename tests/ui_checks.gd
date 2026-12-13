@@ -301,8 +301,11 @@ func _card_problems(card: FitPanel) -> Array:
 		problems.append("the bottom edge is outside the safe area: %s (safe %s)" % [r, safe])
 	if r.position.x < safe.position.x - 0.5 or r.end.x > safe.end.x + 0.5:
 		problems.append("the panel is partly off screen sideways: %s (safe %s)" % [r, safe])
-	if UiKit.keyboard_height(get_viewport()) <= 0.0 and (absf(r.get_center().x - safe.get_center().x) > 1.5 or absf(r.get_center().y - safe.get_center().y) > 1.5):
-		problems.append("the panel is not in the centre of the safe area: %s (safe %s)" % [r, safe])
+	# (play-test 16: a panel that keeps clear of the toolbar, the info card, is
+	# centred in the room above it: the centre of its limits)
+	var centre := card.limits().get_center() if card.keep_clear.has_area() and card.limits().has_area() else safe.get_center()
+	if UiKit.keyboard_height(get_viewport()) <= 0.0 and (absf(r.get_center().x - centre.x) > 1.5 or absf(r.get_center().y - centre.y) > 1.5):
+		problems.append("the panel is not in the centre of the safe area (or of the room above what it keeps clear of): %s (centre %s)" % [r, centre])
 	var title := card.get("_tab_label") as Label
 	if title != null and title.is_visible_in_tree() and title.get_theme_font_size("font_size") < UiScale.MIN_PANEL_TITLE:
 		problems.append("panel title under 24")
@@ -1159,8 +1162,9 @@ func _phones_every_language() -> void:
 				p.open()
 				await _phone_panel(p, key.trim_prefix("_"), failures)
 				if p is JournalPanel:
-					p.call("show_page", 1)
-					await _phone_panel(p, "journal achievements", failures)
+					for page in range(1, JournalPanel.PAGES.size()):
+						p.call("show_page", page)
+						await _phone_panel(p, "journal " + JournalPanel.PAGES[page], failures)
 				p.close()
 			_hud.call("open_pause")
 			var pause: FitPanel = _hud.get("_pause")

@@ -37,6 +37,8 @@ func _ready() -> void:
 	add_child(model)
 	_apply_look()
 	_refresh_rosette()
+	# Play-test 14: tap the farmer for their card (name, look, what they carry).
+	Tappable.attach(self, Vector3(1.0, 1.9, 1.0), _info)
 	EventBus.appearance_changed.connect(_on_look_changed)
 	EventBus.unlocked.connect(func(_id: StringName) -> void: model.play(&"celebrate"))
 	EventBus.item_sold.connect(func(_id: StringName, _price: int) -> void: model.express(&"happy", 1.0))
@@ -319,8 +321,9 @@ func _try_harvest() -> bool:
 		var id := f.harvest_near(global_position, Config.HARVEST_RADIUS)
 		if id == &"":
 			continue
-		stack.push(id, f.last_harvest_position)
-		model.play(&"swipe")
+		_take_harvest(id, f.last_harvest_position)
+		# (play-test 16: a quick reach down, not a sweep with both arms)
+		model.play(&"pick")
 		on_item_picked()
 		var fun := Engagement.instance()
 		if fun != null:
@@ -335,11 +338,19 @@ func _try_harvest() -> bool:
 				var more := f.harvest_near(global_position, radius)
 				if more == &"":
 					break
-				stack.push(more, f.last_harvest_position)
+				_take_harvest(more, f.last_harvest_position)
 				if fun != null:
 					fun.harvested(more, f.last_harvest_position)
 		return true
 	return false
+
+
+## Play-test 14: a big cell gives Field.YIELD items (as many as there is room for).
+func _take_harvest(id: StringName, from: Vector3) -> void:
+	for k in Field.YIELD:
+		if k > 0 and not stack.has_space_for(id):
+			return
+		stack.push(id, from)
 
 
 # ---------------------------------------------------------------- play-test 4: tending the farmland
@@ -349,7 +360,8 @@ var _wrong_seed_cool: float = 0.0
 
 
 ## The cell under the farmer: wild ground is dug by standing on it, a dug
-## cell takes Scraps from the stack, a composted one the topmost seed packet.
+## cell takes Scraps from the stack, a composted one a seed bag (which sows
+## every composted cell of the block, and the others as they are composted).
 func _tend(delta: float) -> void:
 	_tend_cool -= delta
 	_dig_swing -= delta
@@ -375,16 +387,22 @@ func _tend(delta: float) -> void:
 				f.compost(i)
 				AudioManager.play("pop", 0.8, -6.0)
 		Field.FED:
+			if f.use_seed(i):
+				return
 			var seed := seed_for(f)
 			if seed == &"" and top_seed() != &"" and _wrong_seed_cool <= 0.0:
 				# The block already grows something else.
 				_wrong_seed_cool = 2.5
 				Fx.float_text(tr("This block grows %s") % tr(Tappable.item_name(f._item_of_crop(f.block_crop()))), at + Vector3(0, 1.2, 0), Color("ffe9a8"))
-			if _tend_cool <= 0.0 and seed != &"":
+			# Play-test 19: one bag sows the whole block (see Field.sow).
+			if _tend_cool <= 0.0 and seed != &"" and f.wants_bag(Field.crop_of_seed(seed)):
 				_tend_cool = 0.12
 				stack.pop_id(seed)
-				Fx.fly_item(seed, stack.last_pop_position, at)
-				f.plant(i, Field.crop_of_seed(seed))
+				var from := stack.last_pop_position
+				f.sow(Field.crop_of_seed(seed))
+				for k in f.cell_count():
+					if f.cell_state(k) == Field.GROWING:
+						Fx.fly_item(seed, from, f.to_global(f.cell_position(k)) + Vector3(0, 0.2, 0))
 				AudioManager.play("pop", 1.1, -6.0)
 
 
@@ -412,3 +430,33 @@ func on_item_picked() -> void:
 	_pitch_steps += 1
 	AudioManager.play("pop", 0.9 + minf(_pitch_steps, 30) * 0.035, -5.0)
 	AudioManager.haptic()
+
+
+
+# ---------------------------------------------------------------- the farmer's card (play-test 14)
+## Name, a portrait, and what the farmer is carrying.
+func _info() -> Dictionary:
+	var look: Dictionary = SaveManager.appearance
+	# Play-test 16: compact, beside the portrait (a phone held sideways left
+	# room for nothing but the button): what the farmer carries, as icons.
+	var counts := {}
+	var order: Array = []
+	for id: StringName in stack.items:
+		if not counts.has(id):
+			counts[id] = 0
+			order.append(id)
+		counts[id] += 1
+	var items: Array = []
+	for id: StringName in order:
+		items.append([UiKit.item_icon(id), counts[id]])
+	var side: Array = [
+		{"label": tr("Carrying"), "bar": [stack.items.size(), stack.get_capacity()]},
+		{"items": items, "empty": tr("Nothing yet")},
+	]
+	var hud := get_tree().get_first_node_in_group("hud")
+	return {"title": AppearanceData.farmer_name(look), "portrait": look,
+		"description": tr("Farmer of %s.") % SaveManager.farm_name,
+		"side": side, "rows": [],
+		"buttons": [{"text": "Change look", "action": func() -> void:
+			if hud != null and hud.has_method("open_wardrobe"):
+				hud.call("open_wardrobe")}]}

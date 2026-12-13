@@ -21,22 +21,42 @@ func view_rect() -> Rect2:
 ## Play-test 3: the side the two leaves open to (1 = local +Z, -1 = local -Z).
 ## The generator picks the side where open leaves cross no fence.
 @export var swing: float = 1.0
+## Play-test 18: the side (1 = local +Z, -1 = local -Z, 0 = neither) where a
+## fence runs so near that a leaf pushed that way stops short of square.
+@export var tight: float = 0.0
 
 ## Inner faces of the posts, where the leaves hang (the posts stand at +-1.75 m).
 const HINGE := 1.62
 const LEAF := 1.56
-## Play-test 8: how near (across x along) someone must be for the gate to open.
-const SENSE := Vector2(3.4, 3.6)
+## Play-test 18: a gate is pushed. Whoever walks into the shut leaves swings
+## them away, the way they are going, as far as they have walked into them: it
+## starts PUSH_FROM metres before the gate's line and the leaves stand square
+## PUSH_TO past it. They are held until the walker is HOLD past the line (clear
+## of the leaves' tips), then they swing back on their spring, through shut and
+## back, like a tavern's doors. (Play-test 8's gate opened by itself, always to
+## the same side, for anyone within two metres.)
+const PUSH_FROM := 0.6
+const PUSH_TO := 0.15
+const HOLD := 1.85
+const SENSE := Vector2(3.5, 3.8)      # (across x along): whom the gate looks at
+const SQUARE := PI * 0.5
+const TIGHT := deg_to_rad(60.0)
+const PUSH_SPEED := 16.0               # rad/s: a runner's push
+const SPRING := 60.0
+const DAMPING := 5.0
 
 var is_open: bool = false
 
 var _pivots: Array[Node3D] = []
 var _body: StaticBody3D
-## Play-test 8: an opened gate swings open as someone walks up to it and falls
-## shut behind them (it stood open for good before). It never blocks anyone.
+## Play-test 8: an opened gate falls shut behind whoever went through (it
+## stood open for good before). It never blocks anyone.
 var _sensor: Area3D
-var _swung: bool = false
-var _swing_tween: Tween
+## How far the leaves stand open, in radians: above 0 towards local +Z.
+var _angle: float = 0.0
+var _speed: float = 0.0
+## The way the leaves are being pushed (1, -1; 0 = nobody is at them).
+var _pushed: float = 0.0
 var _veil: MeshInstance3D
 var _label: Label3D
 
@@ -89,7 +109,9 @@ func set_unlocked(on: bool, animate: bool) -> void:
 	_label.visible = not on
 	var plot := get_node_or_null(plot_fences) as Node3D
 	_sensor.monitoring = on and plot == null
-	_swung = on
+	_pushed = 0.0
+	_angle = 0.0
+	_speed = 0.0
 	if plot != null:
 		_set_plot(plot, not on, animate)
 		# With the plot open the gate itself goes too.
@@ -101,61 +123,107 @@ func set_unlocked(on: bool, animate: bool) -> void:
 		elif on:
 			_hide_gate()
 	if animate and is_inside_tree():
-		var tw := create_tween()
-		for i in _pivots.size():
-			tw.parallel().tween_property(_pivots[i], "rotation:y", _leaf_angle(i, on), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		# Unlatched: the leaves are flung open and swing themselves shut.
+		if on:
+			_speed = swing * 11.0
 		var mat := _veil.material_override as StandardMaterial3D
-		tw.parallel().tween_property(mat, "albedo_color:a", 0.0 if on else 0.42, 0.8)
+		var tw := create_tween()
+		tw.tween_property(mat, "albedo_color:a", 0.0 if on else 0.42, 0.8)
 		tw.tween_callback(func() -> void: _veil.visible = not on)
 		Fx.dust(global_position + Vector3(0, 0.3, 0))
 		Fx.confetti(global_position + Vector3(0, 0.5, 0))
 	else:
-		for i in _pivots.size():
-			_pivots[i].rotation.y = _leaf_angle(i, on)
 		_veil.visible = not on
+	_pose()
 
 
-## Play-test 8: open while anyone stands near, shut otherwise (only once the
-## zone is bought; a plot's gate goes away instead).
-func _physics_process(_delta: float) -> void:
-	if not is_open or not _sensor.monitoring:
+## Play-test 18: pushed by whoever walks into it, then back on its spring (only
+## once the zone is bought; a plot's gate goes away instead).
+func _physics_process(delta: float) -> void:
+	if not is_open:
 		return
-	var want := _sensor.has_overlapping_bodies()
-	if want == _swung:
+	var push := _push()
+	if push > 0.0:
+		_angle = move_toward(_angle, _pushed * push * limit(_pushed), PUSH_SPEED * delta)
+		_speed = 0.0
+	elif _angle != 0.0 or _speed != 0.0:
+		_speed += (-SPRING * _angle - DAMPING * _speed) * delta
+		_angle += _speed * delta
+		# (The posts stop a leaf that swings back too far.)
+		if absf(_angle) > limit(signf(_angle)):
+			_angle = signf(_angle) * limit(signf(_angle))
+			_speed = 0.0
+		if absf(_angle) < 0.01 and absf(_speed) < 0.06:
+			_angle = 0.0
+			_speed = 0.0
+	else:
 		return
-	_swung = want
-	if _swing_tween != null and _swing_tween.is_valid():
-		_swing_tween.kill()
-	_swing_tween = create_tween()
-	for i in _pivots.size():
-		var tw := _swing_tween.parallel().tween_property(_pivots[i], "rotation:y", _leaf_angle(i, want), 0.35 if want else 0.6)
-		tw.set_trans(Tween.TRANS_CUBIC if want else Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	if is_inside_tree() and GameState.player() != null and GameState.player().global_position.distance_to(global_position) < 9.0:
-		AudioManager.play("pop", 0.55 if want else 0.45, -14.0)
+	_pose()
 
 
-## True while the leaves stand open (someone is at the gate).
+## How far the leaves are pushed open now (0 to 1), by whoever is furthest into
+## them. The first one to reach the shut leaves sets the way they swing: away
+## from the side that walker came from.
+func _push() -> float:
+	if not _sensor.monitoring or not _sensor.has_overlapping_bodies():
+		_pushed = 0.0
+		return 0.0
+	var spots: Array[Vector3] = []
+	for body: Node3D in _sensor.get_overlapping_bodies():
+		var at := to_local(body.global_position)
+		if absf(at.x) < SENSE.x * 0.5:
+			spots.append(at)
+	if _pushed == 0.0:
+		for at in spots:
+			if absf(at.z) < PUSH_FROM:
+				_pushed = -1.0 if at.z > 0.0 else 1.0
+				if GameState.player() != null and GameState.player().global_position.distance_to(global_position) < 9.0:
+					AudioManager.play("pop", 0.55, -14.0)
+				break
+		if _pushed == 0.0:
+			return 0.0
+	var most := 0.0
+	var held := false
+	for at in spots:
+		var along := at.z * _pushed          # behind the line below 0, through it above
+		if along > -PUSH_FROM and along < HOLD:
+			held = true
+			most = maxf(most, smoothstep(-PUSH_FROM, PUSH_TO, along))
+	if not held:
+		_pushed = 0.0
+		return 0.0
+	return maxf(most, 0.02)
+
+
+## How far the leaves can swing to `side` (1 = local +Z, -1 = local -Z).
+func limit(side: float) -> float:
+	return TIGHT if tight != 0.0 and signf(side) == signf(tight) else SQUARE
+
+
+func _pose() -> void:
+	if _pivots.size() == 2:
+		_pivots[0].rotation.y = -_angle
+		_pivots[1].rotation.y = PI + _angle
+
+
+## True while the leaves stand open (someone is in the gate).
 func swung_open() -> bool:
-	return _swung
+	return absf(_angle) > 0.6
 
 
-## Leaf 0 hangs on the -X post and points +X when shut, leaf 1 the other way.
-## Open, both stand at right angles to the fence on the `swing` side (TRANS_BACK
-## overshoots a little while swinging, then settles square).
-func _leaf_angle(i: int, on: bool) -> float:
-	var shut := 0.0 if i == 0 else PI
-	if not on:
-		return shut
-	return shut - PI * 0.5 * swing if i == 0 else shut + PI * 0.5 * swing
+## The leaves' angle: 0 shut, above 0 pushed to local +Z, below to local -Z.
+func leaf_angle() -> float:
+	return _angle
 
 
-## Hinge and tip of each leaf in world space (for the layout tests); `swung`
-## gives where they stand when open, wherever they are now.
-func leaf_segments(swung: bool = false) -> Array:
+## Hinge and tip of each leaf in world space (for the layout tests); `side`
+## gives where they stand pushed open to that side (1, -1), wherever they are now.
+func leaf_segments(side: float = 0.0) -> Array:
 	var out: Array = []
+	var angle := _angle if side == 0.0 else signf(side) * limit(side)
 	for i in _pivots.size():
 		var p := _pivots[i]
-		var dir := Vector3(LEAF, 0, 0).rotated(Vector3.UP, _leaf_angle(i, true) if swung else p.rotation.y)
+		var dir := Vector3(LEAF, 0, 0).rotated(Vector3.UP, -angle if i == 0 else PI + angle)
 		out.append([p.global_position, global_transform * (p.position + dir)])
 	return out
 

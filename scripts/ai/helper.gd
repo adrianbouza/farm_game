@@ -487,7 +487,9 @@ func _tick_harvester(delta: float) -> void:
 				return
 			var here := Field.nearest_with_ripe(get_tree(), item_id, global_position)
 			if here != null and stack.has_space_for(item_id) and here.harvest_near(global_position, Config.HARVEST_RADIUS, item_id) != &"":
-				stack.push(item_id, here.last_harvest_position)
+				for k in Field.YIELD:          # (play-test 14: a big cell gives two)
+					if k == 0 or stack.has_space_for(item_id):
+						stack.push(item_id, here.last_harvest_position)
 			_timer = 0.0
 			_set_state(State.IDLE)
 		State.MOVE_TO_TARGET:
@@ -567,14 +569,21 @@ func _tick_gardener(delta: float) -> void:
 					Fx.fly_item(&"scraps", stack.last_pop_position, at)
 					f.compost(i)
 				Field.FED:
+					# Play-test 19: a bag sows the block; the gardener pays for
+					# one only when the block has no seed left.
 					var crop := f.wanted_crop(i)
 					var price := SeedStall.seed_price(crop)
-					if crop == &"" or not SeedStall.crop_open(crop) or not GameState.spend(price):
+					if f.use_seed(i):
+						loops_done += 1
+						_release_cell()
+						_set_state(State.IDLE)
+						return
+					if crop == &"" or not SeedStall.crop_open(crop) or not f.wants_bag(crop) or not GameState.spend(price):
 						_release_cell()
 						_set_state(State.IDLE)
 						return
 					Fx.float_text("-" + GameState.format_money(price), at + Vector3(0, 1.0, 0))
-					f.plant(i, crop)
+					f.sow(crop)
 					loops_done += 1
 					_release_cell()
 					_set_state(State.IDLE)

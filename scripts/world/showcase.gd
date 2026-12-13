@@ -14,6 +14,7 @@ extends Node3D
 ## Where things stand (x, z). Fields: centre; buildings: centre and turn.
 const FIELD_SPOTS := [Vector3(-12, 0, -4), Vector3(-12, 0, -11.5), Vector3(5.5, 0, 11.5), Vector3(-10, 0, 11.5)]
 const FIELD_SIZE := Vector2(10.6, 5.4)
+const HORREO_SPOT := Vector3(-3.6, 0, 0.2)       # (west of the crossing: no helper's round goes that way)
 const PEN_CENTER := Vector3(17.5, 0, 11.5)
 const PEN_HALF := Vector2(4.2, 3.0)
 
@@ -67,6 +68,7 @@ func _environment() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 90.0
 	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.6
 	add_child(sun)
 
 
@@ -139,9 +141,12 @@ func _field_fence(origin: Vector3) -> void:
 
 func _buildings() -> void:
 	# Farmhouse, barn and windmill to the north-east, the hut to the south-west.
+	# Play-test 18: the hórreo by the crossing, in the middle of the picture
+	# (the orbit turns round it, so it is in view on a phone held upright too).
 	var spots := {
 		"farmhouse": [Vector3(6.0, 0, -12.0), 0.0], "old_barn": [Vector3(13.5, 0, -5.5), -12.0],
 		"windmill": [Vector3(19.5, 0, -13.0), -25.0], "helper_hut": [Vector3(-21.0, 0, 10.5), 20.0],
+		"horreo": [HORREO_SPOT, -8.0],
 	}
 	var extra_at := -1
 	for i in building_models.size():
@@ -151,6 +156,9 @@ func _buildings() -> void:
 		var b := MeshKit.model(id)
 		b.position = spots[id][0]
 		b.rotation_degrees.y = spots[id][1]
+		b.name = id.to_pascal_case()
+		if id == "horreo":
+			b.scale = Vector3.ONE * 1.2
 		add_child(b)
 		if id == "farmhouse":
 			extra_at = b.get_index()

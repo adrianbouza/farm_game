@@ -318,7 +318,7 @@ func _info() -> Dictionary:
 
 
 # ---------------------------------------------------------------- its look (play-test 13)
-## The tier of its look now (BuildingLook.SHACK, BUILT or FINE).
+## The tier of its look now (BuildingLook.RUIN, PATCHED, BUILT or FINE).
 func look_tier() -> int:
 	return BuildingLook.tier(look_upgrades)
 

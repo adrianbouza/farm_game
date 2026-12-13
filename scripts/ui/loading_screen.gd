@@ -58,6 +58,19 @@ var _fade: Tween
 var _held: Array = []
 
 
+## The picture, read from its PNG and not from an imported texture: the
+## engine's boot splash already carries that file in the game's data, so the
+## exported game holds the picture once (the imported copy is left out of the
+## export: export_presets.cfg).
+static func background() -> Texture2D:
+	if not FileAccess.file_exists(BACKGROUND):
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(BACKGROUND)) != OK:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
 func _init() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -79,7 +92,7 @@ func _ready() -> void:
 	_root.add_child(back)
 	var picture := TextureRect.new()
 	picture.name = "Illustration"
-	picture.texture = load(BACKGROUND) if ResourceLoader.exists(BACKGROUND) else null
+	picture.texture = background()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED      # as the boot splash: cover
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

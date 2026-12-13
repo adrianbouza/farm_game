@@ -57,14 +57,7 @@ func _ready() -> void:
 	lid_mesh.position = Vector3(0, 0, 0.55)
 	_lid.add_child(lid_mesh)
 	add_child(_lid)
-	# The trash mark is part of the bin: one dustbin glyph flat on the lid
-	# (play-test 3: only on top, the sides stay plain green).
-	var lid_mark := _decal(0.72)
-	lid_mark.name = "LidIcon"
-	lid_mark.position = Vector3(0, 0.125, 0)
-	# Turned so it stands upright for the fixed camera.
-	lid_mark.rotation_degrees = Vector3(-90.0, Config.CAMERA_YAW_DEG - global_rotation_degrees.y, 0.0)
-	lid_mesh.add_child(lid_mark)
+	# (play-test 16: the trash mark is on the pad, no longer on the lid)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -85,11 +78,15 @@ func _ready() -> void:
 	a_shape.shape = a_box
 	a_shape.position.y = 1.0
 	_area.add_child(a_shape)
-	_area.add_child(MeshKit.ground_quad(pad_size, Color(0.45, 0.3, 0.15, 0.4), 0.025))
-	border = PadBorder.make(pad_size)
+	# Play-test 15: a brown tile; play-test 16: the trash mark on it.
+	var bin_tile := PadTile.make(pad_size, "bin")
+	_area.add_child(bin_tile)
+	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
 	border.follow_rate = 60.0
 	_area.add_child(border)
+	bin_tile.border = border
+	bin_tile.set_icon(load("res://art/icons/trash.png") as Texture2D)
 	add_child(_area)
 	# Scraps output.
 	scraps = PileContainer.new()
@@ -122,20 +119,6 @@ func _ready() -> void:
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_scraps())
 	_refresh_scraps()
 	super._ready()
-
-
-## A flat trash glyph fixed on a face of the model (a sticker, not a billboard).
-func _decal(height: float) -> Sprite3D:
-	var tex := load("res://art/icons/trash.png") as Texture2D
-	var s := Sprite3D.new()
-	s.texture = tex
-	s.pixel_size = height / tex.get_height()
-	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	s.double_sided = false
-	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return s
 
 
 func makes_scraps() -> bool:

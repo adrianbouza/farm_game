@@ -23,6 +23,7 @@ func run(runner: Node) -> void:
 	await _huts_rebuilt()
 	await _farmhouse_early()
 	await _showcase()
+	await _no_help_badge()
 
 
 func _hud() -> Node:
@@ -214,7 +215,7 @@ func _set_levels(ids: Array, n: int) -> void:
 
 
 func _huts_rebuilt() -> void:
-	print("\n[play-test 13] a poor wooden hut first, rebuilt in stone by its upgrades")
+	print("\n[play-test 13] a ruin first, rebuilt by its upgrades")
 	await t._fresh(1.0)
 	var G := GameState
 	for id: StringName in [&"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"stone_mill", &"gate_woodlot", &"horreo_1"]:
@@ -225,24 +226,37 @@ func _huts_rebuilt() -> void:
 	var hut := t._node("World/Buildings/HelperHut") as InteriorBuilding
 	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
 	var horreo := t.get_tree().get_first_node_in_group("storage") as Horreo
-	t.check(seed != null and seed.look_tier() == BuildingLook.SHACK and not seed.call("_stone"), "the new Seed Hut is a wooden shack, not stone")
-	t.check(hut != null and hut.look_tier() == BuildingLook.SHACK, "so is the new Workers Hut")
-	t.check(mill != null and mill.look_tier() == BuildingLook.SHACK and mill.get_node("Model") != null, "and the new Stone Mill")
-	t.check(horreo != null and horreo.get("_look") == BuildingLook.SHACK, "and the first hórreo is a plain wooden one")
+	# (play-test 17: all stone: a ruin put to use, mended under thatch after
+	# one level, built properly after two)
+	t.check(seed != null and seed.look_tier() == BuildingLook.RUIN and seed.call("_stone") and seed.call("_ruin"), "the new Seed Hut is a stone ruin put to use")
+	t.check(hut != null and hut.look_tier() == BuildingLook.RUIN, "so is the new Workers Hut")
+	t.check(mill != null and mill.look_tier() == BuildingLook.RUIN and mill.get_node("Model") != null, "and the new Stone Mill")
+	t.check(horreo != null and horreo.get("_look") == BuildingLook.PATCHED, "and the first hórreo is a mended one (granite legs, old boards, thatch)")
 	var walls_before := (seed.get("_wall_mesh") as MeshInstance3D).mesh
-	await _set_levels([&"fertiliser"], 1)
-	t.check(seed.look_tier() == BuildingLook.BUILT and seed.call("_stone") and (seed.get("_wall_mesh") as MeshInstance3D).mesh != walls_before,
-		"one Seed Hut upgrade rebuilds it in stone")
-	await _set_levels([&"stone_mill_speed"], 1)
-	t.check(mill.look_tier() == BuildingLook.BUILT, "one Faster Stone Mill level rebuilds the mill")
-	await _set_levels([&"horreo_capacity"], 1)
-	t.check(horreo.get("_look") == BuildingLook.BUILT, "one Bigger Hórreos level rebuilds the hórreos in granite")
-	await _set_levels([&"fertiliser", &"hardy_seeds"], 2)
-	t.check(seed.look_tier() == BuildingLook.FINE, "well looked after (4 levels), it gets flower pots and a pennant")
-	await _set_levels([&"bigger_hut"], 1)
-	t.check(hut.look_tier() == BuildingLook.BUILT and hut.call("_stone"), "Bigger Hut rebuilds the Workers Hut in stone")
-	t.check(BuildingLook.board(Color("9fc6d9")) != Color("9fc6d9") and BuildingLook.shack([MeshKit.box(Vector3.ONE, Vector3.ZERO, Color.RED)]).size() == 1,
-		"the shack look turns every part into weathered boards")
+	# (play-test 19: a hut's look follows its own stages, paid on the pad by its door)
+	await _set_levels([&"seed_hut_build"], 1)
+	t.check(seed.look_tier() == BuildingLook.PATCHED and seed.call("_poor") and (seed.get("_wall_mesh") as MeshInstance3D).mesh != walls_before,
+		"the Seed Hut's first stage mends it: whole walls under thatch")
+	await _set_levels([&"seed_hut_build"], 2)
+	t.check(seed.look_tier() == BuildingLook.BUILT and seed.call("_stone") and not seed.call("_poor"), "a second builds it properly")
+	await _set_levels([&"stone_mill_speed"], 2)
+	t.check(mill.look_tier() == BuildingLook.BUILT, "two Faster Stone Mill levels rebuild the mill")
+	await _set_levels([&"horreo_capacity"], 2)
+	t.check(horreo.get("_look") == BuildingLook.BUILT, "two Bigger Hórreos levels rebuild the hórreos under tiles")
+	await _set_levels([&"seed_hut_build"], 3)
+	t.check(seed.look_tier() == BuildingLook.FINE, "at its last stage it gets flower pots and a pennant")
+	await _set_levels([&"bigger_hut"], 2)
+	t.check(hut.look_tier() == BuildingLook.BUILT and hut.call("_stone"), "Bigger Hut rebuilds the Workers Hut")
+	var mended := BuildingLook.patched([MeshKit.box(Vector3.ONE, Vector3.ZERO, ModelsV2.GRANITE[0]), MeshKit.box(Vector3.ONE, Vector3.ZERO, ModelsV2.HORREO_TILE),
+		MeshKit.box(Vector3.ONE, Vector3.ZERO, Color("b5432f"))])
+	t.check((mended[0]["c"] as Color) == ModelsV2.GRANITE[0] and BuildingLook.THATCH.has(mended[1]["c"]) and (mended[2]["c"] as Color) != Color("b5432f"),
+		"mended: the stone stays stone, the tiles are thatch, paint and wood are old boards")
+	var lean := BuildingLook.lean_to(AABB(Vector3(-2, 0, -1.5), Vector3(4, 3, 3)))
+	var straw := 0
+	for p: Dictionary in lean:
+		if BuildingLook.THATCH.has(p["c"]):
+			straw += 1
+	t.check(lean.size() > 6 and straw >= 3, "the ruin's cover is a lean-to of thatch on posts")
 
 
 func _farmhouse_early() -> void:
@@ -294,3 +308,36 @@ func _showcase() -> void:
 			missing.append(id)
 	t.check(missing.is_empty(), "every building on it has a model (%s)" % ", ".join(missing))
 	sc.free()
+
+
+
+func _no_help_badge() -> void:
+	print("\n[play-test 13] no ? badge: the goal note opens the guide")
+	await t._fresh(1.0)
+	GameState.flags["coach_done"] = true
+	var hud := _hud()
+	var coach: Coach = hud.call("coach")
+	await t._sim(1.0)
+	t.check(hud.find_child("HelpBadge", true, false) == null and coach.get("help") == null, "there is no ? badge beside the goal note")
+	t.check(coach.showing() == "", "after the first steps the guide's card waits")
+	var badge := hud.get("_note_badge") as WoodBadge
+	hud.call("_set_note_open", false)
+	await t._sim(0.3)
+	t.check(badge.visible, "the goal note folds into its notebook")
+	badge.pressed.emit()
+	await t._sim(1.0)
+	t.check(coach.visible and coach.showing() != "", "tapping the notebook opens the guide's card with the step (%s)" % coach.showing())
+	coach.got_it()
+	await t._sim(0.5)
+	hud.call("_set_note_open", true)
+	await t._sim(0.3)
+	(hud.get("_note") as Control).gui_input.emit(_click())
+	await t._sim(1.0)
+	t.check(coach.visible and coach.showing() != "", "and so does tapping the goal note")
+
+
+func _click() -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	return e

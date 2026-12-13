@@ -13,11 +13,27 @@ var parcel_in: float = 0.0
 var parcel: Node3D
 var parcels_opened: int = 0
 var rushes: int = 0
+## Level-ups celebrated this session.
+var farm_levels: int = 0
+var _level_poll: float = 0.0
 
 var _combo_left: float = 0.0
 var _parcel_bob: float = 0.0
 var _strip: PanelContainer
 var _strip_label: Label
+
+
+## Play-test 17: the farm went up a level (FarmLevel): a banner with its new
+## name, and the level-up moment where the farmer stands. It pays nothing.
+func _check_level() -> void:
+	var up := FarmLevel.take_level_up()
+	if up <= 0 or not Config.calm_extras:
+		return
+	farm_levels += 1
+	EventBus.banner.emit(tr("Farm level %d: %s") % [up, FarmLevel.title(up)])
+	var p := GameState.player()
+	if p != null:
+		EventBus.level_up.emit(p.global_position, FarmLevel.title(up))
 
 
 func _ready() -> void:
@@ -263,3 +279,7 @@ func _process(delta: float) -> void:
 			EventBus.combo_changed.emit(0)
 	_tick_rush(delta)
 	_tick_parcel(delta)
+	_level_poll += delta
+	if _level_poll >= 1.0:
+		_level_poll = 0.0
+		_check_level()

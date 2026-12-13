@@ -50,6 +50,8 @@ func _farmhouse() -> void:
 	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"bakery",
 			&"seeds_strawberry", &"house_jam_room", &"jam_cottage", &"sheep_pen", &"loom"]:
 		GameState.unlock(id)
+	# (play-test 16: the Jam Room waits for the Farmhouse's works, on its ground)
+	GameState.complete_restoration(&"farmhouse")
 	await t._sim(1.2)
 	t.check(jam.is_visible_in_tree(), "built, the Jam Room rises")
 	var rect := func(ib: InteriorBuilding) -> Rect2:

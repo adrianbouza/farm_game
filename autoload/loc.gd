@@ -22,21 +22,46 @@ func _ready() -> void:
 		var code: String = l[0]
 		if code == "en":
 			continue
-		var path := FOLDER + code + ".po"
-		if not ResourceLoader.exists(path):
+		var messages := read_po(code)
+		if messages.is_empty():
+			messages = read_packed(code)
+		if messages.is_empty():
 			continue
-		var base := load(path) as Translation
-		if base == null:
-			continue
-		var messages := {}
-		for msgid in base.get_message_list():
-			messages[String(msgid)] = String(base.get_message(msgid))
 		var t := PatternTranslation.new()
 		t.locale = code
 		t.setup(messages)
 		TranslationServer.add_translation(t)
 		_loaded[code] = t
 	set_language(ProfileManager.language if is_supported(ProfileManager.language) else device_language(), false)
+
+
+## The texts of a language from its .po file: the source, there when the game
+## runs from the project. (Empty when the file is not there.)
+static func read_po(code: String) -> Dictionary:
+	var path := FOLDER + code + ".po"
+	var out := {}
+	if not ResourceLoader.exists(path):
+		return out
+	var base := load(path) as Translation
+	if base == null:
+		return out
+	for msgid in base.get_message_list():
+		var text := String(base.get_message(msgid))
+		if text != "":
+			out[String(msgid)] = text
+	return out
+
+
+## The same texts from the packed file the exported game carries instead
+## (locale/<code>.json.gz, written by tools/i18n_extract.py: a quarter of the
+## .po's size). The .po files are left out of the export.
+static func read_packed(code: String) -> Dictionary:
+	var path := FOLDER + code + ".json.gz"
+	if not FileAccess.file_exists(path):
+		return {}
+	var raw := FileAccess.get_file_as_bytes(path).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var data: Variant = JSON.parse_string(raw.get_string_from_utf8())
+	return data if data is Dictionary else {}
 
 
 func codes() -> Array:

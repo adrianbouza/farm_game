@@ -35,6 +35,10 @@ var _tap: Tappable
 var ring: ProgressRing
 ## Play-test 10: the progress bar along the border (lit while the farmer is on the pad).
 var border: PadBorder
+## Play-test 15: the pad's look (a tile with an icon and the price on it).
+var tile: PadTile
+var _icon_tex: Texture2D
+var _glow_t: float = 0.0
 var _mat_streak: int = 0
 ## Shown, but waiting for an upgrade level (GameState.waiting_for): it takes nothing yet.
 var _locked: bool = false
@@ -57,49 +61,24 @@ func _ready() -> void:
 func _build() -> void:
 	_root = Node3D.new()
 	add_child(_root)
-	# Footprint: translucent fill + white dashed outline.
-	# Build sites (anything that costs materials) use the dashed orange v2 look.
+	# Play-test 15: a tile with a big icon of what it unlocks and its price
+	# printed on it (PadTile). Build sites (anything that costs materials)
+	# are sand on orange.
 	var orange := site_style or not data.material_costs.is_empty()
-	_root.add_child(MeshKit.ground_quad(footprint, Color(1.0, 0.75, 0.4, 0.26) if orange else Color(1, 1, 1, 0.2), 0.02))
-	_root.add_child(rope_outline(footprint, Config.COL_SITE if orange else ROPE))
-	border = PadBorder.make(footprint)
+	tile = PadTile.make(footprint, "site" if orange else "buy")
+	_root.add_child(tile)
+	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
 	_root.add_child(border)
-	if site_style:
-		_root.add_child(site_props(footprint, data.material_costs.keys()))
-	# Where to stand.
-	_root.add_child(MeshKit.model("pad_mat"))
+	tile.border = border
+	# The ring's logic stays (how near the wallet is to the price); the tile
+	# shows it, glowing when it can be paid.
 	ring = ProgressRing.new()
 	ring.radius = 0.95
+	ring.draw = false
 	ring.progress = -1.0
 	_root.add_child(ring)
-
-	# "unlock" hint lying on the ground.
-	var hint := Label3D.new()
-	# (play-test 9: "Unlock", a word the translations know; Label3D translates it)
-	hint.text = "Unlock"
-	hint.font = UiKit.font()
-	hint.font_size = 56
-	# Play-test 5: smaller on small pads, so the word stays inside the rope.
-	hint.pixel_size = 0.0047 if minf(footprint.x, footprint.y) < 2.6 else 0.006
-	# A longer word in another language ("Desbloquear") is set smaller, to fit
-	# where the six letters of "unlock" did.
-	hint.pixel_size *= minf(1.0, 6.5 / maxf(1.0, float(tr("Unlock").length())))
-	# A soft brown outline keeps the word readable on the ring's pale band,
-	# on grass and on the dirt road.
-	hint.outline_size = 12
-	hint.outline_modulate = Color(0.36, 0.22, 0.1, 0.6)
-	hint.modulate = Color(1, 1, 1, 0.92)
-	hint.render_priority = 2          # over the progress ring's quad (priority 1)
-	hint.outline_render_priority = 1
-	hint.rotation_degrees = Vector3(-90, Config.CAMERA_YAW_DEG, 0)
-	# In the front corner, between the ring and the rope.
-	# (The corner narrows: on a small pad the word sits nearer the middle, over
-	# the ring's edge, or the rope would cover its ends.)
-	var front := minf(0.78, minf(footprint.x, footprint.y) * 0.5 * 0.55)
-	hint.position = Vector3(front, 0.04, front)
-	hint.shaded = false
-	_root.add_child(hint)
+	_icon_tex = icon_for(data)
 
 	# Name and small badges (price, hearts, materials) stacked over the pad.
 	# Everything shares one anchor and is laid out with screen-space pixel
@@ -109,11 +88,13 @@ func _build() -> void:
 	_root.add_child(_tag)
 	var rows := 0.0     # height used so far, in label pixels
 	if data.money_cost > 0:
+		# (play-test 15: the price is printed on the tile; this badge keeps
+		# the text for the cards and the tests, but is not shown)
 		_price = Badge.new()
 		_price.name = "Price"
 		_price.set_icon(UiKit.item_icon(&"cash"))
+		_price.visible = false
 		_tag.add_child(_price)
-		rows = 58.0
 	if data.heart_cost > 0:
 		_heart_badge = Badge.new()
 		_heart_badge.set_icon(UiKit.item_icon(&"heart"))
@@ -134,6 +115,13 @@ func _build() -> void:
 	# Just above the top badge (badges sit Badge.LIFT lower than their anchor).
 	_title.offset = Vector2(0, rows - 58.0 + 25.0 + Badge.LIFT / 0.006 + 23.0)
 	_tag.add_child(_title)
+	# Play-test 15: the name and the other badges float just past the tile's
+	# far edge (the price is printed on the tile).
+	var up := tile.screen_up()
+	var reach := PadTile.SIDE * 0.5 * (absf(up.x) + absf(up.z))
+	_tag.position = up * (reach * 0.55) + Vector3(0, 0.9, 0)
+	if rows == 0.0:
+		_title.offset = Vector2(0, Badge.LIFT / 0.006 - 10.0)
 
 	_area = Area3D.new()
 	_area.collision_layer = 0
@@ -280,6 +268,72 @@ func _refresh_labels() -> void:
 		var need := int(data.material_costs[String(id)])
 		var have := GameState.material_delivered(data, id)
 		(_badges[id] as Badge).set_text("%d/%d" % [mini(have, need), need])
+	_refresh_tile()
+
+
+## Play-test 15: the tile shows the price (or what it waits for) under the icon.
+func _refresh_tile() -> void:
+	if tile == null:
+		return
+	var wait := GameState.waiting_for(data)
+	var red := Color("b0554f")
+	if wait != "":
+		tile.set_caption(wait, red)
+	elif data.money_cost > 0:
+		var remaining := GameState.remaining_cost(data)
+		tile.set_caption(GameState.format_money(remaining), UiKit.TEXT_DARK if GameState.money > 0 or remaining == 0 else red, UiKit.item_icon(&"cash"))
+	else:
+		tile.set_caption(tr("Unlock"))
+	if _icon_tex == null:
+		_icon_tex = icon_for(data)
+	tile.set_icon(_icon_tex, wait != "")
+	tile.ready_pulse = wait == "" and ring != null and ring.mood() == "glow"
+
+
+## What a pad's tile shows: the crop of a farm block, the item of a shelf or a
+## seed counter, the tool of a worker, the building or animal it adds.
+static func icon_for(d: UnlockData) -> Texture2D:
+	var id := String(d.id)
+	var art := func(name: String) -> Texture2D:
+		var path := "res://art/icons/%s.png" % name
+		return load(path) if ResourceLoader.exists(path) else null
+	if d.kind == &"seeds":
+		return UiKit.item_icon(StringName("seed_" + id.trim_prefix("seeds_")))
+	if d.kind == &"worker":
+		var job := UpgradeStation.job_icon(d)
+		if job != null:
+			return job
+	if id.begins_with("horreo"):
+		return art.call("pad_horreo")
+	for animal: String in ["chicken", "cow", "pig", "sheep"]:
+		if id.begins_with(animal + "_"):
+			return art.call("pad_" + animal)
+	if id.begins_with("stand_"):
+		return art.call("up_sign")
+	if id.begins_with("farmhouse_"):
+		return art.call("restore_farmhouse")
+	var named := {"seed_hut": "pad_seed_shed", "helper_hut": "up_hut", "stone_mill": "pad_mill", "house_kitchen": "pad_kitchen",
+		"bakery": "pad_bakery", "loading_bay": "pad_pickup", "delivery_van": "pad_van", "gate_woodlot": "log", "gate_quarry": "stone",
+		"sauce_kitchen": "sauce", "house_bakehouse": "bread", "jam_cottage": "jam", "house_jam_room": "jam", "hay_baler": "hay",
+		"dairy": "cheese", "loom": "cloth"}
+	if named.has(id):
+		var t: Texture2D = art.call(named[id])
+		if t != null:
+			return t
+	var main := GameState.world()
+	var node: Node = main.get_node_or_null(d.target_node) if main != null and not d.target_node.is_empty() else null
+	if node is Field:
+		var f := node as Field
+		var crop: CropData = GameState.crops.get(f.crop)
+		if crop != null and crop.item != null:
+			return crop.item.icon
+	if node is Shelf and (node as Shelf).item != null:
+		return (node as Shelf).item.icon
+	if node is ProcessingBuilding:
+		for r: RecipeData in (node as ProcessingBuilding).recipes:
+			if r.output != null:
+				return r.output.icon
+	return art.call("up_tools")
 
 
 func is_shown() -> bool:
@@ -427,7 +481,9 @@ func _info() -> Dictionary:
 	var wait := GameState.waiting_for(data)
 	if wait != "":
 		rows.append(Tappable.row("Needs", wait))
-	rows.append(Tappable.row("How", "Stand on the pad to pay" + (" (God mode supplies everything)" if GameState.is_god_mode() else "")))
+	# (play-test 17: how to pay is a line of its own under the costs; as a
+	# "How" row its words were squeezed three to a line)
+	rows.append({"note": "Stand on the pad to pay. Walking across spends nothing." if not GameState.is_god_mode() else "Stand on the pad to pay (God mode supplies everything)"})
 	return {"title": data.display_name, "description": data.description if data.description != "" else "Unlocks: %s." % data.display_name, "rows": rows}
 
 

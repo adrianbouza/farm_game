@@ -4367,3 +4367,254 @@ msgstr "Une simple remise en bois autour des comptoirs de graines. Ses améliora
 
 msgid "A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger."
 msgstr "Une cabane en bois où vivent les ouvriers. Touchez-la (ou utilisez le menu Améliorations) pour embaucher, former et faire de la place : ses améliorations la reconstruisent en pierre, et plus grande."
+
+msgid "Tap the goal note to see the guide again"
+msgstr "Touchez la note de l'objectif pour revoir le guide"
+
+msgid "Wears"
+msgstr "Porte"
+
+msgid "Carrying"
+msgstr "Transporte"
+
+msgid "In the basket"
+msgstr "Dans le panier"
+
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+msgid "Farmer of %s."
+msgstr "Fermier de %s."
+
+msgid "Change look"
+msgstr "Changer de look"
+
+msgid "Farmer"
+msgstr "Fermier"
+
+msgid "Stand on its pad to clear the rubble."
+msgstr "Reste sur sa plaque pour déblayer les gravats."
+
+msgid "What next"
+msgstr "Et maintenant"
+
+msgid "How it works"
+msgstr "Comment ça marche"
+
+msgid "The field"
+msgstr "Le champ"
+
+msgid "A cell is dug, fed with scraps, then planted with one seed packet. It gives several harvests, then goes wild again. A block grows one crop: its sign shows which."
+msgstr "Une case se bêche, se nourrit d'épluchures, puis se plante avec un sachet de graines. Elle donne plusieurs récoltes, puis redevient sauvage. Une parcelle donne une seule culture : son panneau la montre."
+
+msgid "Take cut grass to a Compost Bin: it comes out as scraps, one for one. Anything else dumped there makes scraps too, only fewer."
+msgstr "Porte l'herbe coupée à un Composteur : elle en ressort en épluchures, une pour une. Tout ce que tu y jettes d'autre en donne aussi, mais moins."
+
+msgid "Seeds"
+msgstr "Graines"
+
+msgid "A seed counter gives one packet each time you step onto its mat. One packet plants one cell."
+msgstr "Un comptoir à graines donne un sachet chaque fois que tu montes sur son tapis. Un sachet plante une case."
+
+msgid "Selling"
+msgstr "Vendre"
+
+msgid "Stock the shelves of the Farm Stand. Customers take what they want and pay at the counter: stand behind it to serve them, then walk over the cash."
+msgstr "Remplis les étagères de l'Étal de la ferme. Les clients prennent ce qu'ils veulent et paient au comptoir : mets-toi derrière pour les servir, puis passe sur l'argent."
+
+msgid "Pads"
+msgstr "Plaques"
+
+msgid "A tile with a price is something to buy. Stand on it: your money goes in, with any materials it asks for. Walking across spends nothing, and what you have paid is kept."
+msgstr "Une plaque avec un prix, c'est quelque chose à acheter. Reste dessus : ton argent y entre, avec les matériaux qu'elle demande. La traverser ne coûte rien, et ce que tu as payé est gardé."
+
+msgid "Workers"
+msgstr "Ouvriers"
+
+msgid "The Workers Hut hires people who harvest, serve, replant and carry. Each one needs a bed."
+msgstr "La Cabane des ouvriers embauche des gens qui récoltent, servent, replantent et portent. Chacun a besoin d'un lit."
+
+msgid "Tap a building, then Upgrades, or use the hammer. A building's own upgrades also rebuild it: a ruin, then thatch, then tiles."
+msgstr "Touche un bâtiment, puis Améliorations, ou utilise le marteau. Les améliorations d'un bâtiment le rebâtissent aussi : une ruine, puis du chaume, puis des tuiles."
+
+msgid "Ruins"
+msgstr "Ruines"
+
+msgid "The farm's old ruins are rebuilt in stages, with logs, stone, planks and bricks carried to their pad. Each one finished opens something new."
+msgstr "Les vieilles ruines de la ferme se rebâtissent par étapes, avec des bûches, de la pierre, des planches et des briques portées à leur plaque. Chacune, une fois finie, ouvre du nouveau."
+
+msgid "Happy customers fill the bar beside the heart: a full bar is a heart. Orders pay hearts too. Some pads and upgrades cost hearts."
+msgstr "Les clients contents remplissent la barre à côté du cœur : une barre pleine, c'est un cœur. Les commandes en rapportent aussi. Certaines plaques et améliorations coûtent des cœurs."
+
+msgid "Tap anything"
+msgstr "Touche à tout"
+
+msgid "Tap anything on the farm to read what it does, what it needs and how full it is."
+msgstr "Touche n'importe quoi dans la ferme pour lire ce que ça fait, ce qu'il lui faut et à quel point c'est plein."
+
+msgid "Your goal"
+msgstr "Ton objectif"
+
+msgid "You can pay for this now"
+msgstr "Tu peux payer ça maintenant"
+
+msgid "Saving up for"
+msgstr "Tu économises pour"
+
+msgid "Nothing to buy just now. Keep the shelves full and the next pad will come."
+msgstr "Rien à acheter pour l'instant. Garde les étagères pleines et la prochaine plaque viendra."
+
+msgid "%s, level %d"
+msgstr "%s, niveau %d"
+
+msgid "%s, stage %d of %d"
+msgstr "%s, étape %d sur %d"
+
+msgid "Stand on the pad to pay. Walking across spends nothing."
+msgstr "Reste sur la plaque pour payer. La traverser ne coûte rien."
+
+msgid "Stand on the pad to pay (God mode supplies everything)"
+msgstr "Reste sur la plaque pour payer (le mode Dieu fournit tout)"
+
+msgid "Farm level %d: %s"
+msgstr "Niveau %d de la ferme : %s"
+
+msgid "Level %d · %s"
+msgstr "Niveau %d · %s"
+
+msgid "%s mended: a roof of thatch!"
+msgstr "%s réparée : un toit de chaume !"
+
+msgid "Four more cells to dig, compost and plant. Its sign shows the one crop it grows."
+msgstr "Quatre cases de plus à bêcher, nourrir et planter. Son panneau montre la seule culture qu'elle donne."
+
+msgid "Aprendiz"
+msgstr "Aprendiz"
+
+msgid "Xornaleiro"
+msgstr "Xornaleiro"
+
+msgid "Labrego"
+msgstr "Labrego"
+
+msgid "Caseiro"
+msgstr "Caseiro"
+
+msgid "Feirante"
+msgstr "Feirante"
+
+msgid "Mordomo"
+msgstr "Mordomo"
+
+msgid "Mestre labrego"
+msgstr "Mestre labrego"
+
+msgid "Señor do pazo"
+msgstr "Señor do pazo"
+
+# play-test 19
+msgid "A cell is dug, fed with scraps, then planted. One bag of seed sows the four cells of a block. A cell gives several harvests, then goes wild again. A block grows one crop: its sign shows which."
+msgstr "Une case se bêche, se nourrit d'épluchures, puis se plante. Un sac de graines sème les quatre cases d'une parcelle. Une case donne plusieurs récoltes, puis redevient sauvage. Une parcelle donne une seule culture : son panneau la montre."
+
+msgid "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: its composted cells at once, the others as soon as they are fed."
+msgstr "Un comptoir à graines donne un sac chaque fois que tu montes sur son tapis. Un sac sème toute une parcelle : ses cases compostées tout de suite, les autres dès qu'elles sont nourries."
+
+msgid "Bag"
+msgstr "Sac"
+
+msgid "Beds for three more workers in the Workers Hut. The hut is rebuilt bigger as it grows."
+msgstr "Des lits pour trois ouvriers de plus dans la cabane des ouvriers. La cabane est rebâtie plus grande à mesure qu'elle s'agrandit."
+
+msgid "Bigger shelf (+%d): %s"
+msgstr "Étagère plus grande (+%d) : %s"
+
+msgid "Build the Seed Hut"
+msgstr "Construis la cabane à graines"
+
+msgid "Build the Workers Hut"
+msgstr "Construis la cabane des ouvriers"
+
+msgid "Counter"
+msgstr "Comptoir"
+
+msgid "Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed."
+msgstr "Bêche les cases épuisées, ajoute des épluchures et replante la même culture. Paie les graines."
+
+msgid "for %d cells"
+msgstr "pour %d cases"
+
+msgid "Holds %d"
+msgstr "Contient %d"
+
+msgid "Its upgrades go up to level {from} to {to}"
+msgstr "Niveau maximal de ses améliorations : {from} à {to}"
+
+msgid "Make a shelf bigger: tap it"
+msgstr "Agrandis une étagère : touche-la"
+
+msgid "Mend the Seed Hut: the pad by its door"
+msgstr "Répare la cabane à graines : la plaque près de sa porte"
+
+msgid "Next stage of the building. Paid on its pad outside: %s"
+msgstr "Prochaine étape du bâtiment. Elle se paie sur sa plaque, dehors : %s"
+
+msgid "Rebuilds the Seed Hut: first a roof of thatch, then stone walls and slate, then flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+msgstr "Rebâtit la cabane à graines : d'abord un toit de chaume, puis des murs de pierre et de l'ardoise, puis des fleurs et un fanion. Chaque étape permet à ses améliorations de graines de monter de trois niveaux."
+
+msgid "Seed left"
+msgstr "Graines restantes"
+
+msgid "Shelf size"
+msgstr "Taille de l'étagère"
+
+msgid "Stand on the mat to buy a bag of seed. One bag sows a whole block of four cells."
+msgstr "Restez sur le tapis pour acheter un sac de graines. Un sac sème toute une parcelle de quatre cases."
+
+msgid "Stand on the pad by the door to pay for: %s"
+msgstr "Placez-vous sur la plaque près de la porte pour payer : %s"
+
+msgid "Stand on the pad to buy the next level. Materials come from your basket and the hórreos."
+msgstr "Reste sur la plaque pour acheter le niveau suivant. Les matériaux viennent de ton panier et des hórreos."
+
+msgid "Stand on wild ground to dig it, walk over it with scraps, then with a seed bag: one bag sows the whole block. A block grows the crop on its sign."
+msgstr "Tiens-toi sur la terre sauvage pour la bêcher, passe dessus avec des épluchures, puis avec un sac de graines : un sac sème toute la parcelle. Une parcelle donne la culture de son panneau."
+
+msgid "Tap this shelf, then Bigger shelf"
+msgstr "Touchez cette étagère, puis Étagère plus grande"
+
+msgid "The Seed Hut sells its seed cheaper."
+msgstr "La cabane à graines vend ses graines moins cher."
+
+msgid "Waits for the next stage of the %s."
+msgstr "Attend la prochaine étape : %s."
+
+msgid "Walk onto a dark, composted cell: one bag sows the whole block"
+msgstr "Marchez sur une case sombre et compostée : un sac sème toute la parcelle"
+
+msgid "Bags of seed for every crop. Stand on a counter's mat to buy one."
+msgstr "Des sacs de graines pour chaque culture. Placez-vous sur le tapis d'un comptoir pour en acheter un."
+
+msgid "The building's own stage: also paid on the pad by its door."
+msgstr "L'étape du bâtiment lui-même : elle se paie aussi sur la plaque près de sa porte."
+
+msgid "Three ways in: the hammer, a tap on the building, or its pads. The pad outside, by the door, pays for the building's next stage. The pad inside opens what is sold there. Workshops and hórreos have no pad: tap them."
+msgstr "Trois façons d'y arriver : le marteau, toucher le bâtiment, ou ses plaques. Celle de dehors, près de la porte, paie la prochaine étape du bâtiment. Celle de dedans ouvre ce qui s'y vend. Les ateliers et les hórreos n'ont pas de plaque : touche-les."
+
+msgid "Tap anything on the farm to read what it does, what it needs and how full it is. A shelf's card makes it bigger, a farm block's improves its soil."
+msgstr "Touche n'importe quoi dans la ferme pour lire ce que ça fait, ce qu'il lui faut et à quel point c'est plein. La fiche d'une étagère l'agrandit, celle d'une parcelle améliore sa terre."
+
+msgid "A bag of carrot seeds. Walk over a composted cell: one bag sows the whole block."
+msgstr "Un sac de graines de carottes. Passez sur une case compostée : un sac sème toute la parcelle."
+
+msgid "A bag of wheat seeds. Walk over a composted cell: one bag sows the whole block."
+msgstr "Un sac de graines de blé. Passez sur une case compostée : un sac sème toute la parcelle."
+
+msgid "A bag of tomato seeds. Walk over a composted cell: one bag sows the whole block."
+msgstr "Un sac de graines de tomates. Passez sur une case compostée : un sac sème toute la parcelle."
+
+msgid "A bag of pumpkin seeds. Walk over a composted cell: one bag sows the whole block."
+msgstr "Un sac de graines de citrouille. Passez sur une case compostée : un sac sème toute la parcelle."
+
+msgid "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."
+msgstr "Un sac de graines de fraises. Passez sur une case compostée : un sac sème toute la parcelle."
+

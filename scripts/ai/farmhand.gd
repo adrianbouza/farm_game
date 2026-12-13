@@ -135,7 +135,9 @@ func _move(n: FarmDirector.Need, really: bool) -> bool:
 		if not really:
 			return true
 		if field.take_ripe(id) != &"":
-			c.push(id, field.last_harvest_position, true)
+			for k in Field.YIELD:          # (play-test 14: a big cell gives two)
+				if k == 0 or c.has_space_for(id):
+					c.push(id, field.last_harvest_position, true)
 			return true
 	return false
 

@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 13
+const SAVE_VERSION := 14
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -72,7 +72,7 @@ const CASH_COLLECT_INTERVAL := 0.03
 const BASE_STATS := {
 	"player_speed": 5.0,
 	"player_capacity": 10.0,
-	"pickup_interval": 0.10,
+	"pickup_interval": 0.18,
 	"helper_speed": 3.0,
 	"helper_carry_bonus": 0.0,
 	"doze_chance": 1.0,
@@ -112,6 +112,8 @@ const BASE_STATS := {
 	# ---- play-test 4: the Seed Shed (Hardy Seeds: harvests per planting; Seed Deals: packet price)
 	"hardy_seeds": 0.0,
 	"seed_price_mult": 1.0,
+	# ---- play-test 19: the level the Seed Hut's upgrades can reach (its stages add 3 each)
+	"seed_hut_cap": 3.0,
 	# ---- play-test 5: items of the one kind a hórreo holds (Bigger Hórreos adds 20 a level)
 	"horreo_capacity": 80.0,
 }
@@ -129,11 +131,14 @@ const STAT_LIMITS := {
 }
 
 # ---------------------------------------------------------------- player
-const DROP_INTERVAL := 0.08
+## Play-test 14: loading and unloading go at a calmer pace (was 0.08 s an
+## item, speeding up to a quarter of that): one item every 0.16 s, speeding
+## up to about half. Quick Hands makes both directions faster.
+const DROP_INTERVAL := 0.16
 ## v4: transfers speed up while they run: each item shortens the interval by
 ## TRANSFER_ACCEL, down to TRANSFER_MIN_SHARE of the starting interval.
-const TRANSFER_ACCEL := 0.9
-const TRANSFER_MIN_SHARE := 0.25
+const TRANSFER_ACCEL := 0.95
+const TRANSFER_MIN_SHARE := 0.55
 const PLAYER_ACCEL_TIME := 0.1
 const HARVEST_RADIUS := 0.8
 ## Play-test 4: the farming cycle. Seconds of standing on wild ground to dig a
@@ -143,7 +148,7 @@ const DIG_TIME := 0.3
 const CELL_HARVESTS := 4
 ## Seconds between seed packets bought at a Seed Shed stall.
 const SEED_BUY_INTERVAL := 0.2
-const ITEM_FLY_TIME := 0.25
+const ITEM_FLY_TIME := 0.34      # play-test 14: a slower, softer arc (was 0.25)
 const PICKUP_PITCH_RESET := 0.5
 
 # ---------------------------------------------------------------- v2: quality of life

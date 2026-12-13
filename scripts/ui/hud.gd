@@ -69,6 +69,14 @@ var _asked_until: int = 0
 var _note_icon: TextureRect
 var _note_tack: TextureRect
 var _note_badge: WoodBadge
+## Play-test 17: what the goal pays, at the end of its note, and how far it
+## is (a thin bar along the note's foot; for a pad: how much of its price is
+## paid or in the purse, so it fills as the money comes in).
+var _note_reward: Label
+var _note_pays: bool = false
+var _note_frac: float = 0.0
+## The farm's level, on the Journal's badge.
+var _level_chip: Label
 var _note_idle: float = 0.0
 var _note_open: bool = true
 var _fps: Label
@@ -98,7 +106,6 @@ var _slow: float = 0.0
 var _sub_screen: bool = false        # settings / outfit opened from the pause menu
 var _sub_dismissed: bool = false     # play-test 13: closed with its X, not Back
 var _banners_queued: bool = false
-var _tips: TipCard
 var _coach: Coach
 
 
@@ -186,7 +193,16 @@ func _ready() -> void:
 	_note_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_note_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nh.add_child(_note_label)
+	_note_reward = UiKit.label("", 17, "NumberLabel")
+	_note_reward.name = "Reward"
+	_note_reward.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_note_reward.add_theme_color_override("font_color", Color("3f8a2e"))
+	_note_reward.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_note_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_reward.visible = false
+	nh.add_child(_note_reward)
 	_note.add_child(nh)
+	_note.draw.connect(_draw_note_bar)
 	_area.add_child(_note)
 	_note_tack = UiKit.icon_rect(UiKit.tex("tack"), 22.0)
 	_area.add_child(_note_tack)
@@ -195,12 +211,28 @@ func _ready() -> void:
 	_note_badge.visible = false
 	_note_badge.pressed.connect(func() -> void:
 		AudioManager.play("click")
-		_set_note_open(true))
+		_set_note_open(true)
+		_coach.ask())
 	_area.add_child(_note_badge)
 	# v5 (8.5): the journal itself (progress and achievements) opens from its own badge.
 	_journal_btn = WoodBadge.new("notebook", BADGE)
 	_journal_btn.name = "JournalBadge"
 	_journal_btn.tooltip_text = "Farm Journal"
+	_level_chip = UiKit.label("1", 15, "NumberLabel")
+	_level_chip.name = "Level"
+	_level_chip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_level_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_level_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_chip.add_theme_color_override("font_color", Color("fff6e0"))
+	var chip_box := StyleBoxFlat.new()
+	chip_box.bg_color = Color("4a7f3a")
+	chip_box.border_color = Color("3a2a1c")
+	chip_box.set_border_width_all(2)
+	chip_box.set_corner_radius_all(11)
+	chip_box.content_margin_left = 6
+	chip_box.content_margin_right = 6
+	_level_chip.add_theme_stylebox_override("normal", chip_box)
+	_journal_btn.add_child(_level_chip)
 
 	# ---- bottom-right: toolbar of three round badges (column or row).
 	_toolbar = BoxContainer.new()
@@ -255,11 +287,8 @@ func _ready() -> void:
 	_ticket_box.minimum_size_changed.connect(_queue_banners)
 	_area.add_child(_ticket_box)
 
-	# Play-test 4: a card that explains each new mechanic once.
-	_tips = TipCard.new()
-	_tips.name = "TipCard"
-	_tips.process_mode = Node.PROCESS_MODE_PAUSABLE
-	_area.add_child(_tips)
+	# (Play-test 13: the tip card at the bottom-left is gone: the guide's card
+	# at the top is the only box of instructions.)
 	# Play-test 5: the guide ("go here, do this").
 	_coach = Coach.new()
 	_coach.name = "Coach"
@@ -322,6 +351,7 @@ func _ready() -> void:
 	EventBus.hearts_changed.connect(_on_hearts_changed)
 	EventBus.happy_heart.connect(_on_happy_heart)
 	EventBus.goal_changed.connect(_refresh_goal)
+	EventBus.goal_done.connect(_on_goal_done)
 	EventBus.order_changed.connect(func(_id: StringName) -> void: _refresh_dots())
 	EventBus.show_info.connect(func(t: Node) -> void: _card.open(t as Tappable))
 	ProfileManager.settings_changed.connect(_layout)
@@ -399,6 +429,12 @@ func _layout() -> void:
 	var note_shown := _note_label.atr(_note_label.text)
 	var text_w := UiKit.font_regular().get_string_size(note_shown, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_TEXT).x + 4.0
 	var note_max := minf(view.x * NOTE_SHARE, area.x - EDGE * 2.0)
+	# Play-test 17: what the goal pays, where there is room for it beside the
+	# goal's words at their full size (a narrow phone: the Journal says it).
+	var pay_w := UiKit.font().get_string_size(_note_reward.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 12.0
+	_note_reward.visible = _note_pays and text_w + pay_w <= note_max - chrome
+	if _note_reward.visible:
+		chrome += pay_w
 	var note_font := NOTE_TEXT
 	if text_w > note_max - chrome and note_max - chrome > 24.0:
 		note_font = maxi(int(floor(NOTE_TEXT * (note_max - chrome) / text_w)), int(NOTE_TEXT * 0.65))
@@ -445,7 +481,7 @@ func layout_rects() -> Dictionary:
 ## True if a screen position is on a HUD element. The joystick ignores
 ## touches that start there, and so do taps on the world.
 func covers(pos: Vector2) -> bool:
-	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar, _tips, _coach, _coach.help]:
+	for c: Control in [_plank, _menu_btn, _note, _note_badge, _toolbar, _coach]:
 		if c == _coach and guide_yields():
 			continue
 		if c != null and c.visible and c.get_global_rect().has_point(pos):
@@ -618,6 +654,13 @@ func _on_money_changed(amount: int) -> void:
 ## show their own sign over the building that sells them.)
 func _refresh_dots() -> void:
 	_orders_btn.set_dot(OrdersPanel.any_waiting(get_tree()))
+	# Play-test 17: the Journal's dot: a pad or a restoration stage can be
+	# paid in full; and the farm's level on its badge.
+	_journal_btn.set_dot(GameState.world() != null and FarmOptions.any_ready(get_tree()))
+	_level_chip.text = str(FarmLevel.level()) if GameState.world() != null else "1"
+	_level_chip.reset_size()
+	_level_chip.position = Vector2(0.0, _journal_btn.size.y - _level_chip.size.y)       # (bottom-left, inside the badge: the dot is top-right)
+	_update_note_bar()
 	var director := FarmDirector.instance()
 	_overview_btn.set_dot(director != null and not director.visible_needs().is_empty())
 	var to_buy := false
@@ -677,12 +720,73 @@ func _refresh_goal() -> void:
 	# v4: the note says so when the goal can be paid for right now.
 	if GoalTracker.is_ready(g):
 		text = tr("Ready! ") + tr(text)
+	_update_note_bar()
 	if text != _note_label.text:
 		_note_label.text = text
 		_note_icon.texture = GoalTracker.icon(g)
 		_note_icon.visible = _note_icon.texture != null
+		_note_reward.text = "+" + GameState.format_money(g.reward_money)
+		_note_pays = g.reward_money > 0
 		_set_note_open(true)      # a new goal unfolds the note
 		_layout.call_deferred()
+
+
+## How far the goal is, 0..1. A pad's: what is paid of its price plus what
+## the purse holds towards the rest; anything else: its own count.
+static func goal_fraction(g: GoalData) -> float:
+	if g == null:
+		return 0.0
+	if g.kind == &"unlock":
+		var u: UnlockData = GameState.unlocks.get(g.target)
+		if u != null and u.money_cost > 0 and not GameState.is_unlocked(u.id):
+			var left := GameState.remaining_cost(u)
+			return clampf(float(u.money_cost - left + mini(GameState.money, left)) / u.money_cost, 0.0, 1.0)
+	var pr := GoalTracker.progress(g)
+	return clampf(float(pr[0]) / maxf(float(pr[1]), 1.0), 0.0, 1.0)
+
+
+func _update_note_bar() -> void:
+	var f := goal_fraction(GoalTracker.current())
+	if not is_equal_approx(f, _note_frac):
+		_note_frac = f
+		_note.queue_redraw()
+
+
+func note_fraction() -> float:
+	return _note_frac
+
+
+func _draw_note_bar() -> void:
+	var w := _note.size.x - 16.0
+	if w <= 4.0:
+		return
+	var y := _note.size.y - 7.0
+	_note.draw_rect(Rect2(8.0, y, w, 3.0), Color(0.36, 0.27, 0.17, 0.22))
+	if _note_frac > 0.0:
+		_note.draw_rect(Rect2(8.0, y, w * _note_frac, 3.0), Color("5aa843"))
+
+
+## Play-test 17: a goal's pay flies, coin by coin, from its note to the purse.
+func _on_goal_done(reward: int) -> void:
+	if reward <= 0 or not is_inside_tree() or _money_tag == null:
+		return
+	var from := (_note if _note.visible else _note_badge).get_global_rect().get_center()
+	var to := _money_tag.get_global_rect().get_center()
+	for i in 5:
+		var coin := UiKit.icon_rect(UiKit.item_icon(&"cash"), 26.0)
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coin.size = Vector2(26, 26)
+		_root.add_child(coin)
+		coin.global_position = from - Vector2(13, 13)
+		coin.modulate.a = 0.0
+		var side := Vector2(randf_range(-36.0, 36.0), randf_range(14.0, 40.0))
+		var tw := coin.create_tween()
+		tw.set_ignore_time_scale(true)
+		tw.tween_interval(0.06 * i)
+		tw.tween_property(coin, "modulate:a", 1.0, 0.05)
+		tw.tween_property(coin, "global_position", from - Vector2(13, 13) + side, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(coin, "global_position", to - Vector2(13, 13), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(coin.queue_free)
 
 
 func _set_note_open(open: bool) -> void:
@@ -717,12 +821,6 @@ func guide_slot() -> Rect2:
 	return Rect2(_note.position, Vector2(minf(w, area.x - EDGE * 2.0), 0.0))
 
 
-## Where the guide's "?" badge waits: under the note (or its notebook badge).
-func help_spot() -> Vector2:
-	var below := _note.position.y + (_note.size.y if _note.visible else NOTE_BADGE) + 10.0
-	return Vector2(EDGE, below)
-
-
 ## True while a toast shows over the guide's card (the card fades out).
 func guide_yields() -> bool:
 	return _guide_hit and _banner != null and _banner.visible
@@ -732,18 +830,18 @@ func journal_open() -> bool:
 	return _note_open
 
 
-## Pans the camera to the goal and shows the arrow until the player gets there.
+## The goal note opens into the guide's card (play-test 13: what the "?" badge
+## did), pans the camera to the goal and shows the arrow until the player gets there.
 func _on_goal_tapped() -> void:
 	var g := GoalTracker.current()
 	if g == null:
 		return
 	_note_idle = 0.0
-	AudioManager.play("click")
+	_coach.ask()
 	var pos: Variant = GoalTracker.target_position(g)
 	if pos == null:
 		return
 	_arrow_target = pos
-	_coach.remind()
 	EventBus.camera_focus.emit(pos, false)
 
 
@@ -908,15 +1006,13 @@ func point_at(world_pos: Vector3) -> void:
 
 
 ## Where the guide's line goes: the bottom of the screen between the left
-## edge (above a tip card) and the toolbar.
+## edge and the toolbar.
 func coach_area() -> Rect2:
 	var area := _area.size
 	var right := _toolbar.position.x - 12.0 if not _toolbar.vertical else area.x - EDGE
 	var bottom := area.y - EDGE
 	if _toolbar.vertical:
 		right = _toolbar.position.x - 12.0
-	if _tips.visible:
-		bottom = _tips.position.y - 8.0
 	# Phones: the joystick's corner stays free.
 	var left := EDGE
 	return Rect2(left, 0.0, maxf(160.0, right - left), bottom)

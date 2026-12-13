@@ -20,6 +20,7 @@ func run(runner: Node) -> void:
 	await _finale()
 	await _travel()
 	await _languages()
+	_export_size()
 	await preload("res://tests/playtest2_tests.gd").new().run(t)
 	await preload("res://tests/playtest3_feel_tests.gd").new().run(t)
 	await preload("res://tests/playtest3_upgrades_tests.gd").new().run(t)
@@ -35,6 +36,12 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest11_tests.gd").new().run(t)
 	await preload("res://tests/playtest12_tests.gd").new().run(t)
 	await preload("res://tests/playtest13_tests.gd").new().run(t)
+	await preload("res://tests/playtest14_tests.gd").new().run(t)
+	await preload("res://tests/playtest15_tests.gd").new().run(t)
+	await preload("res://tests/playtest16_tests.gd").new().run(t)
+	await preload("res://tests/playtest17_tests.gd").new().run(t)
+	await preload("res://tests/playtest18_tests.gd").new().run(t)
+	await preload("res://tests/playtest19_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -74,7 +81,7 @@ func _start_state() -> void:
 	var carrot := _field("Block1")
 	# Play-test 8: no carrots and no block; the money buys Block 1, composted.
 	t.check(not carrot.is_visible_in_tree() and GameState.is_unlocked(&"block_1") == false, "Farm Block 1 is not owned yet")
-	t.check(carrot.count_state(Field.FED) == 9 and carrot.ripe_count(&"carrot") == 0, "its nine cells wait composted for seed")
+	t.check(carrot.count_state(Field.WILD) == 4 and carrot.ripe_count(&"carrot") == 0, "its four big cells are wild ground (play-test 14)")
 	t.check(carrot.get_node_or_null("Crate") == null, "the block has no harvest basket")
 	var shelf := _shelf("carrot")
 	t.check(shelf != null and shelf.is_visible_in_tree() and shelf.total() == 0 and shelf.get_capacity() == 6, "one carrot shelf, empty, holds 6")
@@ -99,15 +106,16 @@ func _start_state() -> void:
 	var closest := 999.0
 	for i in all_bins.size():
 		var a := all_bins[i] as Node3D
-		# The trash mark is painted on the bin itself: play-test 3, one flat glyph
-		# on the lid only, nothing on the sides and no floating billboard bubble.
-		var mark := a.find_child("LidIcon", true, false) as Sprite3D
-		var on_model := mark != null and mark.billboard == BaseMaterial3D.BILLBOARD_DISABLED and a.get_node_or_null("TrashIcon") == null
+		# The trash mark: one flat glyph, no floating billboard bubble
+		# (play-test 16: on the bin's pad, no longer on its lid).
+		var tiles := a.find_children("Tile", "PadTile", true, false)
+		var tex: Texture2D = (tiles[0] as PadTile).icon_texture() if not tiles.is_empty() else null
+		var on_model := tex != null and tex.resource_path.ends_with("trash.png") and a.get_node_or_null("TrashIcon") == null
 		if on_model:
 			marked += 1
 		for j in range(i + 1, all_bins.size()):
 			closest = minf(closest, a.global_position.distance_to((all_bins[j] as Node3D).global_position))
-	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin wears a trash mark on its lid, and no two stand together (closest %.1f m)" % closest)
+	t.check(marked == all_bins.size() and closest > 5.0, "every Compost Bin has a trash mark on its pad, and no two stand together (closest %.1f m)" % closest)
 	var far_side := []
 	for site: RestorationSite in t.get_tree().get_nodes_in_group("restoration_sites"):
 		var pad := site.get("_pad") as Node3D
@@ -232,8 +240,9 @@ func _migration() -> void:
 	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"harvester_carrot_1"), "the first harvester stays and the workshop carrier is now a Runner")
 	Engine.time_scale = 1.0
 	await t._load_main()
-	t.check(_field("Block1").ripe_count(&"carrot") == 9, "the full carrot field became Farm Block 1, all ripe")
-	t.check(_field("Block2").ripe_count(&"wheat") == 5, "a field under the maximum keeps its count as ripe cells (5 wheat)")
+	# (play-test 14: four big cells of two items each)
+	t.check(_field("Block1").count_state(Field.RIPE) == 4, "the full carrot field became Farm Block 1, all ripe")
+	t.check(_field("Block2").count_state(Field.RIPE) == 3, "a field under the maximum keeps its count as ripe cells (5 wheat: 3 big cells)")
 	t.check(t._player.global_position.distance_to((t.get_tree().get_first_node_in_group("farm_stand") as Node3D).global_position) < 6.0, "the farmer starts at the Farm Stand")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
 	t.check(stand != null and _shelf("egg").total() == 2, "the egg shelf's stock moved with it")
@@ -277,7 +286,7 @@ func _adaptive() -> void:
 	t.check(A.tier_offset() == 1 and A.needs_limit() == 4 and is_equal_approx(A.lever("patience"), 20.0), "level 5: one carrier tier higher, 4 needs, 20 s of patience")
 	var cost: int = (GameState.unlocks[&"block_2"] as UnlockData).money_cost
 	A.force_level(1)
-	t.check((GameState.unlocks[&"block_2"] as UnlockData).money_cost == cost and SeedStall.seed_price(&"carrot") == 2, "prices of purchases never change with the level")
+	t.check((GameState.unlocks[&"block_2"] as UnlockData).money_cost == cost and SeedStall.seed_price(&"carrot") == 8, "prices of purchases never change with the level")
 	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
 	A.force_level(4)
 	await t._sim(0.7)
@@ -667,6 +676,7 @@ func _stages() -> void:
 	var porch: UnlockData = G.unlocks[&"farmhouse_porch"]
 	t.check(house.level() == 0 and not G.prerequisites_met(porch), "the Farmhouse stages wait for its restoration")
 	G.complete_restoration(&"farmhouse")
+	G.unlock(&"house_jam_room")      # (play-test 16: the porch is at the Jam Room's door)
 	await t._sim(0.3)
 	t.check(G.prerequisites_met(porch) and porch.money_cost == 5000 and int(porch.material_costs.get("plank", 0)) == 30 and porch.heart_cost == 5,
 		"Porch and Garden: $5,000, 30 planks, 5 hearts")
@@ -754,16 +764,19 @@ func _achievements() -> void:
 	badge.pressed.emit()
 	await t._sim(0.6)
 	t.check(journal.is_open() and journal.header_text() == "Green Valley %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
+	# (play-test 17: the Journal opens on What next; Progress is its second page)
+	journal.show_page(JournalPanel.PROGRESS)
+	await t._sim(0.3)
 	var rows := JournalPanel.progress_rows()
-	t.check(rows.size() == 7 and String(rows[1]["label"]).begins_with("Restorations ") and String(rows[1]["label"]).ends_with("/%d" % G.restoration_order.size()),
-		"the Progress page has one bar per part with its own count (%s)" % str(rows[1]["label"]))
+	t.check(rows.size() == 7 and String(rows[1]["label"]) == "Restorations" and int(rows[1]["bar"][1]) == G.restoration_order.size(),
+		"the Progress page has one bar per part with its own count (%s %s)" % [str(rows[1]["label"]), str(rows[1]["bar"])])
 	var missing := A.missing(200)
 	var with_go := 0
 	for m: Dictionary in missing:
 		if m["position"] != null:
 			with_go += 1
 	t.check(not missing.is_empty() and with_go >= 1 and journal.find_child("Missing", true, false) != null, "and a list of what is missing, with Go buttons (%d of %d point somewhere)" % [with_go, missing.size()])
-	journal.show_page(1)
+	journal.show_page(JournalPanel.ACHIEVEMENTS)
 	await t._sim(0.3)
 	var arows := JournalPanel.achievement_rows()
 	var earned_row: Dictionary = arows[0]
@@ -1142,5 +1155,27 @@ func _languages() -> void:
 
 
 ## A wait that also runs while the game is paused (menus pause the tree).
+## What the exported game carries in place of bigger files.
+func _export_size() -> void:
+	print("-- the exported game's data")
+	# The packed texts must say what the .po files say: the export leaves the
+	# .po files out (tools/i18n_extract.py writes the packed ones).
+	for code: String in Loc.codes():
+		if code == "en":
+			continue
+		var po := Loc.read_po(code)
+		var packed := Loc.read_packed(code)
+		t.check(po.size() > 900 and packed == po, "%s: the packed texts are the .po file's (%d and %d): else run tools/i18n_extract.py" % [code, packed.size(), po.size()])
+	# The loading picture is read from the PNG the boot splash already carries.
+	var picture := LoadingScreen.background()
+	t.check(picture != null and picture.get_size() == Vector2(1536, 1536) and String(ProjectSettings.get_setting("application/boot_splash/image")) == LoadingScreen.BACKGROUND,
+		"the loading picture is read from the boot splash's own file")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	t.check(presets.count("locale/*.po") == 3 and presets.count('include_filter="locale/*.json.gz"') == 3 and presets.count("ui/theme/loading_bg.png") == 3 and presets.count("art/app_icon_*.png") == 3,
+		"every export leaves out the .po files, the loading picture's second copy and the big app icon, and takes the packed texts")
+	t.check(String(ProjectSettings.get_setting("application/config/icon")) == "res://art/app_icon_128.png" and FileAccess.file_exists("res://art/app_icon_128.png"),
+		"the project's own icon is the small one")
+
+
 func _wait(seconds: float) -> void:
 	await t.get_tree().create_timer(seconds, true, false, true).timeout
