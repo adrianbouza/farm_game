@@ -103,6 +103,8 @@ UPGRADE_REQUIRES = {
     "bigger_hut": "helper_hut",
     # Play-test 4: the Seed Shed's own upgrades.
     "hardy_seeds": "block_3", "seed_deals": "seeds_wheat",
+    # Play-test 19: the Seed Hut's own stages, once it stands.
+    "seed_hut_build": "seed_hut",
     # Play-test 5: the hórreos' own upgrade.
     "horreo_capacity": "horreo_1",
     # Play-test 6: the Bakery's recipes.
@@ -112,7 +114,7 @@ UPGRADE_REQUIRES = {
 # room for 3 more workers; its first levels are cheap next to what the farm
 # earns when the 4th, 7th and 10th worker are due (minutes 8, 14 and 32), so a
 # full hut never holds a worker back for long.
-HAND_PRICED = {"bigger_hut": [60, 120, 300]}
+HAND_PRICED = {"bigger_hut": [60, 120, 300], "seed_hut_build": [90, 500, 3000]}
 # Workers the Workers Hut has room for: base + per Bigger Hut level (Config.BASE_STATS "worker_slots").
 WORKER_SLOTS = (3, 3)
 # Seconds of income the first three levels of an upgrade cost (4.3: gaps of 15 to 30 s).

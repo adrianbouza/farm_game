@@ -7,7 +7,10 @@ extends Control
 ## buttons stay at the bottom. It closes with its close button or a tap
 ## anywhere outside it (v5, Section 10.5).
 ##
-## Dictionary keys: title, icon, description, rows, buttons.
+## Dictionary keys: title, icon, description, rows, buttons; "portrait" (an
+## appearance dictionary: a person's card) and "side" (play-test 16: compact
+## rows beside the icon or portrait, so a person's card fits a phone held
+## sideways; a row there may be {"items": [[icon, count], ...]}).
 ## Row kinds: {label, value} | {label, bar: [now, max], icon, button} |
 ##            {recipe: {inputs, output, count}}
 ## Button: {text, action: Callable, disabled}
@@ -21,8 +24,11 @@ static var open_owner: Node
 
 var _paper: FitPanel
 var _icon: TextureRect
+var _portrait: CharacterPortrait
+var _portrait_look: String = ""
 var _desc: Label
 var _rows: VBoxContainer
+var _side: VBoxContainer
 var _target: Tappable
 var _signature: String = ""
 var _slow: float = 0.0
@@ -43,9 +49,17 @@ func _ready() -> void:
 	header.add_theme_constant_override("separation", 10)
 	_icon = UiKit.icon_rect(null, 44)
 	header.add_child(_icon)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	header.add_child(col)
 	_desc = UiKit.wrapped("", 16, "MutedLabel")
 	_desc.custom_minimum_size.x = 120.0     # fits beside the icon on the narrowest phone
-	header.add_child(_desc)
+	col.add_child(_desc)
+	_side = VBoxContainer.new()
+	_side.add_theme_constant_override("separation", 4)
+	col.add_child(_side)
 	v.add_child(header)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -113,9 +127,9 @@ func _process(delta: float) -> void:
 
 
 static func _sign(d: Dictionary) -> String:
-	var parts: Array = [d.get("title", ""), d.get("description", "")]
-	for row: Dictionary in d.get("rows", []):
-		parts.append(str(row.get("label", "")) + str(row.get("value", "")) + str(row.get("bar", "")) + str(row.get("recipe", "")))
+	var parts: Array = [d.get("title", ""), d.get("description", ""), str(d.get("portrait", ""))]
+	for row: Dictionary in d.get("rows", []) + d.get("side", []):
+		parts.append(str(row.get("label", "")) + str(row.get("value", "")) + str(row.get("bar", "")) + str(row.get("recipe", "")) + str(row.get("items", "")))
 		if row.has("button"):
 			parts.append(str(row["button"].get("text", "")) + str(row["button"].get("disabled", false)))
 	for b: Dictionary in d.get("buttons", []):
@@ -135,8 +149,28 @@ func _refresh(force: bool) -> void:
 	_paper.set_title(str(d.get("title", "")))
 	_icon.texture = d.get("icon")
 	_icon.visible = _icon.texture != null
+	var look: Variant = d.get("portrait")
+	# Play-test 14: a person's card (the farmer) shows them beside the text.
+	# Made the first time it is needed (it is a little 3D world of its own).
+	if look is Dictionary and _portrait == null:
+		_portrait = CharacterPortrait.new(false, 160)
+		_portrait.custom_minimum_size = Vector2(72, 72)
+		_portrait.set_framing("bust")
+		_icon.add_sibling(_portrait)
+	if _portrait != null:
+		_portrait.visible = look is Dictionary
+	if look is Dictionary and str(look) != _portrait_look:
+		_portrait_look = str(look)
+		_portrait.set_look(AppearanceData.from_dict(look))
 	_desc.text = str(d.get("description", ""))
-	_desc.get_parent().visible = _desc.text != "" or _icon.visible
+	_desc.visible = _desc.text != ""
+	for c in _side.get_children():
+		_side.remove_child(c)
+		c.queue_free()
+	for row: Dictionary in d.get("side", []):
+		_side.add_child(side_row(row))
+	_side.visible = _side.get_child_count() > 0
+	(_icon.get_parent() as Control).visible = _desc.text != "" or _side.visible or _icon.visible or (_portrait != null and _portrait.visible)
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
@@ -158,6 +192,50 @@ func _refresh(force: bool) -> void:
 			station.open_panel()})
 	for b: Dictionary in buttons:
 		_paper.footer.add_child(make_button(b, true, after))
+
+
+## Play-test 16: a compact line beside the portrait: a label and a bar, a
+## label and a value, or a row of item icons with their counts.
+static func side_row(row: Dictionary) -> Control:
+	if row.has("items"):
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 8)
+		flow.add_theme_constant_override("v_separation", 2)
+		for it: Array in row["items"]:
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 1)
+			h.add_child(_small_icon(it[0], 28.0))
+			h.add_child(_text("x%d" % int(it[1]), 16))
+			flow.add_child(h)
+		if (row["items"] as Array).is_empty() and row.has("empty"):
+			flow.add_child(_text(str(row["empty"]), 15, UiKit.MUTED))
+		return flow
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	var name_label := _text(str(row.get("label", "")), 16, UiKit.MUTED)
+	name_label.clip_text = true
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(name_label)
+	if row.has("bar"):
+		# The label and the count on a line, the bar under them (narrow phones).
+		var bar: Array = row["bar"]
+		top.add_child(_text("%d/%d" % [int(bar[0]), int(bar[1])], 16))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		col.add_child(top)
+		var track := ProgressBar.new()
+		track.show_percentage = false
+		track.custom_minimum_size = Vector2(40, 12)
+		track.max_value = maxf(float(bar[1]), 1.0)
+		track.value = float(bar[0])
+		col.add_child(track)
+		return col
+	else:
+		var value := _text(str(row.get("value", "")), 16)
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		top.add_child(value)
+	return top
 
 
 static func make_button(b: Dictionary, wide: bool, after: Callable = Callable()) -> Button:
@@ -220,6 +298,12 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 		made.clip_text = true
 		h.add_child(made)
 		return panel
+	if row.has("note"):
+		# A line of advice across the whole card (play-test 17).
+		var note := UiKit.wrapped(str(row["note"]), 16, "MutedLabel")
+		note.name = "Note"
+		note.custom_minimum_size.x = 140.0
+		return note
 	if row.has("bar"):
 		var bar: Array = row["bar"]
 		if row.get("icon") != null:
@@ -245,6 +329,8 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 			h.add_child(make_button(row["button"], false, after))
 			panel.custom_minimum_size.y = ROW_WITH_BUTTON
 		return panel
+	if row.get("icon") != null:
+		h.add_child(_small_icon(row["icon"]))      # (play-test 14: what the farmer carries)
 	var label := _text(str(row.get("label", "")), 17, UiKit.MUTED, false)
 	# A long name wraps rather than make the card wider than a phone.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

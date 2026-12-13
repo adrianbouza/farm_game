@@ -95,7 +95,7 @@ func _farming_cycle() -> void:
 	var player: Player = t._player
 	player.stack.clear()
 	var i := _first(f, Field.WILD)
-	t.check(i != -1 and f.cell_count() == 9, "a block is 3 x 3 cells and a new farm has wild ground to dig")
+	t.check(i != -1 and f.cell_count() == 4, "a block is 2 x 2 big cells (play-test 14) and a new farm has wild ground to dig")
 	t._teleport(f.to_global(f.cell_position(i)))
 	await t._sim(1.0)
 	t.check(f.cell_state(i) == Field.DUG, "standing on wild ground digs it")
@@ -148,7 +148,8 @@ func _seed_stalls() -> void:
 	player.stack.clear()
 	t._teleport(carrot.global_position)
 	await t._sim(1.0)
-	t.check(player.stack.count(Field.seed_of(&"carrot")) >= 2, "standing on the mat buys packets one by one (%d)" % player.stack.count(Field.seed_of(&"carrot")))
+	# (play-test 16: one packet a visit)
+	t.check(player.stack.count(Field.seed_of(&"carrot")) == 1, "standing on the mat buys a packet (%d)" % player.stack.count(Field.seed_of(&"carrot")))
 
 
 func _scraps() -> void:
@@ -279,19 +280,13 @@ func _workshop_speed() -> void:
 
 
 func _tips() -> void:
-	print("\n[play-test 4] each new mechanic is explained once")
+	print("\n[play-test 4 / 13] one box of instructions: the guide's card at the top")
 	await t._fresh(1.0)
-	var card := t.get_tree().get_first_node_in_group("hud").find_child("TipCard", true, false) as TipCard
-	await t._sim(TipCard.START_DELAY + 0.6)
-	t.check(card.showing() == "" and not card.visible, "a new farm shows no card: the guide leads the first steps (play-test 5)")
 	GameState.unlock(&"block_2")
-	await t._sim(TipCard.START_DELAY + 0.6)
-	t.check(card.showing() == "block" and card.visible, "buying a farm block explains it")
-	t.check(GameState.flags.has("tip_block"), "a tip that was shown is remembered with the farm")
-	t.check((card.get("_queue") as Array).any(func(q: Array) -> bool: return q[0] == "upgrades"), "the Upgrades tip waits its turn")
-	card.close()
-	card.offer("block")
-	t.check(not (card.get("_queue") as Array).any(func(q: Array) -> bool: return q[0] == "block"), "a tip is never shown twice")
+	await t._sim(3.0)
+	var hud := t.get_tree().get_first_node_in_group("hud")
+	t.check(hud.find_child("TipCard", true, false) == null and not ResourceLoader.exists("res://scripts/ui/tip_card.gd"),
+		"buying a farm block opens no second card at the bottom (play-test 13: only the guide's card at the top)")
 
 
 func _walls() -> void:

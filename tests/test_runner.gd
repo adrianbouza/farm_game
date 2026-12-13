@@ -30,7 +30,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -41,6 +41,54 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--v5"):
 		# Quick run of the v5 tests only.
 		await V5Tests.new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p19"):
+		# Quick run of the play-test 19 tests only.
+		await preload("res://tests/playtest19_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p18"):
+		# Quick run of the play-test 18 tests only.
+		await preload("res://tests/playtest18_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p17"):
+		# Quick run of the play-test 17 tests only.
+		await preload("res://tests/playtest17_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p16"):
+		# Quick run of the play-test 16 tests only.
+		await preload("res://tests/playtest16_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p15"):
+		# Quick run of the play-test 15 tests only.
+		await preload("res://tests/playtest15_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p14"):
+		# Quick run of the play-test 14 tests only.
+		await preload("res://tests/playtest14_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -646,9 +694,9 @@ func _fresh(scale: float = 1.0, keep_money: bool = false, classic: bool = true) 
 	await _load_main()
 
 
-## The cells Block 1 had on a new farm before play-test 8 (3 wild, 6 ripe carrots).
-const CLASSIC_CELLS := [[0, "", 0], [0, "", 0], [0, "", 0], [4, "carrot", 3], [4, "carrot", 3], [4, "carrot", 3],
-	[4, "carrot", 3], [4, "carrot", 3], [4, "carrot", 3]]
+## The cells Block 1 had on a new farm before play-test 8 (3 wild, 6 ripe
+## carrots); play-test 14: one wild and three ripe big cells (6 carrots).
+const CLASSIC_CELLS := [[0, "", 0], [4, "carrot", 3], [4, "carrot", 3], [4, "carrot", 3]]
 
 
 func _load_main() -> void:
@@ -691,7 +739,7 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 34, "34 upgrades loaded (play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes) (%d)" % GameState.upgrade_order.size())
+	check(GameState.upgrade_order.size() == 35, "35 upgrades loaded (play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes; play-test 19 the Seed Hut's stages) (%d)" % GameState.upgrade_order.size())
 	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
 		"8 restoration projects (the Harbour is back, the Warehouse became hórreos), 3 vehicles and 4 animals loaded")
 
@@ -708,6 +756,11 @@ func _unit_tests() -> void:
 			GameState.unlocked[String(u.requires)] = true
 		for need: StringName in u.also_requires:
 			GameState.unlocked[String(need)] = true
+		# Play-test 19: what a building's stage holds back (tested in
+		# playtest19) is let go here: only prices and effects are checked.
+		var cap := GameState.cap_upgrade(u)
+		if cap != null:
+			GameState.upgrades[String(cap.id)] = cap.max_level
 		if not u.material_costs.is_empty():
 			# Needs materials as well as money (covered in the storage test).
 			if GameState.buy_upgrade(u.id):
@@ -757,7 +810,7 @@ func _unit_tests() -> void:
 		GameState.buy_upgrade(&"quick_hands")
 	check(is_equal_approx(GameState.get_stat("player_capacity"), 44.0), "max capacity is 44 (starts at 10)")
 	check(is_equal_approx(GameState.get_stat("player_speed"), 7.5), "max speed is 7.5 m/s (starts at 5.0)")
-	check(is_equal_approx(GameState.get_stat("pickup_interval"), 0.04), "min pick-up interval is 0.04 s")
+	check(is_equal_approx(GameState.get_stat("pickup_interval"), 0.08), "min pick-up interval is 0.08 s (play-test 14: calmer, starts at 0.18)")
 	GameState.reset_state()
 
 	var cap := GameState.get_stat("offline_cap_hours") * 3600.0

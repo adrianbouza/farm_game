@@ -195,6 +195,8 @@ func coach_step() -> Dictionary:
 				return _step_earn(from)
 			if g.target == &"served":
 				return _step_serve(from)
+			if g.target == &"shelf_enlarged":
+				return _step_shelf(from)
 			return _step_farm(from, String(g.target))
 		&"unlock":
 			var u: UnlockData = GameState.unlocks.get(g.target)
@@ -238,8 +240,26 @@ func coach_step() -> Dictionary:
 			if not GameState.can_buy_upgrade(up):
 				return _step_earn(from)
 			var st := UpgradeStation.for_tab(get_tree(), up.tab)
+			# Play-test 19: a building's own stage is paid on the pad by its door.
+			if up.building:
+				for pad: UpgradePad in get_tree().get_nodes_in_group(UpgradePad.GROUP):
+					if pad.upgrade_id == up.id and pad.is_shown():
+						return _step("Stand on the pad by the door to pay for: %s", up.display_name, pad.global_position)
 			return _step("Tap this building and buy: %s", up.display_name, st.global_position if st != null and st.is_open() else null)
 	return {}
+
+
+## Play-test 19: the cheapest shelf that can still be made bigger.
+func _step_shelf(from: Vector3) -> Dictionary:
+	var best: Shelf = null
+	for s: Shelf in get_tree().get_nodes_in_group("shelves"):
+		if s.is_visible_in_tree() and s.size_level() < Shelf.SIZE_MAX and (best == null or s.size_cost() < best.size_cost()):
+			best = s
+	if best == null:
+		return {}
+	if GameState.money < best.size_cost():
+		return _step_earn(from)
+	return _step("Tap this shelf, then Bigger shelf", "", best.global_position, best.item.id)
 
 
 ## Play-test 12: where to get the first material in `mats` (item id -> count)
@@ -359,7 +379,7 @@ func _step_farm(from: Vector3, counter: String) -> Dictionary:
 		var crop := _crop_at(fed)
 		var seed_id := _carrying(func(id: StringName) -> bool: return Field.crop_of_seed(id) == crop)
 		if seed_id != &"":
-			return _step("Walk over the dark, composted cells to plant your seeds", "", fed, seed_id)
+			return _step("Walk onto a dark, composted cell: one bag sows the whole block", "", fed, seed_id)
 		if GameState.money < SeedStall.seed_price(crop) and not SeedStall.free_when_broke(crop):
 			return _step_earn(from, false)
 		for stall: SeedStall in get_tree().get_nodes_in_group("seed_stalls"):
@@ -442,6 +462,7 @@ func _process(delta: float) -> void:
 			GameState.add_money(g.reward_money)
 			EventBus.banner.emit("Goal done! +%s" % GameState.format_money(g.reward_money))
 			AudioManager.play("kaching", 1.1, -5.0)
+			EventBus.goal_done.emit(g.reward_money)
 	EventBus.goal_changed.emit()
 	if changed:
 		SaveManager.save_game()

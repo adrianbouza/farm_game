@@ -441,7 +441,9 @@ func play(sfx: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 	p.play()
 
 
-## Short haptic tick on phones (toggle in settings).
-func haptic(ms: int = 12) -> void:
+## Short haptic tick on phones (toggle in settings). Play-test 14: 25 ms at
+## half strength by default (12 ms could not be felt on many phones), the
+## tick of every item loaded into or out of the backpack.
+func haptic(ms: int = 25, amplitude: float = 0.5) -> void:
 	if bool(ProfileManager.get_setting("vibration")) and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
-		Input.vibrate_handheld(ms)
+		Input.vibrate_handheld(ms, amplitude)

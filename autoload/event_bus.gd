@@ -23,6 +23,8 @@ signal restoration_finished(id: StringName)
 signal order_changed(vehicle_id: StringName)
 signal order_finished(vehicle_id: StringName, completed: bool)
 signal goal_changed
+## Play-test 17: a goal was met and paid `reward` (the HUD's coins fly to the purse).
+signal goal_done(reward: int)
 ## Ask the HUD to open the info card of a Tappable.
 signal show_info(tappable: Node)
 signal production_recorded(item_id: StringName, count: int)

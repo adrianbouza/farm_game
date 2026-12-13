@@ -31,7 +31,7 @@ func _start_money() -> void:
 	# Play-test 8: it starts with exactly Block 1's price instead (no carrots).
 	var b1_price := (G.unlocks[&"block_1"] as UnlockData).money_cost
 	t.check(G.money == b1_price and G.starting_money() == b1_price, "a new farm starts with only the price of Block 1 ($%d)" % G.money)
-	t.check(f.ripe_count(&"carrot") == 6, "six carrots are ripe at the start, so the first sale can come at once")
+	t.check(f.ripe_count(&"carrot") * Field.YIELD == 6, "six carrots are ripe at the start, so the first sale can come at once")
 
 
 # ---------------------------------------------------------------- 2
@@ -305,7 +305,7 @@ func _plants() -> void:
 
 # ---------------------------------------------------------------- 10
 func _trash_mark() -> void:
-	print("\n[play-test 3] the trash mark only on top of the bin")
+	print("\n[play-test 3] the trash mark only on the bin's pad (play-test 16: not on the bin)")
 	await t._fresh(1.0)
 	var ok := true
 	var n := 0
@@ -314,11 +314,11 @@ func _trash_mark() -> void:
 		var marks := 0
 		for s in (b as Node).find_children("*", "Sprite3D", true, false):
 			var spr := s as Sprite3D
-			if spr.billboard == BaseMaterial3D.BILLBOARD_DISABLED and spr.texture != null and spr.texture.resource_path.ends_with("trash.png"):
+			if spr.texture != null and spr.texture.resource_path.ends_with("trash.png"):
 				marks += 1
-				# Lying flat on the lid: its face points up.
-				if spr.global_transform.basis.z.normalized().y < 0.9:
+				# Lying flat on the pad's tile: its face points up.
+				if spr.global_transform.basis.z.normalized().y < 0.9 or not spr.get_parent().get_parent() is PadTile:
 					ok = false
 		if marks != 1:
 			ok = false
-	t.check(n >= 1 and ok, "every Compost Bin has one trash mark, on its lid, none on the sides (%d bins)" % n)
+	t.check(n >= 1 and ok, "every Compost Bin has one trash mark, on its pad, none on the bin (%d bins)" % n)

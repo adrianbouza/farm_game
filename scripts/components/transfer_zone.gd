@@ -21,6 +21,7 @@ var _timer: float = 0.0
 ## Items moved without a pause: each one makes the next a little faster.
 var _streak: int = 0
 var _need: Sprite3D
+var _tile: PadTile
 var _need_time: float = 0.0
 
 
@@ -36,7 +37,9 @@ func _ready() -> void:
 	shape.position.y = size.y * 0.5
 	add_child(shape)
 	if show_marker:
-		add_child(MeshKit.ground_quad(Vector2(size.x, size.z), Color(1, 1, 1, 0.22), 0.025))
+		# Play-test 15: a light, see-through tile (PadTile "drop").
+		_tile = PadTile.make(Vector2(size.x, size.z), "drop")
+		add_child(_tile)
 
 
 static func create(p_container: ItemContainer, p_mode: Mode, p_size: Vector3, marker: bool = true) -> TransferZone:
@@ -56,6 +59,8 @@ func _physics_process(delta: float) -> void:
 		if b.get("stack") != null:
 			user = b
 			break
+	if _tile != null:
+		_tile.set_lit(user != null)      # (play-test 18: the zone lights up under whoever uses it)
 	if user == null:
 		_timer = 0.0
 		_streak = 0
@@ -71,13 +76,15 @@ func _physics_process(delta: float) -> void:
 	stack.show_count()
 	_timer += delta
 	var pickup: float = GameState.get_stat("pickup_interval")
+	# (play-test 14: Quick Hands speeds up handing over as well)
+	var drop: float = Config.DROP_INTERVAL * pickup / float(Config.BASE_STATS["pickup_interval"])
 	var guard := 0
 	var moved := false
 	while guard < 64:
 		guard += 1
 		var k := speed_up(_streak)
-		if mode != Mode.TAKE and _timer >= Config.DROP_INTERVAL * k and _give(stack):
-			_timer -= Config.DROP_INTERVAL * k
+		if mode != Mode.TAKE and _timer >= drop * k and _give(stack):
+			_timer -= drop * k
 			# v5 (9.1): handed over without stopping.
 			if user is Player and (user as Player).velocity.length() >= Travel.PASS_MIN_SPEED:
 				GameState.bump("pass_items")
@@ -90,8 +97,8 @@ func _physics_process(delta: float) -> void:
 			moved = true
 			continue
 		break
-	_timer = minf(_timer, maxf(pickup, Config.DROP_INTERVAL))
-	if not moved and _timer >= maxf(pickup, Config.DROP_INTERVAL):
+	_timer = minf(_timer, maxf(pickup, drop))
+	if not moved and _timer >= maxf(pickup, drop):
 		_streak = 0
 	# Nothing to give here: show what this spot takes.
 	_need_time = 0.0 if moved else _need_time + delta

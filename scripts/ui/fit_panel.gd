@@ -402,10 +402,15 @@ func _place() -> void:
 	var free := _free_rect()
 	var max_w := floorf(minf(safe.size.x * WIDTH_SHARE, MAX_WIDTH))
 	var max_h := floorf(minf(safe.size.y * HEIGHT_SHARE, free.size.y))
+	var area := free
 	if keep_clear.has_area() and keep_clear.position.y > free.get_center().y \
 			and keep_clear.position.x < free.get_center().x + max_w * 0.5 and keep_clear.end.x > free.get_center().x - max_w * 0.5:
-		max_h = maxf(minf(max_h, floorf(2.0 * (keep_clear.position.y - 8.0 - free.get_center().y))), 120.0)
-	_limits = Rect2(free.position + (free.size - Vector2(max_w, max_h)) * 0.5, Vector2(max_w, max_h))
+		# Play-test 16: centred in the room above what it keeps clear of (a
+		# card centred on the screen had half the height on a phone held
+		# sideways: a person's card showed nothing but its button).
+		area = Rect2(free.position, Vector2(free.size.x, maxf(keep_clear.position.y - 8.0 - free.position.y, 120.0)))
+		max_h = minf(max_h, area.size.y)
+	_limits = Rect2(Vector2(free.position.x + (free.size.x - max_w) * 0.5, area.position.y + (area.size.y - max_h) * 0.5), Vector2(max_w, max_h))
 	var sb := card.get_theme_stylebox("panel")
 	# Body content wider than the panel may be (a long word in a narrow
 	# language on a phone): the panel keeps its width and the body scrolls
@@ -440,7 +445,7 @@ func _place() -> void:
 	var h := minf(maxf(card_min_size.y, _natural_size().y), max_h)
 	card.size = Vector2(w, h)
 	# (A container never gets smaller than its content: card.size is what it really is.)
-	var pos := free.position + (free.size - card.size) * 0.5
+	var pos := Vector2(free.position.x + (free.size.x - card.size.x) * 0.5, area.position.y + (area.size.y - card.size.y) * 0.5)
 	# Last resort, should the fixed parts still not fit: the close button
 	# (top-right) stays on screen and inside the safe area.
 	if card.size.x > free.size.x:

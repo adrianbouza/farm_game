@@ -65,8 +65,11 @@ a key is never shown. Godot translates every Label, Button, tooltip and Label3D 
 template ("%s restored!") and translates the parts, so texts with names and numbers need no
 special code.
 
-- `python3 tools/i18n_extract.py` collects every text into `locale/messages.pot`.
-- `python3 tools/i18n_extract.py --check` lists what each `locale/<lang>.po` is missing (CI runs it).
+- `python3 tools/i18n_extract.py` collects every text into `locale/messages.pot` and packs each
+  `locale/<lang>.po` into `locale/<lang>.json.gz`, the file the exported game reads (see
+  "Size of the exported game"). **Run it after editing a `.po` file.**
+- `python3 tools/i18n_extract.py --check` lists what each `locale/<lang>.po` is missing and says
+  when a packed file is out of date (CI runs it).
 - The debug overlay has a **Pseudo-language** button: every string 40% longer, with accents.
 - The translations were written by a machine. **Each language needs a review by a fluent speaker before release.**
 
@@ -236,7 +239,8 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   the others are bought on their pads. Every cell takes any crop. A cell goes:
   1. wild: stand on it to **dig** it;
   2. dug: walk over it carrying **scraps** to compost it;
-  3. composted: walk over it carrying a **seed packet** to plant it;
+  3. composted: walk over it carrying a **seed bag** to plant it (since play-test 19 one
+     bag sows the block's four cells; it was a packet a cell);
   4. growing, then ripe: it gives `Config.CELL_HARVESTS` harvests (4; **Hardy Seeds** adds
      more), then it goes wild again and remembers its crop.
 - **The Seed Shed has an inside** (`scripts/world/interior_building.gd`, style
@@ -336,7 +340,8 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
     goal note is tapped.
 
   The tip cards are now one or two sentences; the long "How farming works" card is gone.
-- **Upgrades have no pads.** Tap a building: its card has an **Upgrades** button. The
+- **Upgrades have no pads** (until play-test 19, which gave buildings with an inside
+  their pads). Tap a building: its card has an **Upgrades** button. The
   hammer badge in the toolbar opens a menu of every building that sells upgrades
   (`UpgradePanel.open_menu()`). A gold arrow floats over a building while something there
   can be bought (`scripts/world/upgrade_station.gd`).
@@ -747,7 +752,311 @@ costs a little more than the Zone 2 gate: see `START_UPGRADES` and `PRICE_BIAS` 
   Now the paths cross in the middle, every field has its own fence with a gate on the
   path, the buildings stand to one side and the pen on its own, and the grass reaches past
   every edge the orbiting camera sees.
+- **One box of instructions.** The tip card that popped up at the bottom-left the first
+  time something new appeared ("A new farm block…", "Tap to close") is gone: with the
+  guide's card at the top it made two boxes of instructions at once. The guide's card
+  is the only one.
+- **No "?" badge.** It was a second button for the same thing as the goal note's
+  notebook. Tapping the goal note (or the notebook it folds into) opens the guide's card
+  with the step in full, and it stays, step after step, until "Got it". The first "Got
+  it" says "Tap the goal note to see the guide again".
 - **Tests:** `tests/playtest13_tests.gd` (`-- --test --p13`).
+
+### Changes after the fourteenth play-test
+
+- **Farm blocks of 2 x 2 big cells.** Nine small cells a block made every step (dig,
+  spread, plant, harvest) nine times over. A block now has four cells, 1.5 m apart and
+  1.35 m across, each growing a cluster of three plants (`Field.GRID`, `PITCH`,
+  `CLUSTER`); the block
+  still covers 3 m (`Field.SIZE`). A ripe cell gives two items (`Field.YIELD`: the farmer,
+  the harvesters and the farmhands take both, room allowing), so a block yields 8 a round,
+  about the 9 it gave. Radii (harvest, Wide Scythe) are counted in cells. A farm saved with
+  3 x 3 blocks loads them as 2 x 2: each big cell takes the most advanced small cell of
+  its quarter (`Field.from_nine`).
+- **A new farm starts on wild ground.** Farm Block 1 used to come composted and ready for
+  seed. Now its four cells are wild, and the tutorial goes through the whole cycle first:
+  buy the block, cut 3 tall grass, compost it into 3 scraps, dig 3 cells, spread the
+  scraps, then plant 3 carrots, stock the market and serve the first customer.
+- **Calmer loading and unloading.** Items go one every 0.16 to 0.18 s (were 0.08 and
+  0.10) and only speed up to about half that on a long transfer (was a quarter); they fly
+  a slower, eased arc (0.34 s). Quick Hands now speeds up handing over as well as picking
+  up. Every item in or out of the backpack buzzes the phone, now 25 ms at half strength
+  (12 ms could not be felt on many phones; the Vibration setting still turns it off).
+- **Tap the farmer.** Their card shows their name (a ready-made farmer's, or "Farmer"),
+  their portrait, hair and clothes, how full the basket is and each item in it, with a
+  "Change look" button that opens the wardrobe. A person's card can show a portrait
+  (`"portrait"` in the info dictionary) and plain rows can have an icon.
+- **A new Bigger Hut icon** (the Workers Hut's upgrades): a log cabin with a gable roof,
+  a chimney, two workers in straw hats at the door and a gold plus, instead of a box with
+  a blue lid.
+- **Characters.** The six faces were the same two dots and smile; now each has its own
+  eyes (oval, big and sparkly, small dots, relaxed half-shut, winged, round with a brown
+  iris) and mouth (smile, open, wide grin, ":3", smirk, a moustache), some with a nose
+  and no blush (`FaceKit.SETS`). Trousers differ: jeans have gold stitching, a turned-up
+  cuff and back pockets; work trousers are baggy with a belt, a cargo pocket and a
+  patched knee; shorts are short, with bare knees and socks; a skirt comes with knee
+  socks. Boots stand on rounded soles (they had flat slabs, like platforms) and have
+  lower shafts, so the trousers show.
+- **Knees and a softer run.** Legs have knees (`CharacterRig.knee_l` / `knee_r`; the shin
+  and the boot hang from them). Running, a leg bends as it comes through and the foot
+  kicks back; the thighs swing less, the chest twists against the hips and leans into
+  the run, and the head keeps looking ahead. Walking is a smaller version of the same.
+  Each action moves the whole body: harvesting is a low, twisting sweep; chopping and
+  mining a wide stance that gives at the knees; hammering is done half kneeling; pouring
+  steps forward; a celebration jumps with the knees tucked.
+- **Less flicker on phones.** The farmland, the beds and their furrows were thin layers
+  2 mm apart; with the coarse depth buffer of some phones they fought and flickered in
+  dark triangles. They now stand 8 mm apart (the flat pad and zone markings were raised
+  to stay above them). The sun's shadow map is 32-bit, reaches 100 m (was 130) and has
+  a larger normal bias, against shadow shimmer on the same phones.
+- **Tests:** `tests/playtest14_tests.gd` (`-- --test --p14`).
+
+### Changes after the fifteenth play-test
+
+- **Pads are tiles.** Every spot the farmer stands on to do something (buying a block, a
+  building or a worker, a building site, a seed counter, the compost bin) is a chunky
+  rounded tile laid on the ground, like a painted wooden sign: a wood rim, a light face,
+  a big icon of what it is for and the price printed on it in large type (`PadTile`). It
+  replaced a rope with pegs, a straw mat, a ring and a small "Unlock" word that were hard
+  to read. A pad the wallet can pay breathes (its icon swells gently); standing on it
+  presses the tile down, a glowing band runs round the inside of its rim, and its face
+  fills with gold from the bottom of the screen up as the money goes in (`PadBorder`, now
+  laid over the tile; the price counts down on it). The name and any material or heart
+  badges float just past the tile's far edge. Building sites are sand on orange, seed
+  counters are in their seed's colour with the packet on them, the compost bin's pad is
+  brown with the cut grass it takes, and the many drop zones by tables and workshops are
+  light see-through tiles. A pad that waits for something says so on the tile in red,
+  its icon greyed. The guide's yellow arrow still points at the next one.
+- **Icons for what a pad builds:** the crop of a farm block, the packet of a seed, the
+  item of a table, the tool of a worker, and new icons for the hórreo, the Seed Hut, the
+  mill, the kitchen, the bakery, the pickup, the van and the four animals
+  (`UnlockPad.icon_for`, rendered by `devtools/render_icons.tscn`).
+- **Tests:** `tests/playtest15_tests.gd` (`-- --test --p15`).
+
+### Changes after the sixteenth play-test
+
+- **The Farmhouse is built by its restoration.** Its works opened early (play-test 13) but
+  the cottage only rose with the Kitchen, so restoring it built nothing, and its pad stood
+  out in the yard. Now the works and their pad stand in the garden by the cottage's plot,
+  and the cottage rises when the restoration is done, or with the Kitchen if that comes
+  first, since the Kitchen leans on the cottage's wall (`InteriorBuilding.appears_or`).
+  The porch stages are built at the Jam Room's front door, so they wait for the Jam Room.
+  The Jam Room waits for the restoration, whose works stand on its ground.
+- **One common pad.** Every pad the farmer stands on (buying, building sites, seed counters,
+  the Compost Bin) is the same 1.6 m tile in the same cream on wood, whatever the size of
+  what it builds; only the icon and the price change (`PadTile.STANDARD`). A building
+  site's tile shows the money left on it. The drop zones by tables keep their own size.
+- **Seed counters:** the board on two posts above each counter and the floating price are
+  gone. The crop and the price are on the counter's tile, and its front is painted in the
+  crop's colour. The Seed Hut's name hangs on a wooden sign from a post with an arm, in big
+  letters (on two lines when long), instead of a white board on two posts.
+- **One seed packet a visit.** Standing on a seed counter's mat fills its tile and hands
+  over one packet; the tile then stays full until the farmer steps off, and the next
+  packet takes a step back on. The packets used to come faster and faster and filled the
+  basket in two seconds, far more than the cells waiting for them. Seeding stays cell by
+  cell, one packet each. (Play-test 19: the packet became a bag that sows a block.)
+- **The Compost Bin's trash mark** is on its pad, upright for the camera however the bin is
+  turned, and no longer on its lid.
+- **The farmer's card fits a phone held sideways.** The name is the title, and what the
+  farmer carries sits beside the portrait as a bar and icons with their counts (the card
+  had room only for its button). On a phone, cards are centred in the room above the
+  toolbar, not on the screen, so they get almost twice the height.
+- **Coin trails** run single file down the middle of a lane. Two trails in one lane, at
+  random offsets, made a ragged double row; a new trail now keeps 2.5 m from any other.
+- **Buildings grow in more steps.** The Seed Hut, the Workers Hut and the Stone Mill start
+  as a lean-to: low board walls or what works low down, and four posts under a plank roof
+  over the back, open at the front. One level of their upgrades makes them a wooden shack,
+  the second builds them properly, and four add flower pots and a pennant
+  (`BuildingLook.SHELTER`, `BUILT_AT`). Hórreos start as the wooden shack and are rebuilt
+  in granite after two levels.
+- **Arms:** carrying a load, the farmer holds it from below with the hands behind, swinging
+  a little with the stride, instead of holding both arms up over the head (odd, above all
+  when running). A harvest is a quick reach down with one hand, not a sweep with both.
+  Every tool action blends in and out of the walk instead of snapping, so the arms no
+  longer jump up and down with each harvest.
+- **Tests:** `tests/playtest16_tests.gd` (`-- --test --p16`).
+
+### Changes after the seventeenth play-test
+
+The request: look the game over and improve it; make the buildings stone, since the farm
+is in Galicia, starting as stone ruins; make it harder to put down; and let the player
+understand the mechanics and their options.
+
+- **Stone, from ruin to house** (`scripts/art/building_look.gd`). Nothing is a wooden
+  shack any more. A building's looks are `RUIN`, `PATCHED`, `BUILT`, `FINE`:
+  - *Before it is paid for:* what is left of the old building: a course or two of granite
+    in the grass, one corner still standing, bramble where the floor was
+    (`BuildingLook.remnant`). It was neat new footings with pegs and string. The open-air
+    seed counter stands in the old seed store's ruin.
+  - *Paid for (`RUIN`):* that ruin put to use: broken walls of mossy field stone, ragged
+    stone by stone, open to the sky, ivy up the tall corner, fallen stones at their feet,
+    and a lean-to of thatch on posts over the back (`broken_wall`, `ruin_height`,
+    `litter`, `lean_to`). The front walls stay low so the counters and beds show.
+  - *One upgrade level (`PATCHED`):* mended: the walls up to the eaves, a roof of thatch
+    (colmo), old boards for lintels and shutters, old lime inside, no glass.
+  - *Two levels (`BUILT`)* build it properly (tiles or slate, glass, whitewash) and *four
+    (`FINE`)* add the flower pots and the pennant, as before.
+  - The Stone Mill's ruin is its own broken walls round the millstone, its wheel pier and
+    flume still standing (`RUIN_WALLS`, `ruin_model`). A hórreo is never a ruin: it starts
+    mended, granite legs under old boards and thatch (`patched`).
+- **The restorations' ruins are ruins.** The Sawmill, the Brick Kiln, the Old Windmill and
+  the Train Station were the lower half of their finished model painted grey. They are
+  now broken walls of stone with a doorway, a fallen roof beam, ivy and rubble; the
+  Windmill's and the Kiln's are round (`RestorationSite.STONE_RUINS`, `BuildingLook.ruin`,
+  `round_ruin`). The Footbridge, the Harbour and the Old Barn are as they were.
+- (The Old Barn was made granite here too, with chestnut doors. Play-test 18 took that
+  back: it is the red board barn with white trim again.)
+- **The Farm Journal opens on "What next"** (`scripts/ui/journal_panel.gd`,
+  `scripts/ui/farm_options.gd`). To know one's options one had to walk the farm and read
+  every pad. The page lists:
+  - the farm's level and how far the next one is;
+  - the goal in full, its bar and what it pays, with a Go button;
+  - **what can be paid for now**, then **what the farm is saving up for** (the six
+    nearest): every pad in view, the restoration under way, the upgrades and workers on
+    sale. Each shows its picture, what it does, and what it takes (money, hearts,
+    materials: "have/need", green once it is at hand, counting what is carried and in
+    the hórreos), with a Go button that draws the line there.
+  The Journal's badge shows a dot when a pad or a restoration stage can be paid in full.
+- **"How it works"**, the Journal's last page: ten entries of two or three lines each (the
+  field, scraps, seeds, selling, pads, workers, upgrades, ruins, hearts, tapping things),
+  to read whenever one likes. Nothing pops up (the tip cards went in play-test 13).
+- **The goal note says what the goal pays** ("+$5" at its end) and has a thin bar along its
+  foot. For a pad, the bar is how much of the price is paid or in the purse, so it fills
+  as the money comes in. When a goal is met its pay flies from the note to the purse as
+  coins (`EventBus.goal_done`).
+- **The farm has a level** (`scripts/world/farm_level.gd`): one number that always goes up.
+  A sale is a point, a goal 15, a pad 10, an upgrade level 6, a restoration 60; level n
+  starts at 25 x (n - 1)^2 points, so the first come in minutes and the later ones take
+  longer. Each stretch has a Galician name (Aprendiz, Xornaleiro, Labrego, Caseiro,
+  Feirante, Mordomo, Mestre labrego, Señor do pazo). Going up is a banner and the level-up
+  moment; the Journal's badge wears the number. **A level pays nothing**, so the prices'
+  pacing is untouched. It is counted from what the save already holds (only the last
+  level celebrated is kept, in the counter `farm_level`).
+- **Small fixes found on the way:**
+  - A block's text said "Nine more cells"; a block has had four since play-test 14.
+  - The Journal's Progress page named each part with its count in the name ("Areas and
+    buildings 7/74" beside the bar's own "7/74"), which also kept it from being
+    translated. The name is now alone.
+  - A pad's card had "How: Stand on the pad to pay" as a row, three words to a line. It
+    is a line of its own under the costs, and adds that walking across spends nothing.
+- **Tests:** `tests/playtest17_tests.gd` (`-- --test --p17`).
+
+### Changes after the eighteenth play-test
+
+- **Gates are pushed open** (`scripts/unlock/zone_gate.gd`). A bought zone's gate used to
+  open by itself for anyone within two metres, always to the same side. Now it hangs
+  shut until somebody walks into it: the leaves swing away from the walker, the way they
+  are going, as far as they have walked into them (they start to give 0.6 m before the
+  gate's line and stand square just past it), so a runner bursts through and a slow
+  walker eases them open. They are held while anybody is between them, then swing back
+  on a spring, through shut and back, like a tavern's doors. From the other side they
+  swing the other way. Workers and animals push them too. Where a fence stands close on
+  one side (the lane by the Barnyard, the Sheep Meadow's track) the leaves stop at 60
+  degrees on that side (`tight`, set by the generator's `gate_tight()`). A gate still
+  never blocks the way.
+- **The Old Barn is wood again:** red boards, white trim, the big doors with their white
+  cross-braces, as before play-test 17. So is its ruin (it is not in
+  `RestorationSite.STONE_RUINS`). Everything else stays stone.
+- **The hórreo is on the loading screen and on the home screen.**
+  - The loading picture (`devtools/build_loading_bg.gd`, also the boot splash) has a
+    hórreo on the near ground right of the path: granite legs under their rat stones,
+    slats between granite posts, a tiled roof, the cross and the finial. It is placed
+    to show beside the logo and the farmer on a screen held either way; the windmill
+    moved a little left to make room.
+  - The home screen's farm (`scripts/world/showcase.gd`) has one west of the crossing,
+    near the middle of the orbit, so it is in view at every angle and on a phone held
+    upright (`HORREO_SPOT`; the world's `showcase.tscn` lists it).
+- **Arms bend** (`characters/rig/character_rig.gd`, `character_parts.gd`). An arm was one
+  stiff length swinging from the shoulder like a pendulum, spread wide at a run. Each
+  arm is now an upper arm and a forearm on an elbow (`elbow_l`, `elbow_r`; the hand and
+  the tool it holds are on the forearm):
+  - *Running:* a runner's arms: elbows near a right angle, the hand coming up to the
+    chest in front and the elbow driving back behind, each arm against the leg on its
+    side, close to the body and turned in a little.
+  - *Walking:* loose and nearly straight. *Standing:* hanging down.
+  - *Carrying a load:* the hands hold its straps at the chest, elbows tucked in, giving a
+    little with the stride (play-test 16 held it from below with straight arms behind
+    the back).
+  - Tool actions keep their swings; the elbow gives at the top of a chop, on the hammer
+    and on the watering can.
+- **Pad tiles are roomier** (`PadTile.SIDE` 1.9 m, was 1.6). What is printed on a tile is
+  still laid out for 1.6 m (`CONTENT`) in its middle: the icon and the price reached the
+  rim, and on a tile seen corner-on their corners touched it. A long price is also a
+  little smaller (three quarters of the content's width at most).
+  - Found on the way: a seed counter opened during play kept its crop's icon big and
+    centred, under the price, until the farm was loaded again (a new label counted as
+    already shown, so the icon was not laid out again).
+- **The Farm Stand's pads** (and every drop zone by a shelf, a table or a workshop) were a
+  milky see-through slab made of boxes and discs, blotched where they lay over each
+  other; the till's was a flat pale band across the floor. A drop zone is now a clean
+  cream outline with rounded corners and a faint wash inside (`PadTile` style `drop`,
+  `drop_meshes`), which lights up while somebody stands in it (`set_lit`). The till's
+  zone is the same outline (`Checkout`'s `ServeZone`); it breathes while a customer
+  waits with nobody behind the counter (`set_glow`).
+- **Tests:** `tests/playtest18_tests.gd` (`-- --test --p18`).
+
+### Changes after the nineteenth play-test
+
+- **No beds in the Seed Hut.** Any upgrade bought while the Seed Hut stood put the
+  workers' beds in it. Every building that changes its look listens for upgrades since
+  play-test 13, and the handler ended by laying out the beds whatever the building.
+  Only the Workers Hut builds beds now (`InteriorBuilding._build_beds`).
+- **A bag of seed sows a block.** A seed counter sells a bag, still one each time the
+  farmer steps onto its mat. Walking onto a composted cell opens it: every composted cell
+  of the block is planted at once, and the seed that is left stays with the block and
+  plants its other cells as soon as they are composted. So a bag is never spent on one
+  cell, in whatever order the block is worked (`Field.sow`, `seed_left`, `use_seed`; the
+  seed left is saved with the block and shown on its card). Digging and adding scraps are
+  still done cell by cell. A bag costs what four packets did ($8 carrots, $12 wheat, $20
+  tomatoes, $36 pumpkins, $48 strawberries), so a planted block costs the same as before.
+  A gardener buys a bag for a block that has no seed left.
+- **Three ways to a building's upgrades:** the Upgrades menu, a tap on the building, and
+  now a pad (`scripts/unlock/upgrade_pad.gd`, `UPGRADE_PADS` in the generator).
+  - *Outside, by the door:* the building's own next stage. Standing on it pays the whole
+    level, the money and the materials from the basket and the hórreos; it waits, red,
+    while the farm cannot pay. The Workers Hut's pays Bigger Hut, the Seed Hut's its new
+    stages. The Farm Stand, the Farmhouse and the Old Barn already grew on pads outside
+    (their stage and restoration pads).
+  - *Inside:* what is sold in there. Standing on it a moment opens the building's panel
+    (hiring and training at the Workers Hut, the seed upgrades, the farmer's own at the
+    Farmhouse, the Farm Stand's, the animals' at the Barn). It opens again after a step
+    off. A ruin has no inside: the Farmhouse's pad comes with its walls.
+  - *No pad* for things with no inside (workshops, hórreos, the Loading Bay, shelves,
+    farm blocks): they are tapped.
+  - The pads wait for the end of the first steps.
+- **Every hut has stages of its own.** A hut's look used to follow whatever was bought
+  inside it. Now it follows the building's own upgrade (`UpgradeData.building`): Bigger
+  Hut for the Workers Hut, and three new stages for the Seed Hut (`seed_hut_build`: $90
+  and 5 logs mend it under thatch, $500 with logs and stone build it in stone and slate,
+  $3,000 with planks and bricks give it flowers and a pennant). Each Seed Hut stage lets
+  what is sold inside go three levels further (`UpgradeData.cap_stat`, the stat
+  `seed_hut_cap`: level 3 in the ruin, then 6, 9 and no limit), and a row that waits says
+  so. The first three cheap levels are never held back. A farm from before keeps the look
+  its Seed Hut had earned (save version 14).
+- **The building's next stage heads its panel.** At the huts it is the first row, marked
+  as also paid on the pad by the door. At the Farm Stand and the Farmhouse a row shows
+  the next stage, what it takes and a Go button that draws the way to its pad.
+- **A shelf can be made bigger** from its card (a tap: a shelf has no pad): three sizes,
+  6 more of its product each, on top of what Wide Shelves gives every shelf
+  (`Shelf.enlarge`). The price follows what the product sells for ($30, $100 and $300
+  for carrots). Each size shows as one more board along the shelf's front.
+- **The way through the game, checked.**
+  - New goals in the Farm Journal: build the Seed Hut, build the Workers Hut (the hiring
+    goal used to be the first mention of it), make a shelf bigger, and mend the Seed Hut
+    once the first logs are chopped. The guide leads to the pad by the door for a
+    building's stage, and to the cheapest shelf for the shelf goal.
+  - The guide's planting step and "How it works" explain the bag, the three ways to the
+    upgrades and the shelf's button.
+  - An upgrade row said "8 Plank (have 0)" in every language: the sentence was translated
+    as a template with numbers in it, which is never found. Fixed.
+  - The pacing bot plays again (`devtools/pacing_bot.gd`). It had been stuck since the
+    bins take one item at a time: it dumped one cut grass, found itself one short and
+    went back to cut it, for ever; and it stood where the farmland bins' pads used to
+    be. A focused run of 32 minutes now hires its first worker at 3:21, builds the Stone
+    Mill at 12:23, buys tomato seeds at 25:30 and restores the Sawmill at 26:31, with
+    one gap over the limit (112 s, before the Seed Hut) and a purchase every 30 s on
+    average.
+- **Tests:** `tests/playtest19_tests.gd` (`-- --test --p19`).
 
 ## v5: platform fixes (M24.5)
 
@@ -1347,7 +1656,13 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest10_tests.gd`), `-- --test --p11` only the play-test 11 ones
 (`tests/playtest11_tests.gd`), `-- --test --p12` only the play-test 12 ones
 (`tests/playtest12_tests.gd`), `-- --test --p13` only the play-test 13 ones
-(`tests/playtest13_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
+(`tests/playtest13_tests.gd`), `-- --test --p14` only the play-test 14 ones
+(`tests/playtest14_tests.gd`), `-- --test --p15` only the play-test 15 ones
+(`tests/playtest15_tests.gd`), `-- --test --p16` only the play-test 16 ones
+(`tests/playtest16_tests.gd`), `-- --test --p17` only the play-test 17 ones
+(`tests/playtest17_tests.gd`), `-- --test --p18` only the play-test 18 ones
+(`tests/playtest18_tests.gd`), `-- --test --p19` only the play-test 19 ones
+(`tests/playtest19_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
 
@@ -1426,13 +1741,48 @@ git checkout export_presets.cfg   # drop the team ID again
 ```
 
 **Mobile details.** The app icon is `art/app_icon_1024.png` (opaque, painted by
-`devtools/render_icons.tscn -- --app-icon`); the launch screen is the leaf-green boot splash
+`devtools/render_icons.tscn -- --app-icon`, which also saves the 128 px `art/app_icon_128.png`,
+the project's own icon); the launch screen is the leaf-green boot splash
 with the wooden logo. Menus, cards, the farmer editor and the HUD keep clear of notches and
 the home indicator (`UiKit.safe_margins`), and the name fields move above the on-screen
 keyboard (`UiKit.keyboard_height`). The status bar and home indicator are hidden, sound
 follows the mute switch and mixes with the player's own music, the export declares no
 encryption (`ITSAppUsesNonExemptEncryption = false`) and the privacy manifest declares no
 tracking.
+
+### Size of the exported game
+
+Measured on the iOS export (13 December 2026, Godot 4.7 with the stock export template):
+
+| Part | Size |
+|---|---|
+| Godot engine (linked and stripped, arm64) | about 62 MB |
+| The game's data (`.pck`) | 3.8 MB (was 4.9 MB) |
+
+The engine is nine tenths of the app, and the stock template carries all of Godot. Only an
+export template built from the engine's source with the unused parts left out makes the app
+much smaller.
+
+The data holds, in MB: the music 1.16, the scripts 0.96, images 0.5, the font 0.34, scenes
+and data 0.46, the five languages 0.14. What keeps it small:
+
+- **The languages are packed.** A `.po` file is plain text with a comment a line and the game's
+  data is not compressed, so five of them were 0.7 MB. The export takes
+  `locale/<lang>.json.gz` in their place (0.14 MB together; `Loc.read_packed`) and leaves
+  the `.po` files out. From the project the game still reads the `.po` files
+  (`Loc.read_po`), and a test fails when a packed file does not say what its `.po` says.
+- **The big app icon stays out.** The project's own icon (`config/icon`) is always copied
+  into the data as it is, and was the 1024 px App Store icon (0.37 MB with its imported
+  copy). It is now the 128 px `art/app_icon_128.png`; the iOS and Android presets name the
+  1024 px one themselves.
+- **The loading picture is there once.** The boot splash's PNG is always copied into the
+  data; the loading screen showed an imported copy of the same picture. It now reads the
+  PNG (`LoadingScreen.background`), and the imported copy is left out.
+- **The save slots' thumbnail** (`worlds/green_valley/preview.png`) is imported lossy.
+- `exclude_filter` in `export_presets.cfg` lists what is left out, the same in every preset.
+
+To see what is in the data: `godot --headless --path . --export-pack "iOS" /tmp/game.zip`,
+then `unzip -lv /tmp/game.zip | sort -rn | head -30`.
 
 ## Regenerating content
 

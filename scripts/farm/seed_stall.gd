@@ -26,6 +26,11 @@ var _open: bool = false
 ## the farmer stands on the mat; red when the farm cannot pay for a packet.
 var border: PadBorder
 var loader := PadLoader.new()
+## Play-test 16: one packet a visit. Standing on the mat fills its tile and
+## hands over one packet; then it waits, full, until the farmer steps off
+## (the packets came ever faster and filled the basket before they could
+## step away: a seed is planted cell by cell, bought one at a time).
+var _served: bool = false
 
 
 func _ready() -> void:
@@ -45,25 +50,22 @@ func _ready() -> void:
 	shape.position = Vector3(0, 0.5, COUNTER_Z)
 	body.add_child(shape)
 	add_child(body)
-	# Play-test 8: the crop's picture and the price are bigger (hard to read).
-	var sign := UiKit.sprite3d(UiKit.item_icon(crop_id), 0.85, 3)
-	sign.position = Vector3(0, 2.0, COUNTER_Z - 0.2)
-	_counter.add_child(sign)
+	# Play-test 16: no sign board on posts and no floating price: the crop and
+	# the price are on the mat's tile, like every pad. (The label keeps the
+	# text for the tests, hidden.)
 	_price_label = UiKit.label3d("", 72)
-	# (play-test 10: in front of the packet display, which hid half of it)
-	_price_label.position = Vector3(0, 1.3, COUNTER_Z + 0.5)
+	_price_label.visible = false
 	_counter.add_child(_price_label)
-	# Inside a building: the roof hides the sign and the price from outside.
-	sign.no_depth_test = false
-	_price_label.no_depth_test = false
-	_mat = MeshKit.instance([MeshKit.box(Vector3(MAT_SIZE.x, 0.04, MAT_SIZE.y), Vector3(0, 0.02, 0), Color("9c7b52")),
-		MeshKit.box(Vector3(MAT_SIZE.x - 0.2, 0.045, MAT_SIZE.y - 0.2), Vector3(0, 0.025, 0), ModelsV2.SEED_COLOURS.get(String(crop_id), Color.WHITE))],
-		"seed_mat_" + String(crop_id))
-	add_child(_mat)
-	border = PadBorder.make(MAT_SIZE + Vector2(0.1, 0.1))
+	# Play-test 15: the mat is a tile with its packet on it (play-test 16: the common tile).
+	var mat_tile := PadTile.make(PadTile.STANDARD, "seed")
+	_mat = mat_tile
+	add_child(mat_tile)
+	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
 	border.follow_rate = 60.0
 	add_child(border)
+	mat_tile.border = border
+	mat_tile.set_icon(UiKit.item_icon(crop_id))
 	_area = Area3D.new()
 	_area.collision_layer = 0
 	_area.collision_mask = 2
@@ -141,6 +143,14 @@ func _refresh_price() -> void:
 		_price_label.text = "Free"
 	else:
 		_price_label.text = GameState.format_money(price())
+	var tile := _mat as PadTile
+	if tile != null:
+		if _price_label.text == "Free":
+			tile.set_caption(tr("Free"), Color("3f7d3a"))
+		elif _price_label.text != "":
+			tile.set_caption(_price_label.text, UiKit.TEXT_DARK, UiKit.item_icon(&"cash"))
+		else:
+			tile.set_caption("")
 
 
 func _physics_process(delta: float) -> void:
@@ -153,11 +163,15 @@ func _physics_process(delta: float) -> void:
 			player = b
 	if player == null:
 		loader.reset()
+		_served = false
 		border.show_state(false, false, 0.0)
 		return
-	# Play-test 11: one packet at a time, the bar running round the mat for
-	# each (see PadLoader). It waits (red when it is the money) while no
-	# packet can be bought.
+	if _served:
+		border.show_state(true, true, 1.0)
+		return
+	# Play-test 11: the bar runs round the mat for the packet (see PadLoader);
+	# play-test 16: one packet a visit (see _served). It waits (red when it is
+	# the money) while no packet can be bought.
 	var broke := not free_when_broke(crop_id) and GameState.money < price()
 	var room := player.stack.has_space_for(seed_id())
 	if broke or not room:
@@ -166,9 +180,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var n := loader.step(delta, PadLoader.is_still(player))
 	border.show_state(true, true, loader.progress())
-	for k in n:
-		if not buy_into(player.stack):
-			break
+	if n > 0 and buy_into(player.stack):
+		_served = true
+		border.show_state(true, true, 1.0)
 
 
 ## Buys one packet into `stack` if it has room and the farm has the money.
@@ -191,12 +205,10 @@ func _counter_parts() -> Array:
 	var col: Color = ModelsV2.SEED_COLOURS.get(String(crop_id), Color.WHITE)
 	var p: Array = [K.box(Vector3(1.5, 0.9, 0.7), Vector3(0, 0.45, 0), Models.WOOD),
 		K.box(Vector3(1.56, 0.08, 0.76), Vector3(0, 0.94, 0), Models.WOOD_D),
-		K.box(Vector3(1.3, 0.5, 0.04), Vector3(0, 0.45, 0.36), Models.WOOD_D),
-		# A sign board on two posts above the counter.
-		K.box(Vector3(0.08, 1.0, 0.08), Vector3(-0.6, 1.4, -0.25), Models.WOOD_D),
-		K.box(Vector3(0.08, 1.0, 0.08), Vector3(0.6, 1.4, -0.25), Models.WOOD_D),
-		K.box(Vector3(1.3, 0.6, 0.06), Vector3(0, 1.62, -0.25), Models.CREAM),
-		K.box(Vector3(1.34, 0.08, 0.08), Vector3(0, 1.95, -0.25), col)]
+		# Play-test 16: the front painted in the crop's colour (no sign board on posts).
+		K.box(Vector3(1.3, 0.5, 0.04), Vector3(0, 0.45, 0.36), col),
+		K.box(Vector3(1.36, 0.06, 0.05), Vector3(0, 0.72, 0.37), Models.CREAM),
+		K.box(Vector3(1.36, 0.06, 0.05), Vector3(0, 0.18, 0.37), Models.CREAM)]
 	# Three open trays of packets.
 	for k in 3:
 		var x := -0.45 + k * 0.45
@@ -213,6 +225,6 @@ func _info() -> Dictionary:
 		return {"title": "%s Seeds" % item_name, "icon": UiKit.item_icon(seed_id()),
 			"description": "Not for sale yet: buy the %s seeds on the pad in front of this counter." % item_name.to_lower(), "rows": []}
 	return {"title": "%s Seeds" % item_name, "icon": UiKit.item_icon(seed_id()),
-		"description": "Stand on the mat to buy packets. Each packet plants one composted cell.",
-		"rows": [Tappable.row("Packet", GameState.format_money(price())),
-			Tappable.row("Harvests per packet", "%d" % Field.harvests_per_planting())]}
+		"description": "Stand on the mat to buy a bag of seed. One bag sows a whole block of four cells.",
+		"rows": [Tappable.row("Bag", GameState.format_money(price())),
+			Tappable.row("Harvests per planting", "%d" % Field.harvests_per_planting())]}

@@ -17,11 +17,10 @@ extends PanelContainer
 ## cross had read as "turn all help off"). The next step comes up as usual
 ## during the first steps; the "?" badge brings a step back. Turning the guide
 ## off is in Settings > "Guide and tips".
+## Play-test 13: no "?" badge (it was a second button beside the goal note's):
+## tapping the goal note, or its folded notebook, opens the card instead.
 
 const POLL := 0.35
-## How long the line stays up after the goal note is tapped (play-test 8:
-## steps no longer pop up by themselves once the tutorial is over).
-const SHOW_TIME := 14.0
 ## The first steps end with this goal (play-test 8: the first customer served;
 ## the checkout sets the flag itself, so it ends even with the guide off).
 const LAST_FIRST_STEP := "counter_served_1"
@@ -35,7 +34,6 @@ const OK_HEIGHT := 40.0
 ## to a column left of this share of its width (a phone on its side).
 const MIDDLE_TOP := 0.38
 const MIDDLE_LEFT := 0.35
-const HELP_SIZE := 64.0
 
 var _icon: TextureRect
 var _label: Label
@@ -53,7 +51,6 @@ var _beacon: Node3D
 var _t: float = 0.0
 ## Play-test 8: the player asked for the guide with the "?" badge.
 var follow: bool = false
-var help: WoodBadge
 
 
 func _ready() -> void:
@@ -113,21 +110,10 @@ func _ready() -> void:
 	row.add_child(_label)
 	EventBus.goal_changed.connect(func() -> void: _poll = 0.0)
 	Loc.language_changed.connect(func(_code: String) -> void: _key = "")
-	help = WoodBadge.new("help", HELP_SIZE)
-	help.name = "HelpBadge"
-	help.tooltip_text = "Guide"
-	help.visible = false
-	help.pressed.connect(ask)
-	_add_help.call_deferred()
 
 
-func _add_help() -> void:
-	if get_parent() != null and help.get_parent() == null:
-		get_parent().add_child(help)
-
-
-## The "?" badge: the guide comes back (on again if Settings had it off) and
-## stays, step after step, until its cross is tapped.
+## The goal note was tapped: the guide comes back (on again if Settings had it
+## off) and stays, step after step, until "Got it".
 func ask() -> void:
 	AudioManager.play("click")
 	if not enabled():
@@ -153,7 +139,7 @@ func got_it() -> void:
 	_left = 0.0
 	if not GameState.flags.has("guide_got_it"):
 		GameState.flags["guide_got_it"] = true
-		EventBus.banner.emit(tr("Tap ? to see the guide again"))
+		EventBus.banner.emit(tr("Tap the goal note to see the guide again"))
 	visible = false
 
 
@@ -183,14 +169,6 @@ func showing() -> String:
 
 func target() -> Variant:
 	return _pos
-
-
-## Brings the current step back up (the goal note was tapped).
-func remind() -> void:
-	_left = SHOW_TIME
-	_dismissed = ""
-	_key = ""
-	_poll = 0.0
 
 
 func _process(delta: float) -> void:
@@ -329,7 +307,6 @@ static func _make_beacon() -> Node3D:
 ## Play-test 11: top left, where the goal note is (the HUD hides the note
 ## while the card is up), as wide as the HUD allows.
 func _place(real: float = 0.0) -> void:
-	_place_help()
 	if not visible:
 		return
 	var parent := get_parent() as Control
@@ -383,17 +360,3 @@ func _height(w: float, px: int) -> float:
 	var goal_font := _goal.get_theme_font("font")
 	var goal_h := minf(goal_font.get_multiline_string_size(_goal.text, HORIZONTAL_ALIGNMENT_LEFT, _goal_width(w), 16).y, goal_font.get_height(16) * 2.0)
 	return chrome + maxf(OK_HEIGHT, goal_h) + 2.0 + maxf(text_h, 32.0)
-
-
-## Play-test 8: the "?" sits at the bottom left of the guide's space while the
-## line is hidden (after the tutorial, or with the guide turned off).
-func _place_help() -> void:
-	if help == null or help.get_parent() == null:
-		return
-	# (play-test 11: also during the first steps, once a step was put away)
-	var want := GameState.world() != null and not visible
-	help.visible = want
-	if not want:
-		return
-	var hud := get_tree().get_first_node_in_group("hud")
-	help.position = hud.call("help_spot") if hud != null and hud.has_method("help_spot") else Vector2(16, 160)

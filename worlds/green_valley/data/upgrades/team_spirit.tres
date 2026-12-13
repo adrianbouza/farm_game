@@ -22,4 +22,6 @@ material_levels = [{"log": 3}, {"log": 4, "stone": 4}, {"plank": 8}, {"plank": 1
 description = "A happy team works faster."
 early_costs = PackedInt32Array(60, 85, 120)
 requires = &"harvester_wheat_1"
+building = false
+cap_stat = ""
 also_requires = Array[StringName]([])

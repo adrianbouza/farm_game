@@ -243,13 +243,18 @@ static func model(model_id: String, material_kind: String = "toon") -> Node3D:
 
 
 ## A flat rectangle lying on the ground (unshaded, may be translucent).
+const GROUND_QUAD_LIFT := 0.03
+
+
 static func ground_quad(size: Vector2, col: Color, y: float = 0.02) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = size
 	mi.mesh = q
 	mi.material_override = flat_color(col)
-	mi.position.y = y
+	# Play-test 14: lifted clear of the ground layers (the farmland and the
+	# beds were raised apart, see Ground).
+	mi.position.y = y + GROUND_QUAD_LIFT
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 

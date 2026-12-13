@@ -3,7 +3,9 @@ extends Node
 ## Run (needs a window, not --headless):
 ##   godot --path . res://devtools/render_icons.tscn
 ## With "-- --app-icon" it paints the 1024 px app icon (opaque, as the App
-## Store requires) to art/app_icon_1024.png instead.
+## Store requires) to art/app_icon_1024.png instead, and a 128 px copy to
+## art/app_icon_128.png: the project's own icon (the window's and the web
+## page's), the only one that travels inside the game's data.
 
 const SIZE := 160
 
@@ -27,6 +29,11 @@ func _ready() -> void:
 		if o != null and o.prop_scene != null:
 			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id
 	jobs["trash"] = "icon_trash"
+	# Play-test 15: what a pad builds, printed on its tile (PadTile).
+	for pair: Array in [["pad_horreo", "horreo"], ["pad_seed_shed", "seed_shed"], ["pad_mill", "mill"], ["pad_kitchen", "kitchen"],
+			["pad_bakery", "bakery"], ["pad_pickup", "veh_pickup"], ["pad_van", "veh_van"], ["pad_chicken", "animal_chicken"],
+			["pad_cow", "animal_cow"], ["pad_pig", "animal_pig"], ["pad_sheep", "animal_sheep"]]:
+		jobs[pair[0]] = pair[1]
 	# "-- --only=a,b" renders just those files.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
@@ -148,5 +155,8 @@ func _app_icon(path: String) -> void:
 	var img := vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
 	img.save_png(path)
+	var small := img.duplicate() as Image
+	small.resize(128, 128, Image.INTERPOLATE_LANCZOS)
+	small.save_png(path.replace("_1024", "_128"))
 	print("app icon saved: ", path)
 	vp.queue_free()

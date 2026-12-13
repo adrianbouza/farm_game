@@ -1,31 +1,44 @@
 class_name PadBorder
 extends MeshInstance3D
-## Play-test 10: a progress bar laid along a pad's border, just inside its rope.
-## It lights up while the farmer stands on the pad, so the player can see
-## which pad is taking the money (and step across to another if it is the
-## wrong one). The pale track shows as soon as the farmer is on the pad; it
-## pulses until the pad starts paying, then fills (clockwise on screen, from
-## the top corner) with how much of the price is paid.
+## Play-test 10: a pad's progress, lit while the farmer stands on it, so the
+## player can see which pad is taking the money (and step across to another
+## if it is the wrong one). Play-test 15: it is laid over the pad's tile
+## (PadTile): a glowing band runs round the inside of the rim while the
+## farmer is on it (pulsing until the pad starts paying), and the face fills
+## with gold from the bottom of the screen up as the price is paid.
 
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float progress = 0.0;
 uniform float shown = 0.0;
 uniform float pulse = 0.0;
 uniform vec4 fill : source_color = vec4(1.0, 0.84, 0.3, 1.0);
-uniform vec4 track : source_color = vec4(1.0, 1.0, 1.0, 0.55);
+uniform vec2 half_size = vec2(1.0, 1.0);
+uniform float radius = 0.2;
+uniform vec2 up_dir = vec2(0.0, -1.0);
+varying vec2 p;
+void vertex() {
+	p = VERTEX.xz;
+}
+float sd(vec2 q) {
+	vec2 d = abs(q) - (half_size - vec2(radius));
+	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+}
 void fragment() {
-	float on = step(UV.x, progress);
-	vec4 col = mix(track, fill, on);
-	// a soft dark rim on both edges of the band keeps it readable on pale ground
-	float rim = smoothstep(0.0, 0.2, UV.y) * smoothstep(1.0, 0.8, UV.y);
-	ALBEDO = mix(vec3(0.36, 0.22, 0.1), col.rgb + vec3(pulse * 0.3), rim);
-	ALPHA = shown * mix(0.8, col.a, rim);
+	float d = sd(p);
+	float inside = 1.0 - smoothstep(-0.012, 0.0, d);
+	float ext = abs(up_dir.x) * half_size.x + abs(up_dir.y) * half_size.y;
+	float t = (dot(p, up_dir) + ext) / (2.0 * ext);
+	float on = 1.0 - smoothstep(progress - 0.008, progress, t);
+	float band = smoothstep(-0.2, -0.13, d);
+	vec3 glow = mix(vec3(1.0, 0.97, 0.85), fill.rgb, 0.45) + vec3(pulse * 0.25);
+	ALBEDO = mix(glow, fill.rgb, on * (1.0 - band));
+	ALPHA = shown * inside * clamp(on * 0.5 + band * (0.75 + 0.25 * pulse), 0.0, 1.0);
 }
 """
-## How far in from the rope the band starts, and how wide it is.
-const INSET := 0.1
+## How far in from the tile's edge the face starts (PadTile.INSET).
+const INSET := 0.13
 const WIDTH := 0.2
 const FILL := Color(1.0, 0.84, 0.3)
 const DONE := Color(0.55, 0.95, 0.4)
@@ -50,47 +63,35 @@ var _mat: ShaderMaterial
 var _shown: float = 0.0
 var _shown_progress: float = 0.0
 var _t: float = 0.0
+var _half: Vector2 = Vector2.ONE
 
 
 static func make(size: Vector2) -> PadBorder:
 	var b := PadBorder.new()
 	b.mesh = strip(size)
+	b._half = size * 0.5 - Vector2(INSET, INSET)
 	return b
 
 
-## The band's mesh: four quads round the rectangle, UV.x running along it.
+## The overlay's mesh: a quad over the tile's face (the shader rounds it).
 static func strip(size: Vector2) -> ArrayMesh:
-	var hx := size.x * 0.5 - INSET
-	var hz := size.y * 0.5 - INSET
-	var ix := hx - WIDTH
-	var iz := hz - WIDTH
-	var outer := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
-	var inner := [Vector3(-ix, 0, -iz), Vector3(ix, 0, -iz), Vector3(ix, 0, iz), Vector3(-ix, 0, iz)]
-	var lengths := [2.0 * hx, 2.0 * hz, 2.0 * hx, 2.0 * hz]
-	var total := 4.0 * (hx + hz)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var u := 0.0
-	for k in 4:
-		var n := (k + 1) % 4
-		var u2 := u + float(lengths[k]) / total
-		var quad := [[outer[k], Vector2(u, 0)], [outer[n], Vector2(u2, 0)], [inner[n], Vector2(u2, 1)], [inner[k], Vector2(u, 1)]]
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(Vector3.UP)
-			st.set_uv(quad[i][1])
-			st.add_vertex(quad[i][0])
-		u = u2
-	return st.commit()
+	var q := PlaneMesh.new()
+	q.size = size - Vector2(INSET, INSET) * 2.0
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q.get_mesh_arrays())
+	return am
 
 
 func _ready() -> void:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
-	position.y = 0.06
+	position.y = PadTile.FACE_TOP + 0.006
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader
-	_mat.render_priority = 1
+	_mat.render_priority = 2
+	_mat.set_shader_parameter("half_size", _half)
+	_mat.set_shader_parameter("radius", PadTile.RADIUS - INSET)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
@@ -117,6 +118,8 @@ func _process(delta: float) -> void:
 	# While arming, the fill sweeps up to what is already paid.
 	var target := progress if armed else 0.0
 	_shown_progress = move_toward(_shown_progress, target, real * follow_rate) if target > _shown_progress else target
+	var up := global_basis.inverse() * -Vector3(sin(deg_to_rad(Config.CAMERA_YAW_DEG)), 0, cos(deg_to_rad(Config.CAMERA_YAW_DEG)))
+	_mat.set_shader_parameter("up_dir", Vector2(up.x, up.z).normalized())
 	_mat.set_shader_parameter("shown", _shown)
 	_mat.set_shader_parameter("progress", _shown_progress)
 	_mat.set_shader_parameter("pulse", 0.0 if armed else 0.5 + 0.5 * sin(_t * 9.0))

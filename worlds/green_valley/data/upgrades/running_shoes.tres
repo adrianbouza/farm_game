@@ -22,4 +22,6 @@ material_levels = []
 description = "Walk faster."
 early_costs = PackedInt32Array(28, 48, 80)
 requires = &""
+building = false
+cap_stat = ""
 also_requires = Array[StringName]([])

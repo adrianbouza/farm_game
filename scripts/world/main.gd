@@ -86,8 +86,13 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 130.0
+	# Play-test 14: the camera stands 70 m off; nothing it shows is past 100 m,
+	# so the shadow map covers that only (finer texels), its depth is 32-bit
+	# (project.godot) and the normal bias is larger: on some phones' GPUs flat
+	# ground showed dark triangles flickering in and out (shadow acne).
+	sun.directional_shadow_max_distance = 100.0
 	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.6
 	add_child(sun)
 
 
@@ -182,8 +187,43 @@ func _target_of(u: UnlockData) -> Node:
 	return node
 
 
+## Play-test 17: a building that grows by its upgrades (the Workers Hut, the
+## Stone Mill) is an old ruin until it is paid for: a course or two of stone
+## and one standing corner where it will be, beside the node that is hidden.
+func _plot_ruin(node: Node, on: bool) -> void:
+	var n3 := node as Node3D
+	if n3 == null or n3.get_parent() == null:
+		return
+	var old := n3.get_parent().get_node_or_null(String(n3.name) + "Ruin")
+	if on:
+		if old != null:
+			old.get_parent().remove_child(old)
+			old.queue_free()
+		return
+	if old != null:
+		return
+	var parts: Array = []
+	var salt := hash(String(n3.name)) % 61
+	if n3 is InteriorBuilding and not (n3 as InteriorBuilding).look_upgrades.is_empty():
+		var ib := n3 as InteriorBuilding
+		parts = BuildingLook.remnant(ib.call("_wall_box"), Vector2(-1, -1), minf(ib.back_height * 0.6, 1.9), salt, false)
+	elif n3 is ProcessingBuilding and BuildingLook.RUIN_WALLS.has((n3 as ProcessingBuilding).model_id) \
+			and not (n3 as ProcessingBuilding).look_upgrades.is_empty():
+		var spec: Array = BuildingLook.RUIN_WALLS[(n3 as ProcessingBuilding).model_id]
+		var c: Vector3 = spec[0]
+		var sz: Vector2 = spec[1]
+		parts = BuildingLook.remnant(Rect2(c.x - sz.x * 0.5, c.z - sz.y * 0.5, sz.x, sz.y), spec[3], float(spec[2]) * 0.75, salt, false)
+	if parts.is_empty():
+		return
+	var mesh := MeshKit.instance(parts, "plot_ruin_" + String(n3.name))
+	mesh.name = String(n3.name) + "Ruin"
+	mesh.transform = n3.transform
+	n3.get_parent().add_child(mesh)
+
+
 ## Shows/enables or hides/disables an unlockable object.
 func set_node_active(node: Node, on: bool, animate: bool) -> void:
+	_plot_ruin(node, on)
 	if node.has_method("set_unlocked"):
 		node.call("set_unlocked", on, animate)
 		return

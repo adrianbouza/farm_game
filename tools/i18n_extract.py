@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Collects every player-facing English text into locale/messages.pot.
 
-    python3 tools/i18n_extract.py            writes locale/messages.pot
+    python3 tools/i18n_extract.py            writes locale/messages.pot and packs each
+                                             locale/<lang>.po into locale/<lang>.json.gz
+                                             (what the exported game reads)
     python3 tools/i18n_extract.py --check    also lists what each language file is missing
+                                             and whether a packed file is out of date
 
 The English text is the key (gettext style), so a missing translation shows
 English and never a key. Texts come from two places:
@@ -12,6 +15,8 @@ Texts with %s / %d are templates: the game matches a finished sentence
 ("Old Barn restored!") against them at run time (scripts/i18n/pattern_translation.gd).
 """
 import glob
+import gzip
+import json
 import os
 import re
 import sys
@@ -125,6 +130,32 @@ def read_po(path):
     return out
 
 
+def pack():
+    """Writes locale/<lang>.json.gz from each locale/<lang>.po: what the
+    exported game reads (autoload/loc.gd). A .po is a quarter the size once
+    its comments are gone and it is compressed, and the game's data is not
+    compressed by itself. The .po files stay the source and are left out of
+    the export (export_presets.cfg)."""
+    for lang in LANGS:
+        have = {k: v for k, v in read_po(os.path.join(ROOT, "locale", lang + ".po")).items() if k and v}
+        raw = json.dumps(have, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        path = os.path.join(ROOT, "locale", lang + ".json.gz")
+        # (no name and no time in the header: the same texts give the same file)
+        with open(path, "wb") as out, gzip.GzipFile(filename="", mode="wb", fileobj=out, compresslevel=9, mtime=0) as f:
+            f.write(raw)
+    print("packed %d languages into locale/*.json.gz" % len(LANGS))
+
+
+def packed_is_current():
+    bad = []
+    for lang in LANGS:
+        have = {k: v for k, v in read_po(os.path.join(ROOT, "locale", lang + ".po")).items() if k and v}
+        path = os.path.join(ROOT, "locale", lang + ".json.gz")
+        if not os.path.exists(path) or json.loads(gzip.open(path).read().decode("utf-8")) != have:
+            bad.append(lang)
+    return bad
+
+
 def main():
     found = collect()
     os.makedirs(os.path.join(ROOT, "locale"), exist_ok=True)
@@ -135,7 +166,10 @@ def main():
             f.write('#: %s\nmsgid "%s"\nmsgstr ""\n\n' % (found[text], po_escape(text)))
     print("%d texts written to locale/messages.pot" % len(found))
     if "--check" in sys.argv:
-        bad = 0
+        stale = packed_is_current()
+        for lang in stale:
+            print("%s: locale/%s.json.gz is not what its .po says: run python3 tools/i18n_extract.py" % (lang, lang))
+        bad = len(stale)
         for lang in LANGS:
             have = read_po(os.path.join(ROOT, "locale", lang + ".po"))
             missing = [t for t in found if not have.get(t)]
@@ -147,6 +181,7 @@ def main():
                 print("  placeholders differ: %r -> %r" % (t, have[t]))
             bad += len(broken)
         sys.exit(1 if bad else 0)
+    pack()
 
 
 if __name__ == "__main__":

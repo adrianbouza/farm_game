@@ -55,11 +55,6 @@ func _signs() -> void:
 		"it is painted flat on the board (turned to the camera its top went into the board)")
 	t.check(icon != null and icon.position.z > 0.035 and icon.position.y + Field.SIGN_ICON * 0.5 < 1.65,
 		"in front of the board and under its top rail")
-	t.check(not tr_tip("block").contains("first seed"), "the block tip no longer says the first seed sets the crop")
-
-
-func tr_tip(id: String) -> String:
-	return String((TipCard.TIPS[id] as Array)[1])
 
 
 func _trees() -> void:

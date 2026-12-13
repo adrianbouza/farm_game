@@ -26,8 +26,8 @@ func _unit() -> void:
 	t.check(is_equal_approx(Checkout.serve_time(0), Config.SERVE_TIME) and is_equal_approx(Checkout.serve_time(30), Config.SERVE_TIME + 30 * Config.SERVE_TIME_PER_ITEM) and Config.SERVE_TIME_PER_ITEM > 0.03, "checkout: a packing beat plus a hop per item (play-test 3: slower)")
 	t.check(CashPad.bundles_for(3) == [3, 0] and CashPad.bundles_for(10) == [10, 0] and CashPad.bundles_for(25) == [5, 2] and CashPad.bundles_for(30) == [0, 3],
 		"cash: one bundle per item up to 10, then gold bundles worth 10 items")
-	t.check(is_equal_approx(TransferZone.speed_up(0), 1.0) and is_equal_approx(TransferZone.speed_up(1), 0.9) and is_equal_approx(TransferZone.speed_up(40), 0.25),
-		"transfers: each item 10% faster, down to a quarter")
+	t.check(is_equal_approx(TransferZone.speed_up(0), 1.0) and is_equal_approx(TransferZone.speed_up(1), 0.95) and is_equal_approx(TransferZone.speed_up(40), 0.55),
+		"transfers: each item 5% faster, down to a bit over half (play-test 14: calmer)")
 	# Carriers.
 	var carriers := GameState.world_data.carriers
 	var expect := [["hands", 1, 2, 1, 1, 0, 10.0], ["basket", 3, 5, 1, 2, 2, 20.0], ["trolley", 6, 10, 2, 3, 4, 30.0], ["cart", 12, 18, 2, 4, 6, 25.0], ["bike", 20, 30, 3, 4, 8, 15.0]]
@@ -315,7 +315,7 @@ func _migration() -> void:
 	await t._load_main()
 	var carrot := _field("Block1")
 	var wheat := _field("Block2")
-	t.check(carrot.ripe_count(&"carrot") == 9 and wheat.ripe_count(&"wheat") == 9, "fields owned in v3 became full blocks of ripe carrots and wheat")
+	t.check(carrot.ripe_count(&"carrot") == carrot.cell_count() and wheat.ripe_count(&"wheat") == wheat.cell_count(), "fields owned in v3 became full blocks of ripe carrots and wheat")
 	t.check(GameState.money == 1000 + refund, "no second reward")
 	var again := SaveManager.migrate(JSON.parse_string(JSON.stringify(SaveManager.build_save())))
 	t.check(int(again["money"]) == 1000 + refund, "saving and loading again refunds nothing more")

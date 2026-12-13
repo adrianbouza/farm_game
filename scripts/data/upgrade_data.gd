@@ -19,6 +19,12 @@ extends Resource
 @export var requires: StringName = &""
 ## Play-test 6: more unlocks it waits for (the cake recipe needs hens and cows).
 @export var also_requires: Array[StringName] = []
+## Play-test 19: the building's own stage (Bigger Hut, the Seed Hut's
+## rebuilding): paid on the pad outside the building, shown first in its panel.
+@export var building: bool = false
+## Play-test 19: a stat that caps this upgrade's level ("" = none): what is
+## sold inside a building goes no further than the building's stage allows.
+@export var cap_stat: String = ""
 @export var stat_key: String = ""
 @export var effect_per_level: float = 0.0
 ## Optional additional stats changed per level: stat_key -> effect per level.

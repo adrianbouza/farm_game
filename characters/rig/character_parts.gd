@@ -22,6 +22,11 @@ const HEAD_R := 0.33
 const SHOULDER_Y := 1.02
 const HIP_Y := 0.46
 const ARM_LEN := 0.4
+## Play-test 14: the knee, below the hip pivot. The thigh hangs from the hip,
+## the shin and the boot from the knee (both are built in hip space).
+const KNEE_Y := -0.2
+const STITCH := Color("e0a040")
+const BELT := Color("6b4a2e")
 const BODY_SCALE := {"round": Vector3(1, 1, 1), "slim": Vector3(0.85, 1, 0.86), "sturdy": Vector3(1.15, 1, 1.08)}
 const SHOULDER_X := {"round": 0.34, "slim": 0.3, "sturdy": 0.385}
 const HIP_X := {"round": 0.13, "slim": 0.115, "sturdy": 0.15}
@@ -256,21 +261,56 @@ static func torso(style: String, accessories: Array) -> Array:
 	return p
 
 
-## One arm, hanging down from the shoulder pivot.
-static func arm(top_style: String, accessories: Array) -> Array:
-	var K := MeshKit
+## Play-test 18: an arm has an elbow. Both halves are built hanging down from
+## the shoulder pivot; the rig hangs the lower one on the elbow.
+const ELBOW_Y := -0.2
+
+
+## How far down the arm a top's sleeve reaches, and its palette slot.
+static func _sleeve(top_style: String) -> Array:
 	var sleeve: Array = SLEEVES.get(top_style, ["short", TOP])
-	var cover := 0.2
+	var cover := -ELBOW_Y
 	if sleeve[0] == "long":
 		cover = ARM_LEN
 	elif sleeve[0] == "rolled":
 		cover = 0.28
+	return [cover, sleeve[1]]
+
+
+## A length of arm from `y0` down to `y1` (rounded past both ends, so the
+## elbow is a ball whichever way it bends).
+static func _limb(radius: float, y0: float, y1: float) -> Dictionary:
+	return MeshKit.cap(radius, (y0 - y1) + 0.1, v(0, (y0 + y1) * 0.5, 0), W)
+
+
+## The upper arm: shoulder to elbow.
+static func arm(top_style: String, _accessories: Array) -> Array:
+	var K := MeshKit
+	var sl := _sleeve(top_style)
+	var cover: float = sl[0]
 	var p: Array = []
-	if cover < ARM_LEN:
-		p += _t([K.cap(0.078, ARM_LEN + 0.1, v(0, -ARM_LEN * 0.5, 0), W)], SKIN)
-		p += _t([K.cap(0.092, cover + 0.12, v(0, -cover * 0.5 + 0.02, 0), W), K.cyl(0.096, 0.096, 0.04, v(0, -cover, 0), SHADE, v(0, 0, 0), 10)], sleeve[1])
+	if cover >= ARM_LEN:
+		return _t([_limb(0.09, 0.0, ELBOW_Y)], sl[1])
+	p += _t([_limb(0.078, 0.0, ELBOW_Y)], SKIN)
+	p += _t([_limb(0.092, 0.02, ELBOW_Y + 0.02)], sl[1])
+	if cover <= -ELBOW_Y + 0.001:
+		p += _t([K.cyl(0.096, 0.096, 0.04, v(0, -cover, 0), SHADE, v(0, 0, 0), 10)], sl[1])
+	return p
+
+
+## The forearm and the hand: elbow to fingertips.
+static func forearm(top_style: String, accessories: Array) -> Array:
+	var K := MeshKit
+	var sl := _sleeve(top_style)
+	var cover: float = sl[0]
+	var p: Array = []
+	if cover >= ARM_LEN:
+		p += _t([_limb(0.09, ELBOW_Y, -ARM_LEN), K.cyl(0.094, 0.094, 0.045, v(0, -ARM_LEN + 0.04, 0), SHADE, v(0, 0, 0), 10)], sl[1])
 	else:
-		p += _t([K.cap(0.09, ARM_LEN + 0.1, v(0, -ARM_LEN * 0.5, 0), W), K.cyl(0.094, 0.094, 0.045, v(0, -ARM_LEN + 0.04, 0), SHADE, v(0, 0, 0), 10)], sleeve[1])
+		p += _t([_limb(0.078, ELBOW_Y, -ARM_LEN)], SKIN)
+		if cover > -ELBOW_Y + 0.001:
+			# A rolled sleeve ends below the elbow.
+			p += _t([_limb(0.092, ELBOW_Y, -cover + 0.04), K.cyl(0.096, 0.096, 0.04, v(0, -cover, 0), SHADE, v(0, 0, 0), 10)], sl[1])
 	# Mitten hand.
 	p += _t([K.sph(0.105, v(0, -ARM_LEN - 0.03, 0), W, v(0.95, 1.05, 1.05)), K.sph(0.05, v(0, -ARM_LEN - 0.01, 0.09), W)], ACCENT if accessories.has("gloves") else SKIN)
 	return p
@@ -279,39 +319,87 @@ static func arm(top_style: String, accessories: Array) -> Array:
 # ---------------------------------------------------------------- legs
 static func hips(style: String) -> Array:
 	var K := MeshKit
-	if style == "skirt":
-		return _t([K.cyl(0.22, 0.38, 0.27, v(0, 0.46, 0), W, v(0, 0, 0), 12), K.cyl(0.38, 0.385, 0.03, v(0, 0.325, 0), SHADE, v(0, 0, 0), 12)], BOTTOM)
-	return _t([K.sph(0.26, v(0, 0.5, 0), W, v(1.02, 0.62, 0.96))], BOTTOM)
+	match style:
+		"skirt":
+			return _t([K.cyl(0.22, 0.38, 0.27, v(0, 0.46, 0), W, v(0, 0, 0), 12), K.cyl(0.38, 0.385, 0.03, v(0, 0.325, 0), SHADE, v(0, 0, 0), 12)], BOTTOM)
+		"work_trousers":
+			# Play-test 14: a leather belt with a buckle, a darker seat.
+			return _t([K.sph(0.27, v(0, 0.5, 0), W, v(1.04, 0.62, 0.98)), K.sph(0.2, v(0, 0.47, -0.08), SHADE, v(1.1, 0.6, 0.9))], BOTTOM) + [
+				K.cyl(0.272, 0.272, 0.06, v(0, 0.6, 0), BELT, v(0, 0, 0), 12), K.box(v(0.09, 0.07, 0.03), v(0, 0.6, 0.27), METAL)]
+		"shorts":
+			return _t([K.sph(0.27, v(0, 0.5, 0), W, v(1.03, 0.62, 0.97)), K.cyl(0.264, 0.264, 0.05, v(0, 0.6, 0), SHADE, v(0, 0, 0), 12)], BOTTOM)
+	# Jeans: a gold button, the fly, back pockets with stitching.
+	return _t([K.sph(0.26, v(0, 0.5, 0), W, v(1.02, 0.62, 0.96)), K.box(v(0.02, 0.12, 0.02), v(0, 0.5, 0.25), DEEP),
+		K.box(v(0.11, 0.1, 0.03), v(0.1, 0.5, -0.24), SHADE, v(0, 0, 0)), K.box(v(0.11, 0.1, 0.03), v(-0.1, 0.5, -0.24), SHADE)], BOTTOM) + [
+		K.sph(0.024, v(0, 0.58, 0.25), GOLD), K.box(v(0.1, 0.012, 0.012), v(0.1, 0.54, -0.258), STITCH), K.box(v(0.1, 0.012, 0.012), v(-0.1, 0.54, -0.258), STITCH)]
 
 
-## One leg below the hip pivot (without the boot).
-static func leg(style: String, accessories: Array) -> Array:
+## Upper leg below the hip pivot. `side` is +1 for the left leg, -1 for the
+## right (pockets and stripes go on the outside).
+static func leg(style: String, accessories: Array, side: float = 1.0) -> Array:
 	var K := MeshKit
 	var p: Array = []
 	match style:
 		"shorts":
-			p = _t([K.cap(0.092, 0.4, v(0, -0.17, 0), W)], SKIN) + _t([K.cap(0.112, 0.3, v(0, -0.08, 0), W), K.cyl(0.116, 0.116, 0.04, v(0, -0.2, 0), SHADE, v(0, 0, 0), 10)], BOTTOM)
+			# Play-test 14: short shorts with a turned-up hem, bare knees.
+			p = _t([K.cap(0.09, 0.3, v(0, -0.12, 0), W)], SKIN) + _t([K.cap(0.118, 0.2, v(0, -0.03, 0), W),
+				K.cyl(0.124, 0.124, 0.05, v(0, -0.1, 0), SHADE, v(0, 0, 0), 10)], BOTTOM)
 		"skirt":
-			p = _t([K.cap(0.092, 0.4, v(0, -0.17, 0), W)], SKIN)
+			p = _t([K.cap(0.09, 0.3, v(0, -0.1, 0), W)], SKIN)
 		"work_trousers":
-			p = _t([K.cap(0.108, 0.4, v(0, -0.17, 0), W), K.box(v(0.13, 0.11, 0.05), v(0, -0.2, 0.09), SHADE)], BOTTOM)
+			# Baggy, with a cargo pocket on the outside of the thigh.
+			p = _t([K.cap(0.12, 0.3, v(0, -0.09, 0), W), K.box(v(0.04, 0.12, 0.13), v(0.115 * side, -0.12, 0.0), SHADE),
+				K.box(v(0.045, 0.035, 0.14), v(0.118 * side, -0.06, 0.0), DEEP)], BOTTOM)
 		_:
-			p = _t([K.cap(0.104, 0.4, v(0, -0.17, 0), W), K.cyl(0.11, 0.11, 0.05, v(0, -0.27, 0), SHADE, v(0, 0, 0), 10)], BOTTOM)
-	if accessories.has("knee_pads"):
-		p.append(K.box(v(0.15, 0.12, 0.07), v(0, -0.19, 0.09), Color("3a3a3f")))
+			# Jeans: slim, an outer seam in gold stitching.
+			p = _t([K.cap(0.104, 0.3, v(0, -0.09, 0), W)], BOTTOM) + [K.box(v(0.012, 0.22, 0.012), v(0.104 * side, -0.1, 0), STITCH)]
 	return p
 
 
-static func boot(style: String) -> Array:
+## Lower leg, from the knee down (hip space; the boot covers the foot).
+static func shin(style: String, accessories: Array, side: float = 1.0) -> Array:
+	var K := MeshKit
+	var p: Array = []
+	match style:
+		"shorts":
+			p = _t([K.cap(0.088, 0.24, v(0, -0.29, 0), W)], SKIN) + [K.cyl(0.095, 0.095, 0.06, v(0, -0.27, 0), CREAM, v(0, 0, 0), 10)]
+		"skirt":
+			# Knee socks.
+			p = _t([K.cap(0.088, 0.24, v(0, -0.29, 0), W)], SKIN) + [K.cyl(0.094, 0.094, 0.12, v(0, -0.28, 0), CREAM, v(0, 0, 0), 10),
+				K.cyl(0.097, 0.097, 0.025, v(0, -0.225, 0), DEEP, v(0, 0, 0), 10)]
+			p[-1]["pal"] = BOTTOM
+		"work_trousers":
+			# A patched knee and a wide, frayed hem over the boot.
+			p = _t([K.cap(0.12, 0.24, v(0, -0.28, 0), W), K.box(v(0.15, 0.1, 0.05), v(0, -0.22, 0.1), DEEP),
+				K.cyl(0.13, 0.135, 0.06, v(0, -0.33, 0), SHADE, v(0, 0, 0), 10)], BOTTOM)
+			p += [K.box(v(0.014, 0.08, 0.012), v(-0.05, -0.22, 0.126), CREAM), K.box(v(0.014, 0.08, 0.012), v(0.05, -0.22, 0.126), CREAM)]
+		_:
+			# Jeans: a turned-up cuff with a stitch line.
+			p = _t([K.cap(0.104, 0.22, v(0, -0.28, 0), W), K.cyl(0.118, 0.118, 0.07, v(0, -0.31, 0), SHADE, v(0, 0, 0), 10)], BOTTOM)
+			p += [K.cyl(0.12, 0.12, 0.012, v(0, -0.28, 0), STITCH, v(0, 0, 0), 10), K.box(v(0.012, 0.08, 0.012), v(0.104 * side, -0.22, 0), STITCH)]
+	if accessories.has("knee_pads"):
+		p.append(K.box(v(0.15, 0.12, 0.07), v(0, -0.21, 0.09), Color("3a3a3f")))
+	return p
+
+
+## Play-test 14: rounded soles (they were flat slabs that looked like
+## platforms), lower shafts so the trousers show.
+static func boot(style: String, side: float = 1.0) -> Array:
 	var K := MeshKit
 	var foot_y := -HIP_Y
 	match style:
 		"rubber", "rubber_tall":
-			var h := 0.3 if style == "rubber_tall" else 0.2
-			return _t([K.cyl(0.125, 0.115, h, v(0, foot_y + 0.08 + h * 0.5, 0), W, v(0, 0, 0), 10), K.sph(0.13, v(0, foot_y + 0.085, 0.05), W, v(1, 0.66, 1.4)),
-				K.cyl(0.133, 0.133, 0.035, v(0, foot_y + 0.08 + h, 0), SHADE, v(0, 0, 0), 10)], BOOTS)
+			var h := 0.22 if style == "rubber_tall" else 0.16
+			return _t([K.cyl(0.122, 0.112, h, v(0, foot_y + 0.08 + h * 0.5, 0), W, v(0, 0, 0), 10), K.sph(0.13, v(0, foot_y + 0.085, 0.05), W, v(1, 0.66, 1.4)),
+				K.cyl(0.13, 0.13, 0.035, v(0, foot_y + 0.08 + h, 0), SHADE, v(0, 0, 0), 10)], BOOTS) + [
+				K.sph(0.135, v(0, foot_y + 0.03, 0.05), SOLE, v(0.98, 0.24, 1.42))]
 		"sneakers":
-			return _t([K.sph(0.125, v(0, foot_y + 0.1, 0.05), W, v(1, 0.62, 1.45))], BOOTS) + [
-				K.box(v(0.24, 0.05, 0.36), v(0, foot_y + 0.025, 0.05), CREAM), K.box(v(0.1, 0.02, 0.1), v(0, foot_y + 0.17, 0.08), CREAM)]
-	return _t([K.cyl(0.118, 0.118, 0.14, v(0, foot_y + 0.17, 0), W, v(0, 0, 0), 10), K.sph(0.13, v(0, foot_y + 0.1, 0.05), W, v(1, 0.66, 1.42)),
-		K.sph(0.09, v(0, foot_y + 0.1, 0.17), SHADE, v(1.1, 0.7, 0.8))], BOOTS) + [K.box(v(0.25, 0.045, 0.38), v(0, foot_y + 0.022, 0.05), SOLE)]
+			return _t([K.sph(0.122, v(0, foot_y + 0.1, 0.05), W, v(1, 0.62, 1.45)), K.cyl(0.1, 0.1, 0.07, v(0, foot_y + 0.16, -0.01), W, v(0, 0, 0), 10)], BOOTS) + [
+				K.sph(0.134, v(0, foot_y + 0.04, 0.05), CREAM, v(1, 0.3, 1.46)),                        # rounded white sole
+				K.sph(0.06, v(0.1 * side, foot_y + 0.1, 0.03), CREAM, v(0.3, 0.7, 1.8), v(0, 0, -20 * side)),  # side stripe
+				K.box(v(0.09, 0.02, 0.1), v(0, foot_y + 0.165, 0.09), CREAM, v(-25, 0, 0))]             # laces
+	# Work boots: an ankle shaft with laces, a toe cap, a thick rounded sole.
+	return _t([K.cyl(0.116, 0.118, 0.11, v(0, foot_y + 0.155, 0), W, v(0, 0, 0), 10), K.sph(0.128, v(0, foot_y + 0.1, 0.05), W, v(1, 0.66, 1.42)),
+		K.sph(0.09, v(0, foot_y + 0.1, 0.16), SHADE, v(1.1, 0.7, 0.8)), K.cyl(0.122, 0.122, 0.03, v(0, foot_y + 0.21, 0), SHADE, v(0, 0, 0), 10)], BOOTS) + [
+		K.sph(0.138, v(0, foot_y + 0.035, 0.05), SOLE, v(0.98, 0.28, 1.45)),
+		K.box(v(0.08, 0.016, 0.02), v(0, foot_y + 0.17, 0.112), CREAM), K.box(v(0.08, 0.016, 0.02), v(0, foot_y + 0.135, 0.118), CREAM)]

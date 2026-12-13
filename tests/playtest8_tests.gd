@@ -58,7 +58,26 @@ func _tutorial() -> void:
 	t.check(GameState.is_unlocked(&"block_1") and b1.is_visible_in_tree() and GameState.money < price, "standing on its pad buys the block")
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(1.0)
-	t.check(b1.count_state(Field.FED) == 9 and b1.count_state(Field.RIPE) == 0, "its nine cells are composted, ready for seed")
+	# Play-test 14: the block starts wild; the tutorial goes through the whole
+	# farming cycle before the seeds.
+	# (standing on it after buying, the farmer may already have dug a cell)
+	t.check(b1.cell_count() == 4 and b1.count_state(Field.WILD) + b1.count_state(Field.DUG) == 4, "its four big cells are wild ground (%d wild)" % b1.count_state(Field.WILD))
+	var g2 := GoalTracker.current()
+	t.check(g2 != null and g2.target == &"cut_grass", "the next goal is to cut tall grass (%s)" % (g2.id if g2 != null else &"-"))
+	t.check(String(coach.showing()).contains("grass"), "the guide sends the farmer into the tall grass (%s)" % coach.showing())
+	GameState.record_production(&"cut_grass", 3)
+	await t._sim(0.5)
+	GameState.record_production(&"scraps", 3)
+	await t._sim(0.5)
+	for i in 3:
+		b1.dig(i)
+	await t._sim(0.5)
+	for i in 3:
+		b1.compost(i)
+	await t._sim(1.0)
+	t.check(GameState.goals_done.has("produce_cut_grass") and GameState.goals_done.has("produce_scraps") and GameState.goals_done.has("counter_dug_3")
+		and GameState.goals_done.has("counter_composted_3"), "grass, scraps, digging and composting come first")
+	t.check(b1.count_state(Field.FED) == 3 and _stand().customer_count() == 0, "three cells are ready for seed and still no customer")
 	t.check(String(coach.showing()).contains("seeds") or String(coach.showing()).contains("plant"), "the guide moves on to carrot seeds (%s)" % coach.showing())
 	for i in 3:
 		b1.plant(i, &"carrot")
@@ -85,15 +104,15 @@ func _tutorial() -> void:
 		waited += 1.0
 	t.check(GameState.flags.has("coach_done") and not Coach.first_steps(), "serving the first customer ends the tutorial (%.0f s)" % waited)
 	await t._sim(1.5)
-	t.check(coach.showing() == "" and coach.help.visible, "after it the guide keeps quiet and its \"?\" badge shows")
+	t.check(coach.showing() == "", "after it the guide keeps quiet")
 	coach.ask()
 	await t._sim(1.0)
-	t.check(coach.showing() != "" and not coach.help.visible, "the \"?\" brings the guide back")
+	t.check(coach.showing() != "", "tapping the goal note brings the guide back")
 	await t._sim(15.0)
 	t.check(coach.showing() != "", "and it stays, step after step")
 	coach.turn_off()
 	await t._sim(1.0)
-	t.check(coach.showing() == "" and Coach.enabled() and coach.help.visible, "its cross puts it away again (the \"?\" stays)")
+	t.check(coach.showing() == "" and Coach.enabled(), "putting it away leaves the guide on")
 	# Customers come by themselves now.
 	shelf.clear()
 	for k in 8:
@@ -146,11 +165,10 @@ func _looks() -> void:
 	var stall: SeedStall = t.get_tree().get_nodes_in_group("seed_stalls")[0]
 	var label := stall.get("_price_label") as Label3D
 	t.check(label != null and label.font_size >= 64, "the seed price is big enough to read (%d)" % (label.font_size if label else 0))
-	var icon_big := false
-	for c: Node in (stall.get("_counter") as Node).get_children():
-		if c is Sprite3D and (c as Sprite3D).texture != null:
-			icon_big = (c as Sprite3D).pixel_size * (c as Sprite3D).texture.get_height() >= 0.8
-	t.check(icon_big, "the counter's crop picture is big")
+	# (play-test 16: the crop picture and the price are on the counter's tile)
+	var tile := stall.find_children("Tile", "PadTile", true, false)[0] as PadTile
+	var icon := tile.get_node("Press/Icon") as Sprite3D
+	t.check(icon.pixel_size * icon.texture.get_height() >= 0.8, "the counter's crop picture is big (on its tile)")
 
 
 func _train() -> void:
@@ -218,9 +236,12 @@ func _gates() -> void:
 	await t._sim(2.5)
 	t.check(gate.is_open and gate.is_visible_in_tree() and not gate.swung_open(), "a bought gate stands shut while nobody is near it")
 	t.check((gate.get("_body") as StaticBody3D).collision_layer == 0, "it never blocks the way")
-	t._teleport(gate.to_global(Vector3(0, 0, 1.2)))
-	await t._sim(0.6)
-	t.check(gate.swung_open(), "walking up to it pushes it open")
+	# (Play-test 18: it is pushed: into it, then through.)
+	t._teleport(gate.to_global(Vector3(0, 0, 0.3)))
+	await t._sim(0.1)
+	t._teleport(gate.to_global(Vector3(0, 0, -0.3)))
+	await t._sim(0.5)
+	t.check(gate.swung_open(), "walking into it pushes it open")
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(1.5)
 	t.check(not gate.swung_open(), "and it falls shut behind")

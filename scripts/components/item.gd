@@ -34,7 +34,8 @@ func fly(from_local: Vector3, to_local: Vector3, duration: float, on_done: Calla
 	_arc_height = 0.6 + from_local.distance_to(to_local) * 0.25
 	_flying = true
 	_tween = create_tween()
-	_tween.tween_method(_arc, 0.0, 1.0, duration)
+	# (play-test 14: eased, so an item leaves quickly and settles gently)
+	_tween.tween_method(_arc, 0.0, 1.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.tween_callback(_landed.bind(on_done))
 	_tween.tween_property(self, "scale", Vector3(1.25, 0.7, 1.25), 0.05)
 	_tween.tween_property(self, "scale", Vector3.ONE, 0.09)

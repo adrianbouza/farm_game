@@ -152,7 +152,9 @@ func _everything_open() -> void:
 		open_gates += 1
 		var was := g.scale
 		g.scale = Vector3.ONE
-		var segs: Array = g.leaf_segments(true)      # play-test 8: they fall shut when nobody is near
+		# Play-test 18: a gate is pushed open either way.
+		var segs: Array = g.leaf_segments(1.0)
+		segs.append_array(g.leaf_segments(-1.0))
 		g.scale = was
 		for seg: Array in segs:
 			for k in 6:

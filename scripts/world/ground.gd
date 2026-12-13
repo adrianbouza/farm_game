@@ -39,24 +39,27 @@ func _ready() -> void:
 				parts.append(_slab(Rect2(r.position.x + i * 4.0, r.position.y, minf(4.0, r.size.x - i * 4.0), r.size.y), 0.004, col_ground.lerp(col_ground_2, 0.22)))
 	for r in path_rects:
 		parts.append(_slab(r, 0.012, col_path))
+	# Play-test 14: the farm's layers stand 8 mm apart (they were 2 mm): on a
+	# phone with a coarse depth buffer the farmland, beds and furrows fought,
+	# flickering in dark triangles.
 	if farmland_rect.has_area():
-		parts.append(_slab(farmland_rect, 0.014, Color("d9b47a")))
+		parts.append(_slab(farmland_rect, 0.02, Color("d9b47a")))
 	for r in bed_rects:
-		parts.append(_slab(r, 0.016, Color("9a6b43")))
+		parts.append(_slab(r, 0.028, Color("9a6b43")))
 		# Furrows across the bed and a low board edging around it (no collider: it is walked over).
 		var fz := r.position.y + 0.35
 		while fz < r.end.y - 0.2:
-			parts.append(_slab(Rect2(r.position.x + 0.2, fz, r.size.x - 0.4, 0.12), 0.018, Color("85593a")))
+			parts.append(_slab(Rect2(r.position.x + 0.2, fz, r.size.x - 0.4, 0.12), 0.036, Color("85593a")))
 			fz += 0.5
 		for e: Rect2 in [Rect2(r.position.x - 0.08, r.position.y - 0.08, r.size.x + 0.16, 0.1), Rect2(r.position.x - 0.08, r.end.y - 0.02, r.size.x + 0.16, 0.1),
 				Rect2(r.position.x - 0.08, r.position.y, 0.1, r.size.y), Rect2(r.end.x - 0.02, r.position.y, 0.1, r.size.y)]:
 			parts.append(MeshKit.box(Vector3(e.size.x, 0.08, e.size.y), Vector3(e.get_center().x, 0.04, e.get_center().y), Config.COL_WOOD))
 	for r in water_rects:
 		parts.append(_slab(r.grow(0.5), 0.014, Color("e9d9a6")))      # sandy banks
-		parts.append(_slab(r, 0.02, col_water))
+		parts.append(_slab(r, 0.022, col_water))
 		var wx := r.position.x + 2.0
 		while wx < r.end.x - 2.0:
-			parts.append(_slab(Rect2(wx, r.position.y + r.size.y * (0.3 + 0.4 * fmod(wx * 0.37, 1.0)), 1.6, 0.14), 0.026, col_water.lightened(0.35)))
+			parts.append(_slab(Rect2(wx, r.position.y + r.size.y * (0.3 + 0.4 * fmod(wx * 0.37, 1.0)), 1.6, 0.14), 0.03, col_water.lightened(0.35)))
 			wx += 5.3
 	parts.append(_slab(road_rect, 0.012, GameState.palette("road", Config.COL_ROAD)))
 	var dash_z := road_rect.get_center().y

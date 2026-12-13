@@ -46,6 +46,9 @@ extends Node3D
 ## Farmhouse's footings, or the Seed Hut's first counter in the open under an
 ## awning. What stands inside (the seed counters) is there all along.
 @export var appears_with: StringName = &""
+## Play-test 16: ... or with this one, whichever comes first (the Farmhouse
+## rises when it is restored, or with its Kitchen, which leans on its wall).
+@export var appears_or: StringName = &""
 ## Metres of roof left off the west end (a neighbour's eave is there).
 ## Play-test 7: 0.41 on the Bakehouse, so its gable board sits back to back
 ## with the cottage's instead of overlapping it (the seam flickered).
@@ -92,6 +95,11 @@ var _tap: Tappable
 var _south_z: float = 0.0
 var _tier: int = -1
 var _on: bool = true
+## True once the building stands (see `appears_with`, `appears_or`).
+func _appears() -> bool:
+	return appears_with == &"" or GameState.is_unlocked(appears_with) or (appears_or != &"" and GameState.is_unlocked(appears_or))
+
+
 ## Play-test 10: the walls, the roof and their colliders (hidden until `appears_with`).
 var _shell: Node3D
 ## What stands on the ground before the building does.
@@ -109,15 +117,15 @@ func _ready() -> void:
 		_tier = grow_tier()
 		_resize(_tier)
 	_look = BuildingLook.tier(look_upgrades)
-	_standing = appears_with == &"" or GameState.is_unlocked(appears_with)
+	_standing = _appears()
 	_build_shell()
 	_show_standing(false)
 	if appears_with != &"":
 		EventBus.unlocked.connect(func(id: StringName) -> void:
-			if id == appears_with:
+			if id == appears_with or (appears_or != &"" and id == appears_or):
 				_set_standing(true, true))
 		# (a save loaded, or the game reset, after this building was set up)
-		EventBus.pads_changed.connect(func() -> void: _set_standing(GameState.is_unlocked(appears_with), false))
+		EventBus.pads_changed.connect(func() -> void: _set_standing(_appears(), false))
 	if style == "hut" or not look_upgrades.is_empty():
 		EventBus.upgrade_bought.connect(func(_id: StringName, _lv: int) -> void: _on_upgrade())
 	if not look_upgrades.is_empty():
@@ -231,41 +239,56 @@ func _show_standing(animate: bool) -> void:
 			get_tree().call_group("main", "rebake_navigation"))
 
 
-## Play-test 12: the Seed Hut's sign. The strip over its door was too small to
-## make out under the eave: a board on two posts stands in front of the hut,
-## turned towards the camera, with the hut's name and its seed packets.
-const SEED_SIGN_CROPS := [&"carrot", &"wheat", &"tomato", &"pumpkin", &"strawberry"]
+## Play-test 12: the Seed Hut's sign, in front of the hut, turned towards the
+## camera (the strip over its door was too small to make out under the eave).
 
 func _build_seed_sign() -> void:
 	var old := _shell.get_node_or_null("SeedSign")
 	if old != null:
 		_shell.remove_child(old)
 		old.queue_free()
+	# Play-test 16: a hanging sign (a post with an arm, a framed board on two
+	# chains, the name in big letters) in place of a white board on two posts.
 	var K := MeshKit
+	var bw := 1.7
+	var bh := 0.78
+	var by := 1.5
 	var sign := K.instance([
-		K.box(Vector3(0.1, 1.5, 0.1), Vector3(-0.85, 0.75, 0), Models.WOOD_D),
-		K.box(Vector3(0.1, 1.5, 0.1), Vector3(0.85, 0.75, 0), Models.WOOD_D),
-		K.box(Vector3(2.0, 1.05, 0.07), Vector3(0, 1.75, 0), Models.CREAM),
-		K.box(Vector3(2.12, 0.08, 0.1), Vector3(0, 2.3, 0), Models.WOOD_D),
-		K.box(Vector3(2.12, 0.08, 0.1), Vector3(0, 1.2, 0), Models.WOOD_D)], "seed_hut_sign_v12b")
+		K.box(Vector3(0.16, 2.5, 0.16), Vector3(-1.0, 1.25, 0), Models.WOOD_D),
+		K.box(Vector3(0.24, 0.12, 0.24), Vector3(-1.0, 0.06, 0), Models.WOOD_D.darkened(0.2)),
+		K.box(Vector3(1.9, 0.1, 0.12), Vector3(-0.1, 2.38, 0), Models.WOOD_D),
+		K.box(Vector3(0.08, 0.5, 0.08), Vector3(-0.82, 2.12, 0), Models.WOOD_D, Vector3(0, 0, -45)),
+		K.box(Vector3(0.03, 2.38 - by - bh * 0.5, 0.03), Vector3(-bw * 0.4 + 0.15, (2.38 + by + bh * 0.5) * 0.5, 0), Models.GREY_D),
+		K.box(Vector3(0.03, 2.38 - by - bh * 0.5, 0.03), Vector3(bw * 0.4 + 0.15, (2.38 + by + bh * 0.5) * 0.5, 0), Models.GREY_D),
+		K.box(Vector3(bw + 0.1, bh + 0.1, 0.07), Vector3(0.15, by, -0.01), Models.WOOD_D),
+		K.box(Vector3(bw, bh, 0.08), Vector3(0.15, by, 0), Color("c79a5e")),
+		K.box(Vector3(bw - 0.1, 0.03, 0.085), Vector3(0.15, by - 0.2, 0), Color("b68a52")),
+		K.box(Vector3(bw - 0.1, 0.03, 0.085), Vector3(0.15, by + 0.2, 0), Color("b68a52"))], "seed_hut_sign_v16")
 	sign.name = "SeedSign"
 	# (clear of the eave: turned to the camera, its east end comes towards the wall)
 	sign.position = Vector3(-size.x * 0.5 + 1.4, 0, size.y * 0.5 + 1.2)
 	sign.rotation.y = deg_to_rad(Config.CAMERA_YAW_DEG)       # facing the camera
-	var name_label := UiKit.ink_label3d(title, 38)
+	var label_text := tr(title)
+	# A long name goes on two lines (split at the space nearest the middle).
+	var longest := label_text.length()
+	if label_text.length() > 11 and label_text.contains(" "):
+		var best := -1
+		for i in label_text.length():
+			if label_text[i] == " " and (best < 0 or absi(i - label_text.length() / 2) < absi(best - label_text.length() / 2)):
+				best = i
+		label_text = label_text.substr(0, best) + "\n" + label_text.substr(best + 1)
+		longest = maxi(best, label_text.length() - best - 1)
+	var name_label := UiKit.label3d(label_text, 64)
 	name_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	name_label.no_depth_test = false
 	name_label.double_sided = false
-	name_label.pixel_size = 0.0055
-	name_label.position = Vector3(0, 2.02, 0.045)
+	name_label.modulate = Color("fff6e0")
+	name_label.outline_modulate = Color("4a3222")
+	# As big as fits on the board.
+	var lines := 2.0 if label_text.contains("\n") else 1.0
+	name_label.pixel_size = minf(minf(0.0066, (bw - 0.2) / maxf(longest * 34.0, 1.0)), (bh - 0.12) / (lines * 80.0))
+	name_label.position = Vector3(0.15, by, 0.05)
 	sign.add_child(name_label)
-	for i in SEED_SIGN_CROPS.size():
-		var icon := UiKit.sprite3d(UiKit.item_icon(StringName("seed_" + String(SEED_SIGN_CROPS[i]))), 0.38)
-		icon.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-		icon.no_depth_test = false
-		icon.double_sided = false
-		icon.position = Vector3(-0.76 + i * 0.38, 1.5, 0.045)
-		sign.add_child(icon)
 	_shell.add_child(sign)
 
 
@@ -298,19 +321,19 @@ func _before_parts() -> Array:
 		for sack: Array in [[Vector3(0.25, 0.22, -size.y * 0.5 + 0.45), Color("d9c49a")], [Vector3(0.05, 0.2, -size.y * 0.5 + 0.85), Color("c9b48c")]]:
 			out.append(K.sph(0.24, sack[0], sack[1], Vector3(1.0, 0.95, 0.85)))
 			out.append(K.cyl(0.08, 0.12, 0.12, sack[0] + Vector3(0, 0.24, 0), (sack[1] as Color).darkened(0.15), Vector3.ZERO, 6))
+		# Play-test 17: the counter was set up in the old seed store's ruin.
+		for part: Dictionary in BuildingLook.remnant(_wall_box(), Vector2(-1, -1), minf(back_height * 0.6, 1.9), 17 + int(size.x * 3.0)):
+			# (nothing of it on the deck, where the counters and their mats are)
+			var at: Vector3 = part["p"]
+			if not (at.x > x0 - 0.2 and at.x < x1 + 0.2 and at.z > zb + 0.25 and at.z < zf + 0.3):
+				out.append(part)
 		return out
-	# The Farmhouse's plot: its footings, a heap of granite and a stack of
-	# beams, pegs and string where the walls will stand.
-	var k := 0
-	for seg: Array in _segments():
-		if seg.size() > 4:
-			continue
-		out.append(K.box(Vector3(seg[2], 0.32, seg[3]), Vector3(seg[0], 0.16, seg[1]), M.GRANITE[1 + k % 3]))
-		out.append(K.box(Vector3(seg[2] + 0.06, 0.06, seg[3] + 0.06), Vector3(seg[0], 0.33, seg[1]), M.GRANITE_L))
-		k += 1
-	out.append(K.box(Vector3(size.x - 0.2, 0.03, size.y - 0.2), Vector3(0, 0.015, 0), Color("b08a5c")))
-	for st: Array in [[Vector3(-1.6, 0.18, -1.2), 0.0], [Vector3(-1.2, 0.18, -1.35), 20.0], [Vector3(-1.4, 0.45, -1.25), 8.0], [Vector3(-1.9, 0.18, -0.85), -15.0]]:
-		out.append(K.box(Vector3(0.5, 0.32, 0.4), st[0], M.GRANITE[2], Vector3(0, st[1], 0)))
+	# Play-test 17: what is left of the old building: a course or two of
+	# granite in the grass and one corner still standing, bramble where the
+	# floor was (it was neat new footings with pegs and string), and by it a
+	# heap of stone and a stack of beams for the work.
+	out.append(K.box(Vector3(size.x - 0.2, 0.03, size.y - 0.2), Vector3(0, 0.015, 0), BuildingLook.EARTH))
+	out.append_array(BuildingLook.remnant(_wall_box(), Vector2(-1, -1), minf(back_height * 0.6, 1.9), 17 + int(size.x * 3.0)))
 	for i in 3:
 		out.append(K.box(Vector3(2.4, 0.16, 0.18), Vector3(1.3, 0.09 + i * 0.17, 1.2 + (i % 2) * 0.05), Models.WOOD if i % 2 == 0 else Models.WOOD_D, Vector3(0, 4.0 * i, 0)))
 	return out
@@ -382,13 +405,34 @@ func _resize(t: int) -> void:
 	position.z = _south_z - size.y * 0.5
 
 
-## Its look now (BuildingLook.SHACK, BUILT or FINE).
+## Its look now (BuildingLook.RUIN, PATCHED, BUILT or FINE).
 func look_tier() -> int:
 	return _look
 
 
-func _shack() -> bool:
-	return _look == BuildingLook.SHACK
+## Not built properly yet: a ruin put to use, or mended under thatch (old
+## boards for shutters, no glass, no whitewash).
+func _poor() -> bool:
+	return _look == BuildingLook.PATCHED or _look == BuildingLook.RUIN
+
+
+## Play-test 17: the first look of the Workers Hut and the Seed Hut: the old
+## ruin's broken stone walls, open to the sky (the beds and counters stand
+## where they will), a lean-to of thatch over the back.
+func _ruin() -> bool:
+	return _look == BuildingLook.RUIN and style != "farmhouse"
+
+
+## The footprint of the walls (x, z), and how high the ruin's wall stands at
+## a place along a wall (`tall`: a back wall; the front ones stay low, so the
+## inside shows).
+func _wall_box() -> Rect2:
+	return Rect2(-size.x * 0.5 - WALL, -size.y * 0.5 - WALL, size.x + WALL * 2.0, size.y + WALL * 2.0)
+
+
+func _ruin_top(x: float, z: float, tall: bool) -> float:
+	var h := BuildingLook.ruin_height(x, z, _wall_box(), Vector2(-1, -1), back_height * 0.9, 1.0, 17 + int(size.x * 3.0))
+	return h if tall else clampf(h * 0.5, 0.3, front_height)
 
 
 func _on_upgrade() -> void:
@@ -400,7 +444,9 @@ func _on_upgrade() -> void:
 		_build_shell()
 		if is_inside_tree() and is_visible_in_tree() and _standing and _on:
 			BuildingLook.cheer(self, back_height)
-			if look == BuildingLook.BUILT:
+			if look == BuildingLook.PATCHED:
+				EventBus.banner.emit(tr("%s mended: a roof of thatch!") % tr(title))
+			elif look == BuildingLook.BUILT:
 				EventBus.banner.emit(tr("%s rebuilt in stone!") % tr(title))
 		return
 	_look = look
@@ -584,6 +630,12 @@ func beds() -> int:
 
 
 func _build_beds() -> void:
+	# Only the Workers Hut has beds. (Play-test 19: any upgrade bought while
+	# the Seed Hut stood put the workers' beds in it too: every building that
+	# changes its look listens for upgrades since play-test 13, and the
+	# handler ended by laying out the beds whatever the building.)
+	if style != "hut":
+		return
 	var n := beds()
 	if n == _beds_shown:
 		return
@@ -650,15 +702,18 @@ static func stone_face(along_x: bool, a0: float, a1: float, fixed: float, y0: fl
 ## Play-test 6: the Farmhouse, the Workers Hut and the Seed Hut are stone:
 ## irregular rubble with moss outside, whitewash inside.
 func _stone() -> bool:
-	return (style == "farmhouse" or style == "hut" or style == "seed_shed") and not _shack()
+	return style == "farmhouse" or style == "hut" or style == "seed_shed"
 
 
 func _colours() -> Dictionary:
-	if _shack():
-		# Play-test 13: a poor wooden hut (weathered boards, a plank roof).
-		return {"wall": BuildingLook.BOARDS[2], "wall_d": BuildingLook.BOARDS[0], "trim": BuildingLook.BOARDS[3], "base": Color("6b6158"),
-			"floor": Color("9c7f57"), "roof": BuildingLook.BOARDS[1], "roof_d": BuildingLook.BOARDS[0]}
+	if _poor():
+		# Play-test 17: mended, not built: stone under thatch, old boards for
+		# lintels and sills, a floor of trodden earth.
+		return {"wall": Rubble.JOINT, "wall_d": ModelsV2.GRANITE[3], "trim": BuildingLook.BOARDS[2], "base": ModelsV2.GRANITE[3],
+			"floor": BuildingLook.EARTH, "roof": BuildingLook.THATCH[0], "roof_d": BuildingLook.THATCH[2]}
 	if style == "barn":
+		# The Old Barn is the farm's one wooden building: red boards, white trim
+		# (play-test 17 made it granite; play-test 18 asked for the old one back).
 		return {"wall": Color("b5432f"), "wall_d": Color("8e3324"), "trim": Color("f4ecd8"), "base": Color("8a7f72"),
 			"floor": Color("d9b77a"), "roof": Color("7a5a3c"), "roof_d": Color("5e4430")}
 	if style == "farmhouse":
@@ -681,6 +736,16 @@ func _wall_parts() -> Array:
 	for seg: Array in _segments():
 		var tall: bool = seg[1] < -d + 0.01 or seg[0] < -w + 0.01
 		var h: float = seg[4] if seg.size() > 4 else (back_height if tall else front_height)
+		if _ruin():
+			# Broken walls of field stone, ragged at the top.
+			var ax: bool = seg[2] > seg[3]
+			var fixed: float = seg[1] if ax else seg[0]
+			var mid: float = seg[0] if ax else seg[1]
+			var span: float = seg[2] if ax else seg[3]
+			var top := func(u: float) -> float:
+				return _ruin_top(u if ax else fixed, fixed if ax else u, tall)
+			p.append_array(BuildingLook.broken_wall(ax, mid - span * 0.5, mid + span * 0.5, fixed, WALL, top, 31 + p.size()))
+			continue
 		if seg.size() > 4:
 			# The partition: whitewash under a wooden rail.
 			p.append(K.box(Vector3(seg[2], h, seg[3]), Vector3(seg[0], h * 0.5, seg[1]), Color("f2ede1")))
@@ -692,7 +757,7 @@ func _wall_parts() -> Array:
 			p.append_array(_farmhouse_skin(seg, h, tall))
 		p.append(K.box(Vector3(seg[2] + 0.04, 0.3, seg[3] + 0.04), Vector3(seg[0], 0.15, seg[1]), c["base"]))
 		p.append(K.box(Vector3(seg[2] + 0.06, 0.1, seg[3] + 0.06), Vector3(seg[0], h + 0.05, seg[1]), c["trim"]))
-		if style == "barn" or _shack():
+		if style == "barn":
 			# Vertical boards.
 			var along_x: bool = seg[2] > seg[3]
 			var span: float = seg[2] if along_x else seg[3]
@@ -713,6 +778,8 @@ func _wall_parts() -> Array:
 		p.append(K.box(Vector3(north_door_width, 0.05, WALL + 0.3), Vector3(north_door_x, 0.04, -d), c["trim"]))       # threshold
 	# Granite corner stones (quoins) on the tall corners.
 	for corner: Vector2 in [Vector2(-w, -d), Vector2(w, -d), Vector2(-w, d)]:
+		if _ruin():
+			break
 		if ("w" in wall_off and corner.x < 0.0) or ("n" in wall_off and corner.y < 0.0) or ("e" in wall_off and corner.x > 0.0):
 			continue
 		var h2 := back_height if corner.y < 0.0 or corner.x < 0.0 else front_height
@@ -725,11 +792,14 @@ func _wall_parts() -> Array:
 		p.append_array(_seed_hut_parts())
 	if _look == BuildingLook.FINE and style != "farmhouse":
 		p.append_array(BuildingLook.fine_parts(AABB(Vector3(-w, 0, -d), Vector3(w * 2.0, back_height + 1.4, d * 2.0))))
-	if (style == "seed_shed" or style == "hut") and not "n" in wall_off:
+	if (style == "seed_shed" or style == "hut") and not "n" in wall_off and not _ruin():
 		for wx in [-size.x * 0.3, size.x * 0.3]:
 			p.append(K.box(Vector3(1.0, 0.8, 0.06), Vector3(wx, 1.7, -d + WALL * 0.5 + 0.03), _glass()))
 			p.append(K.box(Vector3(1.1, 0.08, 0.1), Vector3(wx, 1.26, -d + WALL * 0.5 + 0.05), c["trim"]))
 	# Door frames.
+	if _ruin():
+		p.append_array(BuildingLook.litter(_wall_box(), Vector2(-1, -1), back_height * 0.9, 17 + int(size.x * 3.0), false))
+		return p
 	if door_width > 0.0:
 		# Play-test 7: the frames stand 3 cm into the opening, so their faces
 		# never lie in the plane of the wall's end (the two flickered).
@@ -746,7 +816,7 @@ func _farmhouse_skin(seg: Array, h: float, tall: bool) -> Array:
 	var K := MeshKit
 	var p: Array = []
 	var along_x: bool = seg[2] > seg[3]
-	var white := Color("f2ede1")
+	var white := Color("cdc2a9") if _poor() else Color("f2ede1")      # (old lime until it is built properly)
 	if along_x:
 		var x0: float = seg[0] - seg[2] * 0.5
 		var x1: float = seg[0] + seg[2] * 0.5
@@ -1215,6 +1285,10 @@ func _roof_parts() -> Array:
 	if style == "farmhouse":
 		return _farmhouse_roof_parts()
 	var c := _colours()
+	if _ruin():
+		var hw := size.x * 0.5
+		var hd := size.y * 0.5
+		return BuildingLook.lean_to(AABB(Vector3(-hw, 0, -hd), Vector3(hw * 2.0, back_height + 0.8, hd * 2.0)))
 	var y := back_height + 0.05
 	# Ridge along x (the long side).
 	var out: Array = ModelsV2.gable_roof(size.x + WALL * 2.0 + 0.5, size.y * 0.5 + WALL + 0.35, y, 1.3, Vector3.ZERO, c["roof"], c["roof_d"], false, 5)
@@ -1272,17 +1346,9 @@ func _roof_parts() -> Array:
 		out.append(K.box(Vector3(1.0, 0.7, 0.07), Vector3(door_x, back_height + 0.35, fz + 0.05), Models.WOOD_D))
 		return out
 	out.append(K.box(Vector3(door_width, door_h - front_height, 0.06), Vector3(door_x, front_height + (door_h - front_height) * 0.5, fz), Models.WOOD_D))
-	if _shack():
-		# Play-test 13: boards up the front wall, a patch nailed over a gap.
-		for i in int((size.x + WALL * 2.0) / 0.6):
-			var bx := sx0 + 0.3 + i * 0.6
-			if absf(bx - door_x) < door_width * 0.5 + 0.1:
-				continue
-			out.append(K.box(Vector3(0.05, fh, 0.04), Vector3(bx, fy, fz), c["wall_d"]))
-		out.append(K.box(Vector3(0.9, 0.5, 0.05), Vector3(sx1 - 1.0, back_height - 0.45, fz + 0.03), c["trim"], Vector3(0, 0, 8)))
 	var shutter: Color = Color("4f7a4a") if style == "seed_shed" else (ModelsV2.WOOD_SHUTTER if style == "hut" else c["trim"])
-	if _shack():
-		shutter = c["wall_d"]
+	if _poor():
+		shutter = BuildingLook.BOARDS[1]
 	var xs: Array = []
 	var span := size.x * 0.5 - 0.9
 	var k := -span
@@ -1411,6 +1477,6 @@ func _info() -> Dictionary:
 	return {"title": title, "description": description, "rows": []}
 
 
-## Window glass (a shack has open holes with shutters, no glass).
+## Window glass (a mended building has open holes with shutters, no glass).
 func _glass() -> Color:
-	return Color("3b3026") if _shack() else Color("9fc6d9")
+	return Color("3b3026") if _poor() else Color("9fc6d9")

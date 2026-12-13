@@ -11,11 +11,20 @@ extends PileContainer
 ## (the customers' side); its look comes from Furniture.WALL_KIND.
 @export var wall_unit: bool = false
 
+## Play-test 19: a shelf is made bigger on its own, from its card (a tap: a
+## shelf has no pad). Every level holds SIZE_STEP more of its product, on top
+## of what Wide Shelves gives every shelf, and shows as one more board along
+## its front. The price follows what the product sells for.
+const SIZE_MAX := 3
+const SIZE_STEP := 6
+const SIZE_PRICE := [10.0, 30.0, 80.0]     # times the product's price ...
+const SIZE_FLOOR := [30, 100, 300]          # ... and never less than this
 const STAR_NAMES := ["bronze", "silver", "gold"]
 const STAR_COLORS := [Color("c8803c"), Color("cfd4da"), Color("ffd24a")]
 
 var _badge: Badge
 var _stars: MeshInstance3D
+var _boards: MeshInstance3D
 
 
 func _ready() -> void:
@@ -65,10 +74,69 @@ func _ready() -> void:
 				Tappable.row("Sold", "%d  (%s)" % [int(GameState.sold_total.get(String(item.id), 0)),
 					"no star yet" if star_level() == 0 else STAR_NAMES[star_level() - 1] + " star"]),
 				Tappable.bar("Stock", total(), get_capacity(), item.icon),
+				Tappable.row("Shelf size", "%d/%d" % [size_level(), SIZE_MAX]),
 				Tappable.row("Helpers", Tappable.helpers_for(self)),
-			]})
+			],
+			"buttons": [] if size_level() >= SIZE_MAX else [
+				{"text": tr("Bigger shelf (+%d): %s" % [SIZE_STEP, GameState.format_money(size_cost())]), "action": enlarge, "disabled": not can_enlarge()}]})
 	super._ready()
+	_refresh_boards()
 	_on_changed()
+
+
+# ---------------------------------------------------------------- a bigger shelf (play-test 19)
+func size_level() -> int:
+	return clampi(int(GameState.shelf_levels.get(String(item.id), 0)), 0, SIZE_MAX)
+
+
+func get_capacity() -> int:
+	return super.get_capacity() + size_level() * SIZE_STEP
+
+
+## The price of the next size (0 at the top).
+func size_cost() -> int:
+	var lvl := size_level()
+	if lvl >= SIZE_MAX:
+		return 0
+	return maxi(int(SIZE_FLOOR[lvl]), GameState.round_sig(item.base_price * float(SIZE_PRICE[lvl]), 2))
+
+
+func can_enlarge() -> bool:
+	return size_level() < SIZE_MAX and GameState.money >= size_cost()
+
+
+func enlarge() -> bool:
+	if not can_enlarge():
+		return false
+	GameState.add_money(-size_cost())
+	GameState.shelf_levels[String(item.id)] = size_level() + 1
+	GameState.bump("shelf_enlarged")
+	_refresh_boards()
+	_on_changed()
+	AudioManager.play("kaching", 1.1, -4.0)
+	if is_visible_in_tree():
+		Fx.confetti(global_position + Vector3(0, 1.4, 0))
+		EventBus.level_up.emit(global_position, "Holds %d" % get_capacity())
+	SaveManager.save_game()
+	return true
+
+
+## One more board along the shelf's front for every size bought.
+func _refresh_boards() -> void:
+	if _boards != null:
+		_boards.queue_free()
+		_boards = null
+	var lvl := size_level()
+	if lvl <= 0:
+		return
+	var parts: Array = []
+	var z := 0.5 if not wall_unit else 0.52
+	for i in lvl:
+		parts.append(MeshKit.box(Vector3(1.86, 0.07, 0.05), Vector3(0, 0.2 + i * 0.13, z), Models.WOOD_L if i % 2 == 0 else Models.WOOD))
+	_boards = MeshKit.instance(parts, "shelf_boards_%d_%s" % [lvl, wall_unit])
+	_boards.name = "Boards"
+	_boards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_boards)
 
 
 ## Product stars (v4): bronze, silver, gold on the shelf sign.

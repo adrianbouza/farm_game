@@ -588,7 +588,6 @@ static func parts(id: String) -> Array:
 		"compost_lid":
 			# Hinged at the back (z = -0.55 in the bin), a grip at the front.
 			return [K.box(v(1.3, 0.1, 1.2), v(0, 0, 0), BIN_LID), K.box(v(1.1, 0.05, 1.0), v(0, 0.07, 0), BIN_GREEN),
-				K.cyl(0.42, 0.42, 0.03, v(0, 0.1, 0), Models.CREAM, Vector3.ZERO, 16),
 				K.box(v(0.44, 0.08, 0.12), v(0, -0.02, 0.62), BIN_GREEN_D), K.box(v(1.0, 0.07, 0.08), v(0, -0.03, -0.6), BIN_GREEN_D)]
 		"icon_trash":
 			# A metal dustbin: the sign that marks every Compost Bin.
@@ -1375,10 +1374,34 @@ static func parts(id: String) -> Array:
 				K.box(v(0.18, 0.18, 0.035), v(0.22, 0.92, 0), Models.RED, v(0, 0, 45))]
 		# ------------------------------------------------------------ upgrade icons
 		"up_hut":
-			# Bigger Hut: the hut with a lean-to and a gold plus.
-			var uh: Array = Models.parts("helper_hut").duplicate()
-			uh.append_array([K.box(v(0.8, 0.9, 1.6), v(-1.5, 0.45, 0), Models.WOOD), K.box(v(1.0, 0.1, 1.8), v(-1.5, 0.95, 0), ROOF_BLUE, v(0, 0, 14)),
-				K.box(v(0.8, 0.24, 0.24), v(1.1, 2.9, 0.6), Models.GOLD, v(0, 35, 0)), K.box(v(0.24, 0.8, 0.24), v(1.1, 2.9, 0.6), Models.GOLD, v(0, 35, 0))])
+			# Bigger Hut (play-test 14, redrawn): a log cabin with a gable roof,
+			# a chimney, two workers at its door and a gold plus.
+			var roof := Color("b5462a")
+			var uh: Array = [K.box(v(1.7, 0.08, 1.3), v(0, 0.04, 0), Models.WOOD_D)]
+			for i in 4:                       # log walls: alternating tones
+				uh.append(K.box(v(1.5, 0.22, 1.1), v(0, 0.19 + i * 0.22, 0), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
+			for sx: float in [-1.0, 1.0]:     # the gable ends and the two roof slopes
+				uh.append(K.box(v(0.05, 0.4, 0.75), v(0.73 * sx, 1.14, 0), Models.WOOD_L, v(45, 0, 0)))
+				uh.append(K.box(v(1.8, 0.1, 0.86), v(0, 1.25, 0.3 * sx), roof, v(36 * sx, 0, 0)))
+			uh.append_array([
+				K.box(v(1.85, 0.08, 0.1), v(0, 1.52, 0), roof.darkened(0.25)),                       # ridge
+				K.box(v(0.26, 0.6, 0.26), v(-0.45, 1.5, -0.25), BRICK_D), K.box(v(0.32, 0.07, 0.32), v(-0.45, 1.8, -0.25), STONE_D),
+				K.box(v(0.36, 0.62, 0.05), v(-0.3, 0.33, 0.56), Models.WOOD_D),                       # door
+				K.sph(0.03, v(-0.18, 0.33, 0.6), Models.GOLD),
+				K.box(v(0.36, 0.3, 0.05), v(0.38, 0.55, 0.56), Color("8fd3ff")),                      # window
+				K.box(v(0.44, 0.06, 0.06), v(0.38, 0.38, 0.58), Models.WOOD_D),
+			])
+			for k in 2:                       # two workers: overalls, a head, a straw hat
+				var x := -0.62 + k * 1.2
+				var z := 1.0 - k * 0.1
+				uh.append_array([
+					K.cyl(0.17, 0.2, 0.52, v(x, 0.3, z), [Models.BLUE, Models.GREEN][k], v(0, 0, 0), 10),
+					K.sph(0.17, v(x, 0.72, z), Color("f2c9a0")),
+					K.cyl(0.27, 0.27, 0.05, v(x, 0.85, z), Models.STRAW, v(0, 0, 0), 12),
+					K.cyl(0.13, 0.15, 0.13, v(x, 0.93, z), Models.STRAW, v(0, 0, 0), 10),
+				])
+			uh.append_array([K.box(v(0.62, 0.2, 0.2), v(0.95, 2.0, 0.2), Models.GOLD, v(0, 35, 0)),
+				K.box(v(0.2, 0.62, 0.2), v(0.95, 2.0, 0.2), Models.GOLD, v(0, 35, 0))])
 			return uh
 		"up_scythe":
 			return [K.box(v(0.07, 0.95, 0.07), v(0, 0.48, 0), Models.WOOD_D, v(0, 0, -18)), K.box(v(0.55, 0.12, 0.04), v(-0.12, 0.92, 0), Models.GREY_L, v(0, 0, 12)), K.box(v(0.2, 0.08, 0.04), v(-0.42, 0.82, 0), Models.GREY_L, v(0, 0, 50))]

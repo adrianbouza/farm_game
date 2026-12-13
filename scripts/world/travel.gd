@@ -201,19 +201,31 @@ func _trail_points() -> Array:
 		if room <= 0.0:
 			continue
 		var start := randf() * room + 0.5
-		var mid := (r.position.y + r.size.y * randf_range(0.35, 0.65)) if along_x else (r.position.x + r.size.x * randf_range(0.35, 0.65))
+		# Play-test 16: down the middle of the lane (two trails at random
+		# offsets in one lane made a ragged double row).
+		var mid := (r.position.y + r.size.y * 0.5) if along_x else (r.position.x + r.size.x * 0.5)
 		var pts: Array = []
 		var ok := true
 		for i in n:
 			var d := start + i * COIN_SPACING_M
 			var p := Vector3(r.position.x + d, 0, mid) if along_x else Vector3(mid, 0, r.position.y + d)
-			if not is_open(p):
+			if not is_open(p) or _near_coins(p, 2.5):
 				ok = false
 				break
 			pts.append(p)
 		if ok:
 			return pts
 	return []
+
+
+## True if a coin of another trail lies within `reach` metres (a new trail
+## never runs beside or across one already on the ground).
+func _near_coins(p: Vector3, reach: float) -> bool:
+	for trail: Array in _trails:
+		for coin: Node3D in trail:
+			if is_instance_valid(coin) and Vector2(coin.global_position.x - p.x, coin.global_position.z - p.z).length() < reach:
+				return true
+	return false
 
 
 func _tick_coins(delta: float, player: Node3D) -> void:
