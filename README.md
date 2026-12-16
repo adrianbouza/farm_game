@@ -1058,6 +1058,90 @@ understand the mechanics and their options.
     average.
 - **Tests:** `tests/playtest19_tests.gd` (`-- --test --p19`).
 
+### Changes after the twentieth play-test
+
+- **Nothing flickers.** Three causes, each with its own fix.
+  - *Two colours in one plane.* A board flush on a wall, a patch on a trouser leg, a
+    drop zone's outline on a floor tile: the graphics card cannot tell which is in
+    front, and its answer changes pixel by pixel as the camera moves. Every colour of a
+    model is now its own depth layer (`MeshKit.LAYER_STEP`: the layer travels in the
+    vertex colour's alpha and the toon shader moves the vertex a hair towards the
+    camera), a drop zone's outline lies above the market's floor tiles
+    (`PadTile.DROP_TOP`), and the hay loft stands 6 mm off the barn's wall.
+  - *The camera between two pixels.* It glided to rest for ever and every outline swam.
+    It now moves in whole pixels of the window and comes to rest (`CameraRig.pixel_snap`).
+  - *Shadows.* The shadow map covered 70 m of depth from the camera's lens; it covers
+    the farm only (`CameraRig.NEAR`), so its texels are finer, and phones filter it.
+  - `devtools/flicker_check.tscn` finds what fights: every pair of camera-facing faces of
+    different colours in one plane, on the new farm, the built farm and three stages of
+    its buildings. It found 221 pairs on the built farm; there are none now. The test
+    suite runs the same scan.
+- **The Workers Hut's upgrade icon** is a granite hut under thatch with a farmhand at its
+  door and a green plus (it read as a hospital: a gold cross on a yellow roof).
+- **Every upgrade keeps what it is given.** A building site took its goods a stack at a
+  time; an upgrade took everything at once, out of the basket and the hórreos, or nothing.
+  Now every upgrade is paid like a site (`GameState.upgrade_progress`, saved):
+  - *On a pad:* the money drains while the farmer stands there and the materials come
+    off the stack, then out of the hórreos, one by one. The pad shows what is left to
+    pay and how many of each it has been given. The level is bought when all is in.
+  - *In a panel:* a row says what it still needs. While the level cannot be bought but
+    some of its materials are at hand, the button says **Give 5** and hands them over;
+    then it says Buy with what is left of the price.
+- **Upgrade pads stand out of the way.** The Seed Hut's was in the middle of the room,
+  between the door and the counters. Each inside pad now stands by a wall, off the lines
+  from every door to every counter, shelf and trough of its room (the Seed Hut's by the
+  east wall, the Barn's in its south-west corner, the Farmhouse's in the nook between the
+  hearth and the east door, the Farm Stand's in the shelf grid's empty cell). The world
+  checks measure those lines (`_check_upgrade_pad_lines`); the Farm Stand's old spot lay
+  on the egg shelf's drop zone.
+- **Every building takes wood and stone.** The first huts cost money only, because
+  there was no wood before the Woodlot.
+  - *An Old Copse and a few Field Stones* stand on the farm from the start, east of the
+    tall grass: three trees and three stones (`GATHER` in the generator, no gate). The
+    Woodlot and the Quarry are where the big loads come from. The Farm Journal sends
+    the farmer there first (chop 3 logs, break 3 stones) and the guide points at the
+    nearest open trees or rocks. They are for building: a pickup does not ask for
+    their logs or stones (`GatherArea.feeds_orders`).
+  - *Costs:* the Seed Hut 3 logs and 3 stones, the Workers Hut 4 and 4, the Stone Mill 6
+    and 10, the Farm Stall 8 and 6 (it no longer waits for the Woodlot, which its goal
+    came long before), the Farmhouse Kitchen 8 and 10, the Sauce Kitchen 4 and 8, the
+    Loading Bay 10 and 10. Further on: planks and stone (Bakehouse, Bakery, pens, Hay
+    Baler, Loom, hórreos 3 to 5), then planks and bricks (Jam Room, Jam Cottage, Dairy,
+    Pig Sty, hórreos 6 to 9). Every stage of the Workers Hut, the Seed Hut and Bigger
+    Hórreos takes both, and the Sawmill's first stage takes 8 stones with its 12 logs.
+  - Money prices are unchanged.
+- **A building goes up as a time-lapse** (`scripts/art/build_lapse.gd`). Paid for, a
+  building popped out of nothing or stretched up from a flat copy of itself; only the
+  restorations were built piece by piece. Now everything that is built or rebuilt goes up
+  course by course from the ground, each course dropping in with a thud: huts and the
+  Farmhouse's rooms, workshops, hórreos, the Farm Stand's stages, and every new look or
+  size a building earns. Its walls block and its pads work from the first moment; only
+  the look takes its two or three seconds.
+- **The ruin is the foundation.** A restoration began with "clear the rubble": three
+  seconds on the pad and the ruin was gone. That stage is gone (a site starts at stage 1
+  and asks for its materials at once; save version 15 moves an uncleared site there).
+  The ruin stays and the building goes up on it: the first parts paid for, the floor and
+  the posts, stand among its stones, which are taken down from the top as the work goes
+  on, the footing last. A building bought on a pad goes up on the ruin of its plot in
+  the same way, and a new look on the old one.
+- **The way through the game, checked.**
+  - The pacing bot learned the new rules: it brings the logs and stone the Farm Journal's
+    next purchase asks for while the money is still being earned, delivers a full stack
+    in trips, and fetches for a building's own stages. A focused run of 32 minutes builds
+    the Seed Hut at 2:22 and hires its first worker at 2:47 (3:16 and 3:26 before these
+    changes), builds the Stone Mill at 13:01 (10:51), buys tomato seeds at 19:39 (15:11)
+    and restores the Sawmill at 25:00 (21:19); by minute 27 both runs own Block 4 and the
+    tomato shelf. Income per minute is the same: the difference is the walk for
+    materials, and it varies by a few minutes from run to run.
+  - The world checks used to measure walks while newly paid buildings were still a
+    speck, so their ground counted as free. They measure the built farm now. That showed
+    the Dairy's cheese 11.3 m from a bin; the limit is 11.5 m (the bin cannot stand
+    nearer: its scraps would lie on the Dairy's milk tray).
+  - Two goals for the same product ("chop 3 logs", "chop 12") have ids of their own.
+  - "How it works" in the Farm Journal says where the first wood and stone come from
+    and that a pad keeps what it is brought.
+- **Tests:** `tests/playtest20_tests.gd` (`-- --test --p20`).
+
 ## v5: platform fixes (M24.5)
 
 First milestone of the v5 requirements (Sections 10.1 and 10.3 to 10.5). Languages (10.2)
@@ -1662,7 +1746,8 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest16_tests.gd`), `-- --test --p17` only the play-test 17 ones
 (`tests/playtest17_tests.gd`), `-- --test --p18` only the play-test 18 ones
 (`tests/playtest18_tests.gd`), `-- --test --p19` only the play-test 19 ones
-(`tests/playtest19_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
+(`tests/playtest19_tests.gd`), `-- --test --p20` only the play-test 20 ones
+(`tests/playtest20_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
 

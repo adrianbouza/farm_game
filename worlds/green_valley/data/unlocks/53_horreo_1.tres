@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"horreo_1"
 display_name = "Hórreo"
-kind = &"building"
+kind = &"build_site"
 order = 53
 money_cost = 220
-material_costs = {}
+material_costs = {"log": 8, "stone": 8}
 prerequisites = Array[StringName]([&"gate_woodlot"])
 target_node = NodePath("World/Storage/Horreo1")
 heart_cost = 0

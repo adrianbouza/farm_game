@@ -12,6 +12,9 @@ var material_progress: Dictionary = {}   # id -> {item_id: count delivered}
 var upgrades: Dictionary = {}            # id -> level
 var helper_levels: Dictionary = {}       # helper node name -> level (1 when missing)
 var shelf_levels: Dictionary = {}        # play-test 19: product id -> how much bigger its shelf is (0 when missing)
+## Play-test 20: what has been paid towards the next level of an upgrade:
+## id -> {"money": dollars, "mats": {item id: count}} (gone when the level is bought).
+var upgrade_progress: Dictionary = {}
 var cash_pad_value: int = 0
 var income_history: Array = []           # automated income per INCOME_BUCKET
 var settings: Dictionary = {}
@@ -178,6 +181,7 @@ func reset_state() -> void:
 	upgrades = {}
 	helper_levels = {}
 	shelf_levels = {}
+	upgrade_progress = {}
 	cash_pad_value = 0
 	income_history = []
 	saved_containers = {}
@@ -686,20 +690,156 @@ func upgrade_materials(u: UpgradeData, lvl: int = -1) -> Dictionary:
 	return u.material_levels[mini(lvl, u.material_levels.size() - 1)]
 
 
-## True if the materials for the next level of `u` are carried or stored.
+# ---- play-test 20: an upgrade is paid bit by bit, like a building site
+# Some upgrades took their goods one stack at a time (a building site, a
+# restoration) and the others only all at once, out of the basket and the
+# hórreos. Now every upgrade keeps what it is given towards its next level.
+
+## Dollars already paid towards the next level of `u`.
+func upgrade_paid(u: UpgradeData) -> int:
+	return int((upgrade_progress.get(String(u.id), {}) as Dictionary).get("money", 0))
+
+
+## Dollars the next level of `u` still costs.
+func upgrade_remaining_cost(u: UpgradeData) -> int:
+	return maxi(0, upgrade_cost(u, get_upgrade_level(u.id)) - upgrade_paid(u))
+
+
+## How many of `item_id` the next level of `u` has been given.
+func upgrade_delivered(u: UpgradeData, item_id: StringName) -> int:
+	var mats: Dictionary = (upgrade_progress.get(String(u.id), {}) as Dictionary).get("mats", {})
+	return int(mats.get(String(item_id), 0))
+
+
+## How many of `item_id` the next level of `u` still wants.
+func upgrade_needed(u: UpgradeData, item_id: StringName) -> int:
+	if get_upgrade_level(u.id) >= u.max_level:
+		return 0
+	return maxi(0, int(upgrade_materials(u).get(String(item_id), 0)) - upgrade_delivered(u, item_id))
+
+
+## What the next level of `u` still wants: item id (String) -> count.
+func upgrade_missing(u: UpgradeData) -> Dictionary:
+	var out := {}
+	if get_upgrade_level(u.id) >= u.max_level:
+		return out
+	var mats := upgrade_materials(u)
+	for key in mats:
+		var n := upgrade_needed(u, StringName(key))
+		if n > 0:
+			out[String(key)] = n
+	return out
+
+
+func _upgrade_entry(u: UpgradeData) -> Dictionary:
+	var key := String(u.id)
+	if not upgrade_progress.has(key):
+		upgrade_progress[key] = {"money": 0, "mats": {}}
+	return upgrade_progress[key]
+
+
+## True while the next level of `u` is on offer and takes payments.
+func upgrade_open(u: UpgradeData) -> bool:
+	return get_upgrade_level(u.id) < u.max_level and upgrade_available(u) and not upgrade_capped(u)
+
+
+## Moves up to `amount` dollars from the wallet into the next level of `u`.
+func pay_into_upgrade(u: UpgradeData, amount: int) -> int:
+	if not upgrade_open(u):
+		return 0
+	amount = mini(amount, mini(money, upgrade_remaining_cost(u)))
+	if amount <= 0:
+		return 0
+	var e := _upgrade_entry(u)
+	e["money"] = int(e["money"]) + amount
+	add_money(-amount)
+	return amount
+
+
+## One `item_id` handed to the next level of `u` (the caller took it from a
+## stack). False when the level does not want it.
+func deliver_upgrade_material(u: UpgradeData, item_id: StringName) -> bool:
+	if not upgrade_open(u) or upgrade_needed(u, item_id) <= 0:
+		return false
+	var mats: Dictionary = _upgrade_entry(u)["mats"]
+	mats[String(item_id)] = int(mats.get(String(item_id), 0)) + 1
+	return true
+
+
+## Hands over everything the next level of `u` still wants that is carried or
+## kept in the hórreos. Returns how many items went in.
+func deposit_upgrade_materials(u: UpgradeData) -> int:
+	if not upgrade_open(u) or is_god_mode():
+		return 0
+	var given := 0
+	var missing := upgrade_missing(u)
+	for key in missing:
+		var id := StringName(key)
+		var n := mini(int(missing[key]), count_materials(id))
+		if n <= 0:
+			continue
+		take_materials(id, n)
+		var mats: Dictionary = _upgrade_entry(u)["mats"]
+		mats[key] = int(mats.get(key, 0)) + n
+		given += n
+	if given > 0:
+		EventBus.upgrade_progress.emit(u.id)
+		SaveManager.save_game()
+	return given
+
+
+## How many of the things the next level of `u` still wants are at hand.
+func upgrade_materials_at_hand(u: UpgradeData) -> int:
+	if not upgrade_open(u) or is_god_mode():
+		return 0
+	var n := 0
+	var missing := upgrade_missing(u)
+	for key in missing:
+		n += mini(int(missing[key]), count_materials(StringName(key)))
+	return n
+
+
+## 0..1: how much of the next level of `u` is paid (money and each material
+## count the same, as on a building site).
+func upgrade_fraction(u: UpgradeData) -> float:
+	var lvl := get_upgrade_level(u.id)
+	if lvl >= u.max_level:
+		return 1.0
+	var parts := 0.0
+	var paid := 0.0
+	var price := upgrade_cost(u, lvl)
+	if price > 0:
+		parts += 1.0
+		paid += clampf(float(upgrade_paid(u)) / price, 0.0, 1.0)
+	var mats := upgrade_materials(u, lvl)
+	for key in mats:
+		if int(mats[key]) > 0:
+			parts += 1.0
+			paid += clampf(float(upgrade_delivered(u, StringName(key))) / int(mats[key]), 0.0, 1.0)
+	return paid / parts if parts > 0.0 else 0.0
+
+
+## True once nothing is left to pay for the next level of `u`.
+func upgrade_paid_up(u: UpgradeData) -> bool:
+	if upgrade_remaining_cost(u) > 0:
+		return false
+	return is_god_mode() or upgrade_missing(u).is_empty()
+
+
+## True if what the next level of `u` still wants is carried or stored.
 func has_upgrade_materials(u: UpgradeData) -> bool:
 	if is_god_mode():
 		return true     # god mode: materials are waived
-	var mats := upgrade_materials(u)
-	for item_id in mats:
-		if count_materials(StringName(item_id)) < int(mats[item_id]):
+	var missing := upgrade_missing(u)
+	for item_id in missing:
+		if count_materials(StringName(item_id)) < int(missing[item_id]):
 			return false
 	return true
 
 
 func can_buy_upgrade(u: UpgradeData) -> bool:
 	var lvl := get_upgrade_level(u.id)
-	if lvl >= u.max_level or money < upgrade_cost(u, lvl) or not upgrade_available(u) or upgrade_capped(u):
+	if lvl >= u.max_level or money < upgrade_remaining_cost(u) or not upgrade_available(u) or upgrade_capped(u):
 		return false
 	return has_upgrade_materials(u)
 
@@ -761,11 +901,13 @@ func buy_upgrade(id: StringName) -> bool:
 	if u == null or not can_buy_upgrade(u):
 		return false
 	var lvl := get_upgrade_level(id)
-	var mats := upgrade_materials(u, lvl)
-	add_money(-upgrade_cost(u, lvl))
+	# (what was paid in before counts: only the rest is taken now)
+	var missing := upgrade_missing(u)
+	add_money(-upgrade_remaining_cost(u))
 	if not is_god_mode():
-		for item_id in mats:
-			take_materials(StringName(item_id), int(mats[item_id]))
+		for item_id in missing:
+			take_materials(StringName(item_id), int(missing[item_id]))
+	upgrade_progress.erase(String(id))
 	upgrades[String(id)] = lvl + 1
 	_stat_cache.clear()
 	EventBus.upgrade_bought.emit(id, lvl + 1)
@@ -889,7 +1031,8 @@ func price_of(item_id: StringName) -> int:
 func restoration_state(id: StringName) -> Dictionary:
 	var key := String(id)
 	if not restoration.has(key):
-		restoration[key] = {"stage": 0, "money": 0, "hearts": 0, "mats": {}}
+		# (play-test 20: stage 1 is the first; stage 0 was "clear the rubble")
+		restoration[key] = {"stage": 1, "money": 0, "hearts": 0, "mats": {}}
 	return restoration[key]
 
 
@@ -1015,6 +1158,8 @@ func makeable_items() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for n in get_tree().get_nodes_in_group("producers"):
 		if not (n as Node3D).is_visible_in_tree():
+			continue
+		if n is GatherArea and not (n as GatherArea).feeds_orders:
 			continue
 		for id: StringName in n.call("produced_items"):
 			var data: ItemData = items.get(id)

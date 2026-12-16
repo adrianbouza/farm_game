@@ -5,6 +5,16 @@ extends RefCounted
 
 enum { BOX, SPHERE, CYLINDER, CAPSULE, DOME, PRISM }
 
+## Play-test 20: two colours of one model in the same plane (a board flush on
+## a wall, a patch on a trouser leg) fought for every pixel, and the picture
+## flickered as the camera moved. Every colour of a model gets a layer, in
+## the order the colours come in its parts (0 for the first, at most
+## MAX_LAYER); the toon shader draws a layer LAYER_STEP nearer the camera than
+## the one before, so the later colour always wins. The layer travels in the
+## vertex colour's alpha (255 - layer).
+const MAX_LAYER := 40
+const LAYER_STEP := 0.00008
+
 static var _cache: Dictionary = {}
 static var _materials: Dictionary = {}
 static var _outlined: Array = []       # WeakRef of every material with an outline pass
@@ -130,6 +140,7 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var layers: Dictionary = {}
 	for part: Dictionary in parts:
 		var t: int = part["t"]
 		var prim := _primitive(part)
@@ -144,6 +155,10 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 		var col: Color = part["c"]
 		var half_h: float = float(part.get("h", 0.0)) * 0.5
 		var pal: float = float(part.get("pal", 0))
+		var look := col.to_rgba32() * 16 + int(pal)
+		if not layers.has(look):
+			layers[look] = mini(layers.size(), MAX_LAYER)
+		col.a = 1.0 - float(layers[look]) / 255.0
 		var base := verts.size()
 		for i in pv.size():
 			var v := pv[i]

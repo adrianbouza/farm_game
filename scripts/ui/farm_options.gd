@@ -114,9 +114,9 @@ static func _works(tree: SceneTree) -> Array:
 			var need := int(cur["materials"][key])
 			var missing := site.needs(id)
 			costs.append(_cost(UiKit.item_icon(id), need - missing + mini(GameState.count_materials(id), missing), need))
-		var text := "Stand on its pad to clear the rubble." if site.stage() == 0 else site.data.description
+		var text := site.data.description
 		out.append({"kind": "works", "id": site.data.id, "title": site.data.display_name, "text": text,
-			"stage": [site.stage() + 1, site.total_stages()],
+			"stage": [site.stage(), site.total_stages()],
 			"icon": UiKit.item_icon(&"stone"), "costs": costs, "ready": _is_ready(costs), "short": maxi(0, site.money_left() - GameState.money),
 			"position": site.global_position})
 		if state.is_empty():
@@ -132,12 +132,13 @@ static func _upgrades(tree: SceneTree) -> Array:
 			if lvl >= u.max_level or not GameState.upgrade_available(u):
 				continue
 			var price := GameState.upgrade_cost(u, lvl)
-			var costs: Array = [_cost(UiKit.item_icon(&"cash"), GameState.money, price)]
+			# (play-test 20: what was paid in before counts)
+			var costs: Array = [_cost(UiKit.item_icon(&"cash"), GameState.upgrade_paid(u) + GameState.money, price)]
 			var mats := GameState.upgrade_materials(u)
 			for key in mats:
-				costs.append(_cost(UiKit.item_icon(StringName(key)), GameState.count_materials(StringName(key)), int(mats[key])))
+				costs.append(_cost(UiKit.item_icon(StringName(key)), GameState.upgrade_delivered(u, StringName(key)) + GameState.count_materials(StringName(key)), int(mats[key])))
 			out.append({"kind": "upgrade", "id": u.id, "title": u.display_name, "level": lvl + 1, "text": u.description,
-				"icon": u.icon, "costs": costs, "ready": GameState.can_buy_upgrade(u), "short": maxi(0, price - GameState.money),
+				"icon": u.icon, "costs": costs, "ready": GameState.can_buy_upgrade(u), "short": maxi(0, GameState.upgrade_remaining_cost(u) - GameState.money),
 				"position": st.door_position(), "station": st})
 		if st.hires:
 			for w in GameState.open_jobs():

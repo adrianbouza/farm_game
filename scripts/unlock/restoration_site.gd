@@ -1,9 +1,13 @@
 class_name RestorationSite
 extends Node3D
-## A run-down building rebuilt stage by stage. Stage 0 is "clear the rubble"
-## (stand on the pad); every later stage asks for materials, money and/or
-## hearts, exactly like a build site. The building grows piece by piece while
-## the stage fills. Progress lives in GameState.restoration.
+## A run-down building rebuilt stage by stage. Every stage asks for materials,
+## money and/or hearts, exactly like a build site. The building grows piece by
+## piece while the stage fills. Progress lives in GameState.restoration.
+##
+## Play-test 20: there is no rubble to clear first (that was stage 0: stand on
+## the pad for three seconds and the ruin was gone). The ruin is the
+## foundation: it stays, and the new building goes up on it. Its stones are
+## taken down from the top as the new walls take their place.
 
 @export var data: RestorationData
 ## Size of the dashed pad the player stands on (local X/Z).
@@ -23,7 +27,8 @@ extends Node3D
 
 var sink: SinkContainer
 
-var _ruin: Node3D
+var _ruin: Node3D             # holds the ruin, cut into courses (the lowest first)
+var _ruin_gone: int = 0       # courses the new walls have taken the place of
 var _start: Node3D
 var _built: Node3D            # finished stages + pieces of the current one
 var _pieces: Array = []       # per stage: Array of part lists
@@ -39,7 +44,6 @@ var _badges: Dictionary = {}  # key -> Badge
 var _sign: Label3D
 var _body: StaticBody3D
 var _stand: float = 0.0
-var _clear: float = 0.0
 var _pay: float = 0.0
 var _heart_t: float = 0.0
 var _bill_t: float = 0.0
@@ -58,8 +62,23 @@ func _ready() -> void:
 		_start = MeshKit.model(start_model)
 		_start.name = "StartLook"
 		add_child(_start)
-	_ruin = MeshKit.instance(_ruin_parts(), "ruin_" + data.model + ("_tidy" if start_model != "" or tidy_start else ""))
+	_ruin = Node3D.new()
+	_ruin.name = "Ruin"
 	add_child(_ruin)
+	# (its trodden floor apart: the first new part, the building's own floor,
+	# is laid in its place)
+	var stones: Array = []
+	var floor_parts: Array = []
+	for part: Dictionary in _ruin_parts():
+		var flat: bool = int(part["t"]) == MeshKit.BOX and (part["size"] as Vector3).y <= 0.12 \
+				and (part["size"] as Vector3).x * (part["size"] as Vector3).z >= 2.0
+		(floor_parts if flat else stones).append(part)
+	for course: Array in BuildLapse.courses(stones, RUIN_COURSES):
+		var mi: Node3D = MeshKit.instance(course) if not course.is_empty() else Node3D.new()
+		_ruin.add_child(mi)
+	var ground: Node3D = MeshKit.instance(floor_parts) if not floor_parts.is_empty() else Node3D.new()
+	ground.name = "Floor"
+	_ruin.add_child(ground)
 	var aabb := MeshKit.build(Models.parts(data.model), "model_" + data.model).get_aabb()
 	_body = StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -87,12 +106,13 @@ func state() -> Dictionary:
 	return GameState.restoration_state(data.id)
 
 
+## 1 for the first stage (0 in a farm from before play-test 20 counts as 1).
 func stage() -> int:
-	return int(state()["stage"])
+	return maxi(1, int(state()["stage"]))
 
 
 func total_stages() -> int:
-	return data.stages.size() + 1
+	return data.stages.size()
 
 
 func is_active() -> bool:
@@ -105,7 +125,7 @@ func current() -> Dictionary:
 
 
 func needs(item_id: StringName) -> int:
-	if not is_active() or stage() == 0:
+	if not is_active():
 		return 0
 	var mats: Dictionary = current().get("materials", {})
 	return maxi(0, int(mats.get(String(item_id), 0)) - int((state()["mats"] as Dictionary).get(String(item_id), 0)))
@@ -114,7 +134,7 @@ func needs(item_id: StringName) -> int:
 ## Items the current stage still needs: item_id (StringName) -> count.
 func needed_items() -> Dictionary:
 	var out := {}
-	if not is_active() or stage() == 0:
+	if not is_active():
 		return out
 	for key in current().get("materials", {}):
 		var n := needs(StringName(key))
@@ -133,8 +153,6 @@ func hearts_left() -> int:
 
 ## 0..1 progress of the current stage (average over its requirements).
 func stage_progress() -> float:
-	if stage() == 0:
-		return clampf(_clear / Config.CLEAR_RUBBLE_TIME, 0.0, 1.0)
 	var c := current()
 	var parts: Array = []
 	if int(c.get("money", 0)) > 0:
@@ -152,14 +170,67 @@ func stage_progress() -> float:
 	return sum / parts.size()
 
 
+## 0..1 over the whole restoration (the stages count the same).
+func overall_progress() -> float:
+	if _done:
+		return 1.0
+	var n := maxi(1, data.stages.size())
+	return clampf((stage() - 1 + stage_progress()) / n, 0.0, 1.0)
+
+
 # ---------------------------------------------------------------- visuals
+## How many courses the ruin is cut into, and the share of the whole
+## restoration by which the new walls have taken the place of all of them.
+const RUIN_COURSES := 6
+const RUIN_GONE_AT := 0.45
+
+
+## The ruin is the foundation: the building goes up on it. Its stones are
+## taken down from the top as the work goes on (the standing corner first),
+## and its footing in the grass is the last to go, when the new floor and
+## walls stand in its place. (Taken from below, the rest hung in the air.)
+func _absorb_ruin(animate: bool) -> void:
+	var want := int(floor(clampf(overall_progress() / RUIN_GONE_AT, 0.0, 1.0) * RUIN_COURSES + 0.0001)) if not _done else RUIN_COURSES
+	# Its floor goes when the first new part is laid.
+	var first: Array = _pieces[0] if not _pieces.is_empty() else []
+	var started := _done or stage() > 1 or int(floor(stage_progress() * first.size() + 0.0001)) > 0
+	(_ruin.get_node("Floor") as Node3D).visible = not started
+	for i in RUIN_COURSES:
+		var course := _ruin.get_child(i) as Node3D
+		var gone := i >= RUIN_COURSES - want
+		if gone == (not course.visible):
+			continue
+		if gone and animate and is_inside_tree():
+			var tw := course.create_tween()
+			tw.tween_property(course, "scale", Vector3(1.0, 0.02, 1.0), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(func() -> void:
+				course.visible = false
+				course.scale = Vector3.ONE)
+		else:
+			course.visible = not gone
+			course.scale = Vector3.ONE
+	_ruin_gone = want
+
+
+## True while any of the ruin still shows.
+func ruin_shown() -> bool:
+	return _ruin_gone < RUIN_COURSES
 ## Splits the finished model into per-stage piece lists, bottom to top.
 func _split_pieces() -> void:
 	var parts: Array = Models.parts(data.model).duplicate()
+	# From the ground up; of what stands on the same level, the biggest first
+	# (play-test 20: the floor and the posts, then the tufts and trimmings:
+	# the first things paid for show among the stones of the ruin).
 	parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var pa: Vector3 = a["p"]
-		var pb: Vector3 = b["p"]
-		return pa.y < pb.y if not is_equal_approx(pa.y, pb.y) else pa.x < pb.x)
+		var ba := snappedf(BuildLapse.bottom(a), 0.1)
+		var bb := snappedf(BuildLapse.bottom(b), 0.1)
+		if not is_equal_approx(ba, bb):
+			return ba < bb
+		var ka := BuildLapse.bulk(a)
+		var kb := BuildLapse.bulk(b)
+		if not is_equal_approx(ka, kb):
+			return ka > kb
+		return (a["p"] as Vector3).x < (b["p"] as Vector3).x)
 	var total := 0
 	for st: Dictionary in data.stages:
 		total += maxi(1, int(st.get("piece_count", 8)))
@@ -243,8 +314,8 @@ func _rebuild_visuals() -> void:
 	_shown = 0
 	if _start != null:
 		_start.visible = not _done
+	_absorb_ruin(false)
 	if _done:
-		_ruin.visible = false
 		if data.replaced_when_done:
 			_set_body(false)
 			_sign.visible = false
@@ -253,9 +324,6 @@ func _rebuild_visuals() -> void:
 			_custom_body()
 		return
 	var s := stage()
-	_ruin.visible = s == 0
-	if s == 0:
-		return
 	# Finished stages as one mesh, the current stage piece by piece.
 	var done_parts: Array = []
 	for i in range(0, mini(s - 1, _pieces.size())):
@@ -271,6 +339,7 @@ func _reveal(animate: bool) -> void:
 	var s := stage()
 	if s < 1 or s > _pieces.size():
 		return
+	_absorb_ruin(animate)
 	var stage_pieces: Array = _pieces[s - 1]
 	var want := int(floor(stage_progress() * stage_pieces.size() + 0.0001))
 	while _shown < want and _shown < stage_pieces.size():
@@ -383,22 +452,19 @@ func _rebuild_badges() -> void:
 	if not _active:
 		return
 	var entries: Array = []      # [key, icon]
-	if stage() == 0:
-		entries.append(["clear", null])
-	else:
-		var c := current()
-		for key in c.get("materials", {}):
-			entries.append([String(key), UiKit.item_icon(StringName(key))])
-		if int(c.get("hearts", 0)) > 0:
-			entries.append(["#hearts", UiKit.item_icon(&"heart")])
-		# (play-test 16: the money left is printed on the pad's tile)
+	var c := current()
+	for key in c.get("materials", {}):
+		entries.append([String(key), UiKit.item_icon(StringName(key))])
+	if int(c.get("hearts", 0)) > 0:
+		entries.append(["#hearts", UiKit.item_icon(&"heart")])
+	# (play-test 16: the money left is printed on the pad's tile)
 	for i in entries.size():
 		var badge := Badge.new()
 		badge.set_icon(entries[i][1])
 		badge.set_pixel_offset(Vector2(0, i * 58.0))
 		_tag.add_child(badge)
 		_badges[entries[i][0]] = badge
-	var title := UiKit.label3d("Stage %d/%d" % [stage() + 1, total_stages()], 34)
+	var title := UiKit.label3d("Stage %d/%d" % [stage(), total_stages()], 34)
 	title.name = "StageTitle"
 	# Just above the top badge (play-test 3: small badges, see Badge).
 	title.offset = Vector2(0, entries.size() * 58.0 - 58.0 + 25.0 + Badge.LIFT / 0.006 + 23.0)
@@ -409,7 +475,7 @@ func _refresh_badges() -> void:
 	if not _active or _badges.is_empty():
 		return
 	if tile != null:
-		if stage() > 0 and money_left() > 0:
+		if money_left() > 0:
 			tile.set_caption(GameState.format_money(money_left()), UiKit.TEXT_DARK, UiKit.item_icon(&"cash"))
 		else:
 			tile.set_caption("")
@@ -417,8 +483,6 @@ func _refresh_badges() -> void:
 	for key: String in _badges:
 		var badge: Badge = _badges[key]
 		match key:
-			"clear":
-				badge.set_text("Clear %d%%" % int(stage_progress() * 100.0))
 			"#money":
 				badge.set_text(GameState.format_money(money_left()))
 			"#hearts":
@@ -444,14 +508,12 @@ func _after_progress() -> void:
 
 
 func _stage_complete() -> bool:
-	if stage() == 0:
-		return _clear >= Config.CLEAR_RUBBLE_TIME
 	return money_left() <= 0 and hearts_left() <= 0 and needed_items().is_empty()
 
 
 func _advance() -> void:
 	var st := state()
-	st["stage"] = int(st["stage"]) + 1
+	st["stage"] = stage() + 1
 	st["money"] = 0
 	st["hearts"] = 0
 	st["mats"] = {}
@@ -490,14 +552,11 @@ func finish_stage() -> void:
 	if _done or not GameState.restoration_available(data):
 		return
 	_active = true
-	if stage() == 0:
-		_clear = Config.CLEAR_RUBBLE_TIME
-	else:
-		var c := current()
-		var st := state()
-		st["money"] = int(c.get("money", 0))
-		st["hearts"] = int(c.get("hearts", 0))
-		st["mats"] = (c.get("materials", {}) as Dictionary).duplicate()
+	var c := current()
+	var st := state()
+	st["money"] = int(c.get("money", 0))
+	st["hearts"] = int(c.get("hearts", 0))
+	st["mats"] = (c.get("materials", {}) as Dictionary).duplicate()
 	_advance()
 	_refresh()
 
@@ -529,9 +588,6 @@ func _physics_process(delta: float) -> void:
 	if _stand < Config.UNLOCK_STAND_DELAY:
 		if player.velocity.length() < GameState.get_stat("player_speed") * 0.5:
 			_stand += delta
-		return
-	if stage() == 0:
-		_clear_rubble(delta, player)
 		return
 	var changed := false
 	if money_left() > 0 and GameState.money > 0:
@@ -576,26 +632,6 @@ func _physics_process(delta: float) -> void:
 		_after_progress()
 
 
-func _clear_rubble(delta: float, player: Player) -> void:
-	_clear += delta
-	var k := stage_progress()
-	_ruin.scale = Vector3.ONE * lerpf(1.0, 0.82, k)
-	_bill_t -= delta
-	if _bill_t <= 0.0:
-		_bill_t = 0.3
-		Fx.dust(global_position + Vector3(randf_range(-1, 1), 0.4, randf_range(-1, 1)))
-		AudioManager.play("thud", randf_range(0.7, 1.2), -7.0)
-	_refresh_badges()
-	if _clear >= Config.CLEAR_RUBBLE_TIME:
-		# Pays back a few logs and stones onto the stack.
-		for key: String in Config.CLEAR_REWARD:
-			for i in int(Config.CLEAR_REWARD[key]):
-				if GameState.items.has(StringName(key)) and player.stack.has_space_for(StringName(key)):
-					player.stack.push(StringName(key), global_position + Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)))
-		_ruin.scale = Vector3.ONE
-		_advance()
-
-
 func _info() -> Dictionary:
 	var rows: Array = []
 	if _done:
@@ -606,18 +642,15 @@ func _info() -> Dictionary:
 			if not GameState.is_unlocked(p):
 				rows.append(Tappable.row("Needs first", _unlock_name(p)))
 	else:
-		rows.append(Tappable.row("Stage", "%d of %d" % [stage() + 1, total_stages()]))
-		if stage() == 0:
-			rows.append(Tappable.row("To do", "Stand on the pad to clear the rubble"))
-		else:
-			var c := current()
-			var mats: Dictionary = c.get("materials", {})
-			for key in mats:
-				rows.append(Tappable.bar(Tappable.item_name(StringName(key)), int((state()["mats"] as Dictionary).get(key, 0)), int(mats[key]), UiKit.item_icon(StringName(key))))
-			if int(c.get("hearts", 0)) > 0:
-				rows.append(Tappable.bar("Hearts", int(state()["hearts"]), int(c["hearts"]), UiKit.item_icon(&"heart")))
-			if int(c.get("money", 0)) > 0:
-				rows.append(Tappable.bar("Money", int(state()["money"]), int(c["money"]), UiKit.item_icon(&"cash")))
+		rows.append(Tappable.row("Stage", "%d of %d" % [stage(), total_stages()]))
+		var c := current()
+		var mats: Dictionary = c.get("materials", {})
+		for key in mats:
+			rows.append(Tappable.bar(Tappable.item_name(StringName(key)), int((state()["mats"] as Dictionary).get(key, 0)), int(mats[key]), UiKit.item_icon(StringName(key))))
+		if int(c.get("hearts", 0)) > 0:
+			rows.append(Tappable.bar("Hearts", int(state()["hearts"]), int(c["hearts"]), UiKit.item_icon(&"heart")))
+		if int(c.get("money", 0)) > 0:
+			rows.append(Tappable.bar("Money", int(state()["money"]), int(c["money"]), UiKit.item_icon(&"cash")))
 	rows.append(Tappable.row("When finished", data.effect_text))
 	var icon_path := "res://art/icons/restore_%s.png" % data.id
 	return {"title": data.display_name, "icon": load(icon_path) if ResourceLoader.exists(icon_path) else null,

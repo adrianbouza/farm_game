@@ -158,14 +158,19 @@ func _pads() -> void:
 	player.stack.clear()
 	G.money = 1000
 	t._teleport(hut_out.global_position)
-	await t._sim(2.0)
-	t.check(G.get_upgrade_level(&"bigger_hut") == 0 and G.money == 1000, "without the logs the hut's pad takes nothing")
+	await t._sim(3.5)
+	# (play-test 20: the pad keeps what it is given: the money goes in, the
+	# level waits for its logs and stone)
+	t.check(G.get_upgrade_level(&"bigger_hut") == 0 and G.money == 1000 - 60, "without the logs and stone the hut's pad takes the money and waits ($%d)" % G.money)
 	t.check(hut_out.border.active, "its border shows the farmer is on it")
-	for i in 4:
-		player.stack.push(&"log")
-	await t._sim(2.2)
-	t.check(G.get_upgrade_level(&"bigger_hut") == 1 and G.money == 1000 - 60 and player.stack.count(&"log") == 0,
-		"with them it pays the whole level: $60 and 4 logs (level %d, $%d, %d logs)" % [G.get_upgrade_level(&"bigger_hut"), G.money, player.stack.count(&"log")])
+	var hut_mats := G.upgrade_materials(G.upgrade_defs[&"bigger_hut"])
+	for key in hut_mats:
+		for i in int(hut_mats[key]):
+			player.stack.push(StringName(key))
+	await t._sim(3.0)
+	# (the farmer still stands there: after a moment the next stage starts to take its money)
+	t.check(G.get_upgrade_level(&"bigger_hut") == 1 and G.money + G.upgrade_paid(G.upgrade_defs[&"bigger_hut"]) == 1000 - 60 and player.stack.total() == 0,
+		"with them the level is paid: $60, logs and stone (level %d, $%d, %d carried)" % [G.get_upgrade_level(&"bigger_hut"), G.money, player.stack.total()])
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(1.5)
 	t.check(hut.grow_tier() == 1 and hut.look_tier() == BuildingLook.PATCHED, "the hut is rebuilt bigger and mended")
@@ -206,17 +211,22 @@ func _stages() -> void:
 	player.stack.clear()
 	for i in 6:
 		player.stack.push(&"log")
+	# (play-test 20: the first stage takes stone too)
+	for i in int(G.upgrade_materials(build).get("stone", 0)):
+		player.stack.push(&"stone")
 	t.check(G.upgrade_capped(fert) and not G.can_buy_upgrade(fert) and G.cap_upgrade(fert) == build, "Fertiliser stops at level 3 until the hut's next stage")
 	t.check(not G.upgrade_capped(G.upgrade_defs[&"seed_deals"]), "an upgrade under the cap is sold as before")
 	# The pad by the door pays the stage.
 	var pad := _pad("UpgradePad_SeedHutBuild")
 	t.check(pad.is_shown() and pad.tile.caption_text().contains("90"), "the pad by the Seed Hut's door asks $90 (%s)" % pad.tile.caption_text())
 	t._teleport(pad.global_position)
-	await t._sim(2.2)
+	await t._sim(3.5)
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(0.5)
-	t.check(G.get_upgrade_level(&"seed_hut_build") == 1 and seed.look_tier() == BuildingLook.PATCHED and player.stack.count(&"log") == 1,
-		"standing on it mends the hut for $90 and 5 logs (level %d, %d logs left)" % [G.get_upgrade_level(&"seed_hut_build"), player.stack.count(&"log")])
+	# (the sixth log is over: carried still, or already given to the next stage)
+	t.check(G.get_upgrade_level(&"seed_hut_build") == 1 and seed.look_tier() == BuildingLook.PATCHED
+		and player.stack.count(&"log") + G.upgrade_delivered(build, &"log") == 1 and player.stack.count(&"stone") == 0,
+		"standing on it mends the hut for $90, 5 logs and its stone (level %d, %d logs left)" % [G.get_upgrade_level(&"seed_hut_build"), player.stack.count(&"log")])
 	t.check(not G.upgrade_capped(fert) and int(G.get_stat("seed_hut_cap")) == 6, "and Fertiliser can go on to level 6")
 	_buy(&"seed_hut_build")
 	await t._sim(0.4)

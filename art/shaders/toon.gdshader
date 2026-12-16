@@ -9,6 +9,10 @@ uniform float ambient = 0.74;       // shade band brightness (added here, not by
 uniform vec3 tint : source_color = vec3(1.0);   // e.g. gold for golden crops
 uniform float tint_mix = 0.0;
 uniform float vertex_gamma = 2.2;   // 1.0 when the renderer already linearises vertex colours
+// Two colours of one mesh in the same plane would fight for every pixel
+// (flicker). MeshKit gives each colour of a mesh a layer (255 - alpha), and a
+// layer is drawn this much (metres) nearer the camera than the one before.
+uniform float layer_step = 0.00008;
 // Character palette: MeshKit stores a slot number (1..8) in UV2.y and the
 // vertex colour is multiplied by that slot's colour, so one mesh can be worn
 // in any colour (skin tone, hair, clothes) by changing material parameters.
@@ -36,6 +40,11 @@ void vertex() {
 		else if (slot == 8) { COLOR.rgb *= pal_8; }
 	}
 	COLOR.rgb = mix(COLOR.rgb, tint, tint_mix);
+	float layer = floor((1.0 - COLOR.a) * 255.0 + 0.5);
+	if (layer > 0.5) {
+		// Towards the camera: with its parallel view only the depth changes.
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * INV_VIEW_MATRIX[2].xyz * (layer * layer_step);
+	}
 	if (sway > 0.0) {
 		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float s = sin(TIME * 3.0 + origin.x * 1.7 + origin.z * 2.3) * sway;

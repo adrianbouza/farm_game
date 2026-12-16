@@ -29,7 +29,7 @@ const GUIDE := [
 	["pad_horreo", "Pads", "A tile with a price is something to buy. Stand on it: your money goes in, with any materials it asks for. Walking across spends nothing, and what you have paid is kept."],
 	["job_harvester", "Workers", "The Workers Hut hires people who harvest, serve, replant and carry. Each one needs a bed."],
 	["up_tools", "Upgrades", "Three ways in: the hammer, a tap on the building, or its pads. The pad outside, by the door, pays for the building's next stage. The pad inside opens what is sold there. Workshops and hórreos have no pad: tap them."],
-	["stone", "Ruins", "The farm's old ruins are rebuilt in stages, with logs, stone, planks and bricks carried to their pad. Each one finished opens something new."],
+	["stone", "Ruins", "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."],
 	["heart", "Hearts", "Happy customers fill the bar beside the heart: a full bar is a heart. Orders pay hearts too. Some pads and upgrades cost hearts."],
 	["shelf", "Tap anything", "Tap anything on the farm to read what it does, what it needs and how full it is. A shelf's card makes it bigger, a farm block's improves its soil."],
 ]

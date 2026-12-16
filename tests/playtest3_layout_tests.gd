@@ -244,5 +244,6 @@ func _roof() -> void:
 	t.check(roof != null and roof.visible and roof.transparency < 0.05, "and comes back when the farmer leaves")
 	G.unlock(&"stand_store")
 	await t._sim(1.8)
+	await t._lapse_end()
 	roof = look.find_child("Roof", true, false) as GeometryInstance3D
 	t.check(roof != null and roof.visible and look.find_child("GlassRoof", true, false) == null, "the Country Store's roof is solid too")

@@ -4618,3 +4618,35 @@ msgstr "Un sac de graines de citrouille. Passez sur une case compostée : un sac
 msgid "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."
 msgstr "Un sac de graines de fraises. Passez sur une case compostée : un sac sème toute la parcelle."
 
+msgid "Its materials are all in."
+msgstr "Tous ses matériaux sont là."
+
+msgid ". It keeps what you gave it."
+msgstr ". Ce que tu as donné est gardé."
+
+msgid "Give\n"
+msgstr "Donner\n"
+
+msgid "Give  "
+msgstr "Donner  "
+
+msgid "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."
+msgstr "Reste sur la plaque pour payer : elle garde ce que tu lui donnes. Les matériaux viennent de ta pile, puis des hórreos."
+
+msgid "Chop 3 logs in the Old Copse"
+msgstr "Coupe 3 bûches dans le Vieux bosquet"
+
+msgid "Break 3 stones from the Field Stones"
+msgstr "Casse 3 pierres dans les Pierres des champs"
+
+msgid "The old seed store, mended with a few logs and stones round the seed counters. Its upgrades rebuild it in stone."
+msgstr "La vieille réserve de graines, réparée avec quelques bûches et pierres autour des comptoirs de graines. Ses améliorations la reconstruisent en pierre."
+
+msgid "Old Copse"
+msgstr "Vieux bosquet"
+
+msgid "Field Stones"
+msgstr "Pierres des champs"
+
+msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
+msgstr "Chaque bâtiment s'élève sur sa ruine et demande du bois et de la pierre : d'abord des bûches et des pierres, du Vieux bosquet et des Pierres des champs, puis des planches et des briques. Une plaque garde ce que tu apportes."

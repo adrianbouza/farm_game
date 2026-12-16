@@ -30,7 +30,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -49,6 +49,14 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--p19"):
 		# Quick run of the play-test 19 tests only.
 		await preload("res://tests/playtest19_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p20"):
+		# Quick run of the play-test 20 tests only.
+		await preload("res://tests/playtest20_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -713,6 +721,16 @@ func _sim(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
 
 
+## Play-test 20: waits for the buildings that are going up (BuildLapse) to
+## stand: their finished walls and roofs are hidden until the last course.
+func _lapse_end(limit: float = 12.0) -> void:
+	var waited := 0.0
+	while BuildLapse.running > 0 and waited < limit:
+		await _sim(0.25)
+		waited += 0.25
+	await _sim(0.1)
+
+
 func _teleport(pos: Vector3) -> void:
 	_player.auto_move = null
 	_player.velocity = Vector3.ZERO
@@ -966,8 +984,13 @@ func _test_build_site() -> void:
 	check(GameState.material_delivered(u, &"plank") == need - 4 and _player.stack.count(&"wheat") == 3, "took %d planks, left the wheat" % (need - 4))
 	for i in 5:
 		_player.stack.push(&"plank")
-	await _sim(2.0)
-	check(GameState.is_unlocked(&"hay_baler"), "completed once %d planks + $%d were delivered" % [need, u.money_cost])
+	# (play-test 20: every building takes wood and stone)
+	for key in u.material_costs:
+		if String(key) != "plank":
+			for i in int(u.material_costs[key]):
+				_player.stack.push(StringName(key))
+	await _sim(4.0)
+	check(GameState.is_unlocked(&"hay_baler"), "completed once %d planks, the stone and $%d were delivered" % [need, u.money_cost])
 	check(_player.stack.count(&"plank") == 1 and _player.stack.count(&"wheat") >= 3, "surplus plank and the wheat were not taken")
 
 
@@ -1206,7 +1229,7 @@ func _test_god_mode() -> void:
 	_teleport((site.get("_pad") as Node3D).global_position)
 	await _sim(9.0)
 	check(GameState.restoration_done(&"sawmill") and _player.stack.count(&"log") == 0,
-		"a restoration completes by standing on it with nothing in hand (rubble cleared, 20 logs supplied, $1,500 paid)")
+		"a restoration completes by standing on it with nothing in hand (logs and stone supplied, $1,500 paid)")
 	GameState.complete_restoration(&"old_barn")
 	GameState.complete_restoration(&"river_bridge")
 	GameState.complete_restoration(&"farmhouse")
@@ -1377,21 +1400,24 @@ func _test_v2_gather_and_restore() -> void:
 	while _player.stack.total() > 0:
 		_player.stack.pop_matching(func(_x: StringName) -> bool: return true)
 
-	# Stage 1: clear the rubble.
+	# Play-test 20: no rubble to clear. Stage 1 of 2 asks for its logs and
+	# stone at once, and the ruin is what the shack goes up on.
 	var pad: Node3D = site.get("_pad")
+	check(site.stage() == 1 and site.total_stages() == 2 and site.ruin_shown(), "the site starts at stage 1 of 2, its ruin standing: no rubble to clear")
+	for i in 3:
+		_player.stack.push(&"log")
 	_teleport(pad.global_position)
-	await _sim(2.0)
-	check(site.stage() == 0, "clearing takes about 3 s of standing")
-	await _sim(2.5)
-	check(site.stage() == 1 and _player.stack.count(&"stone") == 3, "rubble cleared: stage 2 of 3, a few logs and stones paid back")
-	await _sim(1.5)
+	await _sim(3.0)
+	check(site.stage() == 1 and _player.stack.total() == 0, "standing on the pad hands over what it asks for, and pays nothing back")
 	var delivered := int(site.state()["mats"].get("log", 0))
 	check(delivered == 3 and int(site.get("_shown")) >= 1, "delivered logs make pieces of the building appear (%d logs, %d pieces)" % [delivered, int(site.get("_shown"))])
 	for i in 5:
 		_player.stack.push(&"log")
-	await _sim(2.5)
+	for i in int((site.data.stages[0] as Dictionary)["materials"].get("stone", 0)):
+		_player.stack.push(&"stone")
+	await _sim(4.5)
 	var shown := int(site.get("_shown"))
-	check(int(site.state()["mats"].get("log", 0)) == 8 and shown >= 5 and shown < 10, "8 of 12 logs: %d of 10 pieces stand" % shown)
+	check(int(site.state()["mats"].get("log", 0)) == 8 and shown >= 5 and shown < 10, "8 of 12 logs and the stone: %d of 10 pieces stand" % shown)
 	# Save and load in the middle of a stage.
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.build_save()))
 	_main.queue_free()
@@ -1408,7 +1434,7 @@ func _test_v2_gather_and_restore() -> void:
 	GameState.money = sawmill_money + 500
 	_teleport((site.get("_pad") as Node3D).global_position)
 	await _sim(2.5)
-	check(site.stage() == 2 and _player.stack.count(&"carrot") == 1, "stage 3 of 3 reached; unrelated items stay on the stack")
+	check(site.stage() == 2 and _player.stack.count(&"carrot") == 1, "stage 2 of 2 reached; unrelated items stay on the stack")
 	await _sim(7.0)
 	check(GameState.restoration_done(&"sawmill") and GameState.money == 500, "paying $%d finishes the Sawmill shack" % sawmill_money)
 	await _sim(0.5)

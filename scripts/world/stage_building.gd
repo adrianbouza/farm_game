@@ -133,7 +133,9 @@ func _wave() -> void:
 func _show(lv: int, animate: bool) -> void:
 	if lv == _shown_level:
 		return
+	var was := _shown_level
 	_shown_level = lv
+	BuildLapse.stop(self)
 	# Out of the tree at once, so the new look can take the old names ("Roof").
 	for c in _holder.get_children():
 		_holder.remove_child(c)
@@ -143,54 +145,49 @@ func _show(lv: int, animate: bool) -> void:
 		c.queue_free()
 	var old: Array = []
 	var fresh: Array = []
+	# Play-test 20: what the new look goes up on (the look before it).
+	var before: Array = []
+	var lapse: Array = []
 	_roof = null
 	_roof_hidden = false
 	if group == &"stand":
 		fresh = stand_parts(lv)
+		lapse = fresh.duplicate()
 		_add_stand_bodies(lv)
+		if animate and was >= 0:
+			before = stand_parts(was) + (roof_parts(was) if was >= 2 else [])
 		if lv >= 2:
-			_roof = MeshKit.instance(roof_parts(lv), "hall_roof_%d_%d" % [lv, int(GameState.settings.get("awning", 0))])
+			var roof := roof_parts(lv)
+			lapse.append_array(roof)
+			_roof = MeshKit.instance(roof, "hall_roof_%d_%d" % [lv, int(GameState.settings.get("awning", 0))])
 			_roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # see InteriorBuilding
 			_roof.name = "Roof"
 			_holder.add_child(_roof)
-			if animate:
-				# The roof goes on last, once the walls have dropped in.
-				_roof.visible = false
-				_roof.position.y = 1.6
-				var rt := _roof.create_tween()
-				rt.tween_interval(0.09 * PIECES)
-				rt.tween_callback(func() -> void: _roof.visible = not _roof_hidden)
-				rt.tween_property(_roof, "position:y", 0.0, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	else:
 		for i in range(1, lv):
 			old.append_array(house_parts(i))
 		fresh = house_parts(lv)
+		lapse = fresh
 		_add_bodies(lv)
 	if not old.is_empty():
 		_holder.add_child(MeshKit.instance(old))
 	if fresh.is_empty():
 		return
+	var built := MeshKit.instance(fresh)
+	_holder.add_child(built)
 	if not animate:
-		_holder.add_child(MeshKit.instance(fresh))
 		return
-	# Piece by piece, lowest first (the v2 build animation).
-	fresh.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["p"] as Vector3).y < (b["p"] as Vector3).y)
-	var per := maxi(1, int(ceil(fresh.size() / float(PIECES))))
-	var i := 0
-	var n := 0
-	while i < fresh.size():
-		var mi := MeshKit.instance(fresh.slice(i, i + per))
-		mi.visible = false
-		mi.position.y = 1.4
-		_holder.add_child(mi)
-		var tw := mi.create_tween()
-		tw.tween_interval(0.09 * n)
-		tw.tween_callback(func() -> void:
-			mi.visible = true
-			AudioManager.play("thud", randf_range(0.8, 1.0), -7.0))
-		tw.tween_property(mi, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		i += per
-		n += 1
+	# Course by course, the lowest first, on the look that stood there
+	# (BuildLapse; play-test 20: the old look vanished and the new one dropped
+	# in from nothing). The Farmhouse keeps its earlier stages: only the new
+	# parts go up.
+	var hide: Array = [built]
+	if _roof != null:
+		hide.append(_roof)
+	var roof_node := _roof
+	BuildLapse.play(self, lapse, before, hide, func() -> void:
+		if roof_node != null and is_instance_valid(roof_node):
+			roof_node.visible = not _roof_hidden)
 
 
 # ---------------------------------------------------------------- cosmetic rewards (8.5)

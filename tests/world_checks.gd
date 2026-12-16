@@ -11,7 +11,11 @@ extends RefCounted
 const FIELD_TO_USE := 12.5      # field edge -> its shelf or a processing input (play-test 10: the farmland's gaps are on the tracks)
 const SHELF_TO_TILL := 7.0      # shelf -> checkout and -> cash pad
 ## v5 (2.4): a Compost Bin within this walk of every spot where things are picked up.
-const BIN_REACH := 10.0
+## (Play-test 20: 11.5 m, from 10. The walk is measured with every workshop
+## built and solid now, and round the Dairy its cheese is 11.3 m from the
+## Barnyard's bin; the bin cannot stand nearer, its scraps would lie on the
+## Dairy's milk tray.)
+const BIN_REACH := 11.5
 ## Play-test 7: bins stand in the corners of the Woodlot and the Quarry, and the
 ## Sawmill has none of its own. Logs, stone and planks are building materials,
 ## never trash, so their spots may be further from one.
@@ -92,6 +96,7 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	_check_reserved()
 	_check_spawns("everything open")
 	_check_pad_access()
+	_check_upgrade_pad_lines()
 	return _lines
 
 
@@ -209,7 +214,15 @@ func _check_distances() -> void:
 				_add(gap >= FIELD_GAP.x and gap <= FIELD_GAP.y, "%s <-> %s gap: %.1f m (2-3 m)" % [a.name, b.name, gap])
 	for b: ProcessingBuilding in _buildings():
 		if ["StoneMill", "SauceKitchen", "Bakery", "JamCottage"].has(String(b.name)):
-			_limit("hub -> %s" % b.name, walk([stand, HUB_HALF], [b, Vector2.ZERO]), HUB_TO_ZONE)
+			# (play-test 20: to its nearest tray. A workshop is solid from the
+			# moment it is paid for, so its middle is no place to walk to;
+			# it used to be measured while the new building was still a speck.)
+			var near := INF
+			for id: StringName in b.trays:
+				near = minf(near, walk([stand, HUB_HALF], _stop(b.trays[id])))
+			for id: StringName in b.outputs:
+				near = minf(near, walk([stand, HUB_HALF], _stop(b.outputs[id])))
+			_limit("hub -> %s" % b.name, near, HUB_TO_ZONE)
 	for s: Shelf in tree.get_nodes_in_group("shelves"):
 		var inner := absf(stand.to_local(s.global_position).x) <= INNER_SHELF_X
 		var limit := SHELF_TO_TILL if inner else OUTER_SHELF_TO_TILL
@@ -231,7 +244,9 @@ func _check_distances() -> void:
 					what_g = String(b.name)
 		# Tall grass is for the Compost Bin beside it first (see _check_bins);
 		# the Hay Baler is in the Barnyard, with the animals it feeds.
-		if what_g != "" and area.item_id() != &"cut_grass":
+		# (play-test 20: the copse and the field stones are by the farm, for
+		# the first huts; the Woodlot and the Quarry feed the workshops)
+		if what_g != "" and area.item_id() != &"cut_grass" and area.gate_id != &"":
 			_limit("%s -> %s" % [area.name, what_g], best_g, SOURCE_TO_WORKSHOP)
 	for n: Node in tree.get_nodes_in_group("item_sources"):
 		if n is Field or n is ProcessingBuilding or n is Shelf or n is GatherArea or not (n is Node3D):
@@ -531,10 +546,32 @@ func _check_pad_access() -> void:
 					if r.has_point(c):
 						mask[j * w + i] = 0
 		# The pad's own ground is walkable (its building may stand there later).
-		for j in range(maxi(0, int((goal.position.y - lo.y) / ACCESS_CELL)), mini(h, int((goal.end.y - lo.y) / ACCESS_CELL) + 2)):
-			for i in range(maxi(0, int((goal.position.x - lo.x) / ACCESS_CELL)), mini(w, int((goal.end.x - lo.x) / ACCESS_CELL) + 2)):
-				if goal.has_point(Vector2(lo.x + i * ACCESS_CELL, lo.y + j * ACCESS_CELL)):
-					mask[j * w + i] = 2
+		# Play-test 20: so is the ground its building takes: the walkable
+		# ground is measured with everything built, and a building is solid
+		# from the moment it is paid for (it was a speck while it popped up).
+		var own: Array[Rect2] = [goal]
+		var target := _main.call("_target_of", GameState.unlocks[id]) as Node3D
+		if target != null and goal.has_point(Vector2(target.global_position.x, target.global_position.z)):
+			for cs: CollisionShape3D in target.find_children("*", "CollisionShape3D", true, false):
+				if not (cs.get_parent() is StaticBody3D) or cs.shape == null:
+					continue
+				var half := Vector2.ZERO
+				if cs.shape is BoxShape3D:
+					var bs: Vector3 = (cs.shape as BoxShape3D).size
+					var bx := cs.global_transform.basis.x
+					half = Vector2(bs.z, bs.x) * 0.5 if absf(bx.x) < 0.7 else Vector2(bs.x, bs.z) * 0.5
+				elif cs.shape is CylinderShape3D:
+					half = Vector2.ONE * (cs.shape as CylinderShape3D).radius
+				else:
+					continue
+				var at := cs.global_position
+				own.append(Rect2(at.x - half.x, at.z - half.y, half.x * 2.0, half.y * 2.0).grow(0.55))
+		for g: Rect2 in own:
+			for j in range(maxi(0, int((g.position.y - lo.y) / ACCESS_CELL)), mini(h, int((g.end.y - lo.y) / ACCESS_CELL) + 2)):
+				for i in range(maxi(0, int((g.position.x - lo.x) / ACCESS_CELL)), mini(w, int((g.end.x - lo.x) / ACCESS_CELL) + 2)):
+					# (of the building's ground only what cannot be walked on: its own hole)
+					if g.has_point(Vector2(lo.x + i * ACCESS_CELL, lo.y + j * ACCESS_CELL)) and (g == goal or walk[j * w + i] == 0):
+						mask[j * w + i] = 2
 		mask[start] = 1
 		checked += 1
 		if not _reach(mask, w, h, start):
@@ -790,3 +827,113 @@ func _check_spawns(label: String) -> void:
 			var p := bay.global_position + bay.global_basis.orthonormalized() * Vector3(side * float(bay.get("drive_distance")), 0, 0)
 			var d := SpawnPlanner.worst_distance_outside(p, bounds)
 			_add(d >= Config.SPAWN_MARGIN - 0.01, "%s: %s end x=%.0f is %.1f m out of sight (>= %.0f)" % [label, bay.name, p.x, d, Config.SPAWN_MARGIN])
+
+
+# ---------------------------------------------------------------- play-test 20
+## A tile's rectangle on the ground (world x, z).
+func _tile_rect(t: PadTile) -> Rect2:
+	var b := t.global_basis
+	var half := Vector2(absf(b.x.x) * t.size.x + absf(b.z.x) * t.size.y, absf(b.x.z) * t.size.x + absf(b.z.z) * t.size.y) * 0.5
+	var at := Vector2(t.global_position.x, t.global_position.z)
+	return Rect2(at - half, half * 2.0)
+
+
+func _nearest_in(r: Rect2, p: Vector2) -> Vector2:
+	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+
+
+func _segment_crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
+	if r.has_point(a) or r.has_point(b):
+		return true
+	var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		if Geometry2D.segment_intersects_segment(a, b, c[i], c[(i + 1) % 4]) != null:
+			return true
+	return false
+
+
+## Play-test 20: an upgrades pad inside a building lies off the lines the
+## farmer walks there: from each door to each tile (a counter's mat, a stall's,
+## a shelf's drop zone...) and from tile to tile. It covers no other tile
+## either. (The pad in the middle of the Seed Hut was walked over at every visit.)
+func _check_upgrade_pad_lines() -> void:
+	var tiles: Array = []
+	for n: Node in _main.find_children("*", "", true, false):
+		if n is PadTile and (n as PadTile).is_visible_in_tree():
+			tiles.append(n)
+	var hall: Node3D = _main.get_node_or_null("World/StandBuilding")
+	var checked := 0
+	for n: Node in _main.find_children("UpgradePad_*", "", true, false):
+		var pad := n as UpgradePad
+		if pad == null or pad.pays():
+			continue
+		var at := Vector2(pad.global_position.x, pad.global_position.z)
+		var own := Rect2(at - PadTile.STANDARD * 0.5, PadTile.STANDARD)
+		# The room around it and that room's doors.
+		var room := Rect2()
+		var doors: Array = []
+		for o: Node in _main.get_tree().get_nodes_in_group("interiors"):
+			var ib := o as InteriorBuilding
+			if ib == null or not ib.on_floor(pad.global_position):
+				continue
+			var c := Vector2(ib.global_position.x, ib.global_position.z)
+			room = Rect2(c - ib.size * 0.5, ib.size)
+			if ib.door_width > 0.0:
+				doors.append(c + Vector2(ib.door_x, ib.size.y * 0.5))
+			if ib.east_door_width > 0.0:
+				doors.append(c + Vector2(ib.size.x * 0.5, ib.east_door_z))
+			if ib.north_door_width > 0.0:
+				doors.append(c + Vector2(ib.north_door_x, -ib.size.y * 0.5))
+		if room.size == Vector2.ZERO and hall != null:
+			var hc := Vector2(hall.global_position.x, hall.global_position.z)
+			room = Rect2(hc + Vector2(StageBuilding.HALL_W, StageBuilding.HALL_N), Vector2(StageBuilding.HALL_E - StageBuilding.HALL_W, StageBuilding.HALL_S - StageBuilding.HALL_N))
+			for d: Array in StageBuilding.DOORS:
+				var mid := (float(d[1]) + float(d[2])) * 0.5
+				match String(d[0]):
+					"s": doors.append(hc + Vector2(mid, StageBuilding.HALL_S))
+					"n": doors.append(hc + Vector2(mid, StageBuilding.HALL_N))
+					"w": doors.append(hc + Vector2(StageBuilding.HALL_W, mid))
+					"e": doors.append(hc + Vector2(StageBuilding.HALL_E, mid))
+		var title := String(pad.name)
+		if not room.has_point(at):
+			_add(false, "%s lies in no room" % title)
+			continue
+		checked += 1
+		var rects: Array = []
+		var covered: Array = []
+		for t: PadTile in tiles:
+			if pad.is_ancestor_of(t):
+				continue
+			var r := _tile_rect(t)
+			# (a tile out in the yard is reached round the wall, not through it)
+			if not room.has_point(r.get_center()):
+				continue
+			rects.append(r)
+			if r.grow(-0.05).intersects(own):
+				covered.append(String(_main.get_path_to(t)))
+		_add(covered.is_empty(), "%s covers no other tile%s" % [title, "" if covered.is_empty() else ": " + ", ".join(covered)])
+		# (10 cm of its rim does not count: a line may graze a corner)
+		var core := own.grow(-0.1)
+		var crossed := 0
+		var worst := ""
+		for r: Rect2 in rects:
+			for d: Vector2 in doors:
+				if _segment_crosses(core, d, _nearest_in(r, d)):
+					crossed += 1
+					worst = "a door at (%.1f, %.1f) to the tile at (%.1f, %.1f)" % [d.x, d.y, r.get_center().x, r.get_center().y]
+			for r2: Rect2 in rects:
+				if r2 == r:
+					continue
+				var a := _nearest_in(r, r2.get_center())
+				var b := _nearest_in(r2, a)
+				a = _nearest_in(r, b)
+				if _segment_crosses(core, a, b):
+					crossed += 1
+					worst = "the tiles at (%.1f, %.1f) and (%.1f, %.1f)" % [r.get_center().x, r.get_center().y, r2.get_center().x, r2.get_center().y]
+		_add(crossed == 0, "%s lies off the walking lines of its room (%d doors, %d tiles)%s" % [title, doors.size(), rects.size(),
+			"" if crossed == 0 else ": %d lines cross it, such as %s" % [crossed, worst]])
+		# Against a wall, not out in the room.
+		var to_wall := minf(minf(own.position.x - room.position.x, room.end.x - own.end.x), minf(own.position.y - room.position.y, room.end.y - own.end.y))
+		if rects.size() > 0:
+			_add(to_wall < 0.6 or title == "UpgradePad_Stand", "%s lies by a wall (%.2f m from it)" % [title, to_wall])
+	_add(checked >= 5, "%d upgrades pads inside buildings were measured" % checked)

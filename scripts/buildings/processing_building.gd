@@ -338,10 +338,23 @@ func _build_model() -> void:
 	move_child(_model, 0)
 
 
+## Play-test 20: paid for, the workshop goes up course by course on
+## `old_parts` (the ruin of its plot, in its own space; Main calls this).
+## False when it has no parts to lay (an artist-made scene): it pops in.
+func rise(old_parts: Array = []) -> bool:
+	var parts := BuildingLook.parts_of(model_id, _look)
+	if parts.is_empty() or _model == null:
+		return false
+	BuildLapse.play(self, parts, old_parts, [_model])
+	return true
+
+
 func _on_upgrade() -> void:
 	var was := _look
 	_build_model()
 	if _look != was and is_inside_tree() and is_visible_in_tree():
-		BuildingLook.cheer(self, 2.5)
+		# (play-test 20: the new look goes up on the old one)
+		if not rise(BuildingLook.parts_of(model_id, was) if was >= 0 else []):
+			BuildingLook.cheer(self, 2.5)
 		if _look == BuildingLook.BUILT:
 			EventBus.banner.emit(tr("%s rebuilt!") % (display_name if display_name != "" else tr("Building")))

@@ -134,7 +134,12 @@ func _tap_inside() -> void:
 		var owner_ok := hit != null and (hit.get_parent() == m or m.is_ancestor_of(hit))
 		t.check(room.roof_hidden() and owner_ok, "in the %s a tap on the %s opens its card (hit %s)" % [room.title, pair[0], hit.get_parent().name if hit else "nothing"])
 		# A tap on the bare floor still tells what room it is.
-		var floor_hit: Tappable = hud.call("pick", cam.unproject_position(room.to_global(Vector3(room.size.x * 0.3, 0.05, -room.size.y * 0.3))))
+		# (play-test 20: one of its bare spots; the upgrades pad stands in a corner now)
+		var floor_hit: Tappable = null
+		for spot: Vector2 in [Vector2(0.3, -0.3), Vector2(-0.3, 0.3), Vector2(0.3, 0.3), Vector2(-0.3, -0.3), Vector2(0.0, 0.3)]:
+			floor_hit = hud.call("pick", cam.unproject_position(room.to_global(Vector3(room.size.x * spot.x, 0.05, room.size.y * spot.y))))
+			if floor_hit != null and floor_hit.get_parent() is InteriorBuilding:
+				break
 		t.check(floor_hit != null and floor_hit.get_parent() == room or floor_hit != null and floor_hit.get_parent() is InteriorBuilding,
 			"a tap on the %s's floor opens the room's card" % room.title)
 	t._teleport(Vector3(0, 0, 14))

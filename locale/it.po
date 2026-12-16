@@ -4618,3 +4618,35 @@ msgstr "Un sacco di semi di zucca. Passa su una casella concimata: un sacco semi
 msgid "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."
 msgstr "Un sacco di semi di fragola. Passa su una casella concimata: un sacco semina tutto l'appezzamento."
 
+msgid "Its materials are all in."
+msgstr "I suoi materiali ci sono tutti."
+
+msgid ". It keeps what you gave it."
+msgstr ". Tiene quello che gli hai dato."
+
+msgid "Give\n"
+msgstr "Dai\n"
+
+msgid "Give  "
+msgstr "Dai  "
+
+msgid "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."
+msgstr "Sali sulla piattaforma per pagare: tiene quello che le dai. I materiali vengono dalla tua pila, poi dagli hórreos."
+
+msgid "Chop 3 logs in the Old Copse"
+msgstr "Taglia 3 tronchi nel Vecchio boschetto"
+
+msgid "Break 3 stones from the Field Stones"
+msgstr "Spacca 3 pietre dalle Pietre del campo"
+
+msgid "The old seed store, mended with a few logs and stones round the seed counters. Its upgrades rebuild it in stone."
+msgstr "Il vecchio deposito dei semi, sistemato con qualche tronco e pietra intorno ai banconi dei semi. I suoi potenziamenti lo ricostruiscono in pietra."
+
+msgid "Old Copse"
+msgstr "Vecchio boschetto"
+
+msgid "Field Stones"
+msgstr "Pietre del campo"
+
+msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
+msgstr "Ogni edificio sorge sulla sua rovina e richiede legno e pietra: prima tronchi e pietre, dal Vecchio boschetto e dalle Pietre del campo, poi assi e mattoni. Una piattaforma tiene quello che porti."

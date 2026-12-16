@@ -40,6 +40,10 @@ var _tween: Tween
 var _stand: float = 0.0
 var _paying: float = 0.0
 var _bill: float = 0.0
+var _mat_t: float = 0.0
+var _streak: int = 0
+## Something was paid in since the farm was last saved.
+var _dirty: bool = false
 var _poll: float = 0.0
 ## True once the panel was opened from this pad (until the farmer steps off).
 var _opened: bool = false
@@ -176,15 +180,16 @@ func _refresh_labels() -> void:
 		_title.text = tr("%d to buy now" % n) if n > 0 else ""
 		return
 	var lvl := level()
-	var price := cost()
+	# (play-test 20: what is left to pay; the pad keeps what it was given)
+	var price := GameState.upgrade_remaining_cost(data)
 	var mats := GameState.upgrade_materials(data, lvl) if lvl < data.max_level else {}
 	var can := GameState.can_buy_upgrade(data)
-	var sig2 := "%d %d %s %s %s" % [lvl, mini(GameState.money, price), can, _mats_text(mats), TranslationServer.get_locale()]
+	var sig2 := "%d %d %d %s %s %s" % [lvl, price, signi(GameState.money), can, _mats_text(mats), TranslationServer.get_locale()]
 	if sig2 == _signature:
 		return
 	_signature = sig2
 	tile.set_icon(data.icon)
-	tile.set_caption(GameState.format_money(price), PadTile.INK if GameState.money >= price else RED, UiKit.item_icon(&"cash"))
+	tile.set_caption(GameState.format_money(price), PadTile.INK if GameState.money > 0 or price == 0 else RED, UiKit.item_icon(&"cash"))
 	tile.ready_pulse = can
 	_title.text = "%s %d/%d" % [tr(data.display_name), lvl, data.max_level]
 	# One badge per material of the next level (they change from level to level).
@@ -197,9 +202,10 @@ func _refresh_labels() -> void:
 		var badge := Badge.new()
 		badge.set_icon(UiKit.item_icon(id))
 		badge.set_pixel_offset(Vector2(0, rows))
-		var have := GameState.count_materials(id)
-		badge.set_text("%d/%d" % [mini(have, int(mats[key])), int(mats[key])])
-		badge.set_ink(UiKit.TEXT_DARK if have >= int(mats[key]) else RED)
+		# How many it has been given; red while the rest is not at hand.
+		var given := GameState.upgrade_delivered(data, id)
+		badge.set_text("%d/%d" % [mini(given, int(mats[key])), int(mats[key])])
+		badge.set_ink(UiKit.TEXT_DARK if given + GameState.count_materials(id) >= int(mats[key]) else RED)
 		_tag.add_child(badge)
 		_badges[id] = badge
 		rows += 58.0
@@ -209,7 +215,7 @@ func _refresh_labels() -> void:
 func _mats_text(mats: Dictionary) -> String:
 	var out := ""
 	for key in mats:
-		out += "%s%d/" % [key, mini(GameState.count_materials(StringName(key)), int(mats[key]))]
+		out += "%s%d+%d/" % [key, GameState.upgrade_delivered(data, StringName(key)), mini(GameState.count_materials(StringName(key)), int(mats[key]))]
 	return out
 
 
@@ -243,7 +249,12 @@ func _physics_process(delta: float) -> void:
 		_stand = 0.0
 		_paying = 0.0
 		_opened = false
+		_streak = 0
 		border.show_state(false, false, 0.0)
+		if _dirty:
+			# (what the pad was given is kept: written once the farmer walks off)
+			_dirty = false
+			SaveManager.save_game()
 		return
 	var armed := _stand >= Config.UNLOCK_STAND_DELAY
 	if not armed:
@@ -258,24 +269,85 @@ func _physics_process(delta: float) -> void:
 			_opened = true
 			_open_panel()
 		return
-	if not GameState.can_buy_upgrade(data):
-		# Not enough yet: the bar shows how much of the price the farm has.
-		_paying = 0.0
-		border.show_state(true, true, minf(1.0, float(GameState.money) / maxf(1.0, cost())), true)
+	if not GameState.upgrade_open(data):
+		border.show_state(true, true, 0.0)
 		return
-	_paying += delta
-	border.show_state(true, true, _paying / PAY_SECONDS)
+	# Play-test 20: the pad takes what the farmer has, bit by bit, and keeps
+	# it (it took the whole level at once, or nothing): the money drains as
+	# on a building site, the materials come off the stack (then out of the
+	# hórreos) one by one.
+	var gave := _drain_money(delta, player)
+	gave = _pull_materials(delta, player) or gave
+	if gave:
+		_dirty = true
+		_signature = "-"
+		_refresh_labels()
+		EventBus.upgrade_progress.emit(upgrade_id)
+	var broke := GameState.money <= 0 and GameState.upgrade_remaining_cost(data) > 0 and GameState.upgrade_materials_at_hand(data) == 0
+	border.show_state(true, true, GameState.upgrade_fraction(data), broke)
+	if GameState.upgrade_paid_up(data):
+		# (the farmer stays on the pad: the next level starts after the stand delay again)
+		_stand = 0.0
+		_streak = 0
+		_dirty = false
+		if GameState.buy_upgrade(upgrade_id):
+			AudioManager.play("kaching", 1.0, -4.0)
+
+
+## Dollars from the wallet into the level, as fast as a building site takes them.
+func _drain_money(delta: float, player: Player) -> bool:
+	if GameState.upgrade_remaining_cost(data) <= 0 or GameState.money <= 0:
+		return false
+	var rate := maxf(cost() / Config.UNLOCK_DRAIN_SECONDS, Config.UNLOCK_MIN_DRAIN_RATE)
+	_paying += rate * delta
+	var amount := int(_paying)
+	if amount <= 0:
+		return false
+	_paying -= amount
+	if GameState.pay_into_upgrade(data, amount) <= 0:
+		return false
 	_bill -= delta
 	if _bill <= 0.0:
 		_bill = 0.08
 		Fx.fly_item(Pool.CASH, player.global_position + Vector3(0, 1.1, 0), global_position + Vector3(0, 0.25, 0))
 		AudioManager.play("cash", 1.3, -10.0)
-	if _paying >= PAY_SECONDS:
-		_paying = 0.0
-		# (the farmer stays on the pad: the next level starts after the stand delay again)
-		_stand = 0.0
-		if GameState.buy_upgrade(upgrade_id):
-			AudioManager.play("kaching", 1.0, -4.0)
+	return true
+
+
+## One material at a time: off the farmer's stack first, then out of the hórreos.
+func _pull_materials(delta: float, player: Player) -> bool:
+	if GameState.is_god_mode() or GameState.upgrade_missing(data).is_empty():
+		return false
+	var interval := Config.DROP_INTERVAL * TransferZone.speed_up(_streak)
+	_mat_t += delta
+	var gave := false
+	var guard := 0
+	while _mat_t >= interval and guard < 32:
+		guard += 1
+		var id := player.stack.pop_matching(func(x: StringName) -> bool: return GameState.upgrade_needed(data, x) > 0)
+		var from := player.stack.last_pop_position
+		if id == &"":
+			for s: ItemContainer in get_tree().get_nodes_in_group("storage"):
+				if not s.is_visible_in_tree():
+					continue
+				for key in GameState.upgrade_missing(data):
+					if s.count(StringName(key)) > 0:
+						id = StringName(key)
+						s.pop_id(id)
+						from = s.last_pop_position
+						break
+				if id != &"":
+					break
+		if id == &"":
+			break
+		_mat_t -= interval
+		_streak += 1
+		GameState.deliver_upgrade_material(data, id)
+		Fx.fly_item(id, from, global_position + Vector3(0, 0.3, 0))
+		AudioManager.play("thud", 1.1, -6.0)
+		gave = true
+	_mat_t = minf(_mat_t, interval)
+	return gave
 
 
 func _open_panel() -> void:
@@ -292,10 +364,10 @@ func _info() -> Dictionary:
 	var lvl := level()
 	rows.append(Tappable.row("Level", "%d/%d" % [lvl, data.max_level]))
 	if lvl < data.max_level:
-		rows.append(Tappable.bar("Price", mini(GameState.money, cost()), cost(), UiKit.item_icon(&"cash")))
+		rows.append(Tappable.bar("Price", GameState.upgrade_paid(data), cost(), UiKit.item_icon(&"cash")))
 		var mats := GameState.upgrade_materials(data, lvl)
 		for key in mats:
-			rows.append(Tappable.bar(Tappable.item_name(StringName(key)), mini(GameState.count_materials(StringName(key)), int(mats[key])), int(mats[key]), UiKit.item_icon(StringName(key))))
+			rows.append(Tappable.bar(Tappable.item_name(StringName(key)), mini(GameState.upgrade_delivered(data, StringName(key)), int(mats[key])), int(mats[key]), UiKit.item_icon(StringName(key))))
 		rows.append(Tappable.row("Next", PANEL.effect_text(data, lvl)))
-	rows.append({"note": "Stand on the pad to buy the next level. Materials come from your basket and the hórreos."})
+	rows.append({"note": "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."})
 	return {"title": data.display_name, "icon": data.icon, "description": data.description, "rows": rows}

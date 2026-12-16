@@ -42,6 +42,7 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest17_tests.gd").new().run(t)
 	await preload("res://tests/playtest18_tests.gd").new().run(t)
 	await preload("res://tests/playtest19_tests.gd").new().run(t)
+	await preload("res://tests/playtest20_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -622,8 +623,11 @@ func _stages() -> void:
 	var on_nav := NavigationServer3D.map_get_closest_point(map, pad.global_position)
 	t.check(on_nav.distance_to(pad.global_position) < 0.6, "the pad stands on walkable ground (%.2f m off)" % on_nav.distance_to(pad.global_position))
 	# Paying it half way puts scaffolding up and the stand keeps selling.
-	for k in int(stall.material_costs.get("log", 0)):
-		t._player.stack.push(&"log")
+	# (play-test 20: logs and stone)
+	for key in stall.material_costs:
+		for k in int(stall.material_costs[key]):
+			if t._player.stack.has_space_for(StringName(key)):
+				t._player.stack.push(StringName(key))
 	G.money = stall.money_cost / 2
 	t._teleport(pad.global_position)
 	await t._sim(1.5)
@@ -634,8 +638,12 @@ func _stages() -> void:
 		"while a stage is being paid scaffolding goes up and the old stand keeps selling")
 	var price0 := G.price_of(&"carrot")
 	G.money = stall.money_cost
+	for key in stall.material_costs:
+		for k in G.material_needed(stall, StringName(key)) - t._player.stack.count(StringName(key)):
+			if t._player.stack.has_space_for(StringName(key)):
+				t._player.stack.push(StringName(key))
 	t._teleport(pad.global_position)
-	await t._sim(2.5)
+	await t._sim(4.5)
 	t._teleport(Vector3(0, 0, 7))
 	await t._sim(1.5)
 	t.check(G.is_unlocked(&"stand_stall") and look.level() == 1 and look.stage_name() == "Farm Stall" and not scaffold.visible, "the last payment builds the Farm Stall")

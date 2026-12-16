@@ -200,7 +200,23 @@ func set_unlocked(on: bool, animate: bool) -> void:
 		_body.collision_layer = 0
 	if on and animate:
 		_step_out()
-		_rise()
+		# Play-test 20: it goes up course by course on the ruin of its plot.
+		if _standing:
+			_rise(plot_ruin_parts())
+
+
+## What stands on its plot before it is paid for: a course or two of stone in
+## the grass and one standing corner (Main puts it there; the building then
+## goes up on it). Nothing for a building that has no looks of its own.
+func plot_ruin_parts() -> Array:
+	if look_upgrades.is_empty():
+		return []
+	return BuildingLook.remnant(_wall_box(), Vector2(-1, -1), minf(back_height * 0.6, 1.9), hash(String(name)) % 61, false)
+
+
+## Everything the shell is made of (the time-lapse lays it course by course).
+func _shell_parts() -> Array:
+	return _wall_parts() + _roof_parts()
 
 
 # ---------------------------------------------------------------- appearing (play-test 10)
@@ -225,17 +241,16 @@ func _show_standing(animate: bool) -> void:
 		_before = MeshKit.instance(_before_parts(), "interior_before_%s_%s_%d_%d" % [style, room, int(size.x * 10), int(size.y * 10)])
 		_before.name = "Before"
 		add_child(_before)
+	var had_before := _before != null and _before.visible
 	if _before != null:
 		_before.visible = not _standing
 	if _standing and animate and is_inside_tree():
 		_step_out()
-		_shell.scale = Vector3(1.0, 0.05, 1.0)
-		var tw := _shell.create_tween()
-		tw.tween_property(_shell, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Fx.dust(global_position + Vector3(0, 0.3, 0))
-		Fx.confetti(global_position + Vector3(0, back_height, 0))
-		AudioManager.play("thud", 0.9, -4.0)
-		get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+		# Play-test 20: built on what stood there (the old walls, the heap of
+		# stone and the beams), course by course. It stretched up from a
+		# flat copy of itself.
+		_rise(_before_parts() if had_before else [])
+		get_tree().create_timer(0.3, false).timeout.connect(func() -> void:
 			get_tree().call_group("main", "rebake_navigation"))
 
 
@@ -366,14 +381,11 @@ func _step_out() -> void:
 			body.set("auto_move", null)
 
 
-## The new walls rise out of the ground with a puff of dust.
-func _rise() -> void:
-	scale = Vector3(1.0, 0.05, 1.0)
-	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Fx.dust(global_position + Vector3(0, 0.3, 0))
-	Fx.confetti(global_position + Vector3(0, back_height, 0))
-	AudioManager.play("thud", 0.9, -4.0)
+## Play-test 20: the walls and the roof go up as a time-lapse (BuildLapse) on
+## `old_parts`, what stood there before (`old_offset`: where that stood, seen
+## from the building's middle now). They rose out of the ground in one piece.
+func _rise(old_parts: Array = [], old_offset: Vector3 = Vector3.ZERO) -> void:
+	BuildLapse.play(self, _shell_parts(), old_parts, [_shell], Callable(), old_offset)
 
 
 ## Which of its sizes the building has now (-1: it does not grow).
@@ -438,33 +450,36 @@ func _ruin_top(x: float, z: float, tall: bool) -> float:
 func _on_upgrade() -> void:
 	var look := BuildingLook.tier(look_upgrades)
 	var t := grow_tier()
+	var shown := is_inside_tree() and is_visible_in_tree() and _standing and _on
 	if look != _look and (t == _tier or t < 0):
-		# Rebuilt in its new look (the same size).
+		# Rebuilt in its new look (the same size). Play-test 20: the new look
+		# goes up on the old one, which is its foundation.
+		var old: Array = _shell_parts() if shown else []
 		_look = look
 		_build_shell()
-		if is_inside_tree() and is_visible_in_tree() and _standing and _on:
-			BuildingLook.cheer(self, back_height)
+		if shown:
+			_rise(old)
 			if look == BuildingLook.PATCHED:
 				EventBus.banner.emit(tr("%s mended: a roof of thatch!") % tr(title))
 			elif look == BuildingLook.BUILT:
 				EventBus.banner.emit(tr("%s rebuilt in stone!") % tr(title))
 		return
-	_look = look
 	if t != _tier and t >= 0:
+		var old_parts: Array = _shell_parts() if shown else []
+		var old_z := position.z
+		_look = look
 		_tier = t
 		_resize(t)
 		_build_shell()
 		if is_inside_tree() and is_visible_in_tree():
 			_step_out()
-			_rise()
+			_rise(old_parts, Vector3(0, 0, old_z - position.z))
 			EventBus.banner.emit(tr("%s rebuilt: %s!" % [title, grow_name()]))
 			EventBus.camera_focus.emit(global_position, true)
-			# Baked once the walls have risen: while they are squashed to 5% of
-			# their height the bake takes them for floor, and walkers would
-			# head straight through the new house.
-			get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+			get_tree().create_timer(0.3, false).timeout.connect(func() -> void:
 				get_tree().call_group("main", "rebake_navigation"))
 		return
+	_look = look
 	_build_beds()
 
 
@@ -851,13 +866,17 @@ func _seed_hut_parts() -> Array:
 		x += 0.7
 	var s := size.y * 0.5
 	var ex := size.x * 0.5
-	# Sacks of seed and a barrel by the door (the counters fill the north and west walls).
-	for sk: Array in [[ex - 1.2, s - 0.45, Furniture.BURLAP], [ex - 0.5, s - 0.5, Furniture.BURLAP_D], [ex - 0.5, s - 1.15, Furniture.BURLAP]]:
+	# Sacks of seed and a barrel in the north-west corner, between the two
+	# rows of counters (play-test 20: they stood by the door, where the
+	# upgrades pad now lies, out of the way).
+	var cx := -ex + 0.5
+	var cz := -s + 0.45
+	for sk: Array in [[cx + 0.7, cz, Furniture.BURLAP], [cx, cz + 0.65, Furniture.BURLAP_D], [cx + 0.7, cz + 0.7, Furniture.BURLAP]]:
 		var col: Color = sk[2]
 		p.append(K.sph(0.5, Vector3(sk[0], 0.3, sk[1]), col, Vector3(0.62, 0.62, 0.62)))
 		p.append(K.box(Vector3(0.16, 0.07, 0.24), Vector3(sk[0], 0.62, sk[1]), col.darkened(0.2)))
-	p.append(K.sph(0.5, Vector3(ex - 0.85, 0.78, s - 0.6), Furniture.BURLAP, Vector3(0.58, 0.55, 0.62), Vector3(0, 20, 0)))
-	var b := Vector3(ex - 0.55, 0, 0.4)
+	p.append(K.sph(0.5, Vector3(cx + 0.4, 0.78, cz + 0.4), Furniture.BURLAP, Vector3(0.58, 0.55, 0.62), Vector3(0, 20, 0)))
+	var b := Vector3(cx + 0.05, 0, cz + 0.02)
 	p.append(K.cyl(0.36, 0.3, 0.8, b + Vector3(0, 0.4, 0), Models.WOOD, Vector3.ZERO, 10))
 	p.append(K.cyl(0.38, 0.38, 0.06, b + Vector3(0, 0.25, 0), Models.DARK, Vector3.ZERO, 10))
 	p.append(K.cyl(0.38, 0.38, 0.06, b + Vector3(0, 0.62, 0), Models.DARK, Vector3.ZERO, 10))

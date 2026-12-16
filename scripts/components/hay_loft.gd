@@ -18,7 +18,11 @@ var hay: PileContainer
 func _ready() -> void:
 	add_to_group("item_sources")
 	add_to_group("hay_lofts")
-	add_child(MeshKit.instance(_parts(), "hay_loft_v8"))
+	var look := MeshKit.instance(_parts(), "hay_loft_v8")
+	# Play-test 20: a hair clear of the barn's wall: the loft's back board lay
+	# in the wall's own plane and the two flickered (devtools/flicker_check).
+	look.position.z = 0.006
+	add_child(look)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

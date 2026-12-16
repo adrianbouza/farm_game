@@ -4618,3 +4618,35 @@ msgstr "Un saco de semillas de calabaza. Pasa por una celda abonada: un saco sie
 msgid "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."
 msgstr "Un saco de semillas de fresa. Pasa por una celda abonada: un saco siembra toda la parcela."
 
+msgid "Its materials are all in."
+msgstr "Ya tiene todos sus materiales."
+
+msgid ". It keeps what you gave it."
+msgstr ". Guarda lo que ya le diste."
+
+msgid "Give\n"
+msgstr "Dar\n"
+
+msgid "Give  "
+msgstr "Dar  "
+
+msgid "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."
+msgstr "Párate en la plataforma para pagar: guarda lo que le das. Los materiales salen de tu pila y luego de los hórreos."
+
+msgid "Chop 3 logs in the Old Copse"
+msgstr "Corta 3 troncos en la Arboleda vieja"
+
+msgid "Break 3 stones from the Field Stones"
+msgstr "Saca 3 piedras de las Piedras del campo"
+
+msgid "The old seed store, mended with a few logs and stones round the seed counters. Its upgrades rebuild it in stone."
+msgstr "El viejo almacén de semillas, arreglado con unos troncos y piedras alrededor de los mostradores de semillas. Sus mejoras lo reconstruyen en piedra."
+
+msgid "Old Copse"
+msgstr "Arboleda vieja"
+
+msgid "Field Stones"
+msgstr "Piedras del campo"
+
+msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
+msgstr "Cada edificio se levanta sobre su ruina y lleva madera y piedra: primero troncos y piedra, de la Arboleda vieja y las Piedras del campo, luego tablones y ladrillos. La plataforma guarda lo que le traes."

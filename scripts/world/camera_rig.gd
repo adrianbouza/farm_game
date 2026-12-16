@@ -8,7 +8,14 @@ extends Node3D
 ## Areas that are always in bounds (the commons south of the road).
 @export var extra_rects: Array[Rect2] = []
 
+const DISTANCE := 70.0
+const NEAR := 30.0
+
 var camera: Camera3D
+## Play-test 20: the camera moves in whole screen pixels. Gliding by
+## fractions of a pixel, every thin line of the farm (outlines, furrows, floor
+## tiles) fell on other pixels each frame and the whole picture shimmered.
+var pixel_snap: bool = true
 
 var _focus_pos: Vector3
 var _focus_left: float = 0.0
@@ -22,10 +29,13 @@ func _ready() -> void:
 	add_to_group("camera_rig")
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.near = 0.5
+	# Play-test 20: the camera stands 70 m off and nothing it shows is nearer
+	# than 40 m; with the near plane at 0.5 the sun's shadow map also covered
+	# that empty stretch, with coarser texels (blocky, crawling shadow edges).
+	camera.near = NEAR
 	camera.far = 220.0
 	camera.basis = Basis(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG)) * Basis(Vector3.RIGHT, -deg_to_rad(Config.CAMERA_PITCH_DEG))
-	camera.position = camera.basis.z * 70.0
+	camera.position = camera.basis.z * DISTANCE
 	add_child(camera)
 	camera.make_current()
 	EventBus.camera_focus.connect(_on_focus)
@@ -98,6 +108,25 @@ func _on_focus(world_pos: Vector3, big: bool) -> void:
 	_focus_grace = 0.25
 
 
+## Puts the camera on the nearest whole pixel of the screen (across and up).
+func _snap_to_pixels() -> void:
+	var home := global_position + global_basis * (camera.basis.z * DISTANCE)
+	if not pixel_snap:
+		return
+	var px := pixel_size()
+	var right := camera.global_basis.x
+	var up := camera.global_basis.y
+	var x := home.dot(right)
+	var y := home.dot(up)
+	camera.global_position = home + right * (snappedf(x, px) - x) + up * (snappedf(y, px) - y)
+
+
+## Metres of the world one pixel of the screen shows (the window's own
+## pixels: the 3D picture is drawn at that size, whatever the UI's scale).
+func pixel_size() -> float:
+	return camera.size / maxf(float(get_window().size.y), 1.0)
+
+
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.001)
 	var player := GameState.player() as Player
@@ -114,7 +143,15 @@ func _process(delta: float) -> void:
 			target = _focus_pos
 	_pullback = maxf(0.0, _pullback - real)
 	global_position = global_position.lerp(target, 1.0 - exp(-real / Config.CAMERA_FOLLOW_LAG))
-	camera.size = lerpf(camera.size, _desired_size(), 1.0 - exp(-real * (5.0 if _pullback > 0.0 else 2.5)))
+	# (and it comes to rest: the tail of the glide never ended, so the picture
+	# kept creeping for seconds after the farmer had stopped)
+	if global_position.distance_squared_to(target) < 0.000004:
+		global_position = target
+	var want := _desired_size()
+	camera.size = lerpf(camera.size, want, 1.0 - exp(-real * (5.0 if _pullback > 0.0 else 2.5)))
+	if absf(camera.size - want) < 0.002:
+		camera.size = want
+	_snap_to_pixels()
 	var lift := portrait_offset()
 	if _shake_left > 0.0:
 		_shake_left -= real

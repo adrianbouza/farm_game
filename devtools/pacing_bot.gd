@@ -148,6 +148,8 @@ func _on_unlocked(id: StringName) -> void:
 func _bought(kind: String, id: String, value: int) -> void:
 	_reach.clear()
 	_commit_until = 0.0
+	if id == _fetch_id:
+		_fetch_id = ""
 	var gap := time_s - last_buy
 	var options := _candidates(false).size()
 	rows.append([time_s, kind, id, value, gap, options, GameState.money])
@@ -201,7 +203,24 @@ func _candidates(affordable_only: bool) -> Array:
 		if u.id == &"bigger_hut" and (GameState.hut_has_room() or GameState.open_jobs().is_empty()):
 			continue
 		if level < u.max_level and _upgrade_open(u):
-			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_cost(u, level), "mats": {}, "pos": null, "id": String(u.id)})
+			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_remaining_cost(u), "mats": {}, "pos": null, "id": String(u.id)})
+		elif level < u.max_level and GameState.upgrade_open(u) and (u.building or _journal_upgrade() == u.id):
+			# Play-test 20: a building's own stage (and the level the Farm
+			# Journal asks for) is worth a trip for its logs and stone: they
+			# are carried to its pad, which keeps what it is given.
+			var mats := {}
+			var missing := GameState.upgrade_missing(u)
+			for key in missing:
+				var id := StringName(key)
+				var stored := GameState.count_materials(id) - player.stack.count(id)
+				var need := mini(int(missing[key]) - stored, player.stack.get_capacity())
+				if need > 0:
+					mats[id] = need
+			var at: Variant = null
+			for pad: UpgradePad in get_tree().get_nodes_in_group(UpgradePad.GROUP):
+				if pad.upgrade_id == u.id and pad.is_shown():
+					at = pad.global_position
+			out.append({"kind": "stage", "node": u, "left": GameState.upgrade_remaining_cost(u), "mats": mats, "pos": at, "id": String(u.id)})
 	# Workers: hired at the Workers Hut while it has room.
 	var hut := UpgradeStation.hut(get_tree())
 	if hut != null and hut.is_open():
@@ -227,12 +246,18 @@ func _candidates(affordable_only: bool) -> Array:
 		return true)
 
 
+## The upgrade the Farm Journal asks for now (&"" when it asks for something else).
+func _journal_upgrade() -> StringName:
+	var g := GoalTracker.current()
+	return g.target if g != null and g.kind == &"upgrade" else &""
+
+
 ## An upgrade counts as on offer when only money stands between it and the player.
 func _upgrade_open(u: UpgradeData) -> bool:
 	var level := GameState.get_upgrade_level(u.id)
 	var had := GameState.money
-	GameState.money = maxi(had, GameState.upgrade_cost(u, level))
-	var ok := GameState.can_buy_upgrade(u)
+	GameState.money = maxi(had, GameState.upgrade_remaining_cost(u))
+	var ok := level < u.max_level and GameState.can_buy_upgrade(u)
 	GameState.money = had
 	return ok
 
@@ -447,16 +472,27 @@ func _grass_trip() -> bool:
 
 
 func _gather(id: StringName) -> GatherArea:
+	# (play-test 20: of the open ones, the nearest with something ready: the
+	# copse by the farm, or the Woodlot)
+	var best: GatherArea = null
+	var best_d := INF
 	for g: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
-		if g.item_id() == id and g.is_visible_in_tree() and _reachable(g.to_global(Vector3(g.points[0].x, 0, g.points[0].y))):
-			return g
-	return null
+		if g.item_id() == id and g.is_visible_in_tree() and (g.gate_id == &"" or GameState.is_unlocked(g.gate_id)) \
+				and _reachable(g.to_global(Vector3(g.points[0].x, 0, g.points[0].y))):
+			var d := g.centre().distance_to(player.global_position) + (0.0 if g.has_ready() else 1000.0)
+			if d < best_d:
+				best_d = d
+				best = g
+	return best
 
 
 ## Can the farmer walk there (is it behind a closed gate)? Asked of the
 ## navigation mesh, remembered until the next purchase.
 var _reach: Dictionary = {}
 var _commit_id: String = ""
+## The purchase whose materials are being fetched, and until when it comes first.
+var _fetch_id: String = ""
+var _fetch_until: float = 0.0
 var _commit_until: float = 0.0
 
 func _reachable(to: Vector3) -> bool:
@@ -573,12 +609,39 @@ func _plan() -> void:
 				return
 		_work()
 		return
+	# Play-test 20: what the Farm Journal asks for next takes logs and stone:
+	# they are fetched and carried to its pad while the money is still being
+	# earned (the pad keeps them), as a player does who has nothing to buy.
+	var wanted := GoalTracker.current()
+	if wanted != null and (wanted.kind == &"unlock" or wanted.kind == &"restore" or wanted.kind == &"upgrade"):
+		for c: Dictionary in _candidates(false):
+			if c["id"] != String(wanted.target) or c["kind"] == "upgrade" or c["kind"] == "hire" or (c["mats"] as Dictionary).is_empty():
+				continue
+			var can_get := true
+			for item: StringName in c["mats"]:
+				can_get = can_get and _can_get(item)
+			if can_get and _go_buy(c):
+				return
+	# A purchase the farmer went to fetch logs or stone for is
+	# finished before anything else is bought (for up to 4 minutes). The
+	# small upgrades used to take the money while the stack filled, the
+	# purchase was no longer in reach and what had been fetched was put away.
+	if _fetch_id != "" and time_s < _fetch_until:
+		for c: Dictionary in _candidates(false):
+			if c["id"] != _fetch_id or c["kind"] == "upgrade" or c["kind"] == "hire":
+				continue
+			# (its materials are in and only money is missing: back to the list)
+			if (c["mats"] as Dictionary).is_empty() and int(c["left"]) > GameState.money:
+				break
+			if _go_buy(c):
+				return
+	_fetch_id = ""
 	# Once on the way to a purchase, finish it (for up to 25 s) before
 	# looking at the list again; otherwise two far-apart choices can swap
 	# places for ever.
 	if time_s < _commit_until:
 		for c: Dictionary in can:
-			if c["pos"] == null:
+			if c["pos"] == null and c["kind"] != "stage":
 				# Upgrades, hiring and training need no walking: they never wait.
 				_buy_now(c)
 				return
@@ -591,13 +654,16 @@ func _plan() -> void:
 			if c["kind"] == "upgrade" and c["id"] == String(goal.target) and _go_buy(c):
 				return
 	for c: Dictionary in can:
-		if c["pos"] == null:
+		if c["pos"] == null and c["kind"] != "stage":
 			_buy_now(c)
 			return
 		if _go_buy(c):
 			if c["id"] != _commit_id or time_s >= _commit_until + 5.0:
 				_commit_id = c["id"]
 				_commit_until = time_s + 25.0
+			if not (c["mats"] as Dictionary).is_empty() and _fetch_id != c["id"]:
+				_fetch_id = c["id"]
+				_fetch_until = time_s + 240.0
 			return
 	_work()
 
@@ -670,7 +736,9 @@ func _worth(c: Dictionary) -> int:
 	var v := int(c["left"])
 	var mats: Dictionary = c["mats"]
 	for item: StringName in mats:
-		v += maxi(0, int(mats[item]) - player.stack.count(item)) * maxi(1, GameState.price_of(item))
+		# (play-test 20: logs and stone from the trees and rocks cost a walk, not money)
+		var each := 1 if _gather(item) != null else maxi(1, GameState.price_of(item))
+		v += maxi(0, int(mats[item]) - player.stack.count(item)) * each
 	return v
 
 
@@ -692,7 +760,27 @@ func _go_buy(c: Dictionary) -> bool:
 			return false
 		_buy_now(c)
 		return true
+	if c["kind"] == "stage":
+		# What is at hand goes in now (the Give button of the building's card).
+		var u: UpgradeData = c["node"]
+		if c["pos"] == null and GameState.upgrade_materials_at_hand(u) > 0 and not _fetching(c):
+			GameState.deposit_upgrade_materials(u)
+		if GameState.can_buy_upgrade(u) and c["pos"] == null:
+			GameState.buy_upgrade(u.id)
+			return true
+		if (c["mats"] as Dictionary).is_empty() and GameState.upgrade_remaining_cost(u) > GameState.money and c["pos"] == null:
+			return false
 	var mats: Dictionary = c["mats"]
+	# Play-test 20: a full stack that holds some of what is asked for is
+	# carried there now (the pad keeps it); the rest is another trip. (Logs
+	# and stone for one building are more than the first basket holds.)
+	var carried := 0
+	for item: StringName in mats:
+		carried += player.stack.count(item)
+	if carried > 0 and player.stack.is_full():
+		if c["pos"] == null:
+			return GameState.deposit_upgrade_materials(c["node"]) > 0 if c["kind"] == "stage" else false
+		return _walk(c["pos"], "bring to %s" % c["id"])
 	for item: StringName in mats:
 		var have := player.stack.count(item)
 		if have >= int(mats[item]) or (have > 0 and player.stack.is_full()):
@@ -713,6 +801,8 @@ func _go_buy(c: Dictionary) -> bool:
 		if _field(item) == null and _gather(item) == null and not _source_ready(item):
 			return false
 		return _obtain(item)
+	if c["pos"] == null:
+		return GameState.deposit_upgrade_materials(c["node"]) > 0 if c["kind"] == "stage" else false
 	return _walk(c["pos"], "buy %s" % c["id"])
 
 

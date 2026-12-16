@@ -1374,34 +1374,46 @@ static func parts(id: String) -> Array:
 				K.box(v(0.18, 0.18, 0.035), v(0.22, 0.92, 0), Models.RED, v(0, 0, 45))]
 		# ------------------------------------------------------------ upgrade icons
 		"up_hut":
-			# Bigger Hut (play-test 14, redrawn): a log cabin with a gable roof,
-			# a chimney, two workers at its door and a gold plus.
-			var roof := Color("b5462a")
-			var uh: Array = [K.box(v(1.7, 0.08, 1.3), v(0, 0.04, 0), Models.WOOD_D)]
-			for i in 4:                       # log walls: alternating tones
-				uh.append(K.box(v(1.5, 0.22, 1.1), v(0, 0.19 + i * 0.22, 0), Models.WOOD if i % 2 == 0 else Models.WOOD_L))
-			for sx: float in [-1.0, 1.0]:     # the gable ends and the two roof slopes
-				uh.append(K.box(v(0.05, 0.4, 0.75), v(0.73 * sx, 1.14, 0), Models.WOOD_L, v(45, 0, 0)))
-				uh.append(K.box(v(1.8, 0.1, 0.86), v(0, 1.25, 0.3 * sx), roof, v(36 * sx, 0, 0)))
+			# Bigger Hut (play-test 20, redrawn as the hut the farm has): granite
+			# walls, a thatched gable roof over the door, one farmhand in a straw
+			# hat beside it and a gold plus. Few, large shapes: it is read at the
+			# size of a thumbnail.
+			var thatch := Color("e2b750")
+			var thatch_d := Color("b98a2f")
+			var uh: Array = [K.box(v(1.5, 0.9, 1.3), v(0, 0.45, 0), GRANITE[0])]
+			# (stones of other tones, proud of the two walls the icon shows)
+			for st: Array in [[-0.5, 0.2, 0.4, 0.26, 1], [0.5, 0.2, 0.36, 0.24, 3], [0.52, 0.62, 0.4, 0.26, 2], [-0.55, 0.66, 0.3, 0.22, 3]]:
+				uh.append(K.box(v(st[2], st[3], 0.04), v(st[0], st[1], 0.65), GRANITE[st[4]]))
+			for st: Array in [[-0.35, 0.22, 0.44, 0.26, 2], [0.3, 0.5, 0.4, 0.26, 3], [-0.2, 0.72, 0.36, 0.2, 1]]:
+				uh.append(K.box(v(0.04, st[3], st[2]), v(0.75, st[1], st[0]), GRANITE[st[4]]))
 			uh.append_array([
-				K.box(v(1.85, 0.08, 0.1), v(0, 1.52, 0), roof.darkened(0.25)),                       # ridge
-				K.box(v(0.26, 0.6, 0.26), v(-0.45, 1.5, -0.25), BRICK_D), K.box(v(0.32, 0.07, 0.32), v(-0.45, 1.8, -0.25), STONE_D),
-				K.box(v(0.36, 0.62, 0.05), v(-0.3, 0.33, 0.56), Models.WOOD_D),                       # door
-				K.sph(0.03, v(-0.18, 0.33, 0.6), Models.GOLD),
-				K.box(v(0.36, 0.3, 0.05), v(0.38, 0.55, 0.56), Color("8fd3ff")),                      # window
-				K.box(v(0.44, 0.06, 0.06), v(0.38, 0.38, 0.58), Models.WOOD_D),
+				K.prism(v(1.5, 0.75, 1.3), v(0, 1.27, 0), GRANITE_L),                                  # the gable
+				K.box(v(1.12, 0.14, 1.6), v(-0.46, 1.34, 0), thatch, v(0, 0, 45)),                     # two slopes of thatch
+				K.box(v(1.12, 0.14, 1.6), v(0.46, 1.34, 0), thatch, v(0, 0, -45)),
+				K.box(v(0.2, 0.12, 1.66), v(0, 1.76, 0), thatch_d),                                    # the ridge
+				K.box(v(0.42, 0.66, 0.06), v(0, 0.33, 0.66), Models.WOOD_D),                           # the door, its lintel
+				K.box(v(0.56, 0.1, 0.08), v(0, 0.71, 0.66), GRANITE_JOINT),
+				K.sph(0.035, v(0.13, 0.33, 0.7), Models.GOLD),
+				K.box(v(0.26, 0.24, 0.05), v(0, 1.2, 0.66), Color("8fd3ff")),                          # a window in the gable
+				K.box(v(0.34, 0.05, 0.07), v(0, 1.06, 0.67), Models.WOOD_D),
 			])
-			for k in 2:                       # two workers: overalls, a head, a straw hat
-				var x := -0.62 + k * 1.2
-				var z := 1.0 - k * 0.1
-				uh.append_array([
-					K.cyl(0.17, 0.2, 0.52, v(x, 0.3, z), [Models.BLUE, Models.GREEN][k], v(0, 0, 0), 10),
-					K.sph(0.17, v(x, 0.72, z), Color("f2c9a0")),
-					K.cyl(0.27, 0.27, 0.05, v(x, 0.85, z), Models.STRAW, v(0, 0, 0), 12),
-					K.cyl(0.13, 0.15, 0.13, v(x, 0.93, z), Models.STRAW, v(0, 0, 0), 10),
-				])
-			uh.append_array([K.box(v(0.62, 0.2, 0.2), v(0.95, 2.0, 0.2), Models.GOLD, v(0, 35, 0)),
-				K.box(v(0.2, 0.62, 0.2), v(0.95, 2.0, 0.2), Models.GOLD, v(0, 35, 0))])
+			# One farmhand by the door: boots, blue overalls, a white shirt, a straw hat.
+			var wx := -0.78
+			var wz := 1.05
+			uh.append_array([
+				K.cyl(0.2, 0.24, 0.5, v(wx, 0.25, wz), Models.BLUE, v(0, 0, 0), 12),
+				K.cyl(0.22, 0.2, 0.2, v(wx, 0.58, wz), Models.WHITE, v(0, 0, 0), 12),
+				K.sph(0.2, v(wx, 0.86, wz), Color("f2c9a0")),
+				K.cyl(0.36, 0.36, 0.05, v(wx, 1.0, wz), Models.STRAW, v(0, 0, 0), 14),
+				K.cyl(0.15, 0.19, 0.16, v(wx, 1.1, wz), Models.STRAW, v(0, 0, 0), 12),
+				K.cyl(0.2, 0.2, 0.04, v(wx, 1.05, wz), Models.RED, v(0, 0, 0), 12),
+			])
+			# (bands of darker straw across the slope the icon shows)
+			for i in 3:
+				uh.append(K.box(v(0.05, 0.15, 1.62), v(0.2 + i * 0.3, 1.6 - i * 0.3, 0), thatch_d, v(0, 0, -45)))
+			# The plus stands over the farmhand, clear of the roof: one more of them.
+			uh.append_array([K.box(v(0.66, 0.22, 0.16), v(wx - 0.05, 1.72, wz + 0.1), Models.GREEN, v(0, 35, 0)),
+				K.box(v(0.22, 0.66, 0.16), v(wx - 0.05, 1.72, wz + 0.1), Models.GREEN, v(0, 35, 0))])
 			return uh
 		"up_scythe":
 			return [K.box(v(0.07, 0.95, 0.07), v(0, 0.48, 0), Models.WOOD_D, v(0, 0, -18)), K.box(v(0.55, 0.12, 0.04), v(-0.12, 0.92, 0), Models.GREY_L, v(0, 0, 12)), K.box(v(0.2, 0.08, 0.04), v(-0.42, 0.82, 0), Models.GREY_L, v(0, 0, 50))]

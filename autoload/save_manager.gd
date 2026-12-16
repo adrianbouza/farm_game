@@ -150,6 +150,7 @@ func build_save() -> Dictionary:
 		"upgrades": GameState.upgrades,
 		"helper_levels": GameState.helper_levels,
 		"shelf_levels": GameState.shelf_levels,
+		"upgrade_progress": GameState.upgrade_progress,
 		"containers": GameState.collect_containers(),
 		"cash_pad_value": GameState.cash_pad_value,
 		"income_history": GameState.income_history,
@@ -459,6 +460,9 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 14:
 		_migrate_v14(data)
 		version = 14
+	if version < 15:
+		_migrate_v15(data)
+		version = 15
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
@@ -949,6 +953,17 @@ func _migrate_v12(data: Dictionary) -> void:
 ## built it in stone, four made it fine). A farm keeps the look it had: the
 ## stages that look took are given to it. (They also set how far its upgrades
 ## go: levels already bought above that are kept.)
+## Play-test 20: a restoration has no rubble to clear any more (its stage 0):
+## the ruin is what the building goes up on. A site that had not been cleared
+## starts at its first real stage.
+func _migrate_v15(data: Dictionary) -> void:
+	var rest: Dictionary = data.get("restoration", {}) if data.get("restoration") is Dictionary else {}
+	for id in rest:
+		if rest[id] is Dictionary and int((rest[id] as Dictionary).get("stage", 0)) < 1:
+			(rest[id] as Dictionary)["stage"] = 1
+	data["restoration"] = rest
+
+
 func _migrate_v14(data: Dictionary) -> void:
 	var ups: Dictionary = data.get("upgrades", {}) if data.get("upgrades") is Dictionary else {}
 	var n := 0
@@ -1153,6 +1168,13 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	GameState.upgrades = _int_dict(data.get("upgrades", {}))
 	GameState.helper_levels = _int_dict(data.get("helper_levels", {}))
 	GameState.shelf_levels = _int_dict(data.get("shelf_levels", {}))
+	# Play-test 20: what was paid towards the next level of each upgrade.
+	var paid: Variant = data.get("upgrade_progress", {})
+	if typeof(paid) == TYPE_DICTIONARY:
+		for id in paid:
+			if typeof(paid[id]) == TYPE_DICTIONARY:
+				GameState.upgrade_progress[String(id)] = {"money": int((paid[id] as Dictionary).get("money", 0)),
+					"mats": _int_dict((paid[id] as Dictionary).get("mats", {}))}
 	var conts: Dictionary = data.get("containers", {})
 	for id in conts:
 		GameState.saved_containers[String(id)] = _int_dict(conts[id])
@@ -1185,7 +1207,7 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 		for id in rest:
 			var src: Dictionary = rest[id]
 			GameState.restoration[String(id)] = {
-				"stage": int(src.get("stage", 0)), "money": int(src.get("money", 0)),
+				"stage": maxi(1, int(src.get("stage", 1))), "money": int(src.get("money", 0)),
 				"hearts": int(src.get("hearts", 0)), "mats": _int_dict(src.get("mats", {}))}
 	for key in ["pens", "orders", "production"]:
 		var d: Variant = data.get(key, {})

@@ -177,14 +177,18 @@ func _workers_hut() -> void:
 		and not G.is_unlocked(&"gate_woodlot"), "its pad shows once %s are bought, with the Woodlot still shut" % ", ".join(order))
 	var u := G.unlocks[&"helper_hut"] as UnlockData
 	G.money = u.money_cost
+	# (play-test 20: a few logs and stones, from the copse and the field stones)
+	for key in u.material_costs:
+		for k in int(u.material_costs[key]):
+			t._player.stack.push(StringName(key))
 	t._teleport(pad.global_position)
-	await t._sim(3.0)
-	t.check(G.is_unlocked(&"helper_hut"), "and $%d builds it, no logs needed" % u.money_cost)
+	await t._sim(4.5)
+	t.check(G.is_unlocked(&"helper_hut"), "and $%d with a few logs and stones builds it, the Woodlot still shut" % u.money_cost)
 
 
 
 func _money_first() -> void:
-	print("\n[play-test 13] a building goes up for money alone; its upgrades take materials too")
+	print("\n[play-test 13] a building takes money, wood and stone (play-test 20); its upgrades take materials too")
 	var G := GameState
 	var bad: Array = []
 	var ids: Array = [&"seed_hut", &"helper_hut", &"stone_mill", &"house_kitchen", &"house_bakehouse", &"house_jam_room", &"loading_bay"]
@@ -192,9 +196,11 @@ func _money_first() -> void:
 		ids.append(StringName("horreo_%d" % k))
 	for id: StringName in ids:
 		var u := G.unlocks.get(id) as UnlockData
-		if u == null or not u.material_costs.is_empty() or u.money_cost <= 0:
+		# (play-test 20: money, and wood and stone)
+		var mats: Dictionary = u.material_costs if u != null else {}
+		if u == null or u.money_cost <= 0 or not (mats.has("log") or mats.has("plank")) or not (mats.has("stone") or mats.has("brick")):
 			bad.append(id)
-	t.check(bad.is_empty(), "the first build of every building and hórreo is money only (%s)" % ", ".join(bad))
+	t.check(bad.is_empty(), "the first build of every building and hórreo takes money, wood and stone (%s)" % ", ".join(bad))
 	bad.clear()
 	for id: StringName in [&"fertiliser", &"hardy_seeds", &"seed_deals", &"golden_crops", &"bigger_hut", &"team_spirit", &"stone_mill_speed",
 			&"sauce_kitchen_speed", &"horreo_capacity", &"better_deals", &"big_troughs", &"pie_recipe", &"cake_recipe"]:

@@ -34,6 +34,8 @@ const DROP_LINE := 0.07
 const DROP_INK := Color(1.0, 0.97, 0.86, 0.92)
 const DROP_WASH := Color(1.0, 0.97, 0.86, 0.13)
 const DROP_LIT := Color(1.0, 0.97, 0.86, 0.34)
+## How high a drop zone's line lies (its wash 4 mm under it).
+const DROP_TOP := 0.052
 const RIM := Color("7a5532")
 const FACE := Color("f6ead0")
 const INK := Color("4a3222")
@@ -139,7 +141,10 @@ static func drop_meshes(sz: Vector2, segs: int = 6) -> Array:
 	line.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wash := SurfaceTool.new()
 	wash.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var y := 0.03
+	# Play-test 20: above any floor and its tiles (the Farm Stand's lie up to
+	# 0.039 high: the line lay in the floor's own plane, flickering, and under
+	# the tiles).
+	var y := DROP_TOP
 	var m := outer.size()
 	for i in m:
 		var j := (i + 1) % m

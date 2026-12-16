@@ -32,15 +32,18 @@ func _materials() -> void:
 		"the Woodlot ($%d) and the Quarry ($%d) open early and cheap" % [wood.money_cost, quarry.money_cost])
 	# Play-test 13: a building goes up for money alone (a wooden hut); its
 	# upgrades take the materials (tests/playtest13_tests.gd).
-	var plain := true
+	# Play-test 20: every building takes wood and stone, the first huts too
+	# (a copse and a few field stones are on the farm from the start).
+	var both := true
 	for id: StringName in [&"seed_hut", &"stone_mill", &"house_kitchen", &"horreo_1", &"loading_bay", &"house_bakehouse", &"house_jam_room"]:
-		plain = plain and _unlock_data(id).material_costs.is_empty()
-	t.check(plain, "(play-test 13) building pads are money only again: their upgrades take the materials")
+		var mats: Dictionary = _unlock_data(id).material_costs
+		both = both and (mats.has("log") or mats.has("plank")) and (mats.has("stone") or mats.has("brick"))
+	t.check(both, "(play-test 20) every building pad takes wood and stone")
 	# Play-test 13: the Workers Hut comes before there is any wood: money only,
 	# right after the wheat seeds; its Bigger Hut levels take the materials.
 	var hut := _unlock_data(&"helper_hut")
-	t.check(hut.material_costs.is_empty() and hut.prerequisites == [&"seeds_wheat"],
-		"the Workers Hut is money only, right after the wheat seeds (%s)" % [hut.prerequisites])
+	t.check(int(hut.material_costs.get("log", 0)) > 0 and int(hut.material_costs.get("stone", 0)) > 0 and hut.prerequisites == [&"seeds_wheat"],
+		"the Workers Hut takes a few logs and stones, right after the wheat seeds (%s)" % [hut.prerequisites])
 	# The guide sends the farmer to chop logs for the Workers Hut.
 	GameState.unlock(&"block_2")
 	GameState.unlock(&"seeds_wheat")
@@ -68,12 +71,17 @@ func _seed_hut() -> void:
 	for p: Node in t.get_tree().get_nodes_in_group("unlock_pads"):
 		if p.get("unlock_id") == &"seed_hut":
 			pad = p as UnlockPad
-	t.check(pad != null and pad.is_visible_in_tree() and u.material_costs.is_empty(), "the hut's pad is out after the wheat seeds, money only (play-test 13)")
+	t.check(pad != null and pad.is_visible_in_tree() and u.material_costs.has("log") and u.material_costs.has("stone"),
+		"the hut's pad is out after the wheat seeds; it takes a few logs and stones (play-test 20)")
 	GameState.money = 1000
+	for key in u.material_costs:
+		for k in int(u.material_costs[key]):
+			t._player.stack.push(StringName(key))
 	if pad != null:
 		t._teleport(pad.global_position)
 	await t._sim(4.0)
-	t.check(GameState.is_unlocked(&"seed_hut") and hut.is_standing(), "standing on it with $%d builds the hut" % u.money_cost)
+	await t._lapse_end()
+	t.check(GameState.is_unlocked(&"seed_hut") and hut.is_standing(), "standing on it with $%d and its logs and stones builds the hut" % u.money_cost)
 	var sign := hut.get_node_or_null("Shell/SeedSign") as Node3D
 	var board := Vector2.ZERO
 	if sign != null:
