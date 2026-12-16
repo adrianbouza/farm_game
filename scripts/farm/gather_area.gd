@@ -11,6 +11,10 @@ extends Node3D
 ## Where the area's signpost stands (local).
 ## v5: the unlock that opens this area ("" = always open).
 @export var gate_id: StringName = &""
+## False: too small to feed vehicle orders (play-test 20: the copse and the
+## field stones give the first logs and stones for building; a pickup does
+## not ask for them).
+@export var feeds_orders: bool = true
 @export var sign_position: Vector3 = Vector3.ZERO
 
 
@@ -98,6 +102,17 @@ func ready_count() -> int:
 		if int(node["left"]) > 0:
 			n += 1
 	return n
+
+
+## The middle of its trees or rocks (the node itself may stand anywhere).
+func centre() -> Vector3:
+	if points.is_empty():
+		return global_position
+	var sum := Vector2.ZERO
+	for p in points:
+		sum += p
+	sum /= points.size()
+	return global_position + Vector3(sum.x, 0, sum.y)
 
 
 func has_ready() -> bool:

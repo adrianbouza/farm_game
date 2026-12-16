@@ -35,7 +35,8 @@ func _ready() -> void:
 		var was := _look
 		_build_model()
 		if _look != was:
-			BuildingLook.cheer(self, 2.6))
+			# (play-test 20: the new look goes up on the old one)
+			rise(BuildingLook.parts_of("horreo", was)))
 	EventBus.pads_changed.connect(_build_model)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -171,6 +172,16 @@ static func overview_info() -> Dictionary:
 		"title": "Hórreos",
 		"description": "Each hórreo holds one kind of item. Push items in at the east side, pull them out at the west side.",
 		"rows": rows}
+
+
+## Play-test 20: the granary goes up course by course (on `old_parts`, what
+## stood there). Main calls this when it is paid for.
+func rise(old_parts: Array = []) -> bool:
+	var parts := BuildingLook.parts_of("horreo", _look)
+	if parts.is_empty() or _model == null:
+		return false
+	BuildLapse.play(self, parts, old_parts, [_model])
+	return true
 
 
 ## Its model for the look it has now (built again only when that changed).

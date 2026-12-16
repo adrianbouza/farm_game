@@ -419,14 +419,26 @@ static func model(model_id: String, t: int) -> Node3D:
 	var parts: Array = Models.parts(model_id)
 	if t == BUILT or parts.is_empty() or ResourceLoader.exists("res://scenes/models/%s.tscn" % model_id):
 		return MeshKit.model(model_id)
-	if t == RUIN and RUIN_WALLS.has(model_id):
-		parts = ruin_model(model_id, parts)
-	elif t == RUIN or t == PATCHED:
+	if t == RUIN and not RUIN_WALLS.has(model_id):
 		t = PATCHED
-		parts = patched(parts)
-	elif FLAG_AT.has(model_id):
-		parts = parts + flag(FLAG_AT[model_id], 1.2)
-	return MeshKit.instance(parts, "look_%s_%d" % [model_id, t])
+	return MeshKit.instance(parts_of(model_id, t), "look_%s_%d" % [model_id, t])
+
+
+## The parts of model `model_id` with look `t`, as `model` builds them (the
+## time-lapse lays them course by course). Empty for an artist-made scene.
+static func parts_of(model_id: String, t: int) -> Array:
+	var parts: Array = Models.parts(model_id)
+	if parts.is_empty() or ResourceLoader.exists("res://scenes/models/%s.tscn" % model_id):
+		return []
+	if t == BUILT:
+		return parts
+	if t == RUIN and RUIN_WALLS.has(model_id):
+		return ruin_model(model_id, parts)
+	if t == RUIN or t == PATCHED:
+		return patched(parts)
+	if FLAG_AT.has(model_id):
+		return parts + flag(FLAG_AT[model_id], 1.2)
+	return parts
 
 
 ## Dust, confetti and a thud where a building has just been rebuilt.

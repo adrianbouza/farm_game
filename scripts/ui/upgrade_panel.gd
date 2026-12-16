@@ -59,6 +59,7 @@ func _ready() -> void:
 	EventBus.money_changed.connect(func(_m: int) -> void: _refresh_buttons())
 	EventBus.hearts_changed.connect(func(_h: int) -> void: _refresh_buttons())
 	EventBus.upgrade_bought.connect(func(_id: StringName, _l: int) -> void: _rebuild())
+	EventBus.upgrade_progress.connect(func(_id: StringName) -> void: _rebuild())
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _rebuild())
 	EventBus.helper_upgraded.connect(func(_n: String, _l: int) -> void: _rebuild())
 	Loc.language_changed.connect(func(_code: String) -> void:
@@ -382,13 +383,20 @@ func _make_packet(u: UpgradeData) -> Control:
 	effect.custom_minimum_size.x = 80.0 if narrow else 120.0
 	# (play-test 12: what the next level takes, a building's levels rising from
 	# logs and stone to planks and bricks)
+	# Play-test 20: what it still needs; what was given before is kept.
 	var mats := GameState.upgrade_materials(u, lvl)
 	if lvl < u.max_level and not mats.is_empty():
-		var needs: Array = []
-		for key in mats:
-			# (the finished sentence is translated: a template with %d is no key of its own)
-			needs.append(tr("%d %s (have %d)" % [int(mats[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))]))
-		effect.text = tr(effect.text) + "\n" + tr("Also needs ") + ", ".join(needs) + tr(", carried or in the hórreos")
+		var missing := GameState.upgrade_missing(u)
+		if missing.is_empty():
+			effect.text = tr(effect.text) + "\n" + tr("Its materials are all in.")
+		else:
+			var needs: Array = []
+			for key in missing:
+				# (the finished sentence is translated: a template with %d is no key of its own)
+				needs.append(tr("%d %s (have %d)" % [int(missing[key]), Tappable.item_name(StringName(key)), GameState.count_materials(StringName(key))]))
+			effect.text = tr(effect.text) + "\n" + tr("Also needs ") + ", ".join(needs) + tr(", carried or in the hórreos")
+			if missing.size() < mats.size() or missing.values() != mats.values():
+				effect.text += tr(". It keeps what you gave it.")
 	# Play-test 19: the building's own stage is also paid on the pad by its
 	# door; what is sold inside waits for the stage that lets it go further.
 	if u.building and lvl < u.max_level:
@@ -404,10 +412,16 @@ func _make_packet(u: UpgradeData) -> Control:
 		buy.disabled = true
 	else:
 		# tr(): the price is added after, so the whole text is no key of its own.
-		buy.text = tr("Buy\n" if narrow else "Buy  ") + GameState.format_money(GameState.upgrade_cost(u, lvl))
+		# Play-test 20: when the level cannot be bought yet but some of its
+		# materials are at hand, the button hands those over ("Give 5").
+		buy.set_meta("narrow", narrow)
+		_label_buy(buy, u)
 		buy.pressed.connect(func() -> void:
 			if GameState.buy_upgrade(u.id):
-				AudioManager.play("kaching", 1.2, -4.0))
+				AudioManager.play("kaching", 1.2, -4.0)
+			elif GameState.deposit_upgrade_materials(u) > 0:
+				AudioManager.play("thud", 1.1, -5.0)
+				_rebuild(true))
 		_buy_buttons[u.id] = buy
 	var row := _row(u.icon, name_label, [_leaves(lvl, u.max_level, 13.0 if narrow else 22.0), effect], buy, narrow)
 	row.name = "Packet_" + String(u.id)
@@ -619,11 +633,25 @@ func _row(icon: Variant, name_label: Label, lines: Array, button: Button, narrow
 	return row
 
 
+## What an upgrade's button says and does now: "Buy $60" (what is left to
+## pay), or "Give 5" while the level cannot be bought but 5 of the things it
+## still needs are carried or stored.
+func _label_buy(b: Button, u: UpgradeData) -> void:
+	var narrow := bool(b.get_meta("narrow", false))
+	var at_hand := 0 if GameState.can_buy_upgrade(u) else GameState.upgrade_materials_at_hand(u)
+	if at_hand > 0:
+		b.text = tr("Give\n" if narrow else "Give  ") + str(at_hand)
+		b.disabled = false
+	else:
+		b.text = tr("Buy\n" if narrow else "Buy  ") + GameState.format_money(GameState.upgrade_remaining_cost(u))
+		b.disabled = not GameState.can_buy_upgrade(u)
+
+
 func _refresh_buttons() -> void:
 	for id in _buy_buttons:
 		var b: Button = _buy_buttons[id]
 		if is_instance_valid(b):
-			b.disabled = not GameState.can_buy_upgrade(GameState.upgrade_defs[id])
+			_label_buy(b, GameState.upgrade_defs[id])
 	for id in _hire_buttons:
 		var b: Button = _hire_buttons[id]
 		if is_instance_valid(b):

@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 14
+const SAVE_VERSION := 15
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -189,8 +189,6 @@ const HEART_INTERVAL := 300.0
 const HAPPY_BAR_POINTS := 80
 const SAD_POINTS := 2
 const HEART_PENS_MAX := 3
-const CLEAR_RUBBLE_TIME := 3.0
-const CLEAR_REWARD := {"log": 3, "stone": 3}
 
 # ---------------------------------------------------------------- v2: orders
 const PRODUCTION_WINDOW := 600.0

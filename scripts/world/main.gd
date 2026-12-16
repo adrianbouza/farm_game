@@ -202,23 +202,28 @@ func _plot_ruin(node: Node, on: bool) -> void:
 		return
 	if old != null:
 		return
-	var parts: Array = []
-	var salt := hash(String(n3.name)) % 61
-	if n3 is InteriorBuilding and not (n3 as InteriorBuilding).look_upgrades.is_empty():
-		var ib := n3 as InteriorBuilding
-		parts = BuildingLook.remnant(ib.call("_wall_box"), Vector2(-1, -1), minf(ib.back_height * 0.6, 1.9), salt, false)
-	elif n3 is ProcessingBuilding and BuildingLook.RUIN_WALLS.has((n3 as ProcessingBuilding).model_id) \
-			and not (n3 as ProcessingBuilding).look_upgrades.is_empty():
-		var spec: Array = BuildingLook.RUIN_WALLS[(n3 as ProcessingBuilding).model_id]
-		var c: Vector3 = spec[0]
-		var sz: Vector2 = spec[1]
-		parts = BuildingLook.remnant(Rect2(c.x - sz.x * 0.5, c.z - sz.y * 0.5, sz.x, sz.y), spec[3], float(spec[2]) * 0.75, salt, false)
+	var parts := plot_ruin_parts(n3)
 	if parts.is_empty():
 		return
 	var mesh := MeshKit.instance(parts, "plot_ruin_" + String(n3.name))
 	mesh.name = String(n3.name) + "Ruin"
 	mesh.transform = n3.transform
 	n3.get_parent().add_child(mesh)
+
+
+## The parts of the ruin on a building's plot, in the building's own space
+## ([] for whatever has none). Play-test 20: the building goes up on them.
+static func plot_ruin_parts(n3: Node3D) -> Array:
+	var salt := hash(String(n3.name)) % 61
+	if n3 is InteriorBuilding:
+		return (n3 as InteriorBuilding).plot_ruin_parts()
+	if n3 is ProcessingBuilding and BuildingLook.RUIN_WALLS.has((n3 as ProcessingBuilding).model_id) \
+			and not (n3 as ProcessingBuilding).look_upgrades.is_empty():
+		var spec: Array = BuildingLook.RUIN_WALLS[(n3 as ProcessingBuilding).model_id]
+		var c: Vector3 = spec[0]
+		var sz: Vector2 = spec[1]
+		return BuildingLook.remnant(Rect2(c.x - sz.x * 0.5, c.z - sz.y * 0.5, sz.x, sz.y), spec[3], float(spec[2]) * 0.75, salt, false)
+	return []
 
 
 ## Shows/enables or hides/disables an unlockable object.
@@ -233,6 +238,10 @@ func set_node_active(node: Node, on: bool, animate: bool) -> void:
 	_set_collision(node, on)
 	if on and animate and node.has_method("on_hired"):
 		node.call("on_hired")
+	elif on and animate and node.has_method("rise") and bool(node.call("rise", plot_ruin_parts(node as Node3D))):
+		# Play-test 20: a building goes up course by course on its ruin
+		# (BuildLapse); it popped out of nothing.
+		pass
 	elif on and animate and node is Node3D:
 		var n3 := node as Node3D
 		n3.scale = Vector3.ONE * 0.01
@@ -261,6 +270,11 @@ func _set_collision(node: Node, on: bool) -> void:
 
 func _on_unlocked(id: StringName) -> void:
 	# Anything gated on this id (or granted together with it) appears now.
+	# (Play-test 20: what a finished restoration puts in the place of its
+	# site was just built piece by piece: it stands at once, no time-lapse.)
+	var built_already := String(id).begins_with("restore_")
+	if built_already:
+		BuildLapse.enabled = false
 	for path in gated:
 		var on := GameState.is_unlocked(StringName(gated[path]))
 		if on and not _gate_state.get(path, false):
@@ -268,6 +282,8 @@ func _on_unlocked(id: StringName) -> void:
 			var gnode := get_node_or_null(path)
 			if gnode != null:
 				set_node_active(gnode, true, true)
+	if built_already:
+		BuildLapse.enabled = true
 	var u: UnlockData = GameState.unlocks.get(id)
 	if u == null:
 		rebake_navigation()

@@ -15,6 +15,11 @@ static func apply(root: Node) -> void:
 	var vp := root.get_viewport()
 	if vp != null:
 		vp.msaa_3d = {"low": Viewport.MSAA_DISABLED, "medium": Viewport.MSAA_2X, "high": Viewport.MSAA_4X}[lv]
+	# Play-test 20: phones filter the sun's shadows "hard" by default: every
+	# shadow edge was a staircase of shadow-map texels that crawled as things
+	# moved. The cheapest soft filter rounds it off.
+	RenderingServer.directional_soft_shadow_filter_set_quality(
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW if lv == "high" else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	for light in root.find_children("*", "DirectionalLight3D", true, false):
 		(light as DirectionalLight3D).shadow_enabled = lv != "low"
 

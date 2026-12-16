@@ -4618,3 +4618,35 @@ msgstr "Ein Sack Kürbissamen. Lauf über ein gedüngtes Feld: Ein Sack sät den
 msgid "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."
 msgstr "Ein Sack Erdbeersamen. Lauf über ein gedüngtes Feld: Ein Sack sät den ganzen Feldblock ein."
 
+msgid "Its materials are all in."
+msgstr "Das Material ist vollständig da."
+
+msgid ". It keeps what you gave it."
+msgstr ". Was du gegeben hast, bleibt."
+
+msgid "Give\n"
+msgstr "Geben\n"
+
+msgid "Give  "
+msgstr "Geben  "
+
+msgid "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."
+msgstr "Stell dich auf die Platte, um zu zahlen: Sie behält, was du ihr gibst. Das Material kommt von deinem Stapel, dann aus den Hórreos."
+
+msgid "Chop 3 logs in the Old Copse"
+msgstr "Hacke 3 Stämme im Alten Wäldchen"
+
+msgid "Break 3 stones from the Field Stones"
+msgstr "Brich 3 Steine aus den Feldsteinen"
+
+msgid "The old seed store, mended with a few logs and stones round the seed counters. Its upgrades rebuild it in stone."
+msgstr "Der alte Saatgutspeicher, mit ein paar Stämmen und Steinen um die Saatguttheken geflickt. Seine Verbesserungen bauen ihn in Stein neu."
+
+msgid "Old Copse"
+msgstr "Altes Wäldchen"
+
+msgid "Field Stones"
+msgstr "Feldsteine"
+
+msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
+msgstr "Jedes Gebäude entsteht auf seiner Ruine und braucht Holz und Stein: zuerst Stämme und Steine aus dem Alten Wäldchen und den Feldsteinen, dann Bretter und Ziegel. Eine Platte behält, was du bringst."

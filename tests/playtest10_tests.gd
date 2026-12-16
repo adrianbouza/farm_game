@@ -37,12 +37,14 @@ func _start_buildings() -> void:
 	t.check(carrot.is_visible_in_tree() and carrot.is_open(), "the carrot seed counter stands in the open, ready to sell")
 	GameState.unlock(&"house_kitchen")
 	await t._sim(1.0)
+	await t._lapse_end()
 	t.check(house.is_standing() and (house.get_node("Shell") as Node3D).visible and not house.get_node("Before").visible
 		and (house.get("_body") as StaticBody3D).collision_layer != 0, "the Farmhouse is built with its Kitchen")
 	# (play-test 12: the wheat seeds no longer raise it: it is built on its own
 	# pad, from logs and stone; see playtest12_tests.gd)
 	GameState.unlock(&"seed_hut")
 	await t._sim(1.0)
+	await t._lapse_end()
 	t.check(hut.is_standing() and (hut.get_node("Shell") as Node3D).visible, "the Seed Hut is built on its pad")
 
 

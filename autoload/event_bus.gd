@@ -4,6 +4,8 @@ extends Node
 signal money_changed(amount: int)
 signal unlocked(id: StringName)
 signal upgrade_bought(id: StringName, level: int)
+## Play-test 20: money or materials were paid towards the next level of an upgrade.
+signal upgrade_progress(id: StringName)
 signal item_sold(item_id: StringName, price: int)
 signal customer_left(happy: bool)
 

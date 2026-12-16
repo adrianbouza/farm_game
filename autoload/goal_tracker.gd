@@ -26,10 +26,11 @@ func progress(g: GoalData) -> Array:
 			return [1 if GameState.is_unlocked(g.target) else 0, 1]
 		&"restore":
 			var r: RestorationData = GameState.restorations.get(g.target)
-			var total := r.stages.size() + 1 if r != null else 1
+			# (play-test 20: stages done; there is no rubble to clear first)
+			var total := r.stages.size() if r != null else 1
 			if GameState.restoration_done(g.target):
 				return [total, total]
-			return [int(GameState.restoration_state(g.target)["stage"]) if GameState.restoration.has(String(g.target)) else 0, total]
+			return [clampi(int(GameState.restoration_state(g.target)["stage"]) - 1, 0, total) if GameState.restoration.has(String(g.target)) else 0, total]
 		&"produce":
 			return [mini(int(GameState.produced_total.get(String(g.target), 0)), g.count), g.count]
 		&"order":
@@ -236,7 +237,7 @@ func coach_step() -> Dictionary:
 			if up == null:
 				return {}
 			if not GameState.has_upgrade_materials(up):
-				return _step_gather(GameState.upgrade_materials(up), from, null)
+				return _step_gather(GameState.upgrade_missing(up), from, null)
 			if not GameState.can_buy_upgrade(up):
 				return _step_earn(from)
 			var st := UpgradeStation.for_tab(get_tree(), up.tab)
@@ -272,10 +273,18 @@ func _step_gather(mats: Dictionary, from: Vector3, _pad: Variant = null) -> Dict
 			continue
 		var it: ItemData = GameState.items.get(id)
 		var name := it.display_name if it != null else String(id)
+		# (play-test 20: the nearest open one: the copse by the farm, or the Woodlot)
+		var best: Variant = null
+		var best_d := INF
 		for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
 			if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)):
-				var at: Variant = a.nearest_ready(from) if a.has_ready() else a.global_position
-				return _step("Stand next to a tree to chop logs" if id == &"log" else "Stand next to a rock to mine stone" if id == &"stone" else "Collect %s here", name, at, id)
+				var at: Vector3 = a.nearest_ready(from) if a.has_ready() else a.centre()
+				var d := at.distance_squared_to(from) + (0.0 if a.has_ready() else 400.0)
+				if d < best_d:
+					best_d = d
+					best = at
+		if best != null:
+			return _step("Stand next to a tree to chop logs" if id == &"log" else "Stand next to a rock to mine stone" if id == &"stone" else "Collect %s here", name, best, id)
 		for b: ProcessingBuilding in get_tree().get_nodes_in_group("buildings"):
 			if b.is_visible_in_tree() and b.recipes.any(func(r: RecipeData) -> bool: return r.output != null and r.output.id == id):
 				return _step("Make %s here", name, b.global_position, id)
