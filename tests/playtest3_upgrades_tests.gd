@@ -56,14 +56,15 @@ func _box_rect(xf: Transform3D, size: Vector3, offset: Vector3) -> Rect2:
 
 
 func _no_menu() -> void:
-	print("\n[play-test 3] one building per upgrade, no worker pads")
+	print("\n[play-test 3] one building per upgrade; (play-test 21) a pad for every worker")
 	await t._fresh(1.0)
 	var worker_pads := 0
 	for pad: UnlockPad in t.get_tree().get_nodes_in_group("unlock_pads"):
 		if pad.data != null and pad.data.kind == &"worker":
 			worker_pads += 1
-	t.check(worker_pads == 0 and t._main.get_node_or_null("World/Pads/Pad_harvester_carrot_1") == null,
-		"no worker is hired from a pad on the map (%d worker pads)" % worker_pads)
+	var workers := GameState.unlock_order.filter(func(u: UnlockData) -> bool: return u.kind == &"worker").size()
+	t.check(worker_pads == workers and t._main.get_node_or_null("World/Pads/Pad_harvester_carrot_1") != null,
+		"every worker is hired on a pad on the map (%d pads, %d workers)" % [worker_pads, workers])
 	# Every upgrade is sold at exactly one building.
 	var sold := {}
 	for st: UpgradeStation in t.get_tree().get_nodes_in_group("upgrade_stations"):
@@ -158,34 +159,43 @@ func _card_opens() -> void:
 
 
 func _hiring() -> void:
-	print("\n[play-test 3] workers are hired at the Workers Hut")
+	print("\n[play-test 21] workers are hired on a pad beside their work; the hut trains them")
 	await t._fresh(3.0)
 	for id in [&"block_2", &"seeds_wheat", &"helper_hut"]:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	GameState.money = 0     # goal rewards
 	var hut := _station("WorkersHut")
-	t.check(hut.is_open(), "the hut sells once it is built")
+	t.check(hut.is_open() and not hut.panel_tabs().has("Hire") and hut.panel_tabs().has("Team"),
+		"the hut's panel has the Team and its own upgrades, no Hire tab (%s)" % str(hut.panel_tabs()))
 	var u: UnlockData = GameState.unlocks[&"harvester_carrot_1"]
-	t.check(GameState.open_jobs().has(u) and not GameState.can_hire(u), "the carrot harvester's job is listed; it is not free")
+	var pad := t._node("World/Pads/Pad_harvester_carrot_1") as UnlockPad
+	var carrots := t._node("World/Fields/Block1") as Node3D
+	t.check(pad != null and pad.is_shown() and not pad.is_locked() and pad.global_position.distance_to(carrots.global_position) < 12.0,
+		"the carrot harvester's pad stands by the carrot column (%.1f m from block 1)" % (pad.global_position.distance_to(carrots.global_position) if pad != null and carrots != null else -1.0))
 	GameState.add_money(GameState.remaining_cost(u))
+	var pad_at := pad.global_position      # (the pad is gone once the worker is hired)
+	t._teleport(pad_at)
+	var waited := 0.0
+	while not GameState.is_unlocked(u.id) and waited < 8.0:
+		await t._sim(0.25)
+		waited += 0.25
+	# (the Farm Journal's goal for it pays its reward, a moment later)
+	var reward := 0
+	for g: GoalData in GameState.goals:
+		if g.kind == &"unlock" and g.target == u.id:
+			reward += g.reward_money
+	t.check(GameState.is_unlocked(u.id) and (GameState.money == 0 or GameState.money == reward), "standing on it pays the price and hires (%.1f s, $%d left, reward $%d)" % [waited, GameState.money, reward])
+	await t._sim(0.2)
+	var h := t._node(String(u.target_node)) as Helper
+	t.check(h != null and h.is_visible_in_tree() and h.is_arriving() and h.global_position.distance_to(pad_at) < 2.5,
+		"the new worker appears on its pad, beside the farmer")
 	_hud().call("open_station", hut)
 	await t._sim(0.1)
 	var panel := _panel()
-	var row := panel.find_child("Hire_harvester_carrot_1", true, false)
-	var hire := row.find_child("Buy", true, false) as Button if row != null else null
-	t.check(hire != null and not hire.disabled, "the hut's Hire tab lists the carrot harvester with a Hire button")
-	if hire != null:
-		hire.emit_signal("pressed")
-	t.check(GameState.is_unlocked(u.id) and GameState.money == 0, "Hire pays the whole price and hires")
-	await t._sim(0.2)
-	var h := t._node(String(u.target_node)) as Helper
-	t.check(h != null and h.is_visible_in_tree() and h.is_arriving() and h.global_position.distance_to(hut.door_position()) < 1.5,
-		"the new worker appears at the hut's door")
-	panel.call("_select_tab", "Team")
-	t.check(panel.find_child("Team_" + String(h.name), true, false) != null, "the Team tab lists it with a Train button")
+	t.check(panel.find_child("Team_" + String(h.name), true, false) != null, "the hut's Team tab lists it with a Train button")
 	panel.close()
-	var waited := 0.0
+	waited = 0.0
 	while h.is_arriving() and waited < 40.0:
 		await t._sim(0.1)
 		waited += 0.1
@@ -207,13 +217,19 @@ func _hut_room() -> void:
 	t.check(GameState.workers_hired() == 3 and GameState.worker_slots() == 3, "three workers fill the first hut (%d/%d)" % [GameState.workers_hired(), GameState.worker_slots()])
 	t.check(GameState.open_jobs().has(next) and not GameState.can_hire(next) and not GameState.hire_worker(next.id),
 		"a fourth worker cannot be hired while the hut is full")
+	# Play-test 21: its pad stands by the Stone Mill, waiting for a bed.
+	var pad := t._node("World/Pads/Pad_carrier_flour_shelf") as UnlockPad
+	var money := GameState.money
+	t._teleport(pad.global_position)
+	await t._sim(2.5)
+	t.check(pad.is_shown() and pad.is_locked() and GameState.waiting_for(next).begins_with(tr("Bigger Hut")) and GameState.money == money,
+		"its pad waits for a Bigger Hut and takes nothing (%s)" % GameState.waiting_for(next))
+	t._teleport(Vector3(0, 0, 14))
 	_hud().call("open_station", _station("WorkersHut"))
 	await t._sim(0.1)
 	var panel := _panel()
 	var room := panel.find_child("Room", true, false) as Label
-	var row := panel.find_child("Hire_carrier_flour_shelf", true, false)
-	var hire := row.find_child("Buy", true, false) as Button if row != null else null
-	t.check(room != null and room.text == "Workers 3/3" and hire != null and hire.disabled, "the panel says Workers 3/3 and its Hire button waits")
+	t.check(room != null and room.text == "Workers 3/3", "the hut's panel says Workers 3/3")
 	var hut := t._node("World/Buildings/HelperHut") as Node3D
 	# Play-test 12: its first level also takes a few logs.
 	var mats := GameState.upgrade_materials(GameState.upgrade_defs[&"bigger_hut"], 0)
@@ -223,10 +239,9 @@ func _hut_room() -> void:
 	t.check(GameState.buy_upgrade(&"bigger_hut"), "the Bigger Hut is sold at the hut")
 	await t._sim(0.2)
 	t.check(GameState.worker_slots() == 6 and GameState.can_hire(next), "a Bigger Hut makes room for 3 more workers")
-	row = panel.find_child("Hire_carrier_flour_shelf", true, false)
-	hire = row.find_child("Buy", true, false) as Button if row != null else null
+	await t._sim(0.3)
 	room = panel.find_child("Room", true, false) as Label
-	t.check(hire != null and not hire.disabled and room.text == "Workers 3/6", "the Hire button can be pressed now (%s)" % room.text)
+	t.check(pad.is_shown() and not pad.is_locked() and room != null and room.text == "Workers 3/6", "the worker's pad takes money now (%s)" % (room.text if room != null else "?"))
 	t.check((hut as InteriorBuilding).beds() == 6, "the hut gets three more beds (%d)" % (hut as InteriorBuilding).beds())
 	panel.close()
 	# All the workers fit in the biggest hut.

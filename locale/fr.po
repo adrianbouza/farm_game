@@ -4650,3 +4650,27 @@ msgstr "Pierres des champs"
 
 msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
 msgstr "Chaque bâtiment s'élève sur sa ruine et demande du bois et de la pierre : d'abord des bûches et des pierres, du Vieux bosquet et des Pierres des champs, puis des planches et des briques. Une plaque garde ce que tu apportes."
+
+msgid "A free bed"
+msgstr "Un lit libre"
+
+msgid "A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger."
+msgstr "Une cabane en bois où vivent les ouvriers. On les engage sur une plaque à côté de leur travail et ils dorment ici ; touche-la (ou utilise le menu Améliorations) pour les entraîner et faire de la place pour d'autres. Ses améliorations la reconstruisent en pierre, et plus grande."
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad."
+msgstr "Les clients paient ici. Mets-toi derrière le comptoir pour les servir, ou engage un caissier sur sa plaque."
+
+msgid "Hire workers on the pad beside their work: a field, a workshop, a pen."
+msgstr "Engage les ouvriers sur la plaque à côté de leur travail : un champ, un atelier, un enclos."
+
+msgid "Nobody works here yet."
+msgstr "Personne ne travaille encore ici."
+
+msgid "The Workers Hut is full: build a Bigger Hut"
+msgstr "La Cabane des ouvriers est pleine : construis une Cabane agrandie"
+
+msgid "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."
+msgstr "Les ouvriers s'engagent sur une plaque à côté de leur travail : un champ, un atelier, un enclos. Chacun a besoin d'un lit dans la Cabane des ouvriers, où ils s'entraînent."
+
+msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
+msgstr "Les ouvriers s'engagent sur une plaque à côté de leur travail. Une Cabane agrandie fait de la place pour d'autres."

@@ -26,7 +26,7 @@ const TIPS: Array[String] = [
 	"Helpers keep selling while you are away.",
 	"Tap anything on the farm to see what it does.",
 	"Every building sells its own upgrades: stand on the mat at its door.",
-	"Workers are hired at the Workers Hut. A Bigger Hut makes room for more.",
+	"Workers are hired on a pad beside their work. A Bigger Hut makes room for more.",
 	"The note under your money always shows a good next step.",
 	"The farm saves by itself every few seconds.",
 	"You can change your outfit any time from the pause menu.",

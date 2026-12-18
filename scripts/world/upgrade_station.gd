@@ -14,7 +14,7 @@ extends Node3D
 @export var building_path: NodePath
 ## The station opens once this is owned ("" = from the start).
 @export var requires: StringName = &""
-## The Workers Hut: workers are hired and trained here.
+## The Workers Hut: workers sleep and are trained here (hired on their pads).
 @export var hires: bool = false
 ## A tap box over the building, for buildings without a card of their own
 ## (zero size = the building's own card gets an Upgrades button instead).
@@ -106,18 +106,15 @@ func affordable() -> Resource:
 	for u in upgrades():
 		if GameState.can_buy_upgrade(u):
 			return u
-	if hires:
-		for w in GameState.open_jobs():
-			if GameState.can_hire(w):
-				return w
 	return null
 
 
-## Tabs of the panel: the categories, and at the hut also "Hire" and "Team".
+## Tabs of the panel: the categories, and at the hut also "Team" (play-test
+## 21: workers are hired on their pads; the hut trains them and gives beds).
 func panel_tabs() -> Array:
 	var out: Array = []
 	if hires:
-		out.append_array(["Hire", "Team"])
+		out.append("Team")
 	for t in tabs:
 		out.append(t)
 	return out
@@ -227,7 +224,7 @@ static func open_stations(tree: SceneTree) -> Array:
 	return out
 
 
-## Upgrade levels (and, at the hut, workers) that can be paid for right now.
+## Upgrade levels that can be paid for right now.
 func affordable_count() -> int:
 	if not is_open():
 		return 0
@@ -235,18 +232,18 @@ func affordable_count() -> int:
 	for u in upgrades():
 		if GameState.can_buy_upgrade(u):
 			n += 1
-	if hires:
-		for w in GameState.open_jobs():
-			if GameState.can_hire(w):
-				n += 1
 	return n
+
+
+const WORKERS_ICON := preload("res://art/icons/icon_workers.png")
 
 
 ## The picture of this station in the Upgrades menu: its first upgrade's icon.
 func icon() -> Texture2D:
 	if hires:
-		var o := Helper.outfit_for(&"harvester")
-		return o.badge_icon if o != null else null
+		# (play-test 20: its own picture, the hut and two farmhands; it showed
+		# the harvester's sickle)
+		return WORKERS_ICON
 	for u in upgrades():
 		if u.icon != null:
 			return u.icon

@@ -137,6 +137,11 @@ func _helper_levels() -> void:
 	G.unlock(&"harvester_carrot_1")
 	await t._sim(0.8)
 	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
+	# (play-test 21: it jogs in from its pad first, at the farmer's pace)
+	var waited := 0.0
+	while h.is_arriving() and waited < 40.0:
+		await t._sim(0.25)
+		waited += 0.25
 	t.check(h.level() == 1 and is_equal_approx(h.level_mult(), 0.55), "a new helper starts at level 1, slow (x%.2f)" % h.level_mult())
 	t.check(h.speed < Config.BASE_STATS["player_speed"] * 0.5, "a new helper walks well under half the farmer's speed (%.2f m/s)" % h.speed)
 	t.check(G.upgrade_order.all(func(u: UpgradeData) -> bool: return u.id != &"helper_boots" and u.id != &"helper_bags"), "no farm-wide Helper Boots or Helper Bags")

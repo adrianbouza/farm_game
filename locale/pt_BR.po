@@ -4650,3 +4650,27 @@ msgstr "Pedras do campo"
 
 msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
 msgstr "Cada construção sobe sobre a sua ruína e leva madeira e pedra: primeiro toras e pedras, do Bosquete velho e das Pedras do campo, depois tábuas e tijolos. A plataforma guarda o que você traz."
+
+msgid "A free bed"
+msgstr "Uma cama livre"
+
+msgid "A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger."
+msgstr "Uma cabana de madeira onde vivem os trabalhadores. Eles são contratados numa plataforma ao lado do trabalho e dormem aqui; toque nela (ou use o menu de Melhorias) para treiná-los e abrir espaço para mais. As melhorias a reconstroem em pedra, e maior."
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad."
+msgstr "Os clientes pagam aqui. Fique atrás do balcão para atendê-los ou contrate um caixa na plataforma dele."
+
+msgid "Hire workers on the pad beside their work: a field, a workshop, a pen."
+msgstr "Contrate os trabalhadores na plataforma ao lado do trabalho deles: um campo, uma oficina, um cercado."
+
+msgid "Nobody works here yet."
+msgstr "Ninguém trabalha aqui ainda."
+
+msgid "The Workers Hut is full: build a Bigger Hut"
+msgstr "A Cabana dos trabalhadores está cheia: construa uma Cabana maior"
+
+msgid "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."
+msgstr "Os trabalhadores são contratados numa plataforma ao lado do trabalho: um campo, uma oficina, um cercado. Cada um precisa de uma cama na Cabana dos trabalhadores, onde são treinados."
+
+msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
+msgstr "Os trabalhadores são contratados numa plataforma ao lado do trabalho. Uma Cabana maior abre espaço para mais."

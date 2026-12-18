@@ -102,11 +102,9 @@ func target_position(g: GoalData) -> Variant:
 	match g.kind:
 		&"unlock":
 			var u: UnlockData = GameState.unlocks.get(g.target)
-			# Play-test 3: workers are hired at the Workers Hut (its pad until it stands).
-			if u != null and u.kind == &"worker":
-				var hut := UpgradeStation.hut(tree)
-				if hut != null and hut.is_open():
-					return hut.global_position
+			# Play-test 21: a worker is hired on its pad beside its job; until
+			# the hut stands, the hut's pad is where to go.
+			if u != null and u.kind == &"worker" and not GameState.is_unlocked(&"helper_hut"):
 				return target_position(_goal_for(&"helper_hut"))
 			for pad: UnlockPad in tree.get_nodes_in_group("unlock_pads"):
 				if pad.unlock_id == g.target:
@@ -204,12 +202,18 @@ func coach_step() -> Dictionary:
 			if u == null:
 				return {}
 			if u.kind == &"worker":
-				var hut := UpgradeStation.hut(get_tree())
-				if hut != null and hut.is_open():
-					if GameState.money < GameState.remaining_cost(u):
-						return _step_earn(from)
-					return _step("Tap the Workers Hut and hire: %s", u.display_name, hut.global_position)
-				return _step("First build the Workers Hut: stand on its pad", "", target_position(_goal_for(&"helper_hut")))
+				if not GameState.is_unlocked(&"helper_hut"):
+					return _step("First build the Workers Hut: stand on its pad", "", target_position(_goal_for(&"helper_hut")))
+				# Play-test 21: every bed taken: the hut grows first.
+				if GameState.job_open(u) and not GameState.hut_has_room():
+					var bigger: UpgradeData = GameState.upgrade_defs.get(&"bigger_hut")
+					var pads := get_tree().get_nodes_in_group("upgrade_pads").filter(func(p: Node) -> bool: return p.get("upgrade_id") == &"bigger_hut")
+					var at: Variant = (pads[0] as Node3D).global_position if not pads.is_empty() else target_position(_goal_for(&"helper_hut"))
+					if bigger != null and not GameState.has_upgrade_materials(bigger):
+						var step := _step_gather(GameState.upgrade_missing(bigger), from, at)
+						if not step.is_empty():
+							return step
+					return _step("The Workers Hut is full: build a Bigger Hut", "", at)
 			var pad: Variant = target_position(g)
 			if not GameState.prerequisites_met(u):
 				return _step("First: %s", _missing_name(u), pad)

@@ -19,7 +19,7 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut"]:
+			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut", "icon_workers"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
@@ -28,6 +28,9 @@ func _ready() -> void:
 		var o := load("res://characters/outfits/%s.tres" % job) as OutfitData
 		if o != null and o.prop_scene != null:
 			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id
+	# (play-test 21: the sickle held in the hand reads as broken sticks or a
+	# question mark at the size of a badge: a basket of the harvest instead)
+	jobs["job_harvester"] = "icon_harvest"
 	jobs["trash"] = "icon_trash"
 	# Play-test 15: what a pad builds, printed on its tile (PadTile).
 	for pair: Array in [["pad_horreo", "horreo"], ["pad_seed_shed", "seed_shed"], ["pad_mill", "mill"], ["pad_kitchen", "kitchen"],

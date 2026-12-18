@@ -4650,3 +4650,27 @@ msgstr "Feldsteine"
 
 msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
 msgstr "Jedes Gebäude entsteht auf seiner Ruine und braucht Holz und Stein: zuerst Stämme und Steine aus dem Alten Wäldchen und den Feldsteinen, dann Bretter und Ziegel. Eine Platte behält, was du bringst."
+
+msgid "A free bed"
+msgstr "Ein freies Bett"
+
+msgid "A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger."
+msgstr "Eine Holzhütte, in der die Arbeiter wohnen. Sie werden auf einer Platte neben ihrer Arbeit angeheuert und schlafen hier; tippe sie an (oder nutze das Upgrades-Menü), um sie zu trainieren und Platz für mehr zu schaffen. Ihre Upgrades bauen sie in Stein neu, und größer."
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad."
+msgstr "Hier zahlen die Kunden. Stell dich hinter den Tresen, um sie zu bedienen, oder heuere auf seiner Platte einen Kassierer an."
+
+msgid "Hire workers on the pad beside their work: a field, a workshop, a pen."
+msgstr "Heuere Arbeiter auf der Platte neben ihrer Arbeit an: einem Feld, einer Werkstatt, einem Gehege."
+
+msgid "Nobody works here yet."
+msgstr "Hier arbeitet noch niemand."
+
+msgid "The Workers Hut is full: build a Bigger Hut"
+msgstr "Die Arbeiterhütte ist voll: bau eine Größere Hütte"
+
+msgid "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."
+msgstr "Arbeiter heuerst du auf einer Platte neben ihrer Arbeit an: einem Feld, einer Werkstatt, einem Gehege. Jeder braucht ein Bett in der Arbeiterhütte, wo sie trainiert werden."
+
+msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
+msgstr "Arbeiter heuerst du auf einer Platte neben ihrer Arbeit an. Eine Größere Hütte hat Platz für mehr."

@@ -552,6 +552,13 @@ func stage_level(group: StringName) -> int:
 ## "Stand Level 3" ("" when it waits for nothing, or for more than an upgrade).
 ## Such a pad is shown locked, so the player can see what comes next.
 func waiting_for(u: UnlockData) -> String:
+	# Play-test 21: a worker's pad stands by its job; with every bed in the
+	# Workers Hut taken it waits for a Bigger Hut.
+	if u != null and u.kind == &"worker" and not is_unlocked(u.id) and job_open(u) and not hut_has_room():
+		var hut: UpgradeData = upgrade_defs.get(&"bigger_hut")
+		if hut != null and get_upgrade_level(&"bigger_hut") < hut.max_level:
+			return "%s %d" % [tr(hut.display_name), get_upgrade_level(&"bigger_hut") + 1]
+		return tr("A free bed")
 	if u == null or is_unlocked(u.id) or u.requires_upgrade.is_empty():
 		return ""
 	# A stand stage shows once the stand is out of shelf room, when it is what holds the farm back.
@@ -577,8 +584,12 @@ func visible_pad_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	var shown := {}
 	for u in unlock_order:
-		# Play-test 3: workers are hired at the Workers Hut, not on pads.
-		if u.kind == &"worker" or is_unlocked(u.id) or not prerequisites_met(u):
+		if is_unlocked(u.id) or not prerequisites_met(u):
+			continue
+		# Play-test 21: a worker's pad stands by its job as soon as the job is
+		# there (and a bed is free); it takes no place from the farm's pads.
+		if u.kind == &"worker":
+			out.append(u.id)
 			continue
 		var n := int(shown.get(u.track, 0))
 		if n >= int(Config.TRACK_CAPS.get(String(u.track), 9999)):
@@ -641,7 +652,8 @@ func can_hire(u: UnlockData) -> bool:
 		and money >= remaining_cost(u) and hearts >= remaining_hearts(u)
 
 
-## Hires a worker at the Workers Hut: the whole price (and hearts) at once.
+## Hires a worker at once, the whole price (and hearts) (play-test 21: the
+## farmer hires on the worker's pad; this is for tests and the debug overlay).
 func hire_worker(id: StringName) -> bool:
 	var u: UnlockData = unlocks.get(id)
 	if not can_hire(u):

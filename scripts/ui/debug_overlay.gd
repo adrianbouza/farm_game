@@ -53,8 +53,7 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 ## Unlocks the next pad; with no pad left, completes a stage of the active
 ## restoration project instead.
 static func unlock_next() -> bool:
-	# Play-test 3: workers are hired at the Workers Hut (no pads); a full hut
-	# gets bigger first.
+	# Workers first (a full hut gets bigger first).
 	var jobs := GameState.open_jobs()
 	if not jobs.is_empty():
 		if not GameState.hut_has_room():

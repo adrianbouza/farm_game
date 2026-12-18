@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(MeshKit.model("checkout"))
 	# v5 (4.4): the Farm Stand's card names the market mood, never a number.
 	Tappable.attach(self, Vector3(1.95, 1.4, 0.95), func() -> Dictionary:
-		return {"title": "Farm Stand", "description": "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut.",
+		return {"title": "Farm Stand", "description": "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad.",
 			"rows": [
 				Tappable.row("Building", _stage_text()),
 				Tappable.row("Market mood", Adaptive.mood()),
