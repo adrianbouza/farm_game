@@ -165,27 +165,31 @@ func _hiring() -> void:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	GameState.money = 0     # goal rewards
+	var pad := t._node("World/Pads/Pad_harvester_carrot_1") as UnlockPad
 	var hut := _station("WorkersHut")
 	t.check(hut.is_open() and not hut.panel_tabs().has("Hire") and hut.panel_tabs().has("Team"),
 		"the hut's panel has the Team and its own upgrades, no Hire tab (%s)" % str(hut.panel_tabs()))
 	var u: UnlockData = GameState.unlocks[&"harvester_carrot_1"]
-	var pad := t._node("World/Pads/Pad_harvester_carrot_1") as UnlockPad
 	var carrots := t._node("World/Fields/Block1") as Node3D
 	t.check(pad != null and pad.is_shown() and not pad.is_locked() and pad.global_position.distance_to(carrots.global_position) < 12.0,
 		"the carrot harvester's pad stands by the carrot column (%.1f m from block 1)" % (pad.global_position.distance_to(carrots.global_position) if pad != null and carrots != null else -1.0))
-	GameState.add_money(GameState.remaining_cost(u))
+	var price := GameState.remaining_cost(u)
+	GameState.add_money(price)
+	# What leaves the wallet is counted (money also comes in meanwhile: goal
+	# rewards, a lucky parcel, a combo).
+	var spent := [0, GameState.money]
+	var count_spent := func(m: int) -> void:
+		spent[0] += maxi(0, spent[1] - m)
+		spent[1] = m
+	EventBus.money_changed.connect(count_spent)
 	var pad_at := pad.global_position      # (the pad is gone once the worker is hired)
 	t._teleport(pad_at)
 	var waited := 0.0
 	while not GameState.is_unlocked(u.id) and waited < 8.0:
 		await t._sim(0.25)
 		waited += 0.25
-	# (the Farm Journal's goal for it pays its reward, a moment later)
-	var reward := 0
-	for g: GoalData in GameState.goals:
-		if g.kind == &"unlock" and g.target == u.id:
-			reward += g.reward_money
-	t.check(GameState.is_unlocked(u.id) and (GameState.money == 0 or GameState.money == reward), "standing on it pays the price and hires (%.1f s, $%d left, reward $%d)" % [waited, GameState.money, reward])
+	EventBus.money_changed.disconnect(count_spent)
+	t.check(GameState.is_unlocked(u.id) and spent[0] == price, "standing on it pays the price ($%d of $%d) and hires (%.1f s)" % [spent[0], price, waited])
 	await t._sim(0.2)
 	var h := t._node(String(u.target_node)) as Helper
 	t.check(h != null and h.is_visible_in_tree() and h.is_arriving() and h.global_position.distance_to(pad_at) < 2.5,
