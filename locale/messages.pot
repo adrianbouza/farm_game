@@ -122,123 +122,127 @@ msgstr ""
 msgid "waiting %d%%, hauling %d%%"
 msgstr ""
 
-#: autoload/game_state.gd:917
+#: autoload/game_state.gd:929
 msgid "%s: full grown!"
+msgstr ""
+
+#: autoload/game_state.gd:561
+msgid "A free bed"
 msgstr ""
 
 #: autoload/goal_tracker.gd:57
 msgid "%s: stage %d/%d"
 msgstr ""
 
-#: autoload/goal_tracker.gd:232
+#: autoload/goal_tracker.gd:236
 msgid "Bring what the sign asks for to the building site: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:399
+#: autoload/goal_tracker.gd:403
 msgid "Buy %s seeds: stand on their mat in the Seed Hut"
 msgstr ""
 
-#: autoload/goal_tracker.gd:397
+#: autoload/goal_tracker.gd:401
 msgid "Buy carrot seeds: stand on their mat in the Seed Hut"
 msgstr ""
 
-#: autoload/goal_tracker.gd:374
+#: autoload/goal_tracker.gd:378
 msgid "Carry the cut grass to the green bin and stand on its pad"
 msgstr ""
 
-#: autoload/goal_tracker.gd:234
+#: autoload/goal_tracker.gd:238
 msgid "Carry what the order asks for to the vehicle's crates"
 msgstr ""
 
-#: autoload/goal_tracker.gd:287
+#: autoload/goal_tracker.gd:291
 msgid "Collect %s here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:418
+#: autoload/goal_tracker.gd:422
 msgid "Collect your money at the till"
 msgstr ""
 
-#: autoload/goal_tracker.gd:212
+#: autoload/goal_tracker.gd:206
 msgid "First build the Workers Hut: stand on its pad"
 msgstr ""
 
-#: autoload/goal_tracker.gd:215
+#: autoload/goal_tracker.gd:219
 msgid "First: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:472
+#: autoload/goal_tracker.gd:476
 msgid "Goal done! +%s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:192
+#: autoload/goal_tracker.gd:190
 msgid "Make %s here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:405
+#: autoload/goal_tracker.gd:409
 msgid "Pick up the scraps beside the green bin"
 msgstr ""
 
-#: autoload/goal_tracker.gd:422
+#: autoload/goal_tracker.gd:426
 msgid "Put the %s on its table in the market"
 msgstr ""
 
-#: autoload/goal_tracker.gd:287
+#: autoload/goal_tracker.gd:291
 msgid "Stand next to a rock to mine stone"
 msgstr ""
 
-#: autoload/goal_tracker.gd:287
+#: autoload/goal_tracker.gd:291
 msgid "Stand next to a tree to chop logs"
 msgstr ""
 
-#: autoload/goal_tracker.gd:229
+#: autoload/goal_tracker.gd:233
 msgid "Stand on the marked pad to pay for: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:248
+#: autoload/goal_tracker.gd:252
 msgid "Stand on the pad by the door to pay for: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:211
-msgid "Tap the Workers Hut and hire: %s"
-msgstr ""
-
-#: autoload/goal_tracker.gd:249
+#: autoload/goal_tracker.gd:253
 msgid "Tap this building and buy: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:263
+#: autoload/goal_tracker.gd:267
 msgid "Tap this shelf, then Bigger shelf"
 msgstr ""
 
-#: autoload/goal_tracker.gd:368
+#: autoload/goal_tracker.gd:372
 msgid "The tall grass is growing back. It will not take long"
 msgstr ""
 
-#: autoload/goal_tracker.gd:369
+#: autoload/goal_tracker.gd:216
+msgid "The Workers Hut is full: build a Bigger Hut"
+msgstr ""
+
+#: autoload/goal_tracker.gd:373
 msgid "Walk into the tall grass to cut it"
 msgstr ""
 
-#: autoload/goal_tracker.gd:391
+#: autoload/goal_tracker.gd:395
 msgid "Walk onto a dark, composted cell: one bag sows the whole block"
 msgstr ""
 
-#: autoload/goal_tracker.gd:402
+#: autoload/goal_tracker.gd:406
 msgid "Walk over the dug cells to spread the scraps"
 msgstr ""
 
-#: autoload/goal_tracker.gd:425
+#: autoload/goal_tracker.gd:429
 msgid "Walk over the ripe crops to harvest them"
 msgstr ""
 
-#: autoload/goal_tracker.gd:385
+#: autoload/goal_tracker.gd:389
 msgid "Walk over the wild ground of your farm block to dig it"
 msgstr ""
 
-#: autoload/goal_tracker.gd:431
+#: autoload/goal_tracker.gd:435
 msgid "Your crops are growing. Customers pay at the till once the market is stocked"
 msgstr ""
 
-#: autoload/goal_tracker.gd:337
+#: autoload/goal_tracker.gd:341
 msgid "Your first customer! Stand behind the till to serve them"
 msgstr ""
 
@@ -1515,7 +1519,7 @@ msgid "Building"
 msgstr ""
 
 #: scripts/market/checkout.gd:35
-msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier at the Workers Hut."
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad."
 msgstr ""
 
 #: scripts/market/checkout.gd:39
@@ -1810,10 +1814,6 @@ msgstr ""
 msgid "The field"
 msgstr ""
 
-#: scripts/ui/journal_panel.gd:30
-msgid "The Workers Hut hires people who harvest, serve, replant and carry. Each one needs a bed."
-msgstr ""
-
 #: scripts/ui/journal_panel.gd:31
 msgid "Three ways in: the hammer, a tap on the building, or its pads. The pad outside, by the door, pays for the building's next stage. The pad inside opens what is sold there. Workshops and hórreos have no pad: tap them."
 msgstr ""
@@ -1824,6 +1824,10 @@ msgstr ""
 
 #: scripts/ui/journal_panel.gd:30
 msgid "Workers"
+msgstr ""
+
+#: scripts/ui/journal_panel.gd:30
+msgid "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."
 msgstr ""
 
 #: scripts/ui/journal_panel.gd:246
@@ -1863,7 +1867,7 @@ msgid "The note under your money always shows a good next step."
 msgstr ""
 
 #: scripts/ui/loading_screen.gd:29
-msgid "Workers are hired at the Workers Hut. A Bigger Hut makes room for more."
+msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
 msgstr ""
 
 #: scripts/ui/loading_screen.gd:32
@@ -1898,135 +1902,119 @@ msgstr ""
 msgid "Runs by itself"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:226
+#: scripts/ui/upgrade_panel.gd:223
 msgid " to +{to}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:226
+#: scripts/ui/upgrade_panel.gd:223
 msgid " to {to%}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:226
+#: scripts/ui/upgrade_panel.gd:223
 msgid " to {to}"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:396
+#: scripts/ui/upgrade_panel.gd:390
 msgid "%d %s (have %d)"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:274
+#: scripts/ui/upgrade_panel.gd:268
 msgid "%d of %d finished"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:274
+#: scripts/ui/upgrade_panel.gd:268
 msgid "%d to buy now"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:397
+#: scripts/ui/upgrade_panel.gd:391
 msgid ", carried or in the hórreos"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:399
+#: scripts/ui/upgrade_panel.gd:393
 msgid ". It keeps what you gave it."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:397
+#: scripts/ui/upgrade_panel.gd:391
 msgid "Also needs "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:318
+#: scripts/ui/upgrade_panel.gd:312
 msgid "Also needs %d hearts"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:646
+#: scripts/ui/upgrade_panel.gd:608
 msgid "Buy\n"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:646
+#: scripts/ui/upgrade_panel.gd:608
 msgid "Buy  "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:471
+#: scripts/ui/upgrade_panel.gd:465
 msgid "Comes with: %s"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:291
+#: scripts/ui/upgrade_panel.gd:285
 msgid "Counter"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:97
+#: scripts/ui/upgrade_panel.gd:96
 msgid "Details"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:291
+#: scripts/ui/upgrade_panel.gd:285
 msgid "Farmhouse"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:15
+#: scripts/ui/upgrade_panel.gd:16
 msgid "Fields"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:411
+#: scripts/ui/upgrade_panel.gd:405
 msgid "Full"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:411
+#: scripts/ui/upgrade_panel.gd:405
 msgid "Full grown"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:643
+#: scripts/ui/upgrade_panel.gd:605
 msgid "Give\n"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:643
+#: scripts/ui/upgrade_panel.gd:605
 msgid "Give  "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:16
-msgid "Hire"
+#: scripts/ui/upgrade_panel.gd:481
+msgid "Hire workers on the pad beside their work: a field, a workshop, a pen."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:519
-msgid "Hire\n"
-msgstr ""
-
-#: scripts/ui/upgrade_panel.gd:519
-msgid "Hire  "
-msgstr ""
-
-#: scripts/ui/upgrade_panel.gd:191
+#: scripts/ui/upgrade_panel.gd:188
 msgid "Hut"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:391
+#: scripts/ui/upgrade_panel.gd:385
 msgid "Its materials are all in."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:545
+#: scripts/ui/upgrade_panel.gd:507
 msgid "Level %d / %d"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:493
-msgid "New workers walk from here to their job."
-msgstr ""
-
-#: scripts/ui/upgrade_panel.gd:316
+#: scripts/ui/upgrade_panel.gd:310
 msgid "Next stage of the building. Paid on its pad outside: %s"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:491
-msgid "No job is waiting. New fields, workshops and pens bring new jobs."
+#: scripts/ui/upgrade_panel.gd:494
+msgid "Nobody works here yet."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:532
-msgid "Nobody works here yet. Hire your first worker on the Hire tab."
-msgstr ""
-
-#: scripts/ui/upgrade_panel.gd:279
+#: scripts/ui/upgrade_panel.gd:273
 msgid "Open"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:15
+#: scripts/ui/upgrade_panel.gd:16
 msgid "Player"
 msgstr ""
 
@@ -2034,36 +2022,32 @@ msgstr ""
 msgid "Team"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:403
+#: scripts/ui/upgrade_panel.gd:397
 msgid "The building's own stage: also paid on the pad by its door."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:489
+#: scripts/ui/upgrade_panel.gd:483
 msgid "The hut is full. A Bigger Hut makes room for more workers."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:553
+#: scripts/ui/upgrade_panel.gd:515
 msgid "Train\n"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:553
+#: scripts/ui/upgrade_panel.gd:515
 msgid "Train  "
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:406
+#: scripts/ui/upgrade_panel.gd:400
 msgid "Waits for the next stage of the %s."
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:483
+#: scripts/ui/upgrade_panel.gd:478
 msgid "Workers %d/%d"
 msgstr ""
 
-#: scripts/ui/upgrade_panel.gd:274
+#: scripts/ui/upgrade_panel.gd:268
 msgid "Workers and training"
-msgstr ""
-
-#: scripts/ui/upgrade_panel.gd:506
-msgid "Works at: %s"
 msgstr ""
 
 #: scripts/ui/welcome_back.gd:45
@@ -2302,7 +2286,7 @@ msgstr ""
 msgid "Rebuilt bigger at"
 msgstr ""
 
-#: scripts/world/main.gd:308
+#: scripts/world/main.gd:310
 msgid "%s unlocked!"
 msgstr ""
 
@@ -3367,7 +3351,7 @@ msgid "The old seed store, mended with a few logs and stones round the seed coun
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/07_helper_hut.tres:17
-msgid "A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger."
+msgid "A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/07_helper_hut.tres:8

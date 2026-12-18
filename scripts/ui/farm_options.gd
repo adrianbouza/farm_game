@@ -6,7 +6,7 @@ extends RefCounted
 ## Before, the only way to know one's options was to walk the farm and read
 ## every pad.
 ##
-## An option: {kind ("pad", "upgrade", "hire", "works"), id, title, text,
+## An option: {kind ("pad", "upgrade", "works"), id, title, text,
 ## icon, costs, ready, short, position}. `costs`: [{icon, have, need}]: what
 ## it takes, and how much of it is already paid or at hand. `ready`: it can
 ## be paid in full now. `short`: the money still missing (it sorts the rest).
@@ -140,13 +140,4 @@ static func _upgrades(tree: SceneTree) -> Array:
 			out.append({"kind": "upgrade", "id": u.id, "title": u.display_name, "level": lvl + 1, "text": u.description,
 				"icon": u.icon, "costs": costs, "ready": GameState.can_buy_upgrade(u), "short": maxi(0, GameState.upgrade_remaining_cost(u) - GameState.money),
 				"position": st.door_position(), "station": st})
-		if st.hires:
-			for w in GameState.open_jobs():
-				var left := GameState.remaining_cost(w)
-				var costs2: Array = [_cost(UiKit.item_icon(&"cash"), w.money_cost - left + mini(GameState.money, left), w.money_cost)]
-				if w.heart_cost > 0:
-					costs2.append(_cost(UiKit.item_icon(&"heart"), GameState.hearts, w.heart_cost))
-				out.append({"kind": "hire", "id": w.id, "title": w.display_name, "text": w.description,
-					"icon": UpgradeStation.job_icon(w), "costs": costs2, "ready": GameState.can_hire(w), "short": maxi(0, left - GameState.money),
-					"position": st.door_position(), "station": st})
 	return out

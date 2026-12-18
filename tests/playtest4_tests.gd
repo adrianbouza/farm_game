@@ -53,8 +53,8 @@ func _worker_faces() -> void:
 	panel.call("_select_tab", "Team")
 	var faces := panel.find_children("Face", "CharacterPortrait", true, false)
 	t.check(faces.size() == 1, "the Team tab shows the worker's face, not a tool (%d faces)" % faces.size())
-	panel.call("_select_tab", "Hire")
-	t.check(panel.find_children("Face", "CharacterPortrait", true, false).size() > 0, "the Hire tab shows who will come")
+	# (play-test 21: no Hire tab; a worker's pad shows its job's tool)
+	t.check(not (panel.call("tabs") as Array).has("Hire"), "the hut has no Hire tab: workers are hired on their pads")
 	panel.call("close")
 
 

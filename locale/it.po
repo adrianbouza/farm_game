@@ -4650,3 +4650,27 @@ msgstr "Pietre del campo"
 
 msgid "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."
 msgstr "Ogni edificio sorge sulla sua rovina e richiede legno e pietra: prima tronchi e pietre, dal Vecchio boschetto e dalle Pietre del campo, poi assi e mattoni. Una piattaforma tiene quello che porti."
+
+msgid "A free bed"
+msgstr "Un letto libero"
+
+msgid "A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger."
+msgstr "Una capanna di legno dove vivono i lavoratori. Si assumono su una piattaforma accanto al loro lavoro e dormono qui; toccala (o usa il menu Potenziamenti) per addestrarli e fare spazio ad altri. I suoi potenziamenti la ricostruiscono in pietra, e più grande."
+
+msgid "Customers pay here. Stand behind the counter to serve them, or hire a Cashier on its pad."
+msgstr "I clienti pagano qui. Stai dietro il bancone per servirli, oppure assumi un Cassiere sulla sua piattaforma."
+
+msgid "Hire workers on the pad beside their work: a field, a workshop, a pen."
+msgstr "Assumi i lavoratori sulla piattaforma accanto al loro lavoro: un campo, un laboratorio, un recinto."
+
+msgid "Nobody works here yet."
+msgstr "Qui non lavora ancora nessuno."
+
+msgid "The Workers Hut is full: build a Bigger Hut"
+msgstr "La Capanna dei lavoratori è piena: costruisci una Capanna più grande"
+
+msgid "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."
+msgstr "I lavoratori si assumono su una piattaforma accanto al loro lavoro: un campo, un laboratorio, un recinto. Ognuno ha bisogno di un letto nella Capanna dei lavoratori, dove vengono addestrati."
+
+msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
+msgstr "I lavoratori si assumono su una piattaforma accanto al loro lavoro. Una Capanna più grande fa spazio ad altri."

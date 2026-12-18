@@ -1142,6 +1142,25 @@ understand the mechanics and their options.
     and that a pad keeps what it is brought.
 - **Tests:** `tests/playtest20_tests.gd` (`-- --test --p20`).
 
+### Workers hired beside their work (after the twentieth play-test)
+
+- Every worker is hired on a pad beside its job again (play-tests 3 to 20 hired
+  them from the Workers Hut's Hire tab). The field hands' pads stand at the head of
+  their crop's column, north of the farmland across lane L3; their start spots in
+  lane L1 were hidden behind the market's back shelves (generator `HIRE_PADS`). The
+  Bakery runner's pad is in the yard past the well. A worker's pad shows as soon as
+  its job is there; it takes no place from the farm's other pads.
+- The pad keeps what it is given, like every pad. The new worker appears on it and
+  walks to its job.
+- The Workers Hut still gives the beds: with every bed taken, a worker's pad waits
+  with "Bigger Hut N" and the guide points at the hut's Bigger Hut pad.
+- The hut's panel keeps the Team tab (training, with "Workers n/m" on top) and the
+  hut's own upgrades. There is no Hire tab.
+- The second Gardener comes after the first (their pads share a spot).
+- The Workers Hut has its own picture in the Upgrades menu and the journal: the hut
+  with two farmhands. The harvester's badge is a basket of the harvest (the sickle
+  read as broken sticks, then as a question mark).
+
 ## v5: platform fixes (M24.5)
 
 First milestone of the v5 requirements (Sections 10.1 and 10.3 to 10.5). Languages (10.2)

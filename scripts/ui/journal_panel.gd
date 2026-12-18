@@ -27,7 +27,7 @@ const GUIDE := [
 	["seed_carrot", "Seeds", "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: its composted cells at once, the others as soon as they are fed."],
 	["cash", "Selling", "Stock the shelves of the Farm Stand. Customers take what they want and pay at the counter: stand behind it to serve them, then walk over the cash."],
 	["pad_horreo", "Pads", "A tile with a price is something to buy. Stand on it: your money goes in, with any materials it asks for. Walking across spends nothing, and what you have paid is kept."],
-	["job_harvester", "Workers", "The Workers Hut hires people who harvest, serve, replant and carry. Each one needs a bed."],
+	["icon_workers", "Workers", "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."],
 	["up_tools", "Upgrades", "Three ways in: the hammer, a tap on the building, or its pads. The pad outside, by the door, pays for the building's next stage. The pad inside opens what is sold there. Workshops and hórreos have no pad: tap them."],
 	["stone", "Ruins", "Every building goes up on its ruin and takes wood and stone: logs and stone first, from the Old Copse and the Field Stones, then planks and bricks. A pad keeps what you bring it."],
 	["heart", "Hearts", "Happy customers fill the bar beside the heart: a full bar is a heart. Orders pay hearts too. Some pads and upgrades cost hearts."],

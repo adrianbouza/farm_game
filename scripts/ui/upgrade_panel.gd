@@ -7,13 +7,13 @@ extends FitPanel
 ## right (at least 96 x 56). Rows are at least 72 tall. Upgrades that come
 ## later are listed greyed out with what brings them.
 ##
-## At the Workers Hut the tabs are Hire (the workers whose job is there,
-## with the hut's room "Workers 3/6"), Team (the workers already hired, with
-## their level and a Train button) and the hut's own upgrades.
+## At the Workers Hut the tabs are Team (the hut's beds "Workers 3/6" and
+## the workers already hired, with their level and a Train button) and the
+## hut's own upgrades. (Play-test 21: workers are hired on a pad beside their
+## work, no longer here.)
 
 ## Every upgrade category (a station shows some of them).
 const TABS := ["Player", "Helpers", "Fields", "Farm Stand", "Animals", "Orders", "Farm"]
-const HIRE := "Hire"
 const TEAM := "Team"
 ## Play-test 5: the Upgrades menu, a list of the buildings that sell upgrades.
 const MENU := "Menu"
@@ -30,7 +30,6 @@ var _tab_box: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _rows: VBoxContainer
 var _buy_buttons: Dictionary = {}   # upgrade id -> Button
-var _hire_buttons: Dictionary = {}  # unlock id -> Button
 var _train_buttons: Dictionary = {} # helper name -> Button
 var _menu_buttons: Dictionary = {}  # station name -> Button
 
@@ -183,8 +182,6 @@ func _build_tabs() -> void:
 
 func _tab_text(t: String) -> String:
 	match t:
-		HIRE:
-			return "Hire"
 		TEAM:
 			return "Team"
 		"Helpers":
@@ -194,8 +191,8 @@ func _tab_text(t: String) -> String:
 
 ## A tab shows the icon of the first upgrade in its group (a hire tab, a job badge).
 func _tab_icon(t: String) -> Texture2D:
-	if t == HIRE or t == TEAM:
-		var o := Helper.outfit_for(&"harvester" if t == HIRE else &"carrier")
+	if t == TEAM:
+		var o := Helper.outfit_for(&"carrier")
 		return o.badge_icon if o != null else null
 	for u in GameState.upgrade_order:
 		if u.tab == t and u.icon != null:
@@ -246,14 +243,11 @@ func _rebuild(force: bool = false) -> void:
 		_rows.remove_child(c)
 		c.queue_free()
 	_buy_buttons.clear()
-	_hire_buttons.clear()
 	_train_buttons.clear()
 	_menu_buttons.clear()
 	match _group:
 		MENU:
 			_build_menu()
-		HIRE:
-			_build_hire()
 		TEAM:
 			_build_team()
 		_:
@@ -472,7 +466,8 @@ static func _comes_with(u: UpgradeData) -> String:
 
 
 # ---------------------------------------------------------------- Workers Hut
-func _build_hire() -> void:
+## The hut's beds over the team: "Workers 3/6", and where new ones come from.
+func _build_room() -> void:
 	var hired := GameState.workers_hired()
 	var slots := GameState.worker_slots()
 	var head := UiKit.panel("RowPanel")
@@ -483,53 +478,20 @@ func _build_hire() -> void:
 	var room := UiKit.label("Workers %d/%d" % [hired, slots], 22, "NumberLabel")
 	room.name = "Room"
 	hv.add_child(room)
-	var jobs := GameState.open_jobs()
-	var note := ""
+	var note := "Hire workers on the pad beside their work: a field, a workshop, a pen."
 	if hired >= slots:
 		note = "The hut is full. A Bigger Hut makes room for more workers."
-	elif jobs.is_empty():
-		note = "No job is waiting. New fields, workshops and pens bring new jobs."
-	else:
-		note = "New workers walk from here to their job."
 	var nl := UiKit.wrapped(note, 16, "MutedLabel")
 	nl.custom_minimum_size.x = 100.0
 	hv.add_child(nl)
 	_rows.add_child(head)
-	for u in jobs:
-		_rows.add_child(_make_hire(u))
-
-
-func _make_hire(u: UnlockData) -> Control:
-	var narrow := UiScale.is_phone()
-	var h := _helper_of(u)
-	var lines: Array = []
-	var where := UiKit.wrapped("Works at: %s" % (h.workplace() if h != null else "?"), 16 if narrow else 17, "MutedLabel")
-	where.custom_minimum_size.x = 80.0 if narrow else 120.0
-	lines.append(where)
-	if u.description != "" and not narrow:
-		var what := UiKit.wrapped(u.description, 15, "MutedLabel")
-		what.custom_minimum_size.x = 120.0
-		lines.append(what)
-	if u.heart_cost > 0:
-		var hearts := UiKit.wrapped("Also needs %d hearts" % u.heart_cost, 16, "MutedLabel")
-		hearts.custom_minimum_size.x = 80.0
-		lines.append(hearts)
-	var hire := _row_button(narrow)
-	hire.name = "Buy"
-	hire.text = tr("Hire\n" if narrow else "Hire  ") + GameState.format_money(GameState.remaining_cost(u))
-	hire.pressed.connect(func() -> void:
-		if GameState.hire_worker(u.id):
-			AudioManager.play("kaching", 1.2, -4.0))
-	_hire_buttons[u.id] = hire
-	var row := _row(_face(u, narrow), _name_label(u.display_name, narrow), lines, hire, narrow)
-	row.name = "Hire_" + String(u.id)
-	return row
 
 
 func _build_team() -> void:
+	_build_room()
 	var list := GameState.hired_workers()
 	if list.is_empty():
-		var none := UiKit.wrapped("Nobody works here yet. Hire your first worker on the Hire tab.", 17, "MutedLabel")
+		var none := UiKit.wrapped("Nobody works here yet.", 17, "MutedLabel")
 		none.custom_minimum_size.x = 100.0
 		_rows.add_child(none)
 		return
@@ -652,10 +614,6 @@ func _refresh_buttons() -> void:
 		var b: Button = _buy_buttons[id]
 		if is_instance_valid(b):
 			_label_buy(b, GameState.upgrade_defs[id])
-	for id in _hire_buttons:
-		var b: Button = _hire_buttons[id]
-		if is_instance_valid(b):
-			b.disabled = not GameState.can_hire(GameState.unlocks[id])
 	for hname in _train_buttons:
 		var b: Button = _train_buttons[hname]
 		if is_instance_valid(b):

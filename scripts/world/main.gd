@@ -290,12 +290,14 @@ func _on_unlocked(id: StringName) -> void:
 		return
 	var node := _target_of(u)
 	var is_zone := u.kind == &"expansion"
-	# Play-test 3: a worker hired at the Workers Hut appears at its door
-	# (beside the farmer) and walks to its job, so the camera stays put.
+	# A new worker appears beside the farmer and walks to its job, so the
+	# camera stays put: on its pad (play-test 21), or at the Workers Hut's
+	# door when hired from there (play-test 3; tests and the debug overlay).
 	var hut := UpgradeStation.hut(get_tree()) if GameState.hiring_at_hut == id else null
-	var arrives := node is Helper and hut != null and hut.is_open()
+	var hire_pad := get_node_or_null("World/Pads/Pad_" + String(id)) as Node3D if u.kind == &"worker" else null
+	var arrives := node is Helper and (hut != null and hut.is_open() or hire_pad != null)
 	if arrives:
-		(node as Helper).arrive_from(hut.door_position())
+		(node as Helper).arrive_from(hut.door_position() if hut != null and hut.is_open() else hire_pad.global_position)
 	if node != null:
 		set_node_active(node, true, true)
 		if node is Node3D and not arrives:

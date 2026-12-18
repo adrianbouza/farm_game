@@ -769,9 +769,23 @@ def building(name):
     return dict(target=B + name, pad=(b[2], b[3]), fp=(3.0, 3.0) if b[4] in (0, 180) else (2.6, 3.0))
 
 
-def worker(path):
+# Play-test 21: where a worker is hired, when its start spot is no place for a
+# pad (the field hands start in lane L1, behind the market's back shelves).
+# The field hands' pads stand at the head of their crop's column, across lane
+# L3 north of the farmland: seen by the camera and off every lane.
+HIRE_PADS = {
+    "harvester_carrot_1": (5.15, -7.3), "harvester_wheat_1": (-0.6, -7.3), "harvester_tomato_1": (7.2, -7.3),
+    "harvester_pumpkin_1": (-8.6, -7.25), "harvester_strawberry_1": (14.3, -7.25),
+    "gardener_1": (-11.0, -7.3), "gardener_2": (-11.0, -7.3),
+    # (the Bakery runner starts in the Bakehouse's east doorway, on the cake pile:
+    # its pad stands in the yard, past the well, on the way to the bread shelf)
+    "carrier_bread_shelf": (-14.2, 9.1),
+}
+
+
+def worker(path, uid=None):
     h = HELPERS[path.split("/")[-1]]
-    return dict(target=path, pad=(h[5], h[6]), fp=(1.7, 1.7))
+    return dict(target=path, pad=HIRE_PADS.get(uid, (h[5], h[6])), fp=(1.7, 1.7))
 
 
 def gate(name, px, pz):
@@ -793,12 +807,12 @@ def stage(uid, name, group, cost, mats, prereqs, pad, hearts=0, text="", effects
 
 
 def hire_harvester(uid, name, cost, prereqs, node, crop, x, z, variant=0):
-    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(harvester(node, crop, x, z, variant)),
+    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(harvester(node, crop, x, z, variant), uid),
            text="Harvests its crop on every farm block and carries each load to its shelf, a workshop that uses it, or a hórreo.")
 
 
 def hire_runner(uid, name, cost, prereqs, node, src, x, z, variant=0, track="main"):
-    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(runner(node, src, x, z, variant)), track=track,
+    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(runner(node, src, x, z, variant), uid), track=track,
            text="Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo.")
 
 
@@ -836,7 +850,7 @@ unlock("seed_hut", "Seed Hut", "building", 40, {"log": 3, "stone": 3}, ["seeds_w
 # Play-test 13: back to right after the wheat seeds, for money only (there is
 # no wood that early); its Bigger Hut levels take the logs, stone and bricks.
 unlock("helper_hut", "Workers Hut", "building", 40, {"log": 4, "stone": 4}, ["seeds_wheat"], dict(target=B + "HelperHut", pad=(HUT[0], HUT[1]), fp=(HUT_SIZE[0] + 0.6, HUT_SIZE[1] + 0.6)),
-       text="A wooden cabin where the workers live. Tap it (or use the Upgrades menu) to hire, train and make room for more: its upgrades rebuild it in stone, and bigger.")
+       text="A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger.")
 hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["seeds_wheat"], "HarvesterCarrot1", "carrot", PLOT_X[0] + 2.7, HIRE_Z)
 unlock("cashier", "Cashier", "worker", 80, {}, ["wheat_shelf", "helper_hut"], worker(cashier("Cashier", 17.0, 8.0)),
        text="Serves the checkout so you never have to stand there.")
@@ -848,7 +862,7 @@ hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["harvester_wheat_
 unlock("seeds_tomato", "Tomato Seeds", "seeds", 700, {}, ["flour_shelf"], seed_pad("tomato"),
        text="Tomato seeds in the Seed Hut. The Sauce Kitchen cooks them into sauce.")
 unlock("block_4", "Farm Block 4", "field", BLOCK_PRICES[3], {}, ["block_3", "seeds_tomato"], block(4), text=BLOCK_TEXT)
-unlock("gardener_1", "Gardener", "worker", 600, {}, ["block_4", "helper_hut"], worker(gardener("Gardener1", PLOT_X[0] - 2.7, HIRE_Z)),
+unlock("gardener_1", "Gardener", "worker", 600, {}, ["block_4", "helper_hut"], worker(gardener("Gardener1", PLOT_X[0] - 2.7, HIRE_Z), "gardener_1"),
        text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 unlock("tomato_shelf", "Tomato Shelf", "shelf", 200, {}, ["seeds_tomato"], shelf("tomato"))
 # Play-test 6: the Farmhouse grows before its workshops move in. Their pads are
@@ -880,7 +894,7 @@ hire_runner("carrier_bread_shelf", "Runner: Bakery", 5000, ["bread_shelf"], "Run
 unlock("block_7", "Farm Block 7", "field", BLOCK_PRICES[6], {}, ["block_6", "seeds_pumpkin"], block(7), text=BLOCK_TEXT)
 unlock("seeds_strawberry", "Strawberry Seeds", "seeds", 40000, {}, ["bakery"], seed_pad("strawberry"),
        text="Strawberry seeds in the Seed Hut. The Jam Cottage turns them into jam.")
-unlock("gardener_2", "Gardener", "worker", 8000, {}, ["block_7", "helper_hut"], worker(gardener("Gardener2", PLOT_X[0] - 3.6, HIRE_Z, 1)),
+unlock("gardener_2", "Gardener", "worker", 8000, {}, ["block_7", "gardener_1", "helper_hut"], worker(gardener("Gardener2", PLOT_X[0] - 3.6, HIRE_Z, 1), "gardener_2"),
        text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 for _k in range(8, 11):
     # (play-test 8: Block 8 is the strawberries' own, so it is on the main track)
@@ -2268,8 +2282,9 @@ def gen_main():
     pad_scene = res("unlock_pad", "PackedScene", "scenes/unlock/unlock_pad.tscn")
     site_scene = res("build_site", "PackedScene", "scenes/unlock/build_site.tscn")
     for u in U:
-        # Play-test 3: workers are hired at the Workers Hut, not on pads.
-        if u["pad"] is None or u["kind"] == "worker":
+        # (play-test 21: workers are hired on a pad beside their work again;
+        # play-tests 3 to 20 hired them at the Workers Hut)
+        if u["pad"] is None:
             continue
         node("Pad_" + u["id"], "World/Pads", inst=site_scene if u["mats"] else pad_scene, props={
             "transform": xform(u["pad"][0], u["pad"][1]), "unlock_id": '&"%s"' % u["id"],

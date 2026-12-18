@@ -221,12 +221,7 @@ func _candidates(affordable_only: bool) -> Array:
 				if pad.upgrade_id == u.id and pad.is_shown():
 					at = pad.global_position
 			out.append({"kind": "stage", "node": u, "left": GameState.upgrade_remaining_cost(u), "mats": mats, "pos": at, "id": String(u.id)})
-	# Workers: hired at the Workers Hut while it has room.
-	var hut := UpgradeStation.hut(get_tree())
-	if hut != null and hut.is_open():
-		for w in GameState.open_jobs():
-			if GameState.prerequisites_met(w) and GameState.remaining_hearts(w) <= GameState.hearts:
-				out.append({"kind": "hire", "node": w, "left": GameState.remaining_cost(w), "mats": {}, "pos": null, "id": String(w.id)})
+	# (play-test 21: workers are hired on their pads, listed with the others)
 	# Play-test 2: training a helper is a tap on it (no walking), like the shop.
 	for h: Helper in get_tree().get_nodes_in_group("helpers"):
 		if h.is_visible_in_tree() and h.level() < Config.HELPER_LEVEL_MAX:
@@ -594,12 +589,12 @@ func _plan() -> void:
 			if pad.is_visible_in_tree() and pad.value() >= 5:
 				_walk(pad.global_position, "collect")
 				return
-	# Play-test 3: a worker the Farm Journal asks for is saved up for (money
-	# used to drop into its pad bit by bit; the hut takes the whole price).
+	# A worker the Farm Journal asks for is saved up for (play-test 21: on its
+	# pad, which keeps what it is given).
 	var hire := _journal_hire()
 	if hire != null:
 		for c: Dictionary in every:
-			if c["kind"] == "hire" and c["node"] == hire and _go_buy(c):
+			if c["kind"] == "pad" and c["id"] == String(hire.id) and int(c["left"]) <= GameState.money and _go_buy(c):
 				return
 		# A shelf for something the farm already grows or makes is still bought
 		# (no player lets tomatoes pile up while saving for a worker).
@@ -674,8 +669,7 @@ func _journal_hire() -> UnlockData:
 	if g == null or g.kind != &"unlock":
 		return null
 	var w: UnlockData = GameState.unlocks.get(g.target)
-	var hut := UpgradeStation.hut(get_tree())
-	if w == null or w.kind != &"worker" or hut == null or not hut.is_open() or not GameState.prerequisites_met(w):
+	if w == null or w.kind != &"worker" or not GameState.prerequisites_met(w):
 		return null
 	return w if GameState.remaining_hearts(w) <= GameState.hearts else null
 
@@ -725,7 +719,7 @@ func _buy_now(c: Dictionary) -> void:
 func _casual_wants(c: Dictionary) -> bool:
 	var g := GoalTracker.current()
 	if g != null:
-		if g.kind == &"unlock" and (c["kind"] == "pad" or c["kind"] == "hire") and c["id"] == String(g.target):
+		if g.kind == &"unlock" and c["kind"] == "pad" and c["id"] == String(g.target):
 			return true
 		if g.kind == &"restore" and c["kind"] == "site" and c["id"] == String(g.target):
 			return true

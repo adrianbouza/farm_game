@@ -1376,45 +1376,49 @@ static func parts(id: String) -> Array:
 		"up_hut":
 			# Bigger Hut (play-test 20, redrawn as the hut the farm has): granite
 			# walls, a thatched gable roof over the door, one farmhand in a straw
-			# hat beside it and a gold plus. Few, large shapes: it is read at the
-			# size of a thumbnail.
-			var thatch := Color("e2b750")
-			var thatch_d := Color("b98a2f")
-			var uh: Array = [K.box(v(1.5, 0.9, 1.3), v(0, 0.45, 0), GRANITE[0])]
-			# (stones of other tones, proud of the two walls the icon shows)
-			for st: Array in [[-0.5, 0.2, 0.4, 0.26, 1], [0.5, 0.2, 0.36, 0.24, 3], [0.52, 0.62, 0.4, 0.26, 2], [-0.55, 0.66, 0.3, 0.22, 3]]:
-				uh.append(K.box(v(st[2], st[3], 0.04), v(st[0], st[1], 0.65), GRANITE[st[4]]))
-			for st: Array in [[-0.35, 0.22, 0.44, 0.26, 2], [0.3, 0.5, 0.4, 0.26, 3], [-0.2, 0.72, 0.36, 0.2, 1]]:
-				uh.append(K.box(v(0.04, st[3], st[2]), v(0.75, st[1], st[0]), GRANITE[st[4]]))
-			uh.append_array([
-				K.prism(v(1.5, 0.75, 1.3), v(0, 1.27, 0), GRANITE_L),                                  # the gable
-				K.box(v(1.12, 0.14, 1.6), v(-0.46, 1.34, 0), thatch, v(0, 0, 45)),                     # two slopes of thatch
-				K.box(v(1.12, 0.14, 1.6), v(0.46, 1.34, 0), thatch, v(0, 0, -45)),
-				K.box(v(0.2, 0.12, 1.66), v(0, 1.76, 0), thatch_d),                                    # the ridge
-				K.box(v(0.42, 0.66, 0.06), v(0, 0.33, 0.66), Models.WOOD_D),                           # the door, its lintel
-				K.box(v(0.56, 0.1, 0.08), v(0, 0.71, 0.66), GRANITE_JOINT),
-				K.sph(0.035, v(0.13, 0.33, 0.7), Models.GOLD),
-				K.box(v(0.26, 0.24, 0.05), v(0, 1.2, 0.66), Color("8fd3ff")),                          # a window in the gable
-				K.box(v(0.34, 0.05, 0.07), v(0, 1.06, 0.67), Models.WOOD_D),
-			])
-			# One farmhand by the door: boots, blue overalls, a white shirt, a straw hat.
-			var wx := -0.78
-			var wz := 1.05
-			uh.append_array([
-				K.cyl(0.2, 0.24, 0.5, v(wx, 0.25, wz), Models.BLUE, v(0, 0, 0), 12),
-				K.cyl(0.22, 0.2, 0.2, v(wx, 0.58, wz), Models.WHITE, v(0, 0, 0), 12),
-				K.sph(0.2, v(wx, 0.86, wz), Color("f2c9a0")),
-				K.cyl(0.36, 0.36, 0.05, v(wx, 1.0, wz), Models.STRAW, v(0, 0, 0), 14),
-				K.cyl(0.15, 0.19, 0.16, v(wx, 1.1, wz), Models.STRAW, v(0, 0, 0), 12),
-				K.cyl(0.2, 0.2, 0.04, v(wx, 1.05, wz), Models.RED, v(0, 0, 0), 12),
-			])
-			# (bands of darker straw across the slope the icon shows)
-			for i in 3:
-				uh.append(K.box(v(0.05, 0.15, 1.62), v(0.2 + i * 0.3, 1.6 - i * 0.3, 0), thatch_d, v(0, 0, -45)))
+			# hat beside it and a green plus over them. Few, large shapes: it is
+			# read at the size of a thumbnail.
+			var uh := _icon_hut()
+			uh.append_array(_icon_farmhand(-0.78, 1.05, Models.WHITE))
 			# The plus stands over the farmhand, clear of the roof: one more of them.
-			uh.append_array([K.box(v(0.66, 0.22, 0.16), v(wx - 0.05, 1.72, wz + 0.1), Models.GREEN, v(0, 35, 0)),
-				K.box(v(0.22, 0.66, 0.16), v(wx - 0.05, 1.72, wz + 0.1), Models.GREEN, v(0, 35, 0))])
+			uh.append_array([K.box(v(0.66, 0.22, 0.16), v(-0.83, 1.72, 1.15), Models.GREEN, v(0, 35, 0)),
+				K.box(v(0.22, 0.66, 0.16), v(-0.83, 1.72, 1.15), Models.GREEN, v(0, 35, 0))])
 			return uh
+		"icon_workers":
+			# The Workers Hut in the Upgrades menu and on its inside pad (play-
+			# test 20: it showed the harvester's sickle, which read as broken
+			# sticks): the hut, and two of its farmhands at the door.
+			var wk := _icon_hut()
+			# (one each side of the door, which shows between them)
+			wk.append_array(_icon_farmhand(-0.78, 1.2, Models.WHITE, 1.2))
+			wk.append_array(_icon_farmhand(1.05, 0.9, Color("e8574a"), 1.2))
+			return wk
+		"icon_harvest":
+			# The harvester's badge (play-test 21: the sickle read as broken
+			# sticks, then as a question mark). A wicker basket heaped with what
+			# the fields give: carrots, a tomato and ears of wheat.
+			var wicker := Color("c98a4b")
+			var wicker_d := Color("9a6331")
+			var hv: Array = [
+				K.cyl(0.42, 0.32, 0.42, v(0, 0.21, 0), wicker, v(0, 0, 0), 16),           # the basket
+				K.cyl(0.44, 0.44, 0.07, v(0, 0.42, 0), wicker_d, v(0, 0, 0), 16),         # its rim
+				K.cyl(0.4, 0.4, 0.05, v(0, 0.2, 0), wicker_d, v(0, 0, 0), 16),            # a woven band
+				K.cyl(0.38, 0.38, 0.06, v(0, 0.44, 0), Color("6f4a2a"), v(0, 0, 0), 16),  # the heap's shadow
+				# two carrots leaning out to the left, their leaves
+				K.cyl(0.11, 0.0, 0.55, v(-0.28, 0.66, 0.08), Color("f08a24"), v(0, 0, 40), 10),
+				K.cyl(0.1, 0.0, 0.5, v(-0.14, 0.7, 0.2), Color("f29a3a"), v(0, 0, 24), 10),
+				K.box(v(0.05, 0.2, 0.05), v(-0.07, 0.9, 0.08), Color("4caf50"), v(0, 0, -30)),
+				K.box(v(0.05, 0.18, 0.05), v(-0.01, 0.9, 0.2), Color("5cbf5e"), v(0, 0, -15)),
+				# a tomato in front
+				K.sph(0.17, v(0.14, 0.56, 0.24), Color("e53935")),
+				K.sph(0.05, v(0.14, 0.72, 0.24), Color("2e7d32")),
+				# wheat ears standing up at the back right
+				K.cyl(0.015, 0.015, 0.55, v(0.22, 0.72, -0.1), Color("d9b44a"), v(0, 0, -12), 6),
+				K.cyl(0.015, 0.015, 0.5, v(0.3, 0.68, -0.02), Color("d9b44a"), v(0, 0, -24), 6),
+				K.sph(0.06, v(0.17, 1.0, -0.1), Color("f2c94c"), v(0.8, 2.2, 0.8)),
+				K.sph(0.06, v(0.42, 0.92, -0.02), Color("f2c94c"), v(0.8, 2.2, 0.8)),
+			]
+			return hv
 		"up_scythe":
 			return [K.box(v(0.07, 0.95, 0.07), v(0, 0.48, 0), Models.WOOD_D, v(0, 0, -18)), K.box(v(0.55, 0.12, 0.04), v(-0.12, 0.92, 0), Models.GREY_L, v(0, 0, 12)), K.box(v(0.2, 0.08, 0.04), v(-0.42, 0.82, 0), Models.GREY_L, v(0, 0, 50))]
 		"up_golden":
@@ -1498,6 +1502,47 @@ static func parts(id: String) -> Array:
 ## little picture of it. Lies flat in a stack, so it is thin.
 const SEED_COLOURS := {"carrot": Color("f28c28"), "wheat": Color("e9c46a"), "tomato": Color("e23b32"),
 	"pumpkin": Color("e8862a"), "strawberry": Color("e8506a")}
+
+
+## The granite hut under thatch of the hut icons (seen from the front right).
+static func _icon_hut() -> Array:
+	var K := MeshKit
+	var thatch := Color("e2b750")
+	var thatch_d := Color("b98a2f")
+	var uh: Array = [K.box(v(1.5, 0.9, 1.3), v(0, 0.45, 0), GRANITE[0])]
+	# (stones of other tones, proud of the two walls the icon shows)
+	for st: Array in [[-0.5, 0.2, 0.4, 0.26, 1], [0.5, 0.2, 0.36, 0.24, 3], [0.52, 0.62, 0.4, 0.26, 2], [-0.55, 0.66, 0.3, 0.22, 3]]:
+		uh.append(K.box(v(st[2], st[3], 0.04), v(st[0], st[1], 0.65), GRANITE[st[4]]))
+	for st: Array in [[-0.35, 0.22, 0.44, 0.26, 2], [0.3, 0.5, 0.4, 0.26, 3], [-0.2, 0.72, 0.36, 0.2, 1]]:
+		uh.append(K.box(v(0.04, st[3], st[2]), v(0.75, st[1], st[0]), GRANITE[st[4]]))
+	uh.append_array([
+		K.prism(v(1.5, 0.75, 1.3), v(0, 1.27, 0), GRANITE_L),                                  # the gable
+		K.box(v(1.12, 0.14, 1.6), v(-0.46, 1.34, 0), thatch, v(0, 0, 45)),                     # two slopes of thatch
+		K.box(v(1.12, 0.14, 1.6), v(0.46, 1.34, 0), thatch, v(0, 0, -45)),
+		K.box(v(0.2, 0.12, 1.66), v(0, 1.76, 0), thatch_d),                                    # the ridge
+		K.box(v(0.42, 0.66, 0.06), v(0, 0.33, 0.66), Models.WOOD_D),                           # the door, its lintel
+		K.box(v(0.56, 0.1, 0.08), v(0, 0.71, 0.66), GRANITE_JOINT),
+		K.sph(0.035, v(0.13, 0.33, 0.7), Models.GOLD),
+		K.box(v(0.26, 0.24, 0.05), v(0, 1.2, 0.66), Color("8fd3ff")),                          # a window in the gable
+		K.box(v(0.34, 0.05, 0.07), v(0, 1.06, 0.67), Models.WOOD_D),
+	])
+	# (bands of darker straw across the slope the icon shows)
+	for i in 3:
+		uh.append(K.box(v(0.05, 0.15, 1.62), v(0.2 + i * 0.3, 1.6 - i * 0.3, 0), thatch_d, v(0, 0, -45)))
+	return uh
+
+
+## A farmhand of the hut icons: blue overalls, a shirt, a straw hat with a red band.
+static func _icon_farmhand(x: float, z: float, shirt: Color, k: float = 1.0) -> Array:
+	var K := MeshKit
+	return [
+		K.cyl(0.2 * k, 0.24 * k, 0.5 * k, v(x, 0.25 * k, z), Models.BLUE, v(0, 0, 0), 12),
+		K.cyl(0.22 * k, 0.2 * k, 0.2 * k, v(x, 0.58 * k, z), shirt, v(0, 0, 0), 12),
+		K.sph(0.2 * k, v(x, 0.86 * k, z), Color("f2c9a0")),
+		K.cyl(0.36 * k, 0.36 * k, 0.05 * k, v(x, 1.0 * k, z), Models.STRAW, v(0, 0, 0), 14),
+		K.cyl(0.15 * k, 0.19 * k, 0.16 * k, v(x, 1.1 * k, z), Models.STRAW, v(0, 0, 0), 12),
+		K.cyl(0.2 * k, 0.2 * k, 0.04 * k, v(x, 1.05 * k, z), Models.RED, v(0, 0, 0), 12),
+	]
 
 
 static func _seed_packet(crop: String) -> Array:
