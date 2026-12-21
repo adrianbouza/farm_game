@@ -21,6 +21,8 @@ func run(runner: Node) -> void:
 	await _lapse()
 	await _foundation()
 	await _wood_and_stone()
+	_quick_meshes()
+	await _garden_works()
 
 
 func _pad(pad_name: String) -> UpgradePad:
@@ -30,6 +32,9 @@ func _pad(pad_name: String) -> UpgradePad:
 func _flicker() -> void:
 	print("\n[play-test 20] nothing flickers")
 	await t._fresh(1.0)
+	# (review of December 2026: owning everything at once meets every journal
+	# goal, and the rewards bring achievements that turn the camera to them)
+	t._no_goal_pay()
 	for u in GameState.unlock_order:
 		GameState.unlock(u.id)
 	for r in GameState.restoration_order:
@@ -55,6 +60,10 @@ func _flicker() -> void:
 	t.check(PadTile.DROP_TOP > 0.045, "a drop zone's outline lies above the market's floor tiles (%.3f)" % PadTile.DROP_TOP)
 	# The camera stands on whole pixels, and stands still when the farmer does.
 	var rig := t.get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	var panning := 0.0
+	while float(rig.get("_focus_left")) > 0.0 and panning < 10.0:      # a pan to something new ends first
+		await t._sim(0.5)
+		panning += 0.5
 	t._teleport(Vector3(3.37, 0, 9.13))
 	await t._sim(1.5)
 	var px := rig.pixel_size()
@@ -343,3 +352,100 @@ func _wood_and_stone() -> void:
 	var where: Dictionary = GoalTracker.call("_step_gather", {"log": 99}, player.global_position, null)
 	var at: Variant = where.get("position", where.get("pos", null))
 	t.check(at is Vector3 and (at as Vector3).distance_to(copse.centre()) < 6.0, "and points at the copse for them (%s)" % str(at))
+
+
+## After play-test 20 (iPhone): a farm took 11 s to build on the main thread,
+## the loading bar standing still, as making each part's primitive mesh cost
+## most of a millisecond. MeshKit now makes each shape once at unit size and
+## scales it: the result must be the shape Godot makes at the part's size.
+func _quick_meshes() -> void:
+	print("\n[after play-test 20] meshes are built from unit shapes")
+	var parts := [
+		MeshKit.box(Vector3(0.3, 1.2, 0.05), Vector3.ZERO, Color.RED),
+		MeshKit.prism(Vector3(2.0, 0.7, 1.3), Vector3.ZERO, Color.RED),
+		MeshKit.sph(0.37, Vector3.ZERO, Color.RED),
+		MeshKit.dome(0.6, Vector3.ZERO, Color.RED),
+		MeshKit.cyl(0.05, 0.2, 0.9, Vector3.ZERO, Color.RED, Vector3.ZERO, 7),
+		MeshKit.cyl(0.3, 0.0, 0.5, Vector3.ZERO, Color.RED),
+		MeshKit.cap(0.1, 0.5, Vector3.ZERO, Color.RED),
+	]
+	var worst_v := 0.0
+	var worst_n := 0.0
+	var same := true
+	for part: Dictionary in parts:
+		var direct := MeshKit._primitive(part).get_mesh_arrays()
+		var mesh := MeshKit.build([part])
+		var built := mesh.surface_get_arrays(0)
+		var dv: PackedVector3Array = direct[Mesh.ARRAY_VERTEX]
+		var bv: PackedVector3Array = built[Mesh.ARRAY_VERTEX]
+		if dv.size() != bv.size() or direct[Mesh.ARRAY_INDEX] != built[Mesh.ARRAY_INDEX]:
+			same = false
+			continue
+		for i in dv.size():
+			worst_v = maxf(worst_v, (dv[i] - bv[i]).length())
+			worst_n = maxf(worst_n, (direct[Mesh.ARRAY_NORMAL][i] - built[Mesh.ARRAY_NORMAL][i]).length())
+	t.check(same and worst_v < 0.00001 and worst_n < 0.01, "every shape matches Godot's own at its size (vertices %.7f m apart, normals %.4f)" % [worst_v, worst_n])
+	# A granite building (about 650 parts) is built in well under a second.
+	var walls: Array = ModelsV2.granite_walls(8.0, 6.0, 2.6)
+	var start := Time.get_ticks_msec()
+	MeshKit.build(walls)
+	var took := Time.get_ticks_msec() - start
+	t.check(walls.size() > 500 and took < 400, "a granite building's %d parts are built in %d ms" % [walls.size(), took])
+
+
+## After play-test 20: "in the farm house there is an invisible wall next to
+## the outside bin". The Farmhouse's works start as a pile of boards in the
+## garden, but their body was as big as the finished works from the start.
+func _garden_works() -> void:
+	print("\n[after play-test 20] the Farmhouse's works are no invisible wall")
+	await t._fresh(1.0)
+	var site := t._node("World/Sites/SiteFarmhouse") as RestorationSite
+	var body := site.get("_body") as StaticBody3D
+	var built := site.get("_built") as Node3D
+	t.check(site.tidy_start and built.get_child_count() == 0 and body.collision_layer == 0, "with only a pile of boards there, the works have no body")
+	# The farmer walks across the ground where the works will stand.
+	var player := t._player as Player
+	var from := site.to_global(Vector3(-1.9, 0, 0.5))
+	var to := site.to_global(Vector3(2.5, 0, 0.5))
+	t._teleport(from)
+	await t._sim(0.2)
+	player.auto_move = to
+	await t._sim(3.0)
+	player.auto_move = null
+	t.check(player.global_position.distance_to(to) < 0.4, "the farmer walks across the garden beside the bin (stopped %.2f m short)" % player.global_position.distance_to(to))
+	# The works open with the Workers Hut and the Quarry: until then (a long
+	# while) only the pile was there. Half of the first stage: the body wraps
+	# what stands, and no more.
+	for id: StringName in site.data.prerequisites:
+		GameState.unlock(id)
+	EventBus.pads_changed.emit()
+	await t._sim(0.6)
+	t.check(site.is_active() and body.collision_layer == 0, "open for its first materials, there is still nothing to walk into")
+	player.stack.clear()
+	var first: Dictionary = site.data.stages[0]["materials"]
+	for key in first:
+		for i in int(int(first[key]) / 2):
+			if player.stack.has_space_for(StringName(key)):
+				player.stack.push(StringName(key))
+	t._teleport(site.to_global(site.pad_offset))
+	await t._sim(4.0)
+	t._teleport(Vector3(0, 0, 14))
+	await t._sim(0.6)
+	var standing := AABB()
+	var any := false
+	for c in built.get_children():
+		var mi := c as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			standing = standing.merge(mi.get_aabb()) if any else mi.get_aabb()
+			any = true
+	var shape := body.get_child(0) as CollisionShape3D
+	var size: Vector3 = (shape.shape as BoxShape3D).size
+	var whole := MeshKit.build(Models.parts(site.data.model), "model_" + site.data.model).get_aabb()
+	t.check(any and body.collision_layer == 1, "with the first parts up, the works are solid")
+	t.check(any and absf(shape.position.x - standing.get_center().x) < 0.01 and absf(shape.position.z - standing.get_center().z) < 0.01
+			and size.x <= maxf(standing.size.x, 0.4) + 0.01 and size.z <= maxf(standing.size.z, 0.4) + 0.01 and size.x <= whole.size.x + 0.01 and size.z <= whole.size.z + 0.01,
+		"their body is the size of what stands (%.1f x %.1f m of %.1f x %.1f)" % [size.x, size.z, whole.size.x, whole.size.z])
+	# Restored: the house's new rooms take the works' place.
+	GameState.complete_restoration(site.data.id)
+	await t._sim(0.6)
+	t.check(GameState.restoration_done(site.data.id) and body.collision_layer == 0, "once the Farmhouse is restored the works are gone, body and all")

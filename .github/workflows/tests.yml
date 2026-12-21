@@ -80,6 +80,19 @@ jobs:
           set -o pipefail
           ~/godot/godot --headless --path . res://devtools/pacing_bot.tscn -- --test --minutes=55 --quiet --profile=casual --out="$PWD/pacing/casual" 2>&1 | tee pacing_casual.log
 
+      # Review of December 2026: a bot that stands on one spot for five minutes
+      # is not a random miss. Both bots stood by the Old Copse with a basket
+      # full of cut grass for most of every run, and nothing said so. A bot
+      # that walks about and buys nothing for a quarter of an hour (STALLED)
+      # is stuck as surely.
+      - name: Pacing bots did not dead-lock
+        run: |
+          for p in focused casual; do
+            test -f "pacing/$p/pacing_summary.txt" || { echo "no pacing summary for $p"; exit 1; }
+            grep -H "dead-lock\|^DEADLOCK\|stall\|^STALLED\|^journal:" "pacing/$p/pacing_summary.txt"
+            if grep -q "^DEADLOCK\|^STALLED" "pacing/$p/pacing_summary.txt"; then exit 1; fi
+          done
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

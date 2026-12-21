@@ -52,7 +52,7 @@ func _farmland() -> void:
 		in_block = in_block and block.encloses(Rect2(f.global_position.x - n * 0.5, f.global_position.z - n * 0.5, n, n))
 		var key := snappedf(f.global_position.z, 0.1)
 		rows[key] = int(rows.get(key, 0)) + 1
-	t.check(in_block and t.get_tree().get_nodes_in_group("fields").size() == 10, "ten farm blocks lie in one fenced farmland (%s)" % block)
+	t.check(in_block and t.get_tree().get_nodes_in_group("fields").size() == 10, "ten farm blocks lie in one farmland (%s)" % block)
 	t.check(rows.size() == 2 and rows.values().all(func(c: int) -> bool: return c == 5), "in two rows of five (%s)" % str(rows))
 	var carrot := _field("Block1")
 	var till := (t._node("World/FarmStand") as FarmStand).checkout as Node3D
@@ -86,7 +86,7 @@ func _farmland() -> void:
 		else:
 			east += 1
 	# Play-test 6: the Seed Hut stands on the western patch; the eastern one stays.
-	t.check(behind and west == 0 and east > 15, "tall grass grows behind the farmland, east of the Old Windmill (%d tufts)" % east)
+	t.check(behind and west == 0 and east > 15, "tall grass grows behind the farmland, east of the Cruceiro (%d tufts)" % east)
 	# Play-test 7: the Jam Cottage's stove stands in the Farmhouse's Jam Room.
 	t.check((t._node("World/Buildings/JamRoom") as InteriorBuilding).contains((t._node("World/Buildings/JamCottage") as Node3D).global_position), "the Jam Cottage stands in the Farmhouse's Jam Room")
 
@@ -156,9 +156,13 @@ func _everything_open() -> void:
 		var segs: Array = g.leaf_segments(1.0)
 		segs.append_array(g.leaf_segments(-1.0))
 		g.scale = was
+		# (Play-test 22: until Wooden Fences is bought a gate is one bed frame as
+		# long as the gap. Onto the footbridge it folds back along the rail, which
+		# ends at the gate's own post: it is looked at from 0.95 m out.)
+		var from := 0.3 if g.single() else 0.1
 		for seg: Array in segs:
 			for k in 6:
-				var at: Vector3 = (seg[0] as Vector3).lerp(seg[1], 0.1 + k * 0.16)
+				var at: Vector3 = (seg[0] as Vector3).lerp(seg[1], from + k * (0.9 - from) / 5.0)
 				var q := PhysicsShapeQueryParameters3D.new()
 				var s := SphereShape3D.new()
 				s.radius = 0.07

@@ -391,6 +391,12 @@ func _make_packet(u: UpgradeData) -> Control:
 			effect.text = tr(effect.text) + "\n" + tr("Also needs ") + ", ".join(needs) + tr(", carried or in the hórreos")
 			if missing.size() < mats.size() or missing.values() != mats.values():
 				effect.text += tr(". It keeps what you gave it.")
+			# Review of December 2026: a material the farm cannot make yet.
+			for key in missing:
+				var maker := GameState.maker_to_build(StringName(key))
+				if maker != "":
+					effect.text += "\n" + tr("First: %s") % tr(maker)
+					break
 	# Play-test 19: the building's own stage is also paid on the pad by its
 	# door; what is sold inside waits for the stage that lets it go further.
 	if u.building and lvl < u.max_level:
@@ -417,7 +423,11 @@ func _make_packet(u: UpgradeData) -> Control:
 				AudioManager.play("thud", 1.1, -5.0)
 				_rebuild(true))
 		_buy_buttons[u.id] = buy
-	var row := _row(u.icon, name_label, [_leaves(lvl, u.max_level, 13.0 if narrow else 22.0), effect], buy, narrow)
+	# Play-test 22: an upgrade bought once has no row of leaves (one leaf said
+	# nothing, and with the line of what it needs the card was a line taller
+	# than its neighbours: the Farmhouse's Farm tab scrolled by 8 px).
+	var lines: Array = [effect] if u.max_level <= 1 else [_leaves(lvl, u.max_level, 13.0 if narrow else 22.0), effect]
+	var row := _row(u.icon, name_label, lines, buy, narrow)
 	row.name = "Packet_" + String(u.id)
 	return row
 

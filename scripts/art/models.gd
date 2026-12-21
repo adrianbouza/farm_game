@@ -173,15 +173,15 @@ static func parts(id: String) -> Array:
 				var y: float = leaf[0]
 				var s: float = leaf[1]
 				var r: float = leaf[2]
-				tp.append(K.sph(r * 0.62, v(s * r * 0.85, y, 0.02), GREEN, v(1.5, 0.42, 0.95), v(0, 25.0 * s, -18.0 * s)))
-				tp.append(K.sph(r * 0.5, v(-s * r * 0.55, y + 0.05, -0.06), GREEN_L, v(1.4, 0.4, 0.9), v(0, -30.0 * s, 16.0 * s)))
-				tp.append(K.sph(r * 0.42, v(s * 0.05, y + 0.03, r * 0.7), GREEN, v(0.9, 0.4, 1.4)))
+				tp.append(K.sph_low(r * 0.62, v(s * r * 0.85, y, 0.02), GREEN, v(1.5, 0.42, 0.95), v(0, 25.0 * s, -18.0 * s)))
+				tp.append(K.sph_low(r * 0.5, v(-s * r * 0.55, y + 0.05, -0.06), GREEN_L, v(1.4, 0.4, 0.9), v(0, -30.0 * s, 16.0 * s)))
+				tp.append(K.sph_low(r * 0.42, v(s * 0.05, y + 0.03, r * 0.7), GREEN, v(0.9, 0.4, 1.4)))
 			tp.append(K.sph(0.08, v(0.0, 1.06, 0.03), GREEN_L, v(1.2, 0.7, 1.2)))
 			# Trusses of round tomatoes on the camera side, each with a green star on top.
 			for fruit: Array in [[0.13, 0.28, 0.13, 0.085], [0.2, 0.36, 0.05, 0.075], [-0.12, 0.47, 0.14, 0.08], [-0.05, 0.4, 0.2, 0.07], [0.12, 0.66, 0.13, 0.072], [-0.1, 0.82, 0.1, 0.06]]:
 				var fp := v(fruit[0], fruit[1], fruit[2])
 				var fr: float = fruit[3]
-				tp.append(K.sph(fr, fp, RED, v(1, 0.9, 1)))
+				tp.append(K.sph_low(fr, fp, RED, v(1, 0.9, 1), v(0, 0, 0), 8))
 				tp.append(K.cyl(fr * 0.55, fr * 0.55, 0.012, fp + v(0, fr * 0.88, 0), GREEN_D, v(0, 0, 0), 5))
 			return tp
 		"crop_pumpkin":
@@ -206,24 +206,24 @@ static func parts(id: String) -> Array:
 				for k: float in [-1.0, 0.0, 1.0]:
 					var la := a + k * 0.5
 					var lp := dir * 0.2 + v(cos(la), 0, sin(la)) * 0.075 + v(0, 0.15 - absf(k) * 0.02, 0)
-					sp.append(K.sph(0.075, lp, GREEN if (i + int(k)) % 2 == 0 else GREEN_L, v(1.25, 0.32, 1.0), v(0, -rad_to_deg(la), 0)))
+					sp.append(K.sph_low(0.075, lp, GREEN if (i + int(k)) % 2 == 0 else GREEN_L, v(1.25, 0.32, 1.0), v(0, -rad_to_deg(la), 0)))
 			# Berries: a cone, wide at the cap, with a rounded top and a leafy green cap.
 			# On the camera side, resting on the leaves so they show.
 			for b: Array in [[0.27, 0.17, 0.17, 20.0], [0.08, 0.17, 0.31, -15.0], [0.31, 0.16, -0.06, 10.0], [-0.15, 0.16, 0.27, -25.0], [0.18, 0.2, 0.05, 5.0]]:
 				var bp := v(b[0], b[1], b[2])
 				var tilt: float = b[3]
 				sp.append(K.cyl(0.066, 0.014, 0.13, bp, RED, v(tilt, 0, tilt * 0.5), 7))
-				sp.append(K.sph(0.065, bp + v(0, 0.05, 0), RED, v(1, 0.55, 1)))
+				sp.append(K.sph_low(0.065, bp + v(0, 0.05, 0), RED, v(1, 0.55, 1), v(0, 0, 0), 8))
 				sp.append(K.cyl(0.045, 0.058, 0.016, bp + v(0, 0.083, 0), GREEN_D, v(tilt, 0, tilt * 0.5), 6))
-				sp.append(K.sph(0.009, bp + v(0.035, 0.01, 0.05), GOLD))
-				sp.append(K.sph(0.009, bp + v(-0.025, -0.025, 0.045), GOLD))
+				sp.append(K.sph_low(0.009, bp + v(0.035, 0.01, 0.05), GOLD, v(1, 1, 1), v(0, 0, 0), 4))
+				sp.append(K.sph_low(0.009, bp + v(-0.025, -0.025, 0.045), GOLD, v(1, 1, 1), v(0, 0, 0), 4))
 			# Two white flowers with yellow middles.
 			for f: Array in [[-0.05, 0.22, 0.06], [0.14, 0.2, -0.16]]:
 				var fp := v(f[0], f[1], f[2])
 				for p in 5:
 					var pa := deg_to_rad(p * 72.0)
-					sp.append(K.sph(0.032, fp + v(cos(pa), 0, sin(pa)) * 0.035, WHITE, v(1, 0.35, 1)))
-				sp.append(K.sph(0.022, fp + v(0, 0.012, 0), GOLD, v(1, 0.6, 1)))
+					sp.append(K.sph_low(0.032, fp + v(cos(pa), 0, sin(pa)) * 0.035, WHITE, v(1, 0.35, 1)))
+				sp.append(K.sph_low(0.022, fp + v(0, 0.012, 0), GOLD, v(1, 0.6, 1)))
 			return sp
 		"crop_sprout_tomato":
 			# Play-test 3: a seedling already tied to its cane.
@@ -239,7 +239,7 @@ static func parts(id: String) -> Array:
 			var ss: Array = []
 			for i in 4:
 				var a := deg_to_rad(i * 90.0 + 30.0)
-				ss.append(K.sph(0.06, v(cos(a) * 0.08, 0.05, sin(a) * 0.08), GREEN_L if i % 2 == 0 else GREEN, v(1.2, 0.35, 1.0), v(0, -rad_to_deg(a), 0)))
+				ss.append(K.sph_low(0.06, v(cos(a) * 0.08, 0.05, sin(a) * 0.08), GREEN_L if i % 2 == 0 else GREEN, v(1.2, 0.35, 1.0), v(0, -rad_to_deg(a), 0)))
 			ss.append(K.sph(0.03, v(0, 0.07, 0), GREEN_D))
 			return ss
 		# ------------------------------------------------------------ buildings

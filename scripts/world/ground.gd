@@ -21,6 +21,14 @@ extends Node3D
 @export var reserved_rects: Array[Rect2] = []
 
 
+## Play-test 22: damp earth ("darker more humid dirt"): the worked land
+## round the beds, a bed, its furrows, a river's bank.
+const FARMLAND := Color("a27a50")
+const BED := Color("6f4a2e")
+const FURROW := Color("593922")
+const BANK := Color("c4b285")
+
+
 func _ready() -> void:
 	var K := MeshKit
 	var col_ground := GameState.palette("ground", Config.COL_GRASS)
@@ -43,19 +51,19 @@ func _ready() -> void:
 	# phone with a coarse depth buffer the farmland, beds and furrows fought,
 	# flickering in dark triangles.
 	if farmland_rect.has_area():
-		parts.append(_slab(farmland_rect, 0.02, Color("d9b47a")))
+		parts.append(_slab(farmland_rect, 0.02, FARMLAND))
 	for r in bed_rects:
-		parts.append(_slab(r, 0.028, Color("9a6b43")))
+		parts.append(_slab(r, 0.028, BED))
 		# Furrows across the bed and a low board edging around it (no collider: it is walked over).
 		var fz := r.position.y + 0.35
 		while fz < r.end.y - 0.2:
-			parts.append(_slab(Rect2(r.position.x + 0.2, fz, r.size.x - 0.4, 0.12), 0.036, Color("85593a")))
+			parts.append(_slab(Rect2(r.position.x + 0.2, fz, r.size.x - 0.4, 0.12), 0.036, FURROW))
 			fz += 0.5
 		for e: Rect2 in [Rect2(r.position.x - 0.08, r.position.y - 0.08, r.size.x + 0.16, 0.1), Rect2(r.position.x - 0.08, r.end.y - 0.02, r.size.x + 0.16, 0.1),
 				Rect2(r.position.x - 0.08, r.position.y, 0.1, r.size.y), Rect2(r.end.x - 0.02, r.position.y, 0.1, r.size.y)]:
 			parts.append(MeshKit.box(Vector3(e.size.x, 0.08, e.size.y), Vector3(e.get_center().x, 0.04, e.get_center().y), Config.COL_WOOD))
 	for r in water_rects:
-		parts.append(_slab(r.grow(0.5), 0.014, Color("e9d9a6")))      # sandy banks
+		parts.append(_slab(r.grow(0.5), 0.014, BANK))      # the banks
 		parts.append(_slab(r, 0.022, col_water))
 		var wx := r.position.x + 2.0
 		while wx < r.end.x - 2.0:

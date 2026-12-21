@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = &"wind_in_the_sails"
 group = "Builders"
-display_name = "Wind in the Sails"
-condition = "Restore the Windmill"
+display_name = "The Cross at the Crossroads"
+condition = "Raise the Cruceiro again"
 kind = &"unlock"
 param = &"restore_windmill"
 target = 1

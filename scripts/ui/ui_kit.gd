@@ -83,6 +83,13 @@ static func theme() -> Theme:
 
 
 ## A painted texture from res://ui/theme (see devtools/build_theme.gd).
+## Play-test 21: the "FULL" rubber stamp in the game's language (the English
+## one where a language has none).
+static func stamp_full() -> Texture2D:
+	var own := tex("stamp_full_" + Loc.current) if Loc.current != "en" else null
+	return own if own != null else tex("stamp_full")
+
+
 static func tex(file: String) -> Texture2D:
 	if _textures.has(file):
 		return _textures[file]

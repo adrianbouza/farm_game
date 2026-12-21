@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"unlock_seed_hut"
 order = 13
-text = "Build the Seed Hut"
+text = "Build the Warehouse"
 kind = &"unlock"
 target = &"seed_hut"
 count = 1

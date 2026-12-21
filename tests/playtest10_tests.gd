@@ -96,7 +96,8 @@ func _house() -> void:
 	var north_y := _roof_y(jam, -0.3, -jam.size.y * 0.5 + 0.2)
 	var south_y := _roof_y(jam, -0.3, jam.size.y * 0.5 + 0.1)
 	t.check(north_y > south_y + 0.4, "it falls towards the road (%.2f m at the back, %.2f m over the south wall)" % [north_y, south_y])
-	t.check(absf(_roof_y(kitchen, 1.5, 0.0) - _roof_y(jam, -0.3, 0.0)) < 0.02, "the Kitchen's roof is in the same plane")
+	# (play-test 22: the sheets have ribs and a lap line, 5 cm proud: a probe may land on one)
+	t.check(absf(_roof_y(kitchen, 1.5, 0.0) - _roof_y(jam, -0.3, 0.0)) < 0.06, "the Kitchen's roof is in the same plane")
 	var past := kitchen.size.x * 0.5 + InteriorBuilding.WALL + 0.15
 	t.check(_roof_y(kitchen, past, 0.0) == -INF and kit_roof.end.x < past,
 		"the Kitchen's roof stops at its east wall, where the Jam Room's carries on (no overlap to flicker)")

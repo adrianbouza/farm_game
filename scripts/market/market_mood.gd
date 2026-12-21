@@ -1,17 +1,17 @@
 class_name MarketMood
 extends Node3D
 ## v5 (4.4): the farm shows its Busy level instead of a number. At level 4
-## and 5 bunting hangs over the Farm Stand, a sign says "Busy day!" and the
-## music is a little faster; at level 1 birds sing and the music slows down.
+## and 5 a sign by the Farm Stand says "Busy day!" and the music is a little
+## faster; at level 1 birds sing and the music slows down.
+## (Play-test 22: no bunting any more: its two tall posts and the cord of
+## paper flags between them, right across the hall, are gone.)
 
-const BUNTING_COLOURS := [Color("e2574c"), Color("f2c14e"), Color("5aa9e6"), Color("7bc86c"), Color("f4f1de")]
 const BUSY_PITCH := 1.04
 const QUIET_PITCH := 0.97
 
-## Half the length of the stand along X (the bunting spans it).
+## Half the length of the stand along X (the sign stands at its west end).
 @export var half_length: float = 11.6
 
-var _bunting: Node3D
 var _sign: Node3D
 var _bird_t: float = 8.0
 var _chirp: AudioStreamWAV
@@ -32,7 +32,7 @@ func _exit_tree() -> void:
 
 
 func is_busy() -> bool:
-	return _bunting.visible
+	return _sign.visible
 
 
 func is_quiet() -> bool:
@@ -41,24 +41,6 @@ func is_quiet() -> bool:
 
 func _build() -> void:
 	var K := MeshKit
-	_bunting = Node3D.new()
-	_bunting.name = "Bunting"
-	var parts: Array = []
-	var posts := [Vector3(-half_length, 0, 0), Vector3(half_length, 0, 0)]
-	for p: Vector3 in posts:
-		parts.append(K.box(Vector3(0.12, 3.4, 0.12), p + Vector3(0, 1.7, 0), Models.WOOD_D))
-	var flags := int(half_length * 2.0 / 0.6)
-	for i in flags + 1:
-		var k := float(i) / flags
-		var x := lerpf(-half_length, half_length, k)
-		var sag := 0.55 * sin(k * PI)
-		var y := 3.3 - sag
-		parts.append(K.box(Vector3(0.62, 0.03, 0.03), Vector3(x, y, 0), Models.WOOD_D))
-		parts.append(K.box(Vector3(0.3, 0.3, 0.03), Vector3(x, y - 0.2, 0), BUNTING_COLOURS[i % BUNTING_COLOURS.size()], Vector3(0, 0, 45)))
-	var mi := K.instance(parts)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bunting.add_child(mi)
-	add_child(_bunting)
 	_sign = Node3D.new()
 	_sign.name = "BusySign"
 	_sign.position = Vector3(-half_length - 0.2, 0, 2.6)
@@ -81,10 +63,9 @@ func refresh() -> void:
 	var level := Adaptive.level()
 	_shown = level
 	var busy := level >= 4
-	if busy and not _bunting.visible and is_inside_tree():
-		_bunting.scale = Vector3(1, 0.01, 1)
-		create_tween().tween_property(_bunting, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bunting.visible = busy
+	if busy and not _sign.visible and is_inside_tree():
+		_sign.scale = Vector3(1, 0.01, 1)
+		create_tween().tween_property(_sign, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_sign.visible = busy
 	var music := AudioManager.music_player()
 	if music != null:

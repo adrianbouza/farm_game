@@ -30,7 +30,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--review") and not OS.get_cmdline_user_args().has("--p21") and not OS.get_cmdline_user_args().has("--p22") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -49,6 +49,30 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--p19"):
 		# Quick run of the play-test 19 tests only.
 		await preload("res://tests/playtest19_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--review"):
+		# Quick run of the tests for the review of December 2026 only.
+		await preload("res://tests/review_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p21"):
+		# Quick run of the play-test 21 tests only.
+		await preload("res://tests/playtest21_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p22"):
+		# Quick run of the play-test 22 tests only.
+		await preload("res://tests/playtest22_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -642,7 +666,8 @@ func _test_v3_in_game() -> void:
 		hud.call("info_card").open(tap)
 		await get_tree().create_timer(0.6, true, false, true).timeout
 		var card_rect: Rect2 = hud.call("info_card")._paper.card.get_global_rect()
-		check(view.encloses(card_rect) and not card_rect.intersects(rects["toolbar"]) and not card_rect.intersects(rects["menu"]), "an open info card stays clear of the toolbar and the Menu badge (%s: card %s, toolbar %s, menu %s)" % [tap.get_parent().name, card_rect, rects["toolbar"], rects["menu"]])
+		# (review of December 2026: the card is in the middle, and the toolbar steps aside while the card is over it)
+		check(view.encloses(card_rect) and (not card_rect.intersects(rects["toolbar"]) or not (hud.get("_toolbar") as Control).visible) and not card_rect.intersects(rects["menu"]), "an open info card is on screen, clear of the Menu badge, and the toolbar is not under it (%s: card %s, toolbar %s, menu %s)" % [tap.get_parent().name, card_rect, rects["toolbar"], rects["menu"]])
 		hud.call("info_card").close()
 	hud.call("open_pause")
 	check(get_tree().paused, "the Menu badge pauses the game")
@@ -690,6 +715,7 @@ func _fresh(scale: float = 1.0, keep_money: bool = false, classic: bool = true) 
 		await get_tree().process_frame
 		await get_tree().process_frame
 	Engine.time_scale = scale
+	GoalTracker.set_process(true)
 	GameState.reset_state()
 	if not keep_money:
 		GameState.money = 0
@@ -700,6 +726,13 @@ func _fresh(scale: float = 1.0, keep_money: bool = false, classic: bool = true) 
 		for g: String in ["unlock_block_1", "counter_planted_3", "counter_stocked_3", "counter_served_1"]:
 			GameState.goals_done[g] = true
 	await _load_main()
+
+
+## Review of December 2026: the journal pays a goal as soon as it is met,
+## whichever goal it shows. A test that counts money to the dollar while it
+## unlocks things stops the journal until the next fresh farm.
+func _no_goal_pay() -> void:
+	GoalTracker.set_process(false)
 
 
 ## The cells Block 1 had on a new farm before play-test 8 (3 wild, 6 ripe
@@ -757,7 +790,7 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 35, "35 upgrades loaded (play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes; play-test 19 the Seed Hut's stages) (%d)" % GameState.upgrade_order.size())
+	check(GameState.upgrade_order.size() == 36, "36 upgrades loaded (play-test 22 adds Wooden Fences; play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes; play-test 19 the Seed Hut's stages) (%d)" % GameState.upgrade_order.size())
 	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
 		"8 restoration projects (the Harbour is back, the Warehouse became hórreos), 3 vehicles and 4 animals loaded")
 
@@ -925,6 +958,7 @@ func _test_checkout_rules() -> void:
 func _test_partial_payment() -> void:
 	print("\n[accept] unlock pads keep partial payments (leaving the pad and save/load)")
 	await _fresh(1.0)
+	_no_goal_pay()
 	var pad: UnlockPad = _node("World/Pads/Pad_block_2")
 	var u: UnlockData = GameState.unlocks[&"block_2"]
 	var price := u.money_cost
@@ -1276,6 +1310,7 @@ func _grow_basket(levels: int) -> void:
 func _test_v2_bin_storage_cards() -> void:
 	print("\n[v2] compost bin, storage shed, info cards")
 	await _fresh(1.0)
+	_no_goal_pay()
 	var bin: DisposalBin = _node("World/Bins/BinFarmEast")
 	GameState.money = 0
 	for i in 6:
@@ -1378,6 +1413,7 @@ func _test_v2_bin_storage_cards() -> void:
 func _test_v2_gather_and_restore() -> void:
 	print("\n[v2] woodlot, restoration stages, builder")
 	await _fresh(1.0)
+	_no_goal_pay()
 	_grow_basket(12)       # capacity 30
 	var site: RestorationSite = _node("World/Sites/SiteSawmill")
 	check(not site.is_active(), "the sawmill ruin waits until the Woodlot is open")
@@ -1510,6 +1546,7 @@ func _test_v2_animals() -> void:
 func _test_v2_orders() -> void:
 	print("\n[v2] vehicle orders")
 	await _fresh(1.0)
+	_no_goal_pay()
 	_grow_basket(17)     # capacity 40
 	GameState.unlock(&"loading_bay")
 	await _sim(0.5)

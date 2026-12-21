@@ -10,7 +10,10 @@ extends Node3D
 
 ## The spot behind the counter where the player serves (local X, Z size).
 ## v4: wide, so the whole middle of the stand's corridor serves.
-const ZONE := Vector2(4.2, 1.5)
+## Play-test 22: 1.2 m deep, from the counter's back to the farm side (it was
+## 1.5 m and lay across the drop pads of the tables either side of the till).
+const ZONE := Vector2(4.2, 1.2)
+const ZONE_Z := -1.4
 
 var cashier_present: bool = false
 var cashier_mult: float = 1.0      # play-test 2: the cashier serves at its own level
@@ -56,14 +59,14 @@ func _ready() -> void:
 	var zbox := BoxShape3D.new()
 	zbox.size = Vector3(ZONE.x, 2.0, ZONE.y)
 	zshape.shape = zbox
-	zshape.position = Vector3(0, 1.0, -1.25)
+	zshape.position = Vector3(0, 1.0, ZONE_Z)
 	_zone.add_child(zshape)
 	add_child(_zone)
 	# Play-test 18: the same painted outline as every drop zone (it was a
 	# flat milky band across the stand's floor).
 	_marker = PadTile.make(ZONE, "drop")
 	_marker.name = "ServeZone"
-	_marker.position.z = -1.25
+	_marker.position.z = ZONE_Z
 	add_child(_marker)
 
 
@@ -197,7 +200,7 @@ func _physics_process(delta: float) -> void:
 			GameState.bump("tips")
 			if cash_pad != null:
 				cash_pad.add_payment(tip, register_position() + Vector3(0, 0.4, 0), 1)
-			Fx.float_text("Tip +" + GameState.format_money(tip), register_position() + Vector3(0, 0.9, 0), Color("b8860b"))
+			Fx.float_text("Tip +%s" % GameState.format_money(tip), register_position() + Vector3(0, 0.9, 0), Color("b8860b"))
 			AudioManager.play("pop", 1.5, -6.0)
 		AudioManager.play("kaching", 1.0, -3.0)
 

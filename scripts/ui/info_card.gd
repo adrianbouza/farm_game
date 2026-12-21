@@ -16,6 +16,11 @@ extends Control
 ## Button: {text, action: Callable, disabled}
 
 const WIDTH := 400.0
+## Review of December 2026: on a phone held sideways the card is this wide and
+## its rows stand two abreast: there is the width for it, and a card of six
+## rows fits the 350 units of height without scrolling.
+const WIDE_WIDTH := 680.0
+const WIDE_BELOW := 520.0      # screens no taller than this (in units) and wider than tall
 ## Rows that hold a button are list rows: at least 72 tall (v4, Section 2.4).
 const ROW_WITH_BUTTON := 72.0
 
@@ -35,6 +40,7 @@ var _slow: float = 0.0
 var _shown: bool = false
 ## Opened from the toolbar: the card only shows, it cannot act.
 var _read_only: bool = false
+var _two: bool = false
 
 
 func _ready() -> void:
@@ -121,9 +127,20 @@ func _process(delta: float) -> void:
 		close()
 		return
 	_slow += delta / maxf(Engine.time_scale, 0.001)
+	if two_columns() != _two:
+		_signature = ""          # the phone was turned: laid out again
+		_refresh(true)
 	if _slow >= 0.25:
 		_slow = 0.0
 		_refresh(false)
+
+
+## True on a phone held sideways (wide and short): rows two abreast.
+func two_columns() -> bool:
+	if not is_inside_tree():
+		return false
+	var view := get_viewport_rect().size
+	return view.x > view.y and view.y <= WIDE_BELOW
 
 
 static func _sign(d: Dictionary) -> String:
@@ -181,8 +198,29 @@ func _refresh(force: bool) -> void:
 		_signature = ""
 		if _target != null and is_instance_valid(_target):
 			_refresh(true)
+	_two = two_columns()
+	_paper.card_min_size.x = WIDE_WIDTH if _two else WIDTH
+	_rows.add_theme_constant_override("separation", 6 if _two else 12)
+	_paper.compact = _two
+	# (sideways every unit of height counts: a smaller icon, lower buttons)
+	_icon.custom_minimum_size = Vector2(32, 32) if _two else Vector2(44, 44)
+	# The width a row has: half the body when they stand two abreast.
+	var body := minf(_paper.card_min_size.x - 40.0, _paper.body_room())
+	var half := floorf((body - PAIR_GAP) * 0.5)
+	var line: HBoxContainer = null
 	for row: Dictionary in d.get("rows", []):
-		_rows.add_child(make_row(row, _read_only, after))
+		var ctl := make_row(row, _read_only, after, half if _two else body)
+		if not _two or row.has("note"):
+			line = null
+			_rows.add_child(ctl)
+			continue
+		if line == null or line.get_child_count() >= 2:
+			line = HBoxContainer.new()
+			line.add_theme_constant_override("separation", int(PAIR_GAP))
+			_rows.add_child(line)
+		ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ctl.custom_minimum_size.x = half
+		line.add_child(ctl)
 	var buttons: Array = [] if _read_only else d.get("buttons", []).duplicate()
 	# Play-test 3: a building that sells upgrades opens them from its card.
 	var station := UpgradeStation.for_building(_target.get_parent()) if not _read_only else null
@@ -190,8 +228,18 @@ func _refresh(force: bool) -> void:
 		buttons.append({"text": "Upgrades", "action": func() -> void:
 			close()
 			station.open_panel()})
+	# Sideways, a card's one button takes the cell left free beside its last
+	# row, if there is one: a line of the card's height saved.
+	if _two and buttons.size() == 1 and line != null and line.get_child_count() == 1:
+		var beside := make_button(buttons[0], true, after)
+		beside.custom_minimum_size = Vector2(half, 48)
+		line.add_child(beside)
+		buttons.clear()
 	for b: Dictionary in buttons:
-		_paper.footer.add_child(make_button(b, true, after))
+		var wide := make_button(b, true, after)
+		if _two:
+			wide.custom_minimum_size.y = 48
+		_paper.footer.add_child(wide)
 
 
 ## Play-test 16: a compact line beside the portrait: a label and a bar, a
@@ -271,8 +319,12 @@ static func _text(s: String, size: int, color: Color = UiKit.INK, bold: bool = t
 	return l
 
 
-## One row of a card. With `read_only`, row buttons are left out.
-static func make_row(row: Dictionary, read_only: bool = false, after: Callable = Callable()) -> Control:
+const PAIR_GAP := 12.0
+
+## One row of a card. With `read_only`, row buttons are left out. `room` is
+## the width the row will have (0: unknown), to share between its label and
+## its value.
+static func make_row(row: Dictionary, read_only: bool = false, after: Callable = Callable(), room: float = 0.0) -> Control:
 	var panel := UiKit.panel("RowPanel")
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
@@ -334,8 +386,6 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 	var label := _text(str(row.get("label", "")), 17, UiKit.MUTED, false)
 	# A long name wraps rather than make the card wider than a phone.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.size_flags_stretch_ratio = 1.5
 	label.custom_minimum_size.x = 80.0
 	h.add_child(label)
 	var value := _text(str(row.get("value", "")), 17)
@@ -344,4 +394,17 @@ static func make_row(row: Dictionary, read_only: bool = false, after: Callable =
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	value.custom_minimum_size.x = 110.0
 	h.add_child(value)
+	# Review of December 2026: the label takes the width of its words (up to
+	# 45% of the row) and the value has the rest. They shared the row 60 to 40
+	# whatever they said: "Route" had most of the line and "Serves the
+	# checkout" broke in two beside it.
+	var words := UiKit.font_regular().get_string_size(label.atr(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x + 6.0
+	if room > 0.0:
+		# (the row is not in the tree yet: its padding is read from the theme)
+		var pad := UiKit.theme().get_stylebox("panel", "RowPanel").get_minimum_size().x
+		var inner := room - pad - 8.0 - (40.0 if row.get("icon") != null else 0.0)
+		label.custom_minimum_size.x = clampf(words, 60.0, maxf(minf(inner * 0.45, inner - value.custom_minimum_size.x), 80.0))
+	else:
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.size_flags_stretch_ratio = 1.5
 	return panel

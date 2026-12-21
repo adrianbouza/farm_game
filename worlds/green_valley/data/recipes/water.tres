@@ -12,4 +12,4 @@ output_count = 1
 cycle_time_s = 2.62
 input_cap = 8
 output_cap = 20
-description = "Fills buckets of water all day long."
+description = "Stand on its pad to draw water, a bucket at a time."

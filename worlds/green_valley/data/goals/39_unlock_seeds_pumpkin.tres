@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"unlock_seeds_pumpkin"
 order = 39
-text = "Buy pumpkin seeds in the Seed Hut"
+text = "Buy pumpkin seeds in the Warehouse"
 kind = &"unlock"
 target = &"seeds_pumpkin"
 count = 1

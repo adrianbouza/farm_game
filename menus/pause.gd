@@ -33,7 +33,7 @@ func _ready() -> void:
 	var outfit := UiKit.button("Change outfit", "", Vector2(0, 56))
 	outfit.pressed.connect(func() -> void: outfit_requested.emit())
 	content.add_child(outfit)
-	var home := UiKit.button("Save and go to home screen", "", Vector2(0, 56), 20)
+	var home := UiKit.button("Main menu", "", Vector2(0, 56), 20)
 	home.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # v5 (10.2): a long translation wraps
 	home.pressed.connect(func() -> void: home_requested.emit())
 	content.add_child(home)

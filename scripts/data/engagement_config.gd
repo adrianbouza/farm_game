@@ -8,7 +8,10 @@ extends Resource
 ## A harvest within this many seconds of the last one keeps the combo going.
 @export var combo_window_s: float = 1.5
 ## Counter values that pay out, and the bonus coins at each (x crop price).
-@export var combo_steps: PackedInt32Array = PackedInt32Array([10, 25, 50])
+## Review of December 2026: 5, 12 and 20 cells. They were 10, 25 and 50, from
+## fields of sixteen tiles; a farm has forty cells in all (ten blocks of
+## four), so the top step and its achievement could not be reached.
+@export var combo_steps: PackedInt32Array = PackedInt32Array([5, 12, 20])
 @export var combo_coin_mult: PackedInt32Array = PackedInt32Array([1, 3, 8])
 
 @export_group("Rush hour")

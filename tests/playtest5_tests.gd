@@ -144,11 +144,11 @@ func _coach() -> void:
 	player.stack.push(&"cut_grass")
 	step = GoalTracker.coach_step()
 	var bin := _grass_bin(t._node("World/Gather/TallGrass") as GatherArea)
-	t.check(String(step["key"]).begins_with("Carry the cut grass to the green bin") and (step["pos"] as Vector3).distance_to(bin.to_global(Vector3(0, 0, 1.45))) < 0.5,
+	t.check(String(step["key"]).begins_with("Carry the cut grass to the green bin") and (step["pos"] as Vector3).distance_to(bin.pad_position()) < 0.5,      # (play-test 22: its pad, at its side)
 		"carrying cut grass: to the bin's pad (%s, %s)" % [step["key"], step["pos"]])
 	player.stack.clear()
 	GameState.goals_done["produce_scraps"] = true
-	t.check(_step().begins_with("Walk over the wild ground"), "then: dig the wild ground")
+	t.check(_step().begins_with("Stand in your farm block to dig"), "then: dig the wild ground")
 	GameState.goals_done["counter_dug_3"] = true
 	var i := _first(f, Field.WILD)
 	f.dig(i)
@@ -157,7 +157,7 @@ func _coach() -> void:
 	t.check(_step() == "Pick up the scraps beside the green bin", "scraps at a bin: pick them up")
 	player.stack.push(&"scraps")
 	step = GoalTracker.coach_step()
-	t.check(String(step["key"]) == "Walk over the dug cells to spread the scraps" and (step["pos"] as Vector3).distance_to(f.to_global(f.cell_position(i))) < 0.1,
+	t.check(String(step["key"]) == "Stand in the farm block to spread the scraps" and (step["pos"] as Vector3).distance_to(f.to_global(f.cell_position(i))) < 0.1,
 		"carrying scraps: to the dug cell")
 	player.stack.clear()
 	f.compost(i)
@@ -169,7 +169,7 @@ func _coach() -> void:
 	var stall := t._node("World/Buildings/SeedHut/StallCarrot") as Node3D
 	t.check(String(step["key"]).begins_with("Buy carrot seeds") and (step["pos"] as Vector3).distance_to(stall.global_position) < 0.1, "a composted cell: buy seeds in the Seed Hut")
 	player.stack.push(Field.seed_of(&"carrot"))
-	t.check(_step() == "Walk onto a dark, composted cell: one bag sows the whole block", "carrying seeds: plant them")
+	t.check(_step() == "Stand in the composted block: one bag sows its four cells", "carrying seeds: plant them")
 	player.stack.clear()
 	f.plant(i, &"carrot")
 	GameState.goals_done["counter_planted_3"] = true

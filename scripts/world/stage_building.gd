@@ -37,8 +37,6 @@ func _ready() -> void:
 	_scaffold.name = "Scaffold"
 	_scaffold.visible = false
 	add_child(_scaffold)
-	if group == &"farmhouse":
-		_scaffold.position = Vector3(-4.0, 0, 3.0)      # in the garden, clear of the house
 	EventBus.unlocked.connect(_on_unlocked)
 	EventBus.appearance_changed.connect(_refresh_cosmetics)
 	_show(level(), false)
@@ -226,9 +224,9 @@ static func cosmetic_parts(g: StringName) -> Array:
 	var p: Array = []
 	var has := func(id: String) -> bool: return GameState.flags.has("cosmetic_" + id)
 	if g == &"farmhouse":
-		if has.call("welcome_mat"):
-			p.append(K.box(Vector3(0.9, 0.04, 0.5), Vector3(DOOR_X, 0.06, 0.45), Color("b5523b")))
-			p.append(K.box(Vector3(0.7, 0.045, 0.3), Vector3(DOOR_X, 0.065, 0.45), Color("e8c9a0")))
+		# (Play-test 22: no welcome mat any more: it lay on the path in front of
+		# the house, on its own until the Jam Room's door stood behind it. Home
+		# Sweet Home gives hearts; a farm that earned the mat keeps its flag.)
 		if has.call("weather_vane"):
 			# On a granite post at the garden's edge (the roof fades when you go in).
 			var vp := Vector3(-4.9, 0, 3.7)
@@ -269,19 +267,73 @@ func _add_bodies(lv: int) -> void:
 
 
 func _scaffold_parts() -> Array:
-	var half := Vector2(HALL_X + 0.3, (HALL_S - HALL_N) * 0.5 + 0.3) if group == &"stand" else Vector2(3.9, 2.0)
-	# The Farmhouse's (play-test 7): over the porch strip, clear of the wall.
-	var off := Vector3.ZERO if group == &"stand" else Vector3(-1.2, 0, 2.15)
-	var top := 3.0 if group == &"stand" else 4.4
+	if group == &"farmhouse":
+		return house_scaffold_parts()
+	var half := Vector2(HALL_X + 0.3, (HALL_S - HALL_N) * 0.5 + 0.3)
+	var top := 3.0
 	var parts: Array = []
 	var pole := Color("b8894f")
-	for x: float in ([HALL_W - 0.3, HALL_E + 0.3] if group == &"stand" else [-half.x, half.x]):
+	for x: float in [HALL_W - 0.3, HALL_E + 0.3]:
 		for z: float in [-half.y, half.y]:
-			parts.append(MeshKit.cyl(0.06, 0.06, top, off + Vector3(x, top * 0.5, z), pole, Vector3.ZERO, 6))
-		parts.append(MeshKit.box(Vector3(0.08, 0.08, half.y * 2.0), off + Vector3(x, top, 0), pole))
-		parts.append(MeshKit.box(Vector3(0.08, 0.08, half.y * 2.0), off + Vector3(x, top * 0.55, 0), pole))
-		parts.append(MeshKit.box(Vector3(0.5, 0.05, half.y * 2.0), off + Vector3(x, top * 0.56, 0), Models.WOOD_L))
+			parts.append(MeshKit.cyl(0.06, 0.06, top, Vector3(x, top * 0.5, z), pole, Vector3.ZERO, 6))
+		parts.append(MeshKit.box(Vector3(0.08, 0.08, half.y * 2.0), Vector3(x, top, 0), pole))
+		parts.append(MeshKit.box(Vector3(0.08, 0.08, half.y * 2.0), Vector3(x, top * 0.55, 0), pole))
+		parts.append(MeshKit.box(Vector3(0.5, 0.05, half.y * 2.0), Vector3(x, top * 0.56, 0), Models.WOOD_L))
 	return parts
+
+
+## Play-test 22: the Farmhouse's scaffolding stands against the house: two
+## decks on the east wall, south of the front door, between the wall and the
+## kitchen garden, with a ladder at its far end. (Its two frames stood out in
+## the yard and across the farm's wall, on the road: they were placed for the
+## L-shaped house of play-test 6 and never turned with the square one.)
+## Along the wall (x) and out from it (z), in this node's space.
+const SCAFFOLD_X := Vector2(-3.6, -1.75)
+const SCAFFOLD_Z := Vector2(0.7, 1.2)
+const SCAFFOLD_TOP := 3.2
+
+static func house_scaffold_parts() -> Array:
+	var K := MeshKit
+	var pole := Color("b8894f")
+	var p: Array = []
+	var x0 := SCAFFOLD_X.x
+	var x1 := SCAFFOLD_X.y
+	var z0 := SCAFFOLD_Z.x
+	var z1 := SCAFFOLD_Z.y
+	var mid := Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
+	var length := x1 - x0
+	var decks := [1.15, 2.3]
+	for x: float in [x0, mid.x, x1]:
+		for z: float in [z0, z1]:
+			p.append(K.box(Vector3(0.08, SCAFFOLD_TOP, 0.08), Vector3(x, SCAFFOLD_TOP * 0.5, z), pole))
+		for y: float in decks:
+			p.append(K.box(Vector3(0.06, 0.06, z1 - z0 + 0.2), Vector3(x, y - 0.07, mid.z), pole))
+	for y: float in decks:
+		p.append(K.box(Vector3(length + 0.3, 0.05, z1 - z0 + 0.12), Vector3(mid.x, y, mid.z), Models.WOOD_L))
+		# The rail along the outside of each deck, and one along the wall.
+		p.append(K.box(Vector3(length + 0.1, 0.06, 0.06), Vector3(mid.x, y + 0.8, z1), pole))
+	p.append(K.box(Vector3(length + 0.1, 0.06, 0.06), Vector3(mid.x, 0.45, z1), pole))
+	# A brace across each bay of the outer face.
+	var bay := length * 0.5
+	for i in 2:
+		var bx := x0 + bay * (i + 0.5)
+		var lean := rad_to_deg(atan2(decks[0], bay)) * (1.0 if i == 0 else -1.0)
+		p.append(K.box(Vector3(sqrt(bay * bay + decks[0] * decks[0]), 0.05, 0.04), Vector3(bx, decks[0] * 0.5, z1 + 0.05), pole, Vector3(0, 0, lean)))
+	# The ladder at the south end, up to the top deck.
+	var foot := 0.5
+	var up: float = decks[1] + 0.25
+	var rail := sqrt(up * up + foot * foot)
+	var tilt := -rad_to_deg(atan2(foot, up))
+	for z: float in [mid.z - 0.19, mid.z + 0.19]:
+		p.append(K.box(Vector3(0.05, rail, 0.05), Vector3(x0 - 0.1 - foot * 0.5, up * 0.5, z), Models.WOOD_D, Vector3(0, 0, tilt)))
+	for i in 7:
+		var k := (i + 0.7) / 7.4
+		p.append(K.box(Vector3(0.04, 0.04, 0.38), Vector3(x0 - 0.1 - foot * (1.0 - k), up * k, mid.z), Models.WOOD_D))
+	# A bucket of mortar and a few stones on the top deck.
+	p.append(K.cyl(0.13, 0.1, 0.2, Vector3(x1 - 0.4, decks[1] + 0.13, mid.z), Models.GREY_D, Vector3.ZERO, 10))
+	for i in 3:
+		p.append(K.box(Vector3(0.3, 0.16, 0.24), Vector3(x0 + 0.55 + (i % 2) * 0.32, decks[1] + 0.11 + (i / 2) * 0.16, mid.z), ModelsV2.GRANITE[i % 4]))
+	return p
 
 
 # ---------------------------------------------------------------- the Farm Stand
@@ -454,14 +506,10 @@ static func stand_parts(lv: int) -> Array:
 	p.append(K.box(Vector3(0.24, 0.2, HALL_S - HALL_N + 0.2), Vector3(HALL_E, high - 0.1, (HALL_S + HALL_N) * 0.5), post_col))
 	if lv == 2:
 		return p
-	# Country Store: section signs over the rows and a bell by the door.
-	var roof_y := high + 0.4
-	for s: Array in STORE_SECTIONS:
-		var pos: Vector3 = s[1]
-		p.append(K.box(Vector3(1.9, 0.4, 0.06), Vector3(pos.x, roof_y - 0.5, pos.z), s[2]))
-		p.append(K.box(Vector3(1.3, 0.07, 0.08), Vector3(pos.x, roof_y - 0.5, pos.z), Models.CREAM))
-		for dx: float in [-0.8, 0.8]:
-			p.append(K.box(Vector3(0.03, 0.4, 0.03), Vector3(pos.x + dx, roof_y - 0.2, pos.z), Models.DARK))
+	# Country Store: a bell by the door. (Until December 2026 four coloured
+	# section boards hung under the roof on two rods each. With the roof faded
+	# away they read as red, green, blue and yellow bars lying on the floor
+	# between the shelves, and nobody could tell what they were.)
 	p.append(K.cyl(0.06, 0.16, 0.22, Vector3(2.3, sign_y - 0.1, HALL_S), Models.GOLD, Vector3.ZERO, 10))
 	p.append(K.sph(0.05, Vector3(2.3, sign_y - 0.24, HALL_S), Models.GOLD_D))
 	return p
@@ -559,15 +607,6 @@ func _add_stand_bodies(lv: int) -> void:
 		_bodies.add_child(body)
 
 
-## Stage 4 sections: name, where its sign hangs (stand space), colour.
-const STORE_SECTIONS := [
-	["Bakery", Vector3(-6.3, 0, -3.6), Color("d9a62e")],
-	["Dairy", Vector3(6.3, 0, -3.6), Color("4f7fc9")],
-	["Produce", Vector3(-6.3, 0, 1.2), Color("4fae3c")],
-	["Preserves", Vector3(-6.3, 0, 4.6), Color("c94f43")],
-]
-
-
 # ---------------------------------------------------------------- the Farmhouse
 ## Play-test 5: the house itself is a walk-in building (InteriorBuilding,
 ## style "farmhouse") that changes its own roof and upper floor. A stage adds
@@ -597,15 +636,9 @@ static func house_parts(lv: int) -> Array:
 			p.append(K.box(Vector3(3.2, 0.1, 0.12), Vector3(0, 2.04, 1.85), Models.WOOD_D))
 			for i in 9:
 				p.append(K.box(Vector3(3.0, 0.04, 0.05), Vector3(0, 2.11, 0.25 + i * 0.2), Models.WOOD))
-			# The vine: leaves on top and bunches of grapes hanging down.
-			for i in 13:
-				var lx := -1.45 + i * 0.24
-				for j in 4:
-					p.append(K.sph(0.2, Vector3(lx + (0.1 if j % 2 == 1 else 0.0), 2.2, 0.35 + j * 0.44), Models.GREEN_D if (i + j) % 3 == 0 else M.LEAF, Vector3(1, 0.45, 1)))
-			for gx: float in [-1.1, -0.4, 0.5, 1.1]:
-				p.append(K.sph(0.08, Vector3(gx, 1.88, 0.7 + fmod(absf(gx) * 3.1, 0.6)), Color("6b3a7a"), Vector3(1, 1.4, 1)))
-			for vx: float in [-1.45, 1.45]:
-				p.append(K.cyl(0.05, 0.05, 2.0, Vector3(vx + 0.14, 1.0, 1.85), Color("6e5134"), Vector3.ZERO, 6))
+			# (Play-test 22: "remove this green area at the entrance": the vine
+			# that covered the pergola, its grapes and its two stems, is gone.
+			# The pergola is bare slats.)
 			# The rocking chair against the wall, north of the door.
 			var rc := Vector3(2.05, 0, 0.75)
 			for rx: float in [-0.24, 0.24]:
@@ -655,18 +688,13 @@ static func house_parts(lv: int) -> Array:
 				p.append(K.sph(0.5, Vector3(1.75 + i * 0.16, 2.2 - (i % 2) * 0.06, 0.1), Color("e9c46a"), Vector3(0.1, 0.34, 0.1)))
 			p.append(K.box(Vector3(1.1, 0.04, 0.04), Vector3(2.15, 2.42, 0.1), Models.WOOD_D))
 		3:
-			# Lanterns hanging from the pergola and the farm's flag; the glazed
-			# galería is the house's own.
+			# Lanterns hanging from the pergola; the glazed galería is the
+			# house's own. (Play-test 22: "remove this flag": the farm's flag on
+			# its pole in the yard is gone.)
 			for lx: float in [-0.7, 0.7]:
 				p.append(K.box(Vector3(0.03, 0.2, 0.03), Vector3(lx, 1.9, 1.85), Models.DARK))
 				p.append(K.box(Vector3(0.18, 0.22, 0.18), Vector3(lx, 1.7, 1.85), M.LAMP))
 				p.append(K.cyl(0.02, 0.15, 0.1, Vector3(lx, 1.84, 1.85), Models.DARK, Vector3.ZERO, 4))
-			var fl := Vector3(2.2, 0, 3.6)
-			p.append(K.box(Vector3(0.4, 0.2, 0.4), fl + Vector3(0, 0.1, 0), M.HORREO_GRANITE))
-			p.append(K.cyl(0.04, 0.04, 3.4, fl + Vector3(0, 1.8, 0), Models.GREY_L, Vector3.ZERO, 6))
-			p.append(K.sph(0.07, fl + Vector3(0, 3.52, 0), Models.GOLD))
-			p.append(K.box(Vector3(0.03, 0.5, 0.9), fl + Vector3(0, 3.18, 0.48), Models.GREEN))
-			p.append(K.box(Vector3(0.04, 0.12, 0.94), fl + Vector3(0, 3.18, 0.48), Models.GOLD))
 	return p
 
 

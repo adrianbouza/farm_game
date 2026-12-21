@@ -25,7 +25,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if show_labels:
-		_max_label = UiKit.sprite3d(UiKit.tex("stamp_full"), 0.7, 6)
+		_max_label = UiKit.sprite3d(UiKit.stamp_full(), 0.7, 6)
 		_max_label.visible = false
 		add_child(_max_label)
 		_count_label = UiKit.label3d("", 56)
@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 		var top := height_of(items.size())
 		var lean := Vector3(_sway.x * top, top + 0.45, _sway.y * top)
 		var full := not items.is_empty() and is_full()
+		if full and not _max_label.visible:
+			_max_label.texture = UiKit.stamp_full()
 		_max_label.visible = full
 		_max_label.position = _holder.position + lean
 		_count_timer -= delta

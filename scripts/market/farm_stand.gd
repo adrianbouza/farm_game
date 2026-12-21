@@ -17,7 +17,7 @@ const CUSTOMER_SCENE := preload("res://scenes/customers/customer.tscn")
 @onready var checkout: Checkout = $Checkout
 @onready var cash_pad: CashPad = $CashPad
 
-## v5 (4.4): bunting, the "Busy day!" sign and the music follow the Busy level.
+## v5 (4.4): the "Busy day!" sign and the music follow the Busy level.
 var mood: MarketMood
 
 ## v5 (2.5): arrivals are steered so that customers ask for a little less than
@@ -35,6 +35,22 @@ var _asked: float = 0.0
 ## Items asked for since the session began, per product (pacing report).
 var asked_total: Dictionary = {}
 var _governor_t: float = 0.0
+## Play-test 21: customers came like clockwork, one every spawn_interval()
+## seconds, most from the same end of the road at the same pace, and the
+## governor above jumped as soon as a basket was put on the shelves: they
+## arrived in waves. Now the wait before each one is drawn afresh (GAP_*: some
+## come on each other's heels, some after a lull; spawn_interval() is still
+## the average), each walks at their own pace, and the governor is followed
+## over GOVERNOR_FOLLOW_S instead of at once. (Seven in ten still come from
+## the near end of the road: more from the far ends kept the stand's places
+## taken by people still on their way, and the farm earned less.)
+const GAP_MIN := 0.35
+const GAP_MAX := 2.4
+const GOVERNOR_FOLLOW_S := 30.0
+const NEAREST_ENTRY_SHARE := 0.7
+const SPEED_SPREAD := Vector2(0.88, 1.14)
+var _gap: float = 1.0
+var _governor: float = 1.0
 @onready var _customers: Node3D = $Customers
 
 var _spawn_timer: float = 0.0
@@ -101,7 +117,7 @@ func spawn_interval() -> float:
 		t /= maxf(Config.engagement.rush_customer_mult, 1.0)
 	# v5 (2.5): arrivals follow what the farm can stock, so that production
 	# stays at about 80% of demand whatever the farm has grown into.
-	t *= demand_governor()
+	t *= _governor
 	# v5 (4.3): the Busy level changes how fast customers arrive.
 	return t / maxf(Adaptive.lever("arrival"), 0.1)
 
@@ -152,7 +168,7 @@ func nearest_point() -> Vector3:
 
 func entry_position() -> Vector3:
 	var pts := spawn_points()
-	return nearest_point() if randf() < 0.7 else pts[randi() % pts.size()]
+	return nearest_point() if randf() < NEAREST_ENTRY_SHARE else pts[randi() % pts.size()]
 
 
 ## Play-test 8: true once the first customer has been served.
@@ -186,6 +202,7 @@ func _process(delta: float) -> void:
 	_governor_t += delta
 	demand_rate = lerpf(demand_rate, _asked / maxf(delta, 0.0001), clampf(delta / Shelf.DEMAND_TAU_S, 0.0, 1.0))
 	_asked = 0.0
+	_governor = lerpf(_governor, demand_governor(), clampf(delta / GOVERNOR_FOLLOW_S, 0.0, 1.0))
 	_spawn_timer += delta
 	# Play-test 8: during the tutorial nobody comes until the market has
 	# something on a table; then the first customer comes at once, alone.
@@ -202,11 +219,24 @@ func _process(delta: float) -> void:
 					body.scale = Vector3.ONE * 0.05
 					c.create_tween().tween_property(body, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
-	if _spawn_timer < spawn_interval():
+	if _spawn_timer < spawn_interval() * _gap:
 		return
 	_spawn_timer = 0.0
+	_gap = gap_factor(randf())
 	if customer_count() < int(GameState.get_stat("max_customers")):
-		spawn()
+		var c := spawn()
+		if c != null:
+			c.speed *= randf_range(SPEED_SPREAD.x, SPEED_SPREAD.y)
+
+
+## The wait before the next customer, as a share of spawn_interval(), for a
+## random `u` in 0..1: never under GAP_MIN nor over GAP_MAX, 1 on average
+## (arrivals at random moments, like people, not like a clock).
+static func gap_factor(u: float) -> float:
+	var raw := clampf(GAP_MIN - (1.0 - GAP_MIN) * log(maxf(1.0 - u, 0.000001)), GAP_MIN, GAP_MAX)
+	# (the mean of the line above, so that the average stays 1)
+	var cap := (GAP_MAX - GAP_MIN) / (1.0 - GAP_MIN)
+	return raw / (GAP_MIN + (1.0 - GAP_MIN) * (1.0 - exp(-cap)))
 
 
 ## What a new customer wants: the carrier decides how many items and how many

@@ -22,9 +22,9 @@ const ACHIEVEMENTS := 2
 const GUIDE_PAGE := 3
 ## "How it works": [icon (an item's, or a file in art/icons), title, text].
 const GUIDE := [
-	["carrot", "The field", "A cell is dug, fed with scraps, then planted. One bag of seed sows the four cells of a block. A cell gives several harvests, then goes wild again. A block grows one crop: its sign shows which."],
+	["carrot", "The field", "Stand in a farm block to work it: its four cells are dug, then take one scrap each, then one bag of seed sows them all. A cell gives several harvests, then goes wild again. A block grows one crop: its sign shows which."],
 	["scraps", "Scraps", "Take cut grass to a Compost Bin: it comes out as scraps, one for one. Anything else dumped there makes scraps too, only fewer."],
-	["seed_carrot", "Seeds", "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: its composted cells at once, the others as soon as they are fed."],
+	["seed_carrot", "Seeds", "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: stand in it and its composted cells are sown one after another, the others as soon as they are fed."],
 	["cash", "Selling", "Stock the shelves of the Farm Stand. Customers take what they want and pay at the counter: stand behind it to serve them, then walk over the cash."],
 	["pad_horreo", "Pads", "A tile with a price is something to buy. Stand on it: your money goes in, with any materials it asks for. Walking across spends nothing, and what you have paid is kept."],
 	["icon_workers", "Workers", "Workers are hired on a pad beside their work: a field, a workshop, a pen. Each one needs a bed in the Workers Hut, where they are trained."],
@@ -237,8 +237,26 @@ func _build_next() -> void:
 			pay.add_theme_color_override("font_color", Color("3f8a2e"))
 			line.add_child(pay)
 		var go := _go_button(g["position"])
+		# Review of December 2026: "Later" puts the goal behind the others (it is
+		# still paid when it is met), so a goal the player leaves does not hold
+		# the journal.
+		var side := VBoxContainer.new()
+		side.add_theme_constant_override("separation", 6)
+		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if go != null:
-			gh.add_child(go)
+			side.add_child(go)
+		if GoalTracker.can_put_off():
+			var later := UiKit.button("Later", "", Vector2(96, 44), 16)
+			later.name = "Later"
+			later.pressed.connect(func() -> void:
+				AudioManager.play("click")
+				GoalTracker.later()
+				_refresh())
+			side.add_child(later)
+		if side.get_child_count() > 0:
+			gh.add_child(side)
+		else:
+			side.free()
 		_list.add_child(goal)
 	var ready: Array = data["ready"]
 	var saving: Array = data["saving"]

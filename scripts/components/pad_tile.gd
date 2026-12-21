@@ -27,6 +27,8 @@ const FACE_TOP := 0.062
 const INSET := 0.13
 const SIDE := 1.9
 const STANDARD := Vector2(SIDE, SIDE)
+## Play-test 22: every tile on the ground, for the check that no two overlap.
+const GROUP := "pad_tiles"
 ## What is printed on a tile is laid out for a square this wide, in its middle.
 const CONTENT := 1.6
 ## A drop zone: the painted line's width and colours.
@@ -188,6 +190,7 @@ func content_side() -> float:
 ## building (a Compost Bin's) printed its icon sideways when it was set up
 ## before it knew which way it faced.
 func _ready() -> void:
+	add_to_group(GROUP)
 	_relayout.call_deferred()
 
 

@@ -26,6 +26,11 @@ var player_taking: bool = false
 var feeder_waiting: Node = null
 
 
+## Play-test 22 (the Well): nothing is kept here. An item is made while
+## someone waits at it, so it is a source of it even when it holds none.
+var on_demand: bool = false
+
+
 func feeder_first(asker: Node) -> bool:
 	return is_instance_valid(feeder_waiting) and feeder_waiting != asker
 

@@ -2776,8 +2776,8 @@ msgid "Kitchen Extension"
 msgstr "Ampliamento cucina"
 
 #: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:17
-msgid "A second floor, a balcony and a flag. A trophy wall shows the product stars; +5% on every sale."
-msgstr "Un secondo piano, un balcone e una bandiera. Una parete dei trofei mostra le stelle dei prodotti; +5% su ogni vendita."
+msgid "A second floor, a balcony and a roof of tiles. A trophy wall shows the product stars; +5% on every sale."
+msgstr "Un secondo piano, un balcone e un tetto di tegole. Una parete dei trofei mostra le stelle dei prodotti; +5% su ogni vendita."
 
 #: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:8
 msgid "Grand Farmhouse"
@@ -3272,8 +3272,8 @@ msgid "The grocer's van takes a mixed load."
 msgstr "Il furgone del droghiere porta un carico misto."
 
 #: worlds/green_valley/world.tres:267
-msgid "Rolling fields, a red barn and a river: the farm where it all starts."
-msgstr "Campi ondulati, un fienile rosso e un fiume: la fattoria dove tutto comincia."
+msgid "Rolling fields, an old barn and a river: the farm where it all starts."
+msgstr "Campi ondulati, un vecchio fienile e un fiume: la fattoria dove tutto comincia."
 
 msgid "Needs"
 msgstr "Richiede"
@@ -4674,3 +4674,291 @@ msgstr "I lavoratori si assumono su una piattaforma accanto al loro lavoro: un c
 
 msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
 msgstr "I lavoratori si assumono su una piattaforma accanto al loro lavoro. Una Capanna più grande fa spazio ad altri."
+
+msgid "Raise the Farm Stand to level 5"
+msgstr "Porta il Banco della fattoria al livello 5"
+
+msgid "Raise the Farm Stand to level 7"
+msgstr "Porta il Banco della fattoria al livello 7"
+
+msgid "Build the Farm Shop"
+msgstr "Costruisci il Negozio della fattoria"
+
+msgid "Build the Dairy"
+msgstr "Costruisci il Caseificio"
+
+msgid "Build the Delivery Van"
+msgstr "Costruisci il Furgone delle consegne"
+
+msgid "Set up the bread shelf"
+msgstr "Allestisci lo scaffale del pane"
+
+msgid "Set up the pie shelf"
+msgstr "Allestisci lo scaffale delle torte salate"
+
+msgid "Set up the jam shelf"
+msgstr "Allestisci lo scaffale delle marmellate"
+
+msgid "Set up the egg shelf"
+msgstr "Allestisci lo scaffale delle uova"
+
+msgid "Set up the milk shelf"
+msgstr "Allestisci lo scaffale del latte"
+
+msgid "Set up the cheese shelf"
+msgstr "Allestisci lo scaffale del formaggio"
+
+msgid "Set up the truffle shelf"
+msgstr "Allestisci lo scaffale dei tartufi"
+
+msgid "Set up the wool shelf"
+msgstr "Allestisci lo scaffale della lana"
+
+msgid "Set up the cloth shelf"
+msgstr "Allestisci lo scaffale della stoffa"
+
+msgid "Set up the cake shelf"
+msgstr "Allestisci lo scaffale delle torte"
+
+msgid "Your first farm block: four cells of wild ground to dig, compost and plant with carrots."
+msgstr "Il tuo primo appezzamento: quattro caselle di terra incolta da vangare, concimare e piantare a carote."
+
+msgid "Reach a 20 harvest combo"
+msgstr "Raggiungi una combo di 20 raccolti"
+
+msgid "First"
+msgstr "Prima"
+
+msgid "Later"
+msgstr "Dopo"
+
+msgid "Nothing needs grass now: the farmer leaves it standing."
+msgstr "Ora niente ha bisogno di erba: il contadino la lascia crescere."
+
+msgid "Main menu"
+msgstr "Menu principale"
+
+msgid "This block grows %s"
+msgstr "Questo appezzamento dà %s"
+
+msgid "In: %s"
+msgstr "Entra: %s"
+
+msgid "Out: %s"
+msgstr "Esce: %s"
+
+msgid "everything"
+msgstr "tutto"
+
+msgid "none"
+msgstr "nessuno"
+
+msgid "Golden! +%s"
+msgstr "Dorata! +%s"
+
+msgid "Tip +%s"
+msgstr "Mancia +%s"
+
+msgid "One every"
+msgstr "Uno ogni"
+
+msgid "Money"
+msgstr "Denaro"
+
+msgid "Combo x%d! +%s"
+msgstr "Combo x%d! +%s"
+
+msgid "Lucky parcel: +%s"
+msgstr "Pacco fortunato: +%s"
+
+msgid "Rush hour %s  +%d%%"
+msgstr "Ora di punta %s  +%d%%"
+
+msgid "Home sweet home!"
+msgstr "Casa dolce casa!"
+
+msgid "Wardrobe"
+msgstr "Guardaroba"
+
+msgid "Home you go! +1 heart"
+msgstr "A casa! +1 cuore"
+
+msgid "Stand in your farm block to dig its wild ground"
+msgstr "Resta nel tuo appezzamento per vangarne il terreno incolto"
+
+msgid "Stand in the composted block: one bag sows its four cells"
+msgstr "Resta nell'appezzamento concimato: un sacco semina le sue quattro caselle"
+
+msgid "Stand in the farm block to spread the scraps"
+msgstr "Resta nell'appezzamento per spargere gli avanzi"
+
+msgid "Stand in the block to dig it, come back with four scraps, then with a seed bag: one bag sows the whole block. A block grows the crop on its sign."
+msgstr "Resta nell'appezzamento per vangarlo, torna con quattro avanzi e poi con un sacco di semi: un sacco semina tutto l'appezzamento. Un appezzamento coltiva ciò che mostra il suo cartello."
+
+msgid "Stand in a farm block to work it: its four cells are dug, then take one scrap each, then one bag of seed sows them all. A cell gives several harvests, then goes wild again. A block grows one crop: its sign shows which."
+msgstr "Resta in un appezzamento per lavorarlo: le sue quattro caselle vengono vangate, poi ricevono un avanzo ciascuna, poi un sacco di semi le semina tutte. Una casella dà più raccolti, poi torna incolta. Un appezzamento dà una sola coltura: il cartello dice quale."
+
+msgid "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: stand in it and its composted cells are sown one after another, the others as soon as they are fed."
+msgstr "Un banco dei semi dà un sacco ogni volta che sali sul suo tappetino. Un sacco semina un intero appezzamento: restaci dentro e le caselle concimate vengono seminate una dopo l'altra, le altre appena vengono concimate."
+
+msgid "A bag of carrot seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un sacco di semi di carota. Resta in un appezzamento concimato: un sacco semina le sue quattro caselle."
+
+msgid "A bag of wheat seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un sacco di semi di grano. Resta in un appezzamento concimato: un sacco semina le sue quattro caselle."
+
+msgid "A bag of tomato seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un sacco di semi di pomodoro. Resta in un appezzamento concimato: un sacco semina le sue quattro caselle."
+
+msgid "A bag of pumpkin seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un sacco di semi di zucca. Resta in un appezzamento concimato: un sacco semina le sue quattro caselle."
+
+msgid "A bag of strawberry seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un sacco di semi di fragola. Resta in un appezzamento concimato: un sacco semina le sue quattro caselle."
+
+msgid "What next?"
+msgstr "E adesso?"
+
+msgid "Wild berries +%s"
+msgstr "Bacche selvatiche +%s"
+
+msgid "Pick up the %s here"
+msgstr "Raccogli qui: %s"
+
+msgid "The pile is full: pick up the %s"
+msgstr "La pila è piena. Raccogli: %s"
+
+msgid "Put the %s on the tray here"
+msgstr "Metti qui sul vassoio: %s"
+
+msgid "Wait here while the %s is made"
+msgstr "Aspetta qui mentre si prepara: %s"
+
+msgid "The Cross at the Crossroads"
+msgstr "La croce del crocevia"
+
+msgid "Raise the Cruceiro again"
+msgstr "Rialza il cruceiro"
+
+msgid "Cruceiro"
+msgstr "Cruceiro"
+
+msgid "The old cross of the crossroads. Its stones lie in the grass."
+msgstr "La vecchia croce del crocevia. Le sue pietre giacciono nell'erba."
+
+msgid "Pilgrims on the Way stop at the cross: 2 more customers at a time."
+msgstr "I pellegrini del Cammino si fermano alla croce: 2 clienti in più alla volta."
+
+msgid "%s seeds are on sale in the Store."
+msgstr "I semi di %s sono in vendita nella bottega."
+
+msgid "Buy carrot seeds: stand on their mat in the Store"
+msgstr "Compra semi di carota: fermati sul loro tappetino nella bottega"
+
+msgid "Wheat seeds in the Store. The Stone Mill grinds wheat into flour."
+msgstr "Semi di grano nella bottega. Il mulino a pietra macina il grano in farina."
+
+msgid "Tomato seeds in the Store. The Sauce Kitchen cooks them into sauce."
+msgstr "Semi di pomodoro nella bottega. La cucina delle salse li trasforma in salsa."
+
+msgid "Pumpkin seeds in the Store. Pumpkins go into the Bakery's pies."
+msgstr "Semi di zucca nella bottega. Le zucche finiscono nelle torte del Forno."
+
+msgid "Strawberry seeds in the Store. The Jam Cottage turns them into jam."
+msgstr "Semi di fragola nella bottega. La casetta delle marmellate li trasforma in marmellata."
+
+msgid "The Store sells its packets cheaper."
+msgstr "La bottega vende le sue bustine a meno."
+
+msgid "Store"
+msgstr "Bottega"
+
+msgid "Buy wheat seeds in the Store"
+msgstr "Compra semi di grano nella bottega"
+
+msgid "Buy tomato seeds in the Store"
+msgstr "Compra semi di pomodoro nella bottega"
+
+msgid "Buy pumpkin seeds in the Store"
+msgstr "Compra semi di zucca nella bottega"
+
+msgid "Buy strawberry seeds in the Store"
+msgstr "Compra semi di fragola nella bottega"
+
+msgid "Buy %s seeds: stand on their mat in the Store"
+msgstr "Compra semi di %s: fermati sul loro tappetino nella bottega"
+
+msgid "Build the Store"
+msgstr "Costruisci la Bottega"
+
+msgid "Mend the Store: the pad by its door"
+msgstr "Ripara la Bottega: la piattaforma accanto alla porta"
+
+msgid "Rebuilds the Store: first a roof of thatch, then stone walls and slate, then flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+msgstr "Ricostruisce la bottega: prima un tetto di paglia, poi muri di pietra e ardesia, poi fiori e un gagliardetto. Ogni fase permette ai suoi potenziamenti dei semi di salire di altri tre livelli."
+
+msgid "The Store sells its seed cheaper."
+msgstr "La bottega vende i suoi semi a meno."
+
+msgid "Stand on its pad to draw water, a bucket at a time."
+msgstr "Sali sulla sua piattaforma per attingere acqua, un secchio alla volta."
+
+msgid "Rebuilds the Warehouse: first a patched roof, then stone walls and a new roof, then a roof of tiles, flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+msgstr "Ricostruisce il magazzino: prima un tetto rattoppato, poi muri di pietra e un tetto nuovo, poi un tetto di tegole, fiori e un gagliardetto. Ogni fase permette ai suoi potenziamenti dei semi di salire di altri tre livelli."
+
+msgid "%s seeds are on sale in the Warehouse."
+msgstr "I semi di %s sono in vendita nel magazzino."
+
+msgid "Buy carrot seeds: stand on their mat in the Warehouse"
+msgstr "Compra semi di carota: fermati sul loro tappetino nel magazzino"
+
+msgid "Wheat seeds in the Warehouse. The Stone Mill grinds wheat into flour."
+msgstr "Semi di grano nel magazzino. Il mulino a pietra macina il grano in farina."
+
+msgid "Tomato seeds in the Warehouse. The Sauce Kitchen cooks them into sauce."
+msgstr "Semi di pomodoro nel magazzino. La cucina delle salse li trasforma in salsa."
+
+msgid "Pumpkin seeds in the Warehouse. Pumpkins go into the Bakery's pies."
+msgstr "Semi di zucca nel magazzino. Le zucche finiscono nelle torte del Forno."
+
+msgid "Strawberry seeds in the Warehouse. The Jam Cottage turns them into jam."
+msgstr "Semi di fragola nel magazzino. La casetta delle marmellate li trasforma in marmellata."
+
+msgid "The Warehouse sells its packets cheaper."
+msgstr "Il magazzino vende le sue bustine a meno."
+
+msgid "Buy wheat seeds in the Warehouse"
+msgstr "Compra semi di grano nel magazzino"
+
+msgid "Buy tomato seeds in the Warehouse"
+msgstr "Compra semi di pomodoro nel magazzino"
+
+msgid "Buy pumpkin seeds in the Warehouse"
+msgstr "Compra semi di zucca nel magazzino"
+
+msgid "Buy strawberry seeds in the Warehouse"
+msgstr "Compra semi di fragola nel magazzino"
+
+msgid "Buy %s seeds: stand on their mat in the Warehouse"
+msgstr "Compra semi di %s: fermati sul loro tappetino nel magazzino"
+
+msgid "Build the Warehouse"
+msgstr "Costruisci il Magazzino"
+
+msgid "Mend the Warehouse: the pad by its door"
+msgstr "Ripara il Magazzino: la piattaforma accanto alla porta"
+
+msgid "The Warehouse sells its seed cheaper."
+msgstr "Il magazzino vende i suoi semi a meno."
+
+msgid "%s mended: a roof over it!"
+msgstr "%s: riparazione fatta, ha un tetto!"
+
+msgid "Wooden Fences"
+msgstr "Staccionate di legno"
+
+msgid "Rail fences and wooden gates"
+msgstr "Staccionate e cancelli di legno"
+
+msgid "Takes down the stakes and wire round the farm and puts up rail fences, and hangs wooden gates where the old bed frames were. For the look of it only."
+msgstr "Toglie i pali e il filo di ferro intorno alla fattoria e mette staccionate, con cancelli di legno al posto delle vecchie reti da letto. Cambia solo l'aspetto."

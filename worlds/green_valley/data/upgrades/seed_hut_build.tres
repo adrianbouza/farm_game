@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"seed_hut_build"
 tab = "Fields"
-display_name = "Seed Hut"
+display_name = "Warehouse"
 icon = ExtResource("2")
 order = 5
 max_level = 3
@@ -19,7 +19,7 @@ extra_effects = {}
 effect_text = "Its upgrades go up to level {from} to {to}"
 material_costs = {}
 material_levels = [{"log": 5, "stone": 4}, {"log": 6, "stone": 8}, {"plank": 12, "brick": 8}]
-description = "Rebuilds the Seed Hut: first a roof of thatch, then stone walls and slate, then flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+description = "Rebuilds the Warehouse: first a patched roof, then stone walls and a new roof, then a roof of tiles, flowers and a pennant. Each stage lets its seed upgrades go three levels further."
 early_costs = PackedInt32Array(90, 500, 3000)
 requires = &"seed_hut"
 building = true

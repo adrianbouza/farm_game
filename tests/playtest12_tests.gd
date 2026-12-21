@@ -82,16 +82,8 @@ func _seed_hut() -> void:
 	await t._sim(4.0)
 	await t._lapse_end()
 	t.check(GameState.is_unlocked(&"seed_hut") and hut.is_standing(), "standing on it with $%d and its logs and stones builds the hut" % u.money_cost)
-	var sign := hut.get_node_or_null("Shell/SeedSign") as Node3D
-	var board := Vector2.ZERO
-	if sign != null:
-		var aabb := (sign as MeshInstance3D).get_aabb() if sign is MeshInstance3D else AABB()
-		board = Vector2(aabb.size.x, aabb.size.y)
-	t.check(sign != null and sign.is_visible_in_tree() and board.x >= 1.9 and board.y >= 2.0,
-		"a signboard stands in front of it, %.1f m wide (the strip over the door was too small to read)" % board.x)
-	# (play-test 16: a hanging sign with the name in big letters, no tiny packets)
-	var label := sign.find_children("*", "Label3D", false, false) if sign != null else []
-	t.check(label.size() == 1 and (label[0] as Label3D).pixel_size * 64.0 >= 0.25, "with the hut's name in big letters")
+	# (play-test 22: the signboard on a post in front of it is gone)
+	t.check(hut.get_node_or_null("Shell/SeedSign") == null and hut.find_children("SeedSign", "", true, false).is_empty(), "no signboard on a post stands in front of it (play-test 22)")
 
 
 func _upgrade_levels() -> void:

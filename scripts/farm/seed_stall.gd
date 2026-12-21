@@ -3,6 +3,8 @@ extends Node3D
 ## Play-test 4: one crop's section in the Seed Shed. A counter of seed
 ## packets against the back wall and a mat in front of it: standing on the mat
 ## buys packets one by one onto the stack (each one plants one cell).
+## Play-test 22: the seed is in sacks: three open ones on a low bench, and a
+## tied sack is what the farmer carries off (one sows a block).
 ## Play-test 7: a crop that is not unlocked yet has no counter at all, only its
 ## unlock pad (seeds_<crop>) where the mat will be; buying it puts the counter
 ## up with a puff of dust.
@@ -12,6 +14,8 @@ extends Node3D
 @export var requires: StringName = &""
 
 const MAT_SIZE := Vector2(1.5, 1.2)
+## The mat's tile, as a share of the common tile's side (1.9 m): 1.6 m.
+const TILE_SCALE := 0.845
 ## The counter stands this far behind the mat (local -z).
 const COUNTER_Z := -1.15
 
@@ -57,12 +61,16 @@ func _ready() -> void:
 	_price_label.visible = false
 	_counter.add_child(_price_label)
 	# Play-test 15: the mat is a tile with its packet on it (play-test 16: the common tile).
+	# Play-test 22: a little smaller than the common tile, so that five mats
+	# fit in the hut side by side (they lay across each other).
 	var mat_tile := PadTile.make(PadTile.STANDARD, "seed")
 	_mat = mat_tile
+	mat_tile.scale = Vector3(TILE_SCALE, 1.0, TILE_SCALE)
 	add_child(mat_tile)
 	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
 	border.follow_rate = 60.0
+	border.scale = Vector3(TILE_SCALE, 1.0, TILE_SCALE)
 	add_child(border)
 	mat_tile.border = border
 	mat_tile.set_icon(UiKit.item_icon(crop_id))
@@ -202,19 +210,32 @@ func buy_into(stack: ItemContainer) -> bool:
 
 func _counter_parts() -> Array:
 	var K := MeshKit
-	var col: Color = ModelsV2.SEED_COLOURS.get(String(crop_id), Color.WHITE)
-	var p: Array = [K.box(Vector3(1.5, 0.9, 0.7), Vector3(0, 0.45, 0), Models.WOOD),
-		K.box(Vector3(1.56, 0.08, 0.76), Vector3(0, 0.94, 0), Models.WOOD_D),
-		# Play-test 16: the front painted in the crop's colour (no sign board on posts).
-		K.box(Vector3(1.3, 0.5, 0.04), Vector3(0, 0.45, 0.36), col),
-		K.box(Vector3(1.36, 0.06, 0.05), Vector3(0, 0.72, 0.37), Models.CREAM),
-		K.box(Vector3(1.36, 0.06, 0.05), Vector3(0, 0.18, 0.37), Models.CREAM)]
-	# Three open trays of packets.
+	var M := ModelsV2
+	var col: Color = M.SEED_COLOURS.get(String(crop_id), Color.WHITE)
+	# A low bench of planks.
+	# Play-test 16: the front painted in the crop's colour (no sign board on posts).
+	var p: Array = [K.box(Vector3(1.5, 0.34, 0.7), Vector3(0, 0.17, 0), Models.WOOD),
+		K.box(Vector3(1.56, 0.06, 0.76), Vector3(0, 0.37, 0), Models.WOOD_D),
+		K.box(Vector3(1.3, 0.2, 0.04), Vector3(0, 0.17, 0.36), col),
+		K.box(Vector3(1.36, 0.04, 0.05), Vector3(0, 0.29, 0.37), Models.CREAM),
+		K.box(Vector3(1.36, 0.04, 0.05), Vector3(0, 0.05, 0.37), Models.CREAM)]
+	# Play-test 22: three open sacks of seed on it, their tops rolled down (it
+	# was a tall counter with trays of paper packets).
+	var seed := Color("e6d6a6").lerp(col, 0.3)
 	for k in 3:
-		var x := -0.45 + k * 0.45
-		p.append(K.box(Vector3(0.4, 0.08, 0.5), Vector3(x, 1.02, 0.0), Models.WOOD_L))
-		for j in 3:
-			p.append(K.box(Vector3(0.3, 0.2, 0.03), Vector3(x, 1.12 + j * 0.01, -0.15 + j * 0.13), col if j % 2 == 0 else Models.CREAM, Vector3(-20, 0, 0)))
+		var x := -0.49 + k * 0.49
+		var h := 0.58 if k == 1 else 0.5
+		var y := 0.4
+		p.append(K.cyl(0.2, 0.22, h, Vector3(x, y + h * 0.5, 0), M.BURLAP, Vector3.ZERO, 10))
+		p.append(K.sph(0.232, Vector3(x, y + 0.17, 0), M.BURLAP, Vector3(1.0, 0.72, 1.0)))              # the belly
+		p.append(K.cyl(0.238, 0.238, 0.08, Vector3(x, y + h, 0), M.BURLAP_L, Vector3.ZERO, 10))       # the rolled top
+		p.append(K.sph(0.19, Vector3(x, y + h + 0.03, 0), seed, Vector3(1.0, 0.42, 1.0)))               # the seed, heaped
+		p.append(K.box(Vector3(0.24, 0.2, 0.02), Vector3(x, y + 0.24, 0.226), col))                    # its label
+		p.append(K.box(Vector3(0.19, 0.15, 0.02), Vector3(x, y + 0.24, 0.234), Models.CREAM))
+		p.append_array(M.seed_emblem(String(crop_id), Vector3(x, y + 0.24, 0.246), 1.15))
+	# A scoop stuck in the middle sack.
+	p.append(K.box(Vector3(0.035, 0.2, 0.035), Vector3(0.07, 1.14, 0.02), Models.WOOD_D, Vector3(0, 0, -24)))
+	p.append(K.box(Vector3(0.1, 0.1, 0.08), Vector3(0.02, 1.03, 0.02), Models.GREY_L, Vector3(0, 0, -24)))
 	return p
 
 

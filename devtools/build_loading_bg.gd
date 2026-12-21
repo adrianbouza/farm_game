@@ -82,7 +82,7 @@ func _paint(c: CanvasItem) -> void:
 		var x := float(t[0])
 		_tree(c, Vector2(x, _hill_y(x, HORIZON - 50.0, 50.0, 0.0061, 2.1) + 14.0), t[1])
 	_barn(c, Vector2(600, HORIZON - 36.0))
-	_windmill(c, Vector2(815, HORIZON - 40.0))
+	_cruceiro(c, Vector2(815, HORIZON - 40.0))
 	# The near ground.
 	_hill(c, HORIZON + 26.0, 22.0, 0.0035, 4.0, GROUND)
 	# A path from the barn towards the viewer.
@@ -221,19 +221,25 @@ func _oval(at: Vector2, half: Vector2) -> PackedVector2Array:
 	return pts
 
 
-func _windmill(c: CanvasItem, foot: Vector2) -> void:
-	var body := PackedVector2Array([foot + Vector2(-44, 0), foot + Vector2(-26, -170), foot + Vector2(26, -170), foot + Vector2(44, 0)])
-	c.draw_colored_polygon(body, PAPER)
-	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-34, -170), foot + Vector2(0, -212), foot + Vector2(34, -170)]), ROOF)
-	c.draw_rect(Rect2(foot + Vector2(-13, -44), Vector2(26, 44)), ROOF)
-	var hub := foot + Vector2(0, -160)
-	for i in 4:
-		var dir := Vector2.from_angle(0.5 + i * PI * 0.5)
-		var side := dir.orthogonal()
-		c.draw_line(hub, hub + dir * 132, ROOF, 7.0, true)
-		c.draw_colored_polygon(PackedVector2Array([hub + dir * 34, hub + dir * 126, hub + dir * 126 + side * 30, hub + dir * 34 + side * 30]),
-			Color(PAPER.darkened(0.08)))
-	c.draw_circle(hub, 11, INK)
+## Play-test 22: a cruceiro on the hill, where the windmill was: three granite
+## steps, a slender shaft, its capital and the cross.
+func _cruceiro(c: CanvasItem, foot: Vector2) -> void:
+	for i in 3:
+		var half := 62.0 - i * 16.0
+		var y := -i * 16.0
+		c.draw_rect(Rect2(foot + Vector2(-half, y - 16.0), Vector2(half * 2.0, 16.0)), GRANITE if i % 2 == 0 else GRANITE.lightened(0.12))
+		c.draw_rect(Rect2(foot + Vector2(-half, y - 4.0), Vector2(half * 2.0, 4.0)), GRANITE_DARK)
+	c.draw_rect(Rect2(foot + Vector2(-17, -74), Vector2(34, 26)), GRANITE)
+	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-10, -74), foot + Vector2(-7, -178), foot + Vector2(7, -178), foot + Vector2(10, -74)]), GRANITE.lightened(0.1))
+	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(3, -74), foot + Vector2(3, -178), foot + Vector2(7, -178), foot + Vector2(10, -74)]), GRANITE_DARK)
+	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-8, -178), foot + Vector2(-19, -196), foot + Vector2(19, -196), foot + Vector2(8, -178)]), GRANITE)
+	c.draw_rect(Rect2(foot + Vector2(-21, -202), Vector2(42, 6)), GRANITE_DARK)
+	c.draw_rect(Rect2(foot + Vector2(-7, -272), Vector2(14, 70)), GRANITE.lightened(0.1))
+	c.draw_rect(Rect2(foot + Vector2(-32, -254), Vector2(64, 14)), GRANITE.lightened(0.1))
+	c.draw_rect(Rect2(foot + Vector2(3, -272), Vector2(4, 70)), GRANITE_DARK)
+	c.draw_rect(Rect2(foot + Vector2(-32, -243), Vector2(64, 3)), GRANITE_DARK)
+	for at: Vector2 in [Vector2(-40, -8), Vector2(22, -22), Vector2(-12, -40)]:
+		c.draw_circle(foot + at, 5.0, Color("d6c25a"))
 
 
 func _field(c: CanvasItem, r: Rect2, lean: float) -> void:

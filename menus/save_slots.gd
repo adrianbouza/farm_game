@@ -133,7 +133,7 @@ func _filled_card(n: int, s: Dictionary) -> Control:
 		# No picture yet: the farm's own preview.
 		var preview: Texture2D = GameState.world_data.preview_image if GameState.world_data != null else null
 		thumb.texture = preview if preview != null else UiKit.tex("world_placeholder")
-		thumb.modulate = Color.WHITE if preview != null else GameState.palette("ground", Color("a8dc6a"))
+		thumb.modulate = Color.WHITE if preview != null else GameState.palette("ground", Config.COL_GRASS)
 	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	thumb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

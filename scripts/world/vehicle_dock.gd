@@ -109,14 +109,13 @@ func _use(id: StringName, player: Player) -> void:
 
 
 func _shelter_parts() -> Array:
-	# A small lean-to with a tiled roof over the two spots.
+	# A small lean-to with a roof of uralita over the two spots.
 	var K := MeshKit
 	var p: Array = []
 	for x: float in [-2.0, 0.0, 2.0]:
 		p.append(K.box(Vector3(0.14, 2.0, 0.14), Vector3(x, 1.0, -1.05), Models.WOOD_D))
 	p.append(K.box(Vector3(4.3, 0.12, 0.16), Vector3(0, 2.0, -1.05), Models.WOOD_D))
-	p.append(K.box(Vector3(4.4, 0.1, 1.0), Vector3(0, 2.05, -0.7), ModelsV2.HORREO_TILE, Vector3(-14, 0, 0)))
-	p.append(K.box(Vector3(4.4, 0.06, 0.12), Vector3(0, 1.94, -0.2), ModelsV2.HORREO_TILE_D))
+	p.append_array(ModelsV2.sheet(Vector3(4.4, 0.08, 1.0), Vector3(0, 2.05, -0.7), -14.0))
 	return p
 
 

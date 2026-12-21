@@ -197,7 +197,7 @@ func open_parcel(prize: String = "") -> String:
 		"cash":
 			var amount := maxi(parcel_cash(), 1)
 			GameState.add_money(amount)
-			text = "Lucky parcel: +" + GameState.format_money(amount)
+			text = "Lucky parcel: +%s" % GameState.format_money(amount)
 		"items":
 			# Free stock, straight onto the emptiest shelf (any that will not fit is paid out).
 			var shelves := stand.active_shelves()
@@ -211,7 +211,8 @@ func open_parcel(prize: String = "") -> String:
 			var spare := cfg.parcel_items - placed
 			if spare > 0:
 				GameState.add_money(spare * GameState.price_of(shelf.item.id))
-			text = "Lucky parcel: %d free %s" % [cfg.parcel_items, shelf.item.display_name.to_lower()]
+			# (the product's name as it is written: a lower-case one has no translation)
+			text = "Lucky parcel: %d free %s" % [cfg.parcel_items, shelf.item.display_name]
 		_:
 			if randi() % 2 == 0:
 				GameState.set_boost("speed", 2.0, cfg.parcel_boost_time_s)
@@ -240,7 +241,8 @@ func parcel_cash() -> int:
 func status_text() -> String:
 	var parts: Array = []
 	if GameState.rush_left > 0.0:
-		parts.append("Rush hour %d:%02d  +%d%%" % [int(GameState.rush_left) / 60, int(GameState.rush_left) % 60, int(round(Config.engagement.rush_pay_bonus * 100.0))])
+		# (play-test 21: the clock is put in as one piece: "%02d" is no placeholder the translations know)
+		parts.append("Rush hour %s  +%d%%" % ["%d:%02d" % [int(GameState.rush_left) / 60, int(GameState.rush_left) % 60], int(round(Config.engagement.rush_pay_bonus * 100.0))])
 	if GameState.boost_left("speed") > 0.0:
 		parts.append("Double speed %d s" % int(ceil(GameState.boost_left("speed"))))
 	if GameState.boost_left("price") > 0.0:

@@ -147,7 +147,13 @@ func _tick_marker(delta: float) -> void:
 ## Called by a Woodlot/Quarry node while the player works it.
 func on_gathering(id: StringName, at: Vector3) -> void:
 	# Tall grass is cut with a swing (the same sweep as digging).
-	model.play(&"swipe" if id == &"cut_grass" else (&"chop" if id == &"log" else &"mine"))
+	# Play-test 21: with the tool in hand: a sickle, an axe, a pickaxe.
+	if id == &"cut_grass":
+		model.play(&"swipe", false, "prop_sickle")
+	elif id == &"log":
+		model.play(&"chop", false, "prop_axe")
+	else:
+		model.play(&"mine", false, "prop_pickaxe")
 	if velocity.length() < 0.5:
 		var to := at - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 0.2)
@@ -355,55 +361,93 @@ func _take_harvest(id: StringName, from: Vector3) -> void:
 
 # ---------------------------------------------------------------- play-test 4: tending the farmland
 var _tend_cool: float = 0.0
-var _dig_swing: float = 0.0
 var _wrong_seed_cool: float = 0.0
 
 
-## The cell under the farmer: wild ground is dug by standing on it, a dug
-## cell takes Scraps from the stack, a composted one a seed bag (which sows
-## every composted cell of the block, and the others as they are composted).
+## What the farmer is doing to the block they stand in (&"" = nothing):
+## &"hoe" digging, &"toss" spreading scraps, &"sow" sowing.
+var _tending: StringName = &""
+
+
+## Play-test 21: the block under the farmer is worked as one, wherever in it
+## they stand: its wild cells are dug one after another (the hoe), then the
+## dug ones take the Scraps carried, one each, then the composted ones are
+## sown from a seed bag (play-test 19: one bag sows the block's four cells).
+## Each cell takes a moment (Config.DIG_TIME, SPREAD_TIME, SOW_TIME). The
+## farmer went from cell to cell before, standing on each.
 func _tend(delta: float) -> void:
 	_tend_cool -= delta
-	_dig_swing -= delta
 	_wrong_seed_cool -= delta
-	var hit := Field.cell_under(get_tree(), global_position)
-	if hit.is_empty():
-		return
-	var f: Field = hit[0]
-	var i: int = hit[1]
-	var at := f.to_global(f.cell_position(i)) + Vector3(0, 0.2, 0)
-	match f.cell_state(i):
-		Field.WILD:
-			if _dig_swing <= 0.0:
-				_dig_swing = 0.32
-				model.play(&"swipe")
-			if f.dig(i, delta):
-				AudioManager.play("pop", 0.7, -8.0)
-		Field.DUG:
-			if _tend_cool <= 0.0 and stack.count(&"scraps") > 0:
-				_tend_cool = 0.12
-				stack.pop_id(&"scraps")
-				Fx.fly_item(&"scraps", stack.last_pop_position, at)
-				f.compost(i)
-				AudioManager.play("pop", 0.8, -6.0)
-		Field.FED:
-			if f.use_seed(i):
-				return
-			var seed := seed_for(f)
-			if seed == &"" and top_seed() != &"" and _wrong_seed_cool <= 0.0:
-				# The block already grows something else.
-				_wrong_seed_cool = 2.5
-				Fx.float_text(tr("This block grows %s") % tr(Tappable.item_name(f._item_of_crop(f.block_crop()))), at + Vector3(0, 1.2, 0), Color("ffe9a8"))
-			# Play-test 19: one bag sows the whole block (see Field.sow).
-			if _tend_cool <= 0.0 and seed != &"" and f.wants_bag(Field.crop_of_seed(seed)):
-				_tend_cool = 0.12
-				stack.pop_id(seed)
-				var from := stack.last_pop_position
-				f.sow(Field.crop_of_seed(seed))
-				for k in f.cell_count():
-					if f.cell_state(k) == Field.GROWING:
-						Fx.fly_item(seed, from, f.to_global(f.cell_position(k)) + Vector3(0, 0.2, 0))
-				AudioManager.play("pop", 1.1, -6.0)
+	var f := Field.block_under(get_tree(), global_position)
+	var doing: StringName = &""
+	if f != null:
+		doing = _tend_block(f, delta)
+	if doing == &"" and _tending != &"":
+		model.stop_action()
+	_tending = doing
+
+
+## One frame of work on block `f`; returns what was done (see `_tending`).
+func _tend_block(f: Field, delta: float) -> StringName:
+	var i := f.nearest_in_state(Field.WILD, global_position)
+	if i != -1:
+		_work_on(f, i, &"hoe", "prop_hoe")
+		if f.dig(i, delta):
+			AudioManager.play("pop", 0.7, -8.0)
+		return &"hoe"
+	i = f.nearest_in_state(Field.DUG, global_position)
+	if i != -1 and stack.count(&"scraps") > 0:
+		_work_on(f, i, &"toss")
+		if _tend_cool <= 0.0:
+			_tend_cool = Config.SPREAD_TIME
+			stack.pop_id(&"scraps")
+			Fx.fly_item(&"scraps", stack.last_pop_position, _cell_top(f, i))
+			f.compost(i)
+			AudioManager.play("pop", 0.8, -6.0)
+		return &"toss"
+	i = f.nearest_in_state(Field.FED, global_position)
+	if i == -1:
+		return &""
+	if f.seed_left() == 0:
+		var seed := seed_for(f)
+		if seed == &"" and top_seed() != &"" and _wrong_seed_cool <= 0.0:
+			# The block already grows something else.
+			_wrong_seed_cool = 2.5
+			Fx.float_text(tr("This block grows %s") % tr(Tappable.item_name(f._item_of_crop(f.block_crop()))), _cell_top(f, i) + Vector3(0, 1.2, 0), Color("ffe9a8"))
+		if seed == &"" or _tend_cool > 0.0 or not f.wants_bag(Field.crop_of_seed(seed)):
+			return &""
+		# Play-test 19: one bag sows the whole block: it is opened here.
+		stack.pop_id(seed)
+		_sow_from = stack.last_pop_position
+		_sow_item = seed
+		f.open_bag(Field.crop_of_seed(seed))
+	_work_on(f, i, &"sow")
+	if _tend_cool <= 0.0:
+		_tend_cool = Config.SOW_TIME
+		var item := _sow_item if _sow_item != &"" else Field.seed_of(f.seed_crop())
+		if f.use_seed(i):
+			Fx.fly_item(item, model.hand_position(), _cell_top(f, i), Callable(), 0.28)
+			Fx.dust(_cell_top(f, i))
+			AudioManager.play("pop", 1.1 + 0.06 * f.seed_left(), -6.0)
+	return &"sow"
+
+
+var _sow_from: Vector3 = Vector3.ZERO
+var _sow_item: StringName = &""
+
+
+func _cell_top(f: Field, i: int) -> Vector3:
+	return f.to_global(f.cell_position(i)) + Vector3(0, 0.2, 0)
+
+
+## Plays the work `action` (with `tool` in hand) and, standing still, turns
+## the farmer to the cell being worked.
+func _work_on(f: Field, i: int, action: StringName, tool: String = "") -> void:
+	model.play(action, true, tool)
+	if velocity.length() < 0.5:
+		var to := f.to_global(f.cell_position(i)) - global_position
+		if to.length() > 0.25:
+			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 0.2)
 
 
 ## The packet to plant in a block: its own crop's when it grows one, else the

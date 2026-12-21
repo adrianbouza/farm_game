@@ -223,11 +223,18 @@ func _hut_room() -> void:
 		"a fourth worker cannot be hired while the hut is full")
 	# Play-test 21: its pad stands by the Stone Mill, waiting for a bed.
 	var pad := t._node("World/Pads/Pad_carrier_flour_shelf") as UnlockPad
-	var money := GameState.money
+	# (only what leaves the wallet counts: money also comes in meanwhile)
+	var spent := [0, GameState.money]
+	var count_spent := func(m: int) -> void:
+		spent[0] += maxi(0, spent[1] - m)
+		spent[1] = m
+	EventBus.money_changed.connect(count_spent)
 	t._teleport(pad.global_position)
 	await t._sim(2.5)
-	t.check(pad.is_shown() and pad.is_locked() and GameState.waiting_for(next).begins_with(tr("Bigger Hut")) and GameState.money == money,
-		"its pad waits for a Bigger Hut and takes nothing (%s)" % GameState.waiting_for(next))
+	EventBus.money_changed.disconnect(count_spent)
+	t.check(pad.is_shown() and pad.is_locked() and GameState.waiting_for(next).begins_with(tr("Bigger Hut")) and spent[0] == 0
+		and GameState.remaining_cost(next) == next.money_cost,
+		"its pad waits for a Bigger Hut and takes nothing (%s, $%d spent)" % [GameState.waiting_for(next), spent[0]])
 	t._teleport(Vector3(0, 0, 14))
 	_hud().call("open_station", _station("WorkersHut"))
 	await t._sim(0.1)

@@ -63,7 +63,7 @@ func _gates() -> void:
 
 
 func _screens() -> void:
-	print("\n[play-test 18] the Old Barn is wood; the hórreo is on the home and loading screens")
+	print("\n[play-test 18] the Old Barn's ruin is no stone ruin; the hórreo is on the home and loading screens")
 	t.check(not RestorationSite.STONE_RUINS.has("old_barn"), "the Old Barn's ruin is not a stone one")
 	var sc: Node3D = (load(GameState.world_data.showcase_scene) as PackedScene).instantiate()
 	t.add_child(sc)
@@ -73,7 +73,7 @@ func _screens() -> void:
 	t.check(horreo != null and horreo.position.distance_to(spot) < 0.01 and Vector2(spot.x, spot.z).length() < 7.0,
 		"the home screen's farm has a hórreo near the middle of the orbit")
 	# Clear of the paths and of the helpers' rounds.
-	var paths := [Rect2(-60, 3.4, 120, 2.6), Rect2(-1.3, -60, 2.6, 63.4)]
+	var paths: Array = (sc.get_script() as Script).get_script_constant_map()["PATHS"]
 	var foot := Rect2(spot.x - 1.3, spot.z - 2.0, 2.6, 4.0)
 	var clear := true
 	for p: Rect2 in paths:

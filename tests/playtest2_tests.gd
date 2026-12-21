@@ -116,16 +116,20 @@ func _market_hall() -> void:
 	Engine.time_scale = 4.0
 	# Which shelf a customer wants is random: wait until five have bought from
 	# the back row (usually within 60 s; a fixed 60 s saw only 2 once).
+	var took := 0
 	for i in 120:
 		for s: Shelf in back:
 			while s.has_space_for(s.item.id):
 				s.push(s.item.id)
 		await t._sim(1.0)
+		took += 1
 		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0 >= 5:
 			break
 	Engine.time_scale = 1.0
 	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0
-	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold)" % sold)
+	var till := t._node("World/FarmStand/Checkout") as Checkout
+	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold in %d s; %d customers, %d in the queue, the till %s)" % [
+		sold, took, t.get_tree().get_nodes_in_group("customers").size(), till.queue.size(), "attended" if till.is_attended() else "left alone"])
 
 
 func _helper_levels() -> void:
@@ -137,11 +141,13 @@ func _helper_levels() -> void:
 	G.unlock(&"harvester_carrot_1")
 	await t._sim(0.8)
 	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
-	# (play-test 21: it jogs in from its pad first, at the farmer's pace)
+	# (play-test 21: it jogs in from its pad first; play-test 22: as fast as a
+	# worker goes, and its own pace is set on the step after it gets there)
 	var waited := 0.0
 	while h.is_arriving() and waited < 40.0:
 		await t._sim(0.25)
 		waited += 0.25
+	await t._sim(0.2)
 	t.check(h.level() == 1 and is_equal_approx(h.level_mult(), 0.55), "a new helper starts at level 1, slow (x%.2f)" % h.level_mult())
 	t.check(h.speed < Config.BASE_STATS["player_speed"] * 0.5, "a new helper walks well under half the farmer's speed (%.2f m/s)" % h.speed)
 	t.check(G.upgrade_order.all(func(u: UpgradeData) -> bool: return u.id != &"helper_boots" and u.id != &"helper_bags"), "no farm-wide Helper Boots or Helper Bags")

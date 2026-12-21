@@ -69,7 +69,7 @@ func _seed_hut() -> void:
 	for p: Vector2 in (grass.get("points") as PackedVector2Array):
 		east = east and grass.to_global(Vector3(p.x, 0, p.y)).x > mill.global_position.x
 	t.check(hut.global_position.x < mill.global_position.x and east,
-		"it stands where the western tall grass was; the grass east of the windmill stays")
+		"it stands where the western tall grass was; the grass east of the Cruceiro stays")
 	var clear := true
 	var pts: PackedVector2Array = grass.get("points")
 	for p: Vector2 in pts:

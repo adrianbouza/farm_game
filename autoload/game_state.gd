@@ -534,6 +534,30 @@ func shelves_owned() -> int:
 	return n
 
 
+## Review of December 2026: the workshop that makes `item_id`, when the farm
+## does not have it yet ("Sawmill Shack" for planks before it is restored; ""
+## when the item can be made or gathered now). Upgrade levels and pads ask
+## for planks and bricks before the farm can make them: they say so.
+func maker_to_build(item_id: StringName) -> String:
+	var hidden := ""
+	for b in get_tree().get_nodes_in_group("buildings"):
+		var pb := b as ProcessingBuilding
+		if pb == null or not pb.recipes.any(func(r: RecipeData) -> bool: return r != null and r.output != null and r.output.id == item_id):
+			continue
+		if pb.is_visible_in_tree():
+			return ""
+		hidden = pb.display_name
+	return hidden
+
+
+## The next stage a building group ("stand", "farmhouse") can grow into (null: it has them all).
+func next_stage(group: StringName) -> UnlockData:
+	for st: UnlockData in stages_of(group):
+		if not is_unlocked(st.id):
+			return st
+	return null
+
+
 ## Building stages of a group ("stand", "farmhouse"), in order.
 func stages_of(group: StringName) -> Array:
 	return stage_order.filter(func(u: UnlockData) -> bool: return u.stage_group == group)
@@ -559,6 +583,12 @@ func waiting_for(u: UnlockData) -> String:
 		if hut != null and get_upgrade_level(&"bigger_hut") < hut.max_level:
 			return "%s %d" % [tr(hut.display_name), get_upgrade_level(&"bigger_hut") + 1]
 		return tr("A free bed")
+	# Review of December 2026: a shelf whose product the farm makes, with every
+	# place in the stand taken, waits for the stand's next stage (its pad was
+	# simply hidden, and nothing said why the bread could not be sold).
+	if u != null and u.kind == &"shelf" and not is_unlocked(u.id) and job_open(u) and shelves_owned() >= int(get_stat("shelf_slots")):
+		var next := next_stage(&"stand")
+		return tr(next.display_name) if next != null else ""
 	if u == null or is_unlocked(u.id) or u.requires_upgrade.is_empty():
 		return ""
 	# A stand stage shows once the stand is out of shelf room, when it is what holds the farm back.
@@ -1154,7 +1184,8 @@ func find_source(item_id: StringName, near: Vector3, exclude: Node = null) -> It
 		if n == exclude or not (n as Node3D).is_visible_in_tree():
 			continue
 		var c: ItemContainer = n.call("get_source_container", item_id)
-		if c == null or c == exclude or not c.is_visible_in_tree() or c.count(item_id) <= 0:
+		# (play-test 22: the Well holds no water: it is drawn while one waits there)
+		if c == null or c == exclude or not c.is_visible_in_tree() or (c.count(item_id) <= 0 and not c.on_demand):
 			continue
 		var d := c.global_position.distance_to(near)
 		if n.is_in_group("storage"):

@@ -11,3 +11,7 @@ recipes = Array[ExtResource("2")]([ExtResource("r0")])
 display_name = "Well"
 speed_stat = "well_speed_mult"
 collider_size = Vector3(1.9, 1.6, 1.9)
+on_demand = true
+tray_x = -2.9
+tray_pitch = 1.9
+out_x = 2.0

@@ -16,7 +16,7 @@ extends Resource
 @export var step_covers: PackedStringArray = PackedStringArray()
 ## Fields, pens, workshops and shelves of the chain (paths from Main).
 @export var nodes: Array[NodePath] = []
-## Where the gold flag stands and where "Go" leads (path from Main).
+## Where the chain is celebrated and where "Go" leads (path from Main).
 @export var place: NodePath
 
 

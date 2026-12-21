@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"windmill"
-display_name = "Old Windmill"
-description = "Its sails need new cloth."
+display_name = "Cruceiro"
+description = "The old cross of the crossroads. Its stones lie in the grass."
 order = 4
-stages = Array[Dictionary]([{"materials": {"brick": 30}, "piece_count": 8}, {"materials": {"plank": 40, "wheat": 30}, "piece_count": 10}, {"materials": {"cloth": 10}, "hearts": 8, "piece_count": 8}])
+stages = Array[Dictionary]([{"materials": {"stone": 40, "log": 10}, "piece_count": 8}, {"materials": {"stone": 30, "brick": 20}, "piece_count": 8}, {"hearts": 8, "piece_count": 6}])
 prerequisites = Array[StringName]([&"restore_old_barn", &"stone_mill"])
 effect_id = &"restore_windmill"
-effect_text = "The Stone Mill works twice as fast."
-stat_effects = {"mill_speed_mult": 1}
-model = "windmill"
+effect_text = "Pilgrims on the Way stop at the cross: 2 more customers at a time."
+stat_effects = {"max_customers": 2}
+model = "cruceiro"
 replaced_when_done = false

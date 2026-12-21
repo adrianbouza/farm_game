@@ -305,13 +305,43 @@ def solve(pads, crops, upgrades, tile_growth):
             for uid, cost in cached["prices"].items():
                 if uid in by_id:
                     by_id[uid]["cost"] = cost
+            _level(by_id)
             _bias(by_id)
             return cached["moments"]
     moments = _solve(pads, crops, upgrades, tile_growth)
     with open(cache_path, "w") as f:
         json.dump({"key": key, "prices": {uid: by_id[uid]["cost"] for uid, _t in PLAN if uid in by_id}, "moments": moments}, f, indent=1, sort_keys=True)
+    _level(by_id)
     _bias(by_id)
     return moments
+
+
+def _level(by_id):
+    """A kind's price never falls along the plan (review of December 2026).
+
+    The solver prices a pad by the money saved since the last purchase, so a pad
+    planned shortly after a dear one came out cheap: a $110 Bakery after a $400
+    Bakehouse, a $120 pie shelf after a $400 bread shelf. Within each kind
+    (blocks, seeds, shelves, buildings, workers) neighbours that fall are given
+    their average, which keeps the money the kind costs in total and, to a few
+    seconds, the moment each is bought.
+    """
+    kinds = {}
+    for uid, _t in PLAN:
+        if uid in by_id:
+            kinds.setdefault(by_id[uid]["kind"], []).append(by_id[uid])
+    for seq in kinds.values():
+        pools = []          # [sum, pads]
+        for p in seq:
+            pools.append([float(p["cost"]), [p]])
+            while len(pools) > 1 and pools[-2][0] / len(pools[-2][1]) > pools[-1][0] / len(pools[-1][1]):
+                last = pools.pop()
+                pools[-1][0] += last[0]
+                pools[-1][1] += last[1]
+        for total, members in pools:
+            if len(members) > 1:
+                for p in members:
+                    p["cost"] = friendly(total / len(members))
 
 
 # Hand corrections on top of the solved prices, where the pacing bot keeps
@@ -371,7 +401,10 @@ STAGE_MONEY = {"stand_shop": (1680, 40)}
 # Pads with materials the plan cannot buy, and when a player has them.
 # (play-test 12: the Bakehouse waits for the Sawmill's planks, the Jam Room for
 # the Kiln's bricks)
-OWNED_AT = {"stand_shop": 1700, "stand_store": 3700, "restore_sawmill": 960, "restore_kiln": 2400}
+# Review of December 2026: the Farmhouse too. The Jam Room waits for its
+# restoration, which the plan never owned, so the whole jam line fell to the
+# solver's floor price ($130 each, after $1,100 strawberry seeds).
+OWNED_AT = {"stand_shop": 1700, "stand_store": 3700, "restore_sawmill": 960, "restore_kiln": 2400, "restore_farmhouse": 3200}
 SHELF_SLOTS = {"stand_stall": 4, "stand_shop": 4, "stand_store": 8}
 
 

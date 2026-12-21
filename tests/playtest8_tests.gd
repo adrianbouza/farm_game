@@ -53,9 +53,17 @@ func _tutorial() -> void:
 	await t._sim(6.0)
 	t.check(_stand().customer_count() == 0, "no customers come yet")
 	# Buy it on its pad.
+	# (Play-test 21: the pad is in the block, and a farmer standing in a block
+	# digs it; "Dig 3 wild cells" then pays, so the money is read the moment
+	# the block is bought.)
 	t._teleport(b1.global_position)
+	for _k in 40:
+		if GameState.is_unlocked(&"block_1"):
+			break
+		await t._sim(0.1)
+	t.check(GameState.is_unlocked(&"block_1") and GameState.money < price, "standing on its pad buys the block ($%d of $%d left)" % [GameState.money, price])
 	await t._sim(4.0)
-	t.check(GameState.is_unlocked(&"block_1") and b1.is_visible_in_tree() and GameState.money < price, "standing on its pad buys the block")
+	t.check(b1.is_visible_in_tree() and b1.count_state(Field.WILD) == 0, "and the farmer, standing in it, digs its wild ground (%d wild)" % b1.count_state(Field.WILD))
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(1.0)
 	# Play-test 14: the block starts wild; the tutorial goes through the whole

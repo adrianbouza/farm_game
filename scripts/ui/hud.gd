@@ -5,7 +5,7 @@ extends CanvasLayer
 ##   top-left     money and hearts as paper tags on a wooden plank
 ##   top-right    the Menu badge (barn): pause menu with settings
 ##   under plank  the Farm Journal note: one line, at most 60% of the screen
-##                wide; folds into a 56 x 56 notebook badge after 5 s
+##                wide; folds into a 56 x 56 "?" badge after 5 s
 ##   bottom-right toolbar (Orders, Storage, Overview, Journal): a column up
 ##                the right edge in portrait, a row in landscape. Play-test 3:
 ##                upgrades are bought at the buildings (UpgradeStation), so
@@ -167,7 +167,7 @@ func _ready() -> void:
 	_on_hearts_changed(GameState.hearts)
 
 	# ---- top-right: one Menu badge.
-	_menu_btn = WoodBadge.new("barn", BADGE)
+	_menu_btn = WoodBadge.new("gear", BADGE)        # (play-test 22: a gear; it was a barn)
 	_menu_btn.tooltip_text = "Menu"
 	_area.add_child(_menu_btn)
 	_fps = UiKit.label("", 16, "WoodLabel")
@@ -206,8 +206,11 @@ func _ready() -> void:
 	_area.add_child(_note)
 	_note_tack = UiKit.icon_rect(UiKit.tex("tack"), 22.0)
 	_area.add_child(_note_tack)
-	_note_badge = WoodBadge.new("notebook", NOTE_BADGE)
-	_note_badge.tooltip_text = "Farm Journal"
+	# Play-test 22: the folded goal is a "?" (it was a notebook, the Farm
+	# Journal's own badge in the toolbar: two buttons alike for two things).
+	_note_badge = WoodBadge.new("help", NOTE_BADGE)
+	_note_badge.name = "GoalBadge"
+	_note_badge.tooltip_text = "What next?"
 	_note_badge.visible = false
 	_note_badge.pressed.connect(func() -> void:
 		AudioManager.play("click")
@@ -460,9 +463,10 @@ func _layout() -> void:
 	var origin := _area.global_position
 	_joystick.set("safe", safe)
 	_joystick.set("toolbar", Rect2(_toolbar.position + origin, bar))
-	# The info card stays above the toolbar.
-	if _card != null and _card.get("_paper") != null:
-		(_card.get("_paper") as FitPanel).keep_clear = Rect2(_toolbar.position + origin, bar)
+	# Review of December 2026: the info card stands in the middle of the screen
+	# like every other panel, and the toolbar steps aside while the card is
+	# over it (see _process). It used to keep clear of the toolbar: on a phone
+	# that left it the top half of the screen, off centre and scrolling.
 	_joystick.queue_redraw()
 	if _debug != null:
 		_debug.position = origin + Vector2(EDGE, _note.position.y + NOTE_BADGE + 8.0)
@@ -1029,7 +1033,7 @@ func _draw_arrow() -> void:
 func _process(delta: float) -> void:
 	_update_arrow()
 	var real := delta / maxf(Engine.time_scale, 0.001)
-	# The journal note folds into a notebook icon after a few idle seconds.
+	# The goal note folds into its "?" badge after a few idle seconds.
 	if _note_open and not get_tree().paused:
 		_note_idle += real
 		if _note_idle >= JOURNAL_IDLE:
@@ -1044,6 +1048,10 @@ func _process(delta: float) -> void:
 	# Moving the joystick closes the info card.
 	if _card.is_open() and GameState.joystick_vector != Vector2.ZERO:
 		_card.close()
+	# Review of December 2026: the toolbar steps aside while the card is over it.
+	var under := _card.is_open() and _card.paper().card.get_global_rect().grow(6.0).intersects(_toolbar.get_global_rect())
+	if _toolbar.visible == under:
+		_toolbar.visible = not under
 
 
 ## The arrow leads to the current goal after its pill was tapped, until the

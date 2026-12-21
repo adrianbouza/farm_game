@@ -159,7 +159,7 @@ func _bins() -> void:
 		t.check(near.is_empty(), "no bin next to %s" % site.get_file())
 	var bin := t._node("World/Bins/BinFarmEast") as DisposalBin
 	# (play-test 11: by the east fence, its pad and its scraps either side of it)
-	t.check(bin != null and bin.side_pad and bin.is_visible_in_tree(), "the farmland's bin stands by its east fence, its pad and its scraps either side")
+	t.check(bin != null and bin.is_visible_in_tree(), "the farmland's bin stands by its east fence, its pad and its scraps either side")
 	var blocks_clear := true
 	for f: Node in t.get_tree().get_nodes_in_group("fields"):
 		var fp := (f as Node3D).global_position

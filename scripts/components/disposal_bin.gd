@@ -9,13 +9,11 @@ extends ItemContainer
 
 const PIG_UNLOCK := &"pig_pen"
 
-## Play-test 7: the scraps pile in front of the drop pad instead of beside the
-## bin, so the bin, its pad and its pile fit a narrow strip in a corner.
-@export var scraps_ahead: bool = false
 ## Play-test 11: the bin in the middle, its pad on one side (local -x) and its
 ## scraps pile on the other (local +x), all in one row along a narrow strip,
 ## with room to walk past on the `walk_side` (local +z = 1, -z = -1).
-@export var side_pad: bool = false
+## Play-test 22: every bin is such a row (some had the pad in front and the
+## scraps beside it, an L, or the bin at the end of the row).
 @export var walk_side: float = 1.0
 
 const SIDE_PAD := Vector3(-1.55, 0, 0)
@@ -47,8 +45,8 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("bins")
 	add_to_group("item_sources")
-	var pad_at := SIDE_PAD if side_pad else Vector3(0, 0, 1.45)
-	var pad_size := SIDE_PAD_SIZE if side_pad else Vector2(1.9, 1.6)
+	var pad_at := SIDE_PAD
+	var pad_size := SIDE_PAD_SIZE
 	access_offset = pad_at      # helpers stand on the drop pad
 	add_child(MeshKit.model("compost_bin"))
 	_lid = Node3D.new()
@@ -95,11 +93,8 @@ func _ready() -> void:
 	scraps.grid = Vector2i(3, 2)
 	scraps.spacing = Vector2(0.5, 0.48)
 	scraps.set_item_type(&"scraps")
-	scraps.position = Vector3(0, 0, 3.3) if scraps_ahead else Vector3(2.0, 0, 0)
-	scraps.access_offset = Vector3(0, 0, 1.2) if scraps_ahead else Vector3(1.35, 0, 0)
-	if side_pad:
-		scraps.position = SIDE_SCRAPS
-		scraps.access_offset = Vector3(0, 0, 1.0 * walk_side)
+	scraps.position = SIDE_SCRAPS
+	scraps.access_offset = Vector3(0, 0, 1.0 * walk_side)
 	add_child(scraps)
 	Furniture.dress_output(scraps, &"scraps")
 	var take := TransferZone.create(scraps, TransferZone.Mode.TAKE, Vector3(1.9, 2.0, 1.8))
@@ -119,6 +114,12 @@ func _ready() -> void:
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_scraps())
 	_refresh_scraps()
 	super._ready()
+
+
+## Play-test 22: where the farmer stands to drop things in: the middle of the
+## drop pad, at the bin's side.
+func pad_position() -> Vector3:
+	return _area.global_position if _area != null else to_global(SIDE_PAD)
 
 
 func makes_scraps() -> bool:
@@ -214,7 +215,7 @@ func _physics_process(delta: float) -> void:
 
 func _info() -> Dictionary:
 	var rows: Array = [
-		Tappable.row("Accepts", "everything"),
+		Tappable.row("Accepts", "everything"),      # i18n
 		Tappable.row("Pays back", "%d%% of the price" % int(Config.BIN_REFUND_RATE * 100.0)),
 		Tappable.row("Dumped so far", dumped_total),
 	]

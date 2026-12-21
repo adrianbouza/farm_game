@@ -242,7 +242,7 @@ func _huts_rebuilt() -> void:
 	# (play-test 19: a hut's look follows its own stages, paid on the pad by its door)
 	await _set_levels([&"seed_hut_build"], 1)
 	t.check(seed.look_tier() == BuildingLook.PATCHED and seed.call("_poor") and (seed.get("_wall_mesh") as MeshInstance3D).mesh != walls_before,
-		"the Seed Hut's first stage mends it: whole walls under thatch")
+		"the Seed Hut's first stage mends it: whole walls under an old roof")
 	await _set_levels([&"seed_hut_build"], 2)
 	t.check(seed.look_tier() == BuildingLook.BUILT and seed.call("_stone") and not seed.call("_poor"), "a second builds it properly")
 	await _set_levels([&"stone_mill_speed"], 2)
@@ -258,11 +258,15 @@ func _huts_rebuilt() -> void:
 	t.check((mended[0]["c"] as Color) == ModelsV2.GRANITE[0] and BuildingLook.THATCH.has(mended[1]["c"]) and (mended[2]["c"] as Color) != Color("b5432f"),
 		"mended: the stone stays stone, the tiles are thatch, paint and wood are old boards")
 	var lean := BuildingLook.lean_to(AABB(Vector3(-2, 0, -1.5), Vector3(4, 3, 3)))
+	# (play-test 22: old sheets of uralita; it was thatch)
 	var straw := 0
+	var sheets := 0
 	for p: Dictionary in lean:
 		if BuildingLook.THATCH.has(p["c"]):
 			straw += 1
-	t.check(lean.size() > 6 and straw >= 3, "the ruin's cover is a lean-to of thatch on posts")
+		if (p["c"] as Color).is_equal_approx(ModelsV2.URALITA_OLD) or (p["c"] as Color).is_equal_approx(ModelsV2.URALITA_OLD_D):
+			sheets += 1
+	t.check(lean.size() > 6 and sheets >= 3 and straw == 0, "the ruin's cover is a lean-to of old uralita on posts")
 
 
 func _farmhouse_early() -> void:
@@ -294,7 +298,7 @@ func _showcase() -> void:
 	var pen_c: Vector3 = script.get_script_constant_map()["PEN_CENTER"]
 	var pen_h: Vector2 = script.get_script_constant_map()["PEN_HALF"]
 	var pen := Rect2(pen_c.x - pen_h.x, pen_c.z - pen_h.y, pen_h.x * 2.0, pen_h.y * 2.0)
-	var paths := [Rect2(-60, 3.4, 120, 2.6), Rect2(-1.3, -60, 2.6, 63.4)]
+	var paths: Array = script.get_script_constant_map()["PATHS"]
 	var clash: Array = []
 	for i in spots.size():
 		var f := Rect2((spots[i] as Vector3).x - half.x, (spots[i] as Vector3).z - half.y, half.x * 2.0, half.y * 2.0)

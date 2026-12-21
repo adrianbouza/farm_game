@@ -70,4 +70,4 @@ static func helpers_for(node: Node) -> String:
 	for h in node.get_tree().get_nodes_in_group("helpers"):
 		if (h as Node3D).is_visible_in_tree() and h.call("serves", node):
 			names.append(h.call("role_name"))
-	return ", ".join(names) if not names.is_empty() else "none"
+	return ", ".join(names) if not names.is_empty() else "none"      # i18n

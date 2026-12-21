@@ -289,23 +289,22 @@ func _card_problems(card: FitPanel) -> Array:
 		return problems
 	var r := card.card.get_global_rect()
 	var max_w := minf(safe.size.x * FitPanel.WIDTH_SHARE, FitPanel.MAX_WIDTH)
-	var max_h := safe.size.y * FitPanel.HEIGHT_SHARE
+	var max_h := safe.size.y * FitPanel.height_share(safe.size.y)
 	if r.size.x > max_w + 0.5:
 		problems.append("panel width %.1f is over %.1f (92%% of the safe area, 720 at most)" % [r.size.x, max_w])
 		_widest(card.card, max_w - 50.0, problems)
 	if r.size.y > max_h + 0.5:
-		problems.append("panel height %.1f is over %.1f (88%% of the safe area)" % [r.size.y, max_h])
+		problems.append("panel height %.1f is over %.1f (88%% of the safe area, 95%% on a short screen)" % [r.size.y, max_h])
 	if r.position.y < safe.position.y - 0.5:
 		problems.append("the top edge is outside the safe area: %s (safe %s)" % [r, safe])
 	if r.end.y > safe.end.y + 0.5:
 		problems.append("the bottom edge is outside the safe area: %s (safe %s)" % [r, safe])
 	if r.position.x < safe.position.x - 0.5 or r.end.x > safe.end.x + 0.5:
 		problems.append("the panel is partly off screen sideways: %s (safe %s)" % [r, safe])
-	# (play-test 16: a panel that keeps clear of the toolbar, the info card, is
-	# centred in the room above it: the centre of its limits)
-	var centre := card.limits().get_center() if card.keep_clear.has_area() and card.limits().has_area() else safe.get_center()
+	# (review of December 2026: the info card too: the toolbar steps aside for it)
+	var centre := safe.get_center()
 	if UiKit.keyboard_height(get_viewport()) <= 0.0 and (absf(r.get_center().x - centre.x) > 1.5 or absf(r.get_center().y - centre.y) > 1.5):
-		problems.append("the panel is not in the centre of the safe area (or of the room above what it keeps clear of): %s (centre %s)" % [r, centre])
+		problems.append("the panel is not in the centre of the safe area: %s (centre %s)" % [r, centre])
 	var title := card.get("_tab_label") as Label
 	if title != null and title.is_visible_in_tree() and title.get_theme_font_size("font_size") < UiScale.MIN_PANEL_TITLE:
 		problems.append("panel title under 24")
@@ -552,7 +551,10 @@ func _in_game(size: Vector2i) -> void:
 		await _frames(1)
 		var kept := info.is_open()
 		_mouse(card_rect.get_center(), false)
+		# (above the card, or beside it where a tall card leaves no room above)
 		var outside_point := Vector2(card_rect.get_center().x, card_rect.position.y - 10.0)
+		if outside_point.y < 4.0:
+			outside_point = Vector2(card_rect.position.x - 8.0, card_rect.get_center().y)
 		_mouse(outside_point, true)
 		await _frames(2)
 		check(kept and not info.is_open(), "%s info card: a tap on it keeps it open, a tap outside closes it" % tag)
@@ -745,6 +747,7 @@ func _behaviour() -> void:
 	await _frames(5)
 	var list := upgrades.body().scroll
 	var buy := upgrades.find_child("Buy", true, false) as Control
+	GoalTracker.set_process(false)      # (the things owned above meet journal goals, which pay)
 	var money := GameState.money
 	var start := buy.get_global_rect().get_center()
 	# (On a touch screen the engine turns the finger into these mouse events.)
@@ -766,6 +769,7 @@ func _behaviour() -> void:
 	_mouse(start, false)
 	await _frames(2)
 	check(GameState.money < money, "upgrade list: a plain tap on Buy still buys")
+	GoalTracker.set_process(true)
 	# Play-test 3: the Workers Hut's panel has the most tabs (Hire, Team, Hut).
 	upgrades.close()
 	upgrades.call("open_station", UpgradeStation.hut(_hud.get_tree()))
@@ -1269,7 +1273,7 @@ func _fit_panel_rules() -> void:
 		panel.open()
 		await _frames(5)
 		var safe := _safe_rect()
-		var max_h := safe.size.y * FitPanel.HEIGHT_SHARE
+		var max_h := safe.size.y * FitPanel.height_share(safe.size.y)
 		var small := panel.card.get_global_rect()
 		var fits_small := size.x > size.y or small.size.y < max_h - 40.0
 		_report(_card_problems(panel), "%s panel rule: a short panel is as tall as its content and in the centre" % tag)

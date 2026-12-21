@@ -25,9 +25,18 @@ func view_rect() -> Rect2:
 ## fence runs so near that a leaf pushed that way stops short of square.
 @export var tight: float = 0.0
 
+## Play-test 22: until the Wooden Fences upgrade the gate is one old bed frame
+## ("the mattress door should be one sheet"), hung on one post (-1 = local -X,
+## 1 = local +X) and as long as the gap. The generator picks the post and how
+## far the frame opens to local +Z and to local -Z, in degrees (square, unless
+## a fence stands there: the footbridge's rail at the Sheep Meadow's gate).
+@export var somier_hinge: float = -1.0
+@export var somier_limits: Vector2 = Vector2(90, 90)
+
 ## Inner faces of the posts, where the leaves hang (the posts stand at +-1.75 m).
 const HINGE := 1.62
 const LEAF := 1.56
+const SOMIER := 2.0 * HINGE - 0.06
 ## Play-test 18: a gate is pushed. Whoever walks into the shut leaves swings
 ## them away, the way they are going, as far as they have walked into them: it
 ## starts PUSH_FROM metres before the gate's line and the leaves stand square
@@ -61,16 +70,62 @@ var _veil: MeshInstance3D
 var _label: Label3D
 
 
+## Play-test 22: two stout stakes and one old bed frame between them, until
+## the Wooden Fences upgrade is bought: then the wooden gate it was.
+var _posts: Node3D
+var _gate_wood: int = -1
+
+
+## True while the gate is one bed frame.
+func single() -> bool:
+	return _gate_wood == 0
+
+
+## The pivot the bed frame hangs on.
+func _somier_pivot() -> int:
+	return 0 if somier_hinge < 0.0 else 1
+
+
+## How far a leaf reaches from its hinge.
+func reach() -> float:
+	return SOMIER if single() else LEAF
+
+
+## How far past the line a walker holds the gate open (clear of the leaves' tips).
+func hold() -> float:
+	return reach() + HOLD - LEAF
+
+func _draw_gate() -> void:
+	var wood := Fence.wooden()
+	if _gate_wood == int(wood):
+		return
+	_gate_wood = int(wood)
+	if _posts != null:
+		remove_child(_posts)
+		_posts.queue_free()
+	_posts = MeshKit.model("gate_posts" if wood else "gate_posts_stake")
+	add_child(_posts)
+	for i in _pivots.size():
+		var pivot := _pivots[i]
+		for c in pivot.get_children():
+			pivot.remove_child(c)
+			c.queue_free()
+		if wood:
+			pivot.add_child(MeshKit.model("gate_leaf_half"))
+		elif i == _somier_pivot():
+			pivot.add_child(Fence.wired(ModelsV2.somier(SOMIER), "gate_somier"))
+
+
 func _ready() -> void:
 	add_to_group("zone_gates")
-	add_child(MeshKit.model("gate_posts"))
 	for side: float in [-1.0, 1.0]:
 		var pivot := Node3D.new()
 		pivot.position.x = side * HINGE
 		pivot.rotation.y = 0.0 if side < 0.0 else PI
-		pivot.add_child(MeshKit.model("gate_leaf_half"))
 		add_child(pivot)
 		_pivots.append(pivot)
+	_draw_gate()
+	Fence.follow(_draw_gate)
 	_body = StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -95,7 +150,8 @@ func _ready() -> void:
 	_sensor.monitoring = false
 	var sshape := CollisionShape3D.new()
 	var sbox := BoxShape3D.new()
-	sbox.size = Vector3(SENSE.x, 2.0, SENSE.y)
+	# (deep enough for the bed frame, which reaches twice as far as a wooden leaf)
+	sbox.size = Vector3(SENSE.x, 2.0, maxf(SENSE.y, (SOMIER + HOLD - LEAF + 0.1) * 2.0))
 	sshape.shape = sbox
 	sshape.position.y = 1.0
 	_sensor.add_child(sshape)
@@ -186,7 +242,7 @@ func _push() -> float:
 	var held := false
 	for at in spots:
 		var along := at.z * _pushed          # behind the line below 0, through it above
-		if along > -PUSH_FROM and along < HOLD:
+		if along > -PUSH_FROM and along < hold():
 			held = true
 			most = maxf(most, smoothstep(-PUSH_FROM, PUSH_TO, along))
 	if not held:
@@ -197,6 +253,8 @@ func _push() -> float:
 
 ## How far the leaves can swing to `side` (1 = local +Z, -1 = local -Z).
 func limit(side: float) -> float:
+	if single():
+		return deg_to_rad(somier_limits.x if side > 0.0 else somier_limits.y)
 	return TIGHT if tight != 0.0 and signf(side) == signf(tight) else SQUARE
 
 
@@ -222,8 +280,10 @@ func leaf_segments(side: float = 0.0) -> Array:
 	var out: Array = []
 	var angle := _angle if side == 0.0 else signf(side) * limit(side)
 	for i in _pivots.size():
+		if single() and i != _somier_pivot():
+			continue
 		var p := _pivots[i]
-		var dir := Vector3(LEAF, 0, 0).rotated(Vector3.UP, -angle if i == 0 else PI + angle)
+		var dir := Vector3(reach(), 0, 0).rotated(Vector3.UP, -angle if i == 0 else PI + angle)
 		out.append([p.global_position, global_transform * (p.position + dir)])
 	return out
 

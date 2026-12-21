@@ -165,9 +165,11 @@ func _free_player() -> void:
 		return
 	var map := get_world_3d().navigation_map
 	var here := p.global_position
-	var free := NavigationServer3D.map_get_closest_point(map, here)
-	if free == Vector3.ZERO and NavigationServer3D.map_get_iteration_id(map) == 0:
+	# (review of December 2026: asked before the query, which logged an error
+	# at every farm's start)
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return        # the map has not synced yet
+	var free := NavigationServer3D.map_get_closest_point(map, here)
 	var gap := Vector2(free.x - here.x, free.z - here.z).length()
 	if free.y > 0.3:
 		return        # that is the top of an object, not the ground

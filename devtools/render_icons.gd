@@ -19,7 +19,7 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut", "icon_workers"]:
+			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut", "icon_workers", "up_fence"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
@@ -35,7 +35,8 @@ func _ready() -> void:
 	# Play-test 15: what a pad builds, printed on its tile (PadTile).
 	for pair: Array in [["pad_horreo", "horreo"], ["pad_seed_shed", "seed_shed"], ["pad_mill", "mill"], ["pad_kitchen", "kitchen"],
 			["pad_bakery", "bakery"], ["pad_pickup", "veh_pickup"], ["pad_van", "veh_van"], ["pad_chicken", "animal_chicken"],
-			["pad_cow", "animal_cow"], ["pad_pig", "animal_pig"], ["pad_sheep", "animal_sheep"]]:
+			["pad_cow", "animal_cow"], ["pad_pig", "animal_pig"], ["pad_sheep", "animal_sheep"],
+			["pad_upgrade", "icon_upgrade"], ["pad_worker", "icon_worker"]]:
 		jobs[pair[0]] = pair[1]
 	# "-- --only=a,b" renders just those files.
 	for arg in OS.get_cmdline_user_args():
@@ -135,7 +136,8 @@ func _app_icon(path: String) -> void:
 	hill.material_override = grass
 	hill.position = Vector3(0, -9.0, 0)
 	vp.add_child(hill)
-	var barn := MeshKit.instance(Models.parts("old_barn"), "model_old_barn")
+	# (play-test 22: the Old Barn is concrete blocks now; the icon keeps the red barn)
+	var barn := MeshKit.instance(Models.parts("app_icon_barn"), "model_app_icon_barn")
 	vp.add_child(barn)
 	var aabb := barn.mesh.get_aabb()
 	barn.position = Vector3(-aabb.get_center().x, -aabb.position.y, -aabb.get_center().z)

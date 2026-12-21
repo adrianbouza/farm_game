@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/up_fence.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wood_fences"
+tab = "Farm"
+display_name = "Wooden Fences"
+icon = ExtResource("2")
+order = 12
+max_level = 1
+base_cost = 3000
+growth = 1
+stat_key = "wood_fences"
+effect_per_level = 1
+extra_effects = {}
+effect_text = "Rail fences and wooden gates"
+material_costs = {"plank": 40}
+material_levels = []
+description = "Takes down the stakes and wire round the farm and puts up rail fences, and hangs wooden gates where the old bed frames were. For the look of it only."
+early_costs = PackedInt32Array()
+requires = &""
+building = false
+cap_stat = ""
+also_requires = Array[StringName]([])

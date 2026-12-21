@@ -61,7 +61,7 @@ func _unit() -> void:
 	t.check(ok, "every levelled upgrade has 3 cheap first levels")
 	t.check(not Config.dozing_enabled, "helpers do not doze off")
 	var e := Config.engagement
-	t.check(e != null and e.combo_steps == PackedInt32Array([10, 25, 50]) and e.combo_coin_mult == PackedInt32Array([1, 3, 8]) and is_equal_approx(e.rush_length_s, 40.0)
+	t.check(e != null and e.combo_steps == PackedInt32Array([5, 12, 20]) and e.combo_coin_mult == PackedInt32Array([1, 3, 8]) and is_equal_approx(e.rush_length_s, 40.0)
 		and e.star_steps == PackedInt32Array([100, 1000, 10000]) and is_equal_approx(e.parcel_boost_time_s, 45.0), "engagement numbers come from data/engagement.tres")
 	# Spawn geometry.
 	t.check(SpawnPlanner.max_camera_size(0.44) > SpawnPlanner.max_camera_size(1.78), "tall screens zoom out further (minimum width)")
@@ -167,9 +167,11 @@ func _customers() -> void:
 	t.check(is_inf(CashPad.pickup_radius()), "level 5 collects from anywhere")
 	t._teleport(t.AWAY)
 	stand.cash_pad.add_payment(7, stand.global_position, 1)
+	GoalTracker.set_process(false)      # (the things owned above meet journal goals, which pay)
 	var before := GameState.money
 	await t._sim(1.0)
 	t.check(GameState.money == before + 7, "and it does")
+	GoalTracker.set_process(true)
 	# Stand level: more shelf room and bigger carriers.
 	for i in 8:
 		GameState.buy_upgrade(&"stand_level")
@@ -195,17 +197,19 @@ func _engagement() -> void:
 	t._teleport(t.AWAY)
 	# Harvest combo.
 	var price := GameState.price_of(&"carrot")
-	for i in 9:
+	# (review of December 2026: steps of 5, 12 and 20; they were 10, 25 and 50,
+	# more cells than a farm could harvest in a run)
+	for i in 4:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(fun.combo == 9 and GameState.money == 0, "9 harvests in a row: combo 9, no bonus yet")
+	t.check(fun.combo == 4 and GameState.money == 0, "4 harvests in a row: combo 4, no bonus yet")
 	fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price and is_equal_approx(GameState.boost("speed"), 1.0), "combo 10: bonus coins (1x price), no speed boost (play-test 3)")
-	for i in 15:
+	t.check(GameState.money == price and is_equal_approx(GameState.boost("speed"), 1.0), "combo 5: bonus coins (1x price), no speed boost (play-test 3)")
+	for i in 7:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price * 4, "combo 25 pays 3x the price")
-	for i in 25:
+	t.check(GameState.money == price * 4, "combo 12 pays 3x the price")
+	for i in 8:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price * 12 and fun.combo == 0, "combo 50 pays 8x and the run starts over")
+	t.check(GameState.money == price * 12 and fun.combo == 0, "combo 20 pays 8x and the run starts over")
 	fun.harvested(&"carrot", Vector3.ZERO)
 	await t._sim(Config.engagement.combo_window_s + 0.3)
 	t.check(fun.combo == 0, "a pause ends the combo (nothing is lost)")

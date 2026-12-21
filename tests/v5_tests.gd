@@ -43,6 +43,9 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest18_tests.gd").new().run(t)
 	await preload("res://tests/playtest19_tests.gd").new().run(t)
 	await preload("res://tests/playtest20_tests.gd").new().run(t)
+	await preload("res://tests/review_tests.gd").new().run(t)
+	await preload("res://tests/playtest21_tests.gd").new().run(t)
+	await preload("res://tests/playtest22_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -100,8 +103,9 @@ func _start_state() -> void:
 			bins += 1
 	# One in the farmland's corner, one by the kitchen (play-test 6: in the
 	# Farmhouse garden) and one in the yard by the Bakehouse (play-test 7: none
-	# by the Old Windmill any more).
-	t.check(bins == 3, "three Compost Bins (%d shown)" % bins)
+	# by the Old Windmill any more). Play-test 22: the farmland's only (the
+	# Farmhouse's and the yard's were asked away).
+	t.check(bins == 1, "one Compost Bin, the farmland's (%d shown)" % bins)
 	var all_bins := t.get_tree().get_nodes_in_group("bins")
 	var marked := 0
 	var closest := 999.0
@@ -272,7 +276,7 @@ func _adaptive() -> void:
 	A.reset()
 	t.check(A.level() == 2 and A.mood() == "Steady", "a new game starts at Busy level 2 (mood: Steady)")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
-	t.check(stand.mood != null and not stand.mood.is_busy(), "no bunting on an ordinary day")
+	t.check(stand.mood != null and not stand.mood.is_busy(), "no Busy day sign on an ordinary day")
 	var card: Dictionary = (stand.checkout.get_node("Tappable") as Tappable).provider.call()
 	var mood_row := ""
 	for row: Dictionary in card.get("rows", []):
@@ -291,7 +295,7 @@ func _adaptive() -> void:
 	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
 	A.force_level(4)
 	await t._sim(0.7)
-	t.check(stand.mood.is_busy() and A.mood() == "Busy" and AudioManager.music_player().pitch_scale > 1.0, "level 4: bunting, the Busy day sign and slightly faster music")
+	t.check(stand.mood.is_busy() and A.mood() == "Busy" and AudioManager.music_player().pitch_scale > 1.0, "level 4: the Busy day sign and slightly faster music")
 	# Levers follow a change gradually.
 	A.force_level(2)
 	A.set_level(3)
@@ -506,7 +510,8 @@ func _chains() -> void:
 	t._unlock_until(&"harvester_carrot_1")
 	GameState.unlock(&"harvester_carrot_1")
 	await t._sim(0.5)
-	t.check(chains.is_mature(carrot) and chains.has_flag(&"carrot"), "hiring the Carrot Harvester covers the chain's only step: mature, with a gold flag")
+	# (Play-test 22: the gold flag that was planted beside a mature chain is gone.)
+	t.check(chains.is_mature(carrot) and chains.find_children("GoldFlag*", "", true, false).is_empty(), "hiring the Carrot Harvester covers the chain's only step: mature (and no flag is planted)")
 	var said := false
 	for b: String in banners:
 		if b.begins_with("Chain complete!"):
@@ -574,8 +579,8 @@ func _chains() -> void:
 	for b: String in banners:
 		if b.begins_with("Chain complete!"):
 			said = true
-	t.check(ChainTracker.instance().is_mature(ChainTracker.instance().chain(&"carrot")) and ChainTracker.instance().has_flag(&"carrot") and not said,
-		"after loading the chain is still mature, with its flag and no second celebration")
+	t.check(ChainTracker.instance().is_mature(ChainTracker.instance().chain(&"carrot")) and ChainTracker.instance().find_children("GoldFlag*", "", true, false).is_empty() and not said,
+		"after loading the chain is still mature, with no flag and no second celebration")
 	EventBus.banner.disconnect(on_banner)
 	Config.director_skip_early = false
 
@@ -656,9 +661,9 @@ func _stages() -> void:
 	t.check(int(shop.requires_upgrade.get("stand_level", 0)) == 5 and int(shop.material_costs.get("plank", 0)) == 40 and int(shop.material_costs.get("brick", 0)) == 30,
 		"the Farm Shop needs Stand level 5, 40 planks and 30 bricks")
 	var store: UnlockData = G.unlocks[&"stand_store"]
-	t.check(int(store.requires_upgrade.get("stand_level", 0)) == 7 and store.money_cost == 40000 and int(store.material_costs.get("brick", 0)) == 80
-		and int(store.material_costs.get("plank", 0)) == 60 and int(store.material_costs.get("cloth", 0)) == 10 and store.heart_cost == 8,
-		"the Country Store needs Stand level 7, $40,000, 80 bricks, 60 planks, 10 cloth and 8 hearts")
+	t.check(int(store.requires_upgrade.get("stand_level", 0)) == 7 and store.money_cost == 5000 and int(store.material_costs.get("brick", 0)) == 80
+		and int(store.material_costs.get("plank", 0)) == 80 and not store.material_costs.has("cloth") and store.heart_cost == 8,
+		"the Country Store needs Stand level 7, $5,000, 80 bricks, 80 planks and 8 hearts, and no cloth (review of December 2026: it opens the animals' shelves, so it cannot wait for the sheep)")
 	G.unlock(&"stand_shop")
 	await t._sim(0.3)
 	t.check(int(G.get_stat("shelf_slots")) == 10 and int(G.get_stat("tills")) == 2 and is_equal_approx(G.get_stat("price_mult"), 1.10)
@@ -669,7 +674,13 @@ func _stages() -> void:
 	t.check(int(G.get_stat("shelf_slots")) == 18 and int(G.get_stat("tills")) == 3 and is_equal_approx(G.get_stat("price_mult"), 1.15)
 		and stand.allowed_carriers().size() == 5 and int(G.get_stat("max_customers")) == cap0 + 4,
 		"stage 4: room for every shelf, a 3rd checkout, hand carts and cargo bikes, customer cap +4, +15%")
-	t.check(look.stage_name() == "Country Store" and StageBuilding.STORE_SECTIONS.size() == 4, "the Country Store has 4 sections with signs")
+	# (December 2026: the four section boards that hung under the roof are gone:
+	# with the roof faded they looked like coloured bars lying on the floor)
+	var boards := 0
+	for part: Dictionary in StageBuilding.stand_parts(look.level()):
+		if part.get("size", Vector3.ZERO) == Vector3(1.9, 0.4, 0.06):
+			boards += 1
+	t.check(look.stage_name() == "Country Store" and boards == 0, "the Country Store hangs no section boards over the aisles (%d)" % boards)
 	# Nothing in a look stands on a shelf's access side or hides it under a roof.
 	var solid_roof := false
 	for lv in 4:
@@ -756,10 +767,11 @@ func _achievements() -> void:
 	G.produced_total["truffle"] = 37
 	t.check(A.progress(truffle) == [37, 100], "countable ones report progress (Truffle Hunter 37/100)")
 	G.produced_total.erase("truffle")
-	# Cosmetic rewards.
+	# Play-test 22: Home Sweet Home gives hearts (its welcome mat is gone).
+	var hearts_before := G.hearts
 	G.unlock(&"restore_farmhouse")
 	A.check()
-	t.check(A.is_earned(&"home_sweet_home") and A.has_cosmetic(&"welcome_mat"), "Home Sweet Home gives the welcome mat decoration")
+	t.check(A.is_earned(&"home_sweet_home") and not A.has_cosmetic(&"welcome_mat") and G.hearts >= hearts_before + 3, "Home Sweet Home gives 3 hearts (no welcome mat; +%d with what else was earned)" % (G.hearts - hearts_before))
 	# Busy Day never needs the Busy pace.
 	var busy: AchievementData = A.by_id[&"busy_day"]
 	G.counters["busy_top"] = 1
@@ -986,15 +998,15 @@ func _travel() -> void:
 	t.check(Travel.TRAIL_RESPAWN_S.x >= 120.0 and Travel.TRAIL_RESPAWN_S.y <= 180.0, "trails come back every 2 to 3 minutes")
 	# Wild berry bush.
 	t.check(travel.bushes().size() >= 1, "wild berry bushes stand beside the longest paths (%d)" % travel.bushes().size())
+	# (play-test 22: a bush pays coins; it put crops in the backpack)
 	player.stack.clear()
-	var before_berries := travel.bush_item()
-	G.unlock(&"strawberry_field_1")
 	var bush := travel.add_bush(Vector3(0, 0, 7.6))
 	travel._open_cache.clear()
+	var bush_money := G.money
 	t._teleport(Vector3(0, 0, 7.0))
 	await t._sim(0.3)
-	t.check(player.stack.count(&"strawberry") == 3 and not bool(bush["ready"]), "a bush fills 3 stack slots with strawberries (%s)" % str(player.stack.get_counts()))
-	t.check(travel.bush_item() == &"strawberry" and before_berries != &"strawberry", "strawberries once Berry Hill is open (another unlocked crop before)")
+	t.check(player.stack.total() == 0 and G.money == bush_money + travel.bush_value() and travel.bush_value() >= Travel.BUSH_ITEMS and not bool(bush["ready"]),
+		"a bush pays a few coins and puts nothing in the backpack (+$%d, carrying %s)" % [G.money - bush_money, str(player.stack.get_counts())])
 	# Lost animal.
 	var hearts0 := G.hearts
 	t.check(travel.spawn_lost(Vector3(3.0, 0, 8.8)) == null, "no lost animal before the farm keeps any (play-test 3)")
@@ -1183,6 +1195,12 @@ func _export_size() -> void:
 		"every export leaves out the .po files, the loading picture's second copy and the big app icon, and takes the packed texts")
 	t.check(String(ProjectSettings.get_setting("application/config/icon")) == "res://art/app_icon_128.png" and FileAccess.file_exists("res://art/app_icon_128.png"),
 		"the project's own icon is the small one")
+	# iPhone: the launch screen, the boot splash and the loading screen all
+	# cover the screen with the same picture, so it never jumps in size.
+	# (Storyboard 3 = "Scale to Fill": aspect fill; 0 would follow the logo
+	# and fit the square picture, with bands, before the splash covers.)
+	t.check(int(ProjectSettings.get_setting("application/boot_splash/stretch_mode")) == 4 and presets.contains("storyboard/image_scale_mode=3\n"),
+		"the iPhone launch screen covers the screen as the boot splash does")
 
 
 func _wait(seconds: float) -> void:

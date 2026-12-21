@@ -14,6 +14,8 @@ extends Node3D
 ## Play-test 7: a stall's troughs stand outside in the yard, at this world
 ## point (x, z: the middle of the pair); only the product stays in the stall.
 @export var trough_pos: Vector2 = Vector2.ZERO
+## A stall's two troughs stand this far apart (m).
+const STALL_TROUGH_GAP := 1.6
 
 var _scraps_made: int = 0
 
@@ -48,8 +50,10 @@ func _ready() -> void:
 			tl.position = at + Vector3(0, 1.45, -0.2)
 			tl.no_depth_test = false
 			add_child(tl)
-		feed = _trough("Feed", "trough_feed", data.feed_items, at + Vector3(-0.8, 0, 0))
-		water = _trough("Water", "trough_water", [&"water"], at + Vector3(0.8, 0, 0))
+		# (play-test 22: side by side, their drop pads as wide as their
+		# spacing: they lay across each other)
+		feed = _trough("Feed", "trough_feed", data.feed_items, at + Vector3(-STALL_TROUGH_GAP * 0.5, 0, 0), STALL_TROUGH_GAP)
+		water = _trough("Water", "trough_water", [&"water"], at + Vector3(STALL_TROUGH_GAP * 0.5, 0, 0), STALL_TROUGH_GAP)
 	else:
 		_build_fence()
 		feed = _trough("Feed", "trough_feed", data.feed_items, Vector3(-0.6, 0, hz + 0.85))
@@ -97,7 +101,7 @@ func _ready() -> void:
 	_refresh_meter()
 
 
-func _trough(node_name: String, model: String, accepts_ids: Array, pos: Vector3) -> PileContainer:
+func _trough(node_name: String, model: String, accepts_ids: Array, pos: Vector3, pad_width: float = 1.9) -> PileContainer:
 	var t := PileContainer.new()
 	t.name = node_name
 	t.capacity_stat = "trough_capacity"
@@ -111,7 +115,7 @@ func _trough(node_name: String, model: String, accepts_ids: Array, pos: Vector3)
 	t.access_offset = Vector3(0, 0, 1.2)
 	add_child(t)
 	t.add_child(MeshKit.model(model))
-	var zone := TransferZone.create(t, TransferZone.Mode.GIVE, Vector3(1.9, 2.0, 1.9))
+	var zone := TransferZone.create(t, TransferZone.Mode.GIVE, Vector3(pad_width, 2.0, 1.9))
 	zone.position = Vector3(0, 0, 0.3)
 	t.add_child(zone)
 	_badge(t, UiKit.item_icon(t.accept_ids[0]), 1.3)
@@ -376,12 +380,12 @@ func _cry() -> void:
 func _info() -> Dictionary:
 	var eats: Array = []
 	for id in data.feed_items:
-		eats.append(Tappable.item_name(id))
+		eats.append(tr(Tappable.item_name(id)))
 	return {
 		"title": "%s Pen" % data.display_name, "icon": data.product.icon, "description": data.description,
 		"rows": [
 			Tappable.row("Animals", "%d / %d" % [_animals.size(), data.max_count]),
-			Tappable.row("Eat", " or ".join(eats)),
+			Tappable.row("Eat", tr(" or ").join(eats)),
 			Tappable.row("Drink", "Water"),
 			Tappable.row("Make", "%s every %s each" % [data.product.display_name, Tappable.seconds(data.cycle_s / (Config.HAPPY_SPEED_BONUS if is_happy() else 1.0))]),
 			Tappable.row("Sells for", GameState.format_money(GameState.price_of(data.product.id))),
