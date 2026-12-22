@@ -19,9 +19,19 @@ extends Node3D
 @export var tray_x: float = -2.9
 @export var tray_pitch: float = 2.0
 @export var out_x: float = 3.1
+## Play-test 22: how far along +z the middle row of trays and tables lies from
+## the machine (the Bakery's oven stands back against a wall, its rows in the
+## room in front of it).
+@export var rows_z: float = 0.0
 ## Play-test 13: the upgrades whose levels rebuild it (BuildingLook); empty =
 ## it always looks the same.
 @export var look_upgrades: PackedStringArray = PackedStringArray()
+## Play-test 22 (the Well): nothing is made ahead. It has a pad in place of a
+## rack: a bucket is drawn while someone stands on it, the farmer or a worker,
+## one after the other, each taking a cycle. Nobody there, no buckets.
+@export var on_demand: bool = false
+
+const DRAW_ZONE := Vector3(1.9, 2.0, 1.9)
 
 var trays: Dictionary = {}     # item_id -> PileContainer
 var outputs: Dictionary = {}   # item_id -> PileContainer
@@ -38,6 +48,8 @@ var _anim: float = 0.0
 var _status: StatusIcon
 var _slow: float = 0.0
 var _look: int = -1
+var _draw_zone: TransferZone
+var _draw_border: PadBorder
 
 
 func _ready() -> void:
@@ -75,14 +87,14 @@ func _ready() -> void:
 		@warning_ignore("integer_division")
 		var col := i / 3
 		var in_col := mini(input_ids.size() - col * 3, 3)
-		_add_tray(input_ids[i], cap, Vector3(tray_x - col * tray_pitch, 0, (i % 3 - (in_col - 1) * 0.5) * 1.75))
+		_add_tray(input_ids[i], cap, Vector3(tray_x - col * tray_pitch, 0, rows_z + (i % 3 - (in_col - 1) * 0.5) * 1.75))
 	# Play-test 3: columns of three like the trays (the Bakery's three products
 	# stand in one row behind it instead of sticking out in a second column).
 	for j in recipes.size():
 		@warning_ignore("integer_division")
 		var col := j / 3
 		var in_col := mini(recipes.size() - col * 3, 3)
-		_add_output(recipes[j], Vector3(out_x + col * 2.3, 0, (j % 3 - (in_col - 1) * 0.5) * 1.9))
+		_add_output(recipes[j], Vector3(out_x + col * 2.3, 0, rows_z + (j % 3 - (in_col - 1) * 0.5) * 1.9))
 	_status = StatusIcon.attach(self, 3.6)
 	Tappable.attach(self, Vector3(3.0, 2.6, 2.6), _info)
 
@@ -126,6 +138,24 @@ func _add_output(recipe: RecipeData, pos: Vector3) -> void:
 	pad.set_item_type(id)
 	pad.position = pos
 	pad.access_offset = Vector3(1.35, 0, 0)
+	if on_demand:
+		# No rack: a tile with the bucket on it, its border filling as one comes up.
+		pad.capacity = 1
+		pad.on_demand = true
+		pad.access_offset = Vector3.ZERO
+		add_child(pad)
+		var tile := PadTile.make(PadTile.STANDARD, "seed")
+		tile.set_icon(UiKit.item_icon(id))
+		pad.add_child(tile)
+		_draw_border = PadBorder.make(PadTile.STANDARD)
+		_draw_border.name = "Border"
+		_draw_border.follow_rate = 60.0
+		pad.add_child(_draw_border)
+		tile.border = _draw_border
+		_draw_zone = TransferZone.create(pad, TransferZone.Mode.TAKE, DRAW_ZONE, false)
+		pad.add_child(_draw_zone)
+		outputs[id] = pad
+		return
 	add_child(pad)
 	# Play-test 3: on furniture that suits the product (a pallet of planks, a table of bread...).
 	Furniture.dress_output(pad, id)
@@ -205,7 +235,31 @@ func _can_run(index: int) -> bool:
 		if tray == null or tray.count(StringName(key)) < int(r.inputs[key]):
 			return false
 	var out: PileContainer = outputs[r.output.id]
+	if on_demand:
+		return out.total() == 0 and someone_waits(r.output.id)
 	return out.total() + r.output_count <= out.get_capacity()
+
+
+## Play-test 22: someone stands at the pad for `id`: the farmer with room in
+## the basket, or a worker who came to load it.
+func someone_waits(id: StringName) -> bool:
+	var out: PileContainer = outputs.get(id)
+	if out == null or not out.is_visible_in_tree():
+		return false
+	if _draw_zone != null and not _draw_zone.hold:
+		for b in _draw_zone.get_overlapping_bodies():
+			var st: ItemStack = b.get("stack")
+			if st != null and st.has_space_for(id):
+				return true
+	for h in get_tree().get_nodes_in_group("helpers"):
+		if h is Helper and (h as Helper).waiting_at(out):
+			return true
+	return false
+
+
+## How far the bucket is up (0 to 1; 0 while nothing is drawn).
+func draw_progress() -> float:
+	return clampf(1.0 - _timer / maxf(cycle_time(_active), 0.01), 0.0, 1.0) if _active != null else 0.0
 
 
 func _start_cycle() -> void:
@@ -225,6 +279,13 @@ func _start_cycle() -> void:
 
 
 func _process(delta: float) -> void:
+	if on_demand and _active != null and not someone_waits(_active.output.id):
+		_active = null          # (they walked off: the bucket goes back down)
+	if _draw_border != null:
+		var on_pad := false
+		for b in _draw_zone.get_overlapping_bodies():
+			on_pad = on_pad or b is Player
+		_draw_border.show_state(on_pad, on_pad and _active != null, draw_progress())
 	if _active == null:
 		_start_cycle()
 	else:
@@ -265,7 +326,7 @@ func _process(delta: float) -> void:
 
 ## Why the building is idle, for the status icon and the info card.
 func _status_kind() -> StatusIcon.Kind:
-	if _active != null:
+	if _active != null or on_demand:
 		return StatusIcon.Kind.NONE
 	var any_full := false
 	for i in recipes.size():
@@ -309,10 +370,10 @@ func _info() -> Dictionary:
 		rows.append(Tappable.row("Sells for", GameState.format_money(GameState.price_of(r.output.id))))
 	for id: StringName in trays:
 		if (trays[id] as Node3D).visible:
-			rows.append(Tappable.bar("In: " + Tappable.item_name(id), trays[id].total(), trays[id].get_capacity(), UiKit.item_icon(id)))
+			rows.append(Tappable.bar("In: %s" % Tappable.item_name(id), trays[id].total(), trays[id].get_capacity(), UiKit.item_icon(id)))
 	for id: StringName in outputs:
-		if (outputs[id] as Node3D).visible:
-			rows.append(Tappable.bar("Out: " + Tappable.item_name(id), outputs[id].total(), outputs[id].get_capacity(), UiKit.item_icon(id)))
+		if (outputs[id] as Node3D).visible and not on_demand:
+			rows.append(Tappable.bar("Out: %s" % Tappable.item_name(id), outputs[id].total(), outputs[id].get_capacity(), UiKit.item_icon(id)))
 	rows.append(Tappable.row("Helpers", Tappable.helpers_for(self)))
 	return {"title": display_name if display_name != "" else name.capitalize(), "description": text, "rows": rows}
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"house_caldo_room"
+display_name = "Caldo Room"
+kind = &"building"
+order = 40
+money_cost = 1100
+material_costs = {"plank": 40, "brick": 30}
+prerequisites = Array[StringName]([&"seeds_kale", &"restore_farmhouse", &"land_casa"])
+target_node = NodePath("World/Buildings/CaldoRoom")
+heart_cost = 0
+track = &"main"
+description = "The last corner of the Farmhouse, where the garden was: a stone room for the Caldo Pot and its stove. The house is a square now."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

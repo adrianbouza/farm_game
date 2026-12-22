@@ -61,7 +61,7 @@ func _unit() -> void:
 	t.check(ok, "every levelled upgrade has 3 cheap first levels")
 	t.check(not Config.dozing_enabled, "helpers do not doze off")
 	var e := Config.engagement
-	t.check(e != null and e.combo_steps == PackedInt32Array([10, 25, 50]) and e.combo_coin_mult == PackedInt32Array([1, 3, 8]) and is_equal_approx(e.rush_length_s, 40.0)
+	t.check(e != null and e.combo_steps == PackedInt32Array([5, 12, 20]) and e.combo_coin_mult == PackedInt32Array([1, 3, 8]) and is_equal_approx(e.rush_length_s, 40.0)
 		and e.star_steps == PackedInt32Array([100, 1000, 10000]) and is_equal_approx(e.parcel_boost_time_s, 45.0), "engagement numbers come from data/engagement.tres")
 	# Spawn geometry.
 	t.check(SpawnPlanner.max_camera_size(0.44) > SpawnPlanner.max_camera_size(1.78), "tall screens zoom out further (minimum width)")
@@ -91,7 +91,7 @@ func _customers() -> void:
 			hidden = false
 	t.check(hidden and not stand.spawn_points().is_empty(), "customers appear at least 10 m beyond anything a camera can show")
 	# Orders follow the carrier.
-	for id: StringName in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"seeds_tomato", &"tomato_shelf"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"corn_shelf", &"seeds_tomato", &"tomato_shelf"]:
 		GameState.unlock(id)
 	await t._sim(0.4)
 	var ok := true
@@ -167,9 +167,11 @@ func _customers() -> void:
 	t.check(is_inf(CashPad.pickup_radius()), "level 5 collects from anywhere")
 	t._teleport(t.AWAY)
 	stand.cash_pad.add_payment(7, stand.global_position, 1)
+	GoalTracker.set_process(false)      # (the things owned above meet journal goals, which pay)
 	var before := GameState.money
 	await t._sim(1.0)
 	t.check(GameState.money == before + 7, "and it does")
+	GoalTracker.set_process(true)
 	# Stand level: more shelf room and bigger carriers.
 	for i in 8:
 		GameState.buy_upgrade(&"stand_level")
@@ -195,17 +197,19 @@ func _engagement() -> void:
 	t._teleport(t.AWAY)
 	# Harvest combo.
 	var price := GameState.price_of(&"carrot")
-	for i in 9:
+	# (review of December 2026: steps of 5, 12 and 20; they were 10, 25 and 50,
+	# more cells than a farm could harvest in a run)
+	for i in 4:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(fun.combo == 9 and GameState.money == 0, "9 harvests in a row: combo 9, no bonus yet")
+	t.check(fun.combo == 4 and GameState.money == 0, "4 harvests in a row: combo 4, no bonus yet")
 	fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price and is_equal_approx(GameState.boost("speed"), 1.0), "combo 10: bonus coins (1x price), no speed boost (play-test 3)")
-	for i in 15:
+	t.check(GameState.money == price and is_equal_approx(GameState.boost("speed"), 1.0), "combo 5: bonus coins (1x price), no speed boost (play-test 3)")
+	for i in 7:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price * 4, "combo 25 pays 3x the price")
-	for i in 25:
+	t.check(GameState.money == price * 4, "combo 12 pays 3x the price")
+	for i in 8:
 		fun.harvested(&"carrot", Vector3.ZERO)
-	t.check(GameState.money == price * 12 and fun.combo == 0, "combo 50 pays 8x and the run starts over")
+	t.check(GameState.money == price * 12 and fun.combo == 0, "combo 20 pays 8x and the run starts over")
 	fun.harvested(&"carrot", Vector3.ZERO)
 	await t._sim(Config.engagement.combo_window_s + 0.3)
 	t.check(fun.combo == 0, "a pause ends the combo (nothing is lost)")
@@ -256,17 +260,17 @@ func _engagement() -> void:
 	GameState.boosts = {}
 	GameState.invalidate_stats()
 	# Product stars.
-	var base := GameState.price_of(&"wheat")
+	var base := GameState.price_of(&"corn")
 	var earned: Array = []
 	var on_star := func(id: StringName, level: int) -> void: earned.append([id, level])
 	EventBus.star_earned.connect(on_star)
 	for i in 99:
-		GameState.record_sale(&"wheat", base, false)
-	t.check(GameState.star_level(&"wheat") == 0, "99 sold: no star")
-	GameState.record_sale(&"wheat", base, false)
-	t.check(GameState.star_level(&"wheat") == 1 and earned == [[&"wheat", 1]], "100 sold: bronze star")
-	GameState.sold_total["wheat"] = 10000
-	t.check(GameState.star_level(&"wheat") == 3 and GameState.price_of(&"wheat") == int(round(base * 1.15)), "10,000 sold: gold star, +15% price")
+		GameState.record_sale(&"corn", base, false)
+	t.check(GameState.star_level(&"corn") == 0, "99 sold: no star")
+	GameState.record_sale(&"corn", base, false)
+	t.check(GameState.star_level(&"corn") == 1 and earned == [[&"corn", 1]], "100 sold: bronze star")
+	GameState.sold_total["corn"] = 10000
+	t.check(GameState.star_level(&"corn") == 3 and GameState.price_of(&"corn") == int(round(base * 1.15)), "10,000 sold: gold star, +15% price")
 	EventBus.star_earned.disconnect(on_star)
 	# Progress rings and "Ready!".
 	GameState.sold_total = {}
@@ -293,10 +297,10 @@ func _migration() -> void:
 		await t.get_tree().process_frame
 		await t.get_tree().process_frame
 	var v3 := {"version": 3, "world_id": "green_valley", "farm_name": "Old Farm", "money": 1000, "hearts": 2,
-		"unlocked": ["start", "carrot_field_2", "gate_golden_acres", "wheat_field_1", "wheat_field_2", "wheat_shelf", "helper_hut"],
+		"unlocked": ["start", "carrot_field_2", "gate_golden_acres", "corn_field_1", "corn_field_2", "corn_shelf", "helper_hut"],
 		"upgrades": {"bigger_sign": 3, "coffee_machine": 2, "bigger_basket": 1},
 		"partial_payments": {"tomato_field_2": 150, "cashier": 5000, "stone_mill": 10},
-		"material_progress": {"tomato_field_2": {"wheat": 3}},
+		"material_progress": {"tomato_field_2": {"corn": 3}},
 		"containers": {}, "settings": {}, "saved_at_unix": int(Time.get_unix_time_from_system())}
 	var cashier_cost: int = (GameState.unlocks[&"cashier"] as UnlockData).money_cost
 	var data := SaveManager.migrate(v3.duplicate(true))
@@ -304,8 +308,8 @@ func _migration() -> void:
 	var refund := 40 + 400 + 150 + (5000 - cashier_cost)
 	t.check(int(data["money"]) == 1000 + refund, "Field 2 purchases ($40 + $400), money paid into a removed pad ($150) and the overpaid Cashier come back ($%d)" % refund)
 	SaveManager.apply_save(data, false)
-	t.check(not GameState.is_unlocked(&"carrot_field_2") and not GameState.is_unlocked(&"wheat_field_2") and GameState.is_unlocked(&"seeds_wheat") and GameState.is_unlocked(&"block_2"),
-		"the Field 2 ids are gone; the wheat field became Farm Block 2 and the wheat seeds")
+	t.check(not GameState.is_unlocked(&"carrot_field_2") and not GameState.is_unlocked(&"corn_field_2") and GameState.is_unlocked(&"seeds_corn") and GameState.is_unlocked(&"block_2"),
+		"the Field 2 ids are gone; the corn field became Farm Block 2 and the corn seeds")
 	t.check(GameState.is_unlocked(&"cashier") and not GameState.partial_payments.has("cashier"), "a payment larger than the new price completes the purchase")
 	t.check(int(GameState.partial_payments.get("stone_mill", 0)) == 10 and not GameState.partial_payments.has("tomato_field_2"), "smaller partial payments stay as they were")
 	t.check(GameState.get_upgrade_level(&"stand_level") == 3 and GameState.get_upgrade_level(&"team_spirit") == 2 and GameState.get_upgrade_level(&"bigger_basket") == 1
@@ -314,8 +318,8 @@ func _migration() -> void:
 	Engine.time_scale = 1.0
 	await t._load_main()
 	var carrot := _field("Block1")
-	var wheat := _field("Block2")
-	t.check(carrot.ripe_count(&"carrot") == carrot.cell_count() and wheat.ripe_count(&"wheat") == wheat.cell_count(), "fields owned in v3 became full blocks of ripe carrots and wheat")
+	var corn := _field("Block2")
+	t.check(carrot.ripe_count(&"carrot") == carrot.cell_count() and corn.ripe_count(&"corn") == corn.cell_count(), "fields owned in v3 became full blocks of ripe carrots and corn")
 	t.check(GameState.money == 1000 + refund, "no second reward")
 	var again := SaveManager.migrate(JSON.parse_string(JSON.stringify(SaveManager.build_save())))
 	t.check(int(again["money"]) == 1000 + refund, "saving and loading again refunds nothing more")

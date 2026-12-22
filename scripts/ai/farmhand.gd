@@ -126,8 +126,12 @@ func _move(n: FarmDirector.Need, really: bool) -> bool:
 	var src := GameState.find_source(id, global_position, c)
 	if src != null:
 		if really:
-			src.pop_id(id)
-			c.push(id, src.last_pop_position, true)
+			# (play-test 22: a bucket is drawn from the Well there and then)
+			var from := src.global_position + Vector3(0, 0.6, 0)
+			if src.count(id) > 0:
+				src.pop_id(id)
+				from = src.last_pop_position
+			c.push(id, from, true)
 		return true
 	# Straight from a farm block when a cell of it is ripe.
 	var field := Field.nearest_with_ripe(get_tree(), id, global_position)

@@ -10,12 +10,21 @@ extends RefCounted
 ## produce tables stand a row further in.
 const FIELD_TO_USE := 12.5      # field edge -> its shelf or a processing input (play-test 10: the farmland's gaps are on the tracks)
 const SHELF_TO_TILL := 7.0      # shelf -> checkout and -> cash pad
+const PAD_OVERLAP := 0.06       # two pad tiles may touch, not lie across each other (m)
 ## v5 (2.4): a Compost Bin within this walk of every spot where things are picked up.
 ## (Play-test 20: 11.5 m, from 10. The walk is measured with every workshop
 ## built and solid now, and round the Dairy its cheese is 11.3 m from the
 ## Barnyard's bin; the bin cannot stand nearer, its scraps would lie on the
 ## Dairy's milk tray.)
 const BIN_REACH := 11.5
+## Play-test 22: the Farmhouse has no bin of its own any more (its two stood
+## on the open grass before its rooms were built, and were asked away): what
+## its kitchens make is sold, and the farmland's or the Barnyard's bin is a
+## walk across the yard.
+const HOUSE_BIN_REACH := 28.5
+const HOUSE_KITCHENS := ["Bakery", "SauceKitchen", "CaldoPot", "Loom"]
+## (The Stone Mill's own bin went the same way: the workshop row's is the nearest.)
+const MILL_BIN_REACH := 21.0
 ## Play-test 7: bins stand in the corners of the Woodlot and the Quarry, and the
 ## Sawmill has none of its own. Logs, stone and planks are building materials,
 ## never trash, so their spots may be further from one.
@@ -26,7 +35,11 @@ const SOURCE_TO_WORKSHOP := 8.0
 ## Play-test 4: the Barn's stalls are indoors, so their products walk further.
 ## Play-test 5: the oven is in the Farmhouse kitchen, across lane L1 from the
 ## Barnyard's south gate.
-const STALL_TO_WORKSHOP := 36.0
+## Play-test 22: the oven stands against the Bakehouse's north wall and 0.7 m
+## further from the back door (the player's choices), so the way from that
+## door to its trays goes round its front instead of behind it, and the trays
+## are further in: the eggs walk 37 m (35 m before).
+const STALL_TO_WORKSHOP := 38.0
 ## Play-test 7: the Loom stands in the Farmhouse's old cottage (the player's
 ## choice), across the farm from the Sheep Meadow: the wool need only get there.
 const LOOM_IN_HOUSE := 120.0
@@ -44,13 +57,13 @@ const HUB_HALF := Vector2(12.4, 6.05)
 ## v5 (8.2): the areas of the master map. name: [node path under Main, column
 ## (west to east within its row), row (north to south)].
 ## Play-test 3: the crops lie side by side in one farmland (row 3), each with
-## its workshop right behind it (row 2), the Windmill next to the Stone Mill.
-## Play-test 7: the Jam Cottage moved into the Farmhouse (row 4).
+## its workshop right behind it (row 2), the Cruceiro (the site is still named SiteWindmill) next to the Stone Mill.
+## Play-test 7: the Caldo Pot moved into the Farmhouse (row 4).
 const MAP_AREAS := {
 	"Woodlot": ["World/Gather/Woodlot", 1, 1], "Sawmill": ["World/Sites/SiteSawmill", 2, 1], "Quarry": ["World/Gather/Quarry", 3, 1],
 	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
 	"Barnyard": ["World/Pens/CowPen", 1, 2], "Seed Hut": ["World/Buildings/SeedHut", 2, 2],
-	"Windmill": ["World/Sites/SiteWindmill", 3, 2],
+	"Cruceiro": ["World/Sites/SiteWindmill", 3, 2],
 	"Workers Hut": ["World/Buildings/HelperHut", 5, 2], "Stone Mill": ["World/Buildings/StoneMill", 6, 2],
 	"Sheep Meadow": ["World/Pens/SheepPen", 7, 2],
 	"Farm Block 7": ["World/Fields/Block7", 1, 3], "Farm Block 3": ["World/Fields/Block3", 2, 3], "Farm Block 1": ["World/Fields/Block1", 3, 3],
@@ -77,6 +90,8 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	# Fresh-game checks first (what a new player sees).
 	_check_spawns("new game")
 	_check_pads()
+	_check_pad_tiles()
+	_check_invisible_walls("new game")
 	_start_at = (main.get_node("Player") as Node3D).global_position
 	for u in GameState.unlock_order:
 		GameState.unlock(u.id)
@@ -97,6 +112,13 @@ func run_all(main: Node3D, _verbose: bool = false) -> Array:
 	_check_spawns("everything open")
 	_check_pad_access()
 	_check_upgrade_pad_lines()
+	# (the time-lapses end first: a building is hidden while its copy goes up)
+	var waited := 0.0
+	while BuildLapse.running > 0 and waited < 15.0:
+		await tree.create_timer(0.5).timeout
+		waited += 0.5
+	await tree.create_timer(0.5).timeout
+	_check_invisible_walls("everything open")
 	return _lines
 
 
@@ -213,7 +235,7 @@ func _check_distances() -> void:
 			if gap < 4.5:
 				_add(gap >= FIELD_GAP.x and gap <= FIELD_GAP.y, "%s <-> %s gap: %.1f m (2-3 m)" % [a.name, b.name, gap])
 	for b: ProcessingBuilding in _buildings():
-		if ["StoneMill", "SauceKitchen", "Bakery", "JamCottage"].has(String(b.name)):
+		if ["StoneMill", "SauceKitchen", "Bakery", "CaldoPot"].has(String(b.name)):
 			# (play-test 20: to its nearest tray. A workshop is solid from the
 			# moment it is paid for, so its middle is no place to walk to;
 			# it used to be measured while the new building was still a speck.)
@@ -302,6 +324,10 @@ func _check_bins() -> void:
 		for id: StringName in b.outputs:
 			var item: ItemData = GameState.items.get(id)
 			var reach := MATERIAL_BIN_REACH if item != null and item.category == &"material" else BIN_REACH
+			if HOUSE_KITCHENS.has(String(b.name)):
+				reach = HOUSE_BIN_REACH
+			elif b.name == &"StoneMill":
+				reach = MILL_BIN_REACH
 			_limit("%s %s output -> a bin" % [b.name, id], _nearest_bin(_stop(b.outputs[id])), reach)
 	for pen: AnimalPen in tree.get_nodes_in_group("pens"):
 		# Barn stalls: the bins stand at the barn's two ends, clear of its doors.
@@ -352,8 +378,8 @@ func _check_layout() -> void:
 				swapped += 1
 				_add(false, "master map: %s must be north of %s" % [keys[i], keys[j]])
 	# The station stands on the railway at the north edge, the stand on the road at the south edge.
-	if pos.has("Train Station") and pos.has("Windmill"):
-		_add(pos["Train Station"].z < pos["Windmill"].z, "master map: the Train Station is north of the Windmill")
+	if pos.has("Train Station") and pos.has("Cruceiro"):
+		_add(pos["Train Station"].z < pos["Cruceiro"].z, "master map: the Train Station is north of the Cruceiro")
 	_add(swapped == 0 and missing == 0, "master map: %d areas keep their west-east and north-south order" % pos.size())
 	var stand := _main.get_tree().get_first_node_in_group("farm_stand") as Node3D
 	var river_east := true
@@ -457,6 +483,101 @@ func _check_pads() -> void:
 		var kind := "unlock" if p[4] is UnlockPad else ("seed" if p[4] is SeedStall else "other")
 		var needs: StringName = (p[4] as SeedStall).requires if p[4] is SeedStall else &""
 		_pads_at_start.append([p[0], p[1], p[2], p[3], kind, needs])
+
+
+# ---------------------------------------------------------------- play-test 22: no pad across another
+## [name, rect on the ground (x, z), kind, id, node] of every tile painted on
+## the ground: "buy" pads (id: their unlock), a building site's (id:
+## "restore_<site>") and the ones that stay (drop pads, seed mats, the till's
+## zone, a bin's pad, a door's upgrade pad; id: the unlock they appear with).
+func pad_tiles() -> Array:
+	var out: Array = []
+	for tile: PadTile in _main.get_tree().get_nodes_in_group(PadTile.GROUP):
+		if not _main.is_ancestor_of(tile):
+			continue
+		var kind := "fixed"
+		var id: StringName = &""
+		var n: Node = tile
+		while n != null and n != _main:
+			if n is UnlockPad:
+				kind = "buy"
+				id = (n as UnlockPad).unlock_id
+				break
+			if n is RestorationSite:
+				kind = "site"
+				id = StringName("restore_" + String((n as RestorationSite).data.id)) if (n as RestorationSite).data != null else &""
+				break
+			n = n.get_parent()
+		if kind == "fixed":
+			id = _gate_of(tile)
+			# A seed counter's mat is laid when its seed is bought; an upgrade
+			# pad, when its building stands.
+			var up: Node = tile
+			while up != null and up != _main:
+				if up is SeedStall and (up as SeedStall).requires != &"":
+					id = (up as SeedStall).requires
+				if up is UpgradePad:
+					var station := up.get_node_or_null((up as UpgradePad).station_path) as UpgradeStation
+					if station != null:
+						var b := station.building()
+						id = station.requires if station.requires != &"" else _gate_of(b)
+						# (a building that starts as a ruin has no inside, and
+						# no pad in it, until it stands)
+						if b is InteriorBuilding and (b as InteriorBuilding).appears_with != &"":
+							id = (b as InteriorBuilding).appears_with
+				up = up.get_parent()
+		# (where it lies once its building stands: one that is still to come
+		# waits a little smaller than life, for its pop into the world)
+		var t := Transform3D.IDENTITY
+		var up: Node = tile
+		while up != null and up != _main:
+			if up is Node3D:
+				var local := (up as Node3D).transform
+				t = Transform3D(local.basis.orthonormalized(), local.origin) * t
+			up = up.get_parent()
+		# (a tile laid smaller than the common one, such as a seed mat, by its own scale)
+		var own := Vector2(tile.size.x * tile.scale.x, tile.size.y * tile.scale.z)
+		var sz: Vector2 = own if absf(t.basis.x.x) > 0.7 else Vector2(own.y, own.x)
+		out.append([String(_main.get_path_to(tile)), Rect2(t.origin.x - sz.x * 0.5, t.origin.z - sz.y * 0.5, sz.x, sz.y), kind, id, tile])
+	return out
+
+
+func _rect_text(r: Rect2) -> String:
+	return "[x %.2f..%.2f, z %.2f..%.2f]" % [r.position.x, r.end.x, r.position.y, r.end.y]
+
+
+## Two tiles that can be on the ground at the same time. A buy pad and a
+## site's pad go when they are paid: what appears with that (or after it)
+## never meets them.
+func _tiles_meet(a: Array, b: Array) -> bool:
+	if a[2] == "fixed" and b[2] == "fixed":
+		return true
+	for pair: Array in [[a, b], [b, a]]:
+		var pad: Array = pair[0]
+		var other: Array = pair[1]
+		if pad[2] == "fixed":
+			continue
+		if other[3] == pad[3] or _follows(other[3], pad[3]):
+			return false
+	return true
+
+
+## Play-test 22: no two pads lie across each other (the till's zone lay
+## across the first table's drop pad).
+func _check_pad_tiles() -> void:
+	var tiles := pad_tiles()
+	var bad := 0
+	for i in tiles.size():
+		for j in range(i + 1, tiles.size()):
+			var a: Array = tiles[i]
+			var b: Array = tiles[j]
+			var cut: Rect2 = (a[1] as Rect2).intersection(b[1] as Rect2)
+			if cut.size.x < PAD_OVERLAP or cut.size.y < PAD_OVERLAP or not _tiles_meet(a, b):
+				continue
+			bad += 1
+			_add(false, "pad tiles: %s %s and %s %s overlap by %.2f x %.2f m" % [a[0], _rect_text(a[1]), b[0], _rect_text(b[1]), cut.size.x, cut.size.y])
+	var buy := tiles.filter(func(e: Array) -> bool: return e[2] != "fixed").size()
+	_add(bad == 0 and buy > 20 and tiles.size() - buy > 40, "%d pad tiles (%d to pay on, %d that stay): no two that can be on the ground together overlap" % [tiles.size(), buy, tiles.size() - buy])
 
 
 # ---------------------------------------------------------------- play-test 10: reaching every pad
@@ -704,6 +825,12 @@ func _gate_of(n: Node) -> StringName:
 		var t := _main.get_node_or_null(path)
 		if t != null and (t == n or t.is_ancestor_of(n)):
 			return id
+	# (what appears with a restoration, or with an unlock that is not its own)
+	var gated: Dictionary = _main.get("gated") if _main.get("gated") is Dictionary else {}
+	for path2: NodePath in gated:
+		var t2 := _main.get_node_or_null(path2)
+		if t2 != null and (t2 == n or t2.is_ancestor_of(n)):
+			return StringName(gated[path2])
 	return &""
 
 
@@ -720,7 +847,7 @@ func _follows(later: StringName, first: StringName, depth: int = 0) -> bool:
 func _serve_point(checkout: Checkout, toward: Vector3) -> Vector3:
 	var local := checkout.to_local(Vector3(toward.x, 0, toward.z))
 	local.x = clampf(local.x, -Checkout.ZONE.x * 0.5, Checkout.ZONE.x * 0.5)
-	local.z = clampf(local.z, -1.25 - Checkout.ZONE.y * 0.5, -1.25 + Checkout.ZONE.y * 0.5)
+	local.z = clampf(local.z, Checkout.ZONE_Z - Checkout.ZONE.y * 0.5, Checkout.ZONE_Z + Checkout.ZONE.y * 0.5)
 	local.y = 0.0
 	return checkout.to_global(local)
 
@@ -937,3 +1064,70 @@ func _check_upgrade_pad_lines() -> void:
 		if rects.size() > 0:
 			_add(to_wall < 0.6 or title == "UpgradePad_Stand", "%s lies by a wall (%.2f m from it)" % [title, to_wall])
 	_add(checked >= 5, "%d upgrades pads inside buildings were measured" % checked)
+
+
+# ---------------------------------------------------------------- invisible walls
+## After play-test 20: the Farmhouse's works blocked a patch of its garden,
+## beside the bin, before anything stood there (a body the size of the
+## finished works). Every solid body must have something drawn in it: at
+## least WALL_VERTICES vertices of the visible meshes within WALL_MARGIN.
+const WALL_VERTICES := 8
+const WALL_MARGIN := 0.25
+
+func _check_invisible_walls(label: String) -> void:
+	# Every vertex of every visible mesh, in 1 m cells.
+	var cells := {}
+	for node in _main.find_children("*", "MeshInstance3D", true, false):
+		var m := node as MeshInstance3D
+		if not m.is_visible_in_tree() or m.mesh == null or m.transparency >= 0.99:
+			continue
+		var gt := m.global_transform
+		for surface in m.mesh.get_surface_count():
+			var arrays := m.mesh.surface_get_arrays(surface)
+			if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
+				continue
+			for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+				var w: Vector3 = gt * v
+				if w.y <= 0.15:
+					continue      # the ground, a pad's tile
+				var key := Vector2i(floori(w.x), floori(w.z))
+				if not cells.has(key):
+					cells[key] = []
+				(cells[key] as Array).append(w)
+	var checked := 0
+	var bare: Array = []
+	for node in _main.find_children("*", "CollisionShape3D", true, false):
+		var c := node as CollisionShape3D
+		var body := c.get_parent() as CollisionObject3D
+		if body == null or c.disabled or c.shape == null or body is Area3D or body is CharacterBody3D or (body.collision_layer & 1) == 0:
+			continue
+		var half := Vector3.ZERO
+		if c.shape is BoxShape3D:
+			half = (c.shape as BoxShape3D).size * 0.5
+		elif c.shape is CylinderShape3D:
+			half = Vector3((c.shape as CylinderShape3D).radius, (c.shape as CylinderShape3D).height * 0.5, (c.shape as CylinderShape3D).radius)
+		elif c.shape is SphereShape3D:
+			half = Vector3.ONE * (c.shape as SphereShape3D).radius
+		elif c.shape is CapsuleShape3D:
+			half = Vector3((c.shape as CapsuleShape3D).radius, (c.shape as CapsuleShape3D).height * 0.5, (c.shape as CapsuleShape3D).radius)
+		else:
+			continue
+		var box: AABB = c.global_transform * AABB(-half, half * 2.0)
+		if box.end.y < 0.3:
+			continue      # the floor
+		checked += 1
+		var inv := c.global_transform.affine_inverse()
+		var found := 0
+		for cx in range(floori(box.position.x - WALL_MARGIN), floori(box.end.x + WALL_MARGIN) + 1):
+			for cz in range(floori(box.position.z - WALL_MARGIN), floori(box.end.z + WALL_MARGIN) + 1):
+				if found >= WALL_VERTICES or not cells.has(Vector2i(cx, cz)):
+					continue
+				for w: Vector3 in (cells[Vector2i(cx, cz)] as Array):
+					var l := inv * w
+					if absf(l.x) <= half.x + WALL_MARGIN and absf(l.y) <= half.y + WALL_MARGIN and absf(l.z) <= half.z + WALL_MARGIN:
+						found += 1
+						if found >= WALL_VERTICES:
+							break
+		if found < WALL_VERTICES:
+			bare.append("%s at (%.1f, %.1f), %.1f x %.1f m" % [_main.get_path_to(body), box.get_center().x, box.get_center().z, box.size.x, box.size.z])
+	_add(bare.is_empty() and checked > 50, "nothing solid is invisible (%s): %d bodies checked%s" % [label, checked, "" if bare.is_empty() else "; nothing is drawn in " + ", ".join(bare)])

@@ -8,21 +8,33 @@ extends Node3D
 ## paths cross in the middle; each field has its own fence with a gate on the
 ## path; the farmhouse, barn and windmill stand to the north-east, the hut to
 ## the south-west, the animals in their own pen to the south-east (it used to
-## stand on the pumpkin field, its fence cutting across the crops); grass
+## stand on the potato field, its fence cutting across the crops); grass
 ## reaches past every edge the camera sees.
+## Play-test 21: the farmhouse in the middle, the hórreo beside it, cows in a
+## meadow and three small fields, all within a few metres of the point the
+## camera turns round (a phone held upright sees a strip some twelve metres
+## wide). The barn, the windmill, the hut, the hens and the sheep are gone.
 
 ## Where things stand (x, z). Fields: centre; buildings: centre and turn.
-const FIELD_SPOTS := [Vector3(-12, 0, -4), Vector3(-12, 0, -11.5), Vector3(5.5, 0, 11.5), Vector3(-10, 0, 11.5)]
-const FIELD_SIZE := Vector2(10.6, 5.4)
-const HORREO_SPOT := Vector3(-3.6, 0, 0.2)       # (west of the crossing: no helper's round goes that way)
-const PEN_CENTER := Vector3(17.5, 0, 11.5)
-const PEN_HALF := Vector2(4.2, 3.0)
+const FIELD_SPOTS := [Vector3(-6.0, 0, 4.0), Vector3(-7.4, 0, -4.6), Vector3(-6.0, 0, 8.8)]
+const FIELD_SIZE := Vector2(6.2, 3.8)
+const FIELD_CROPS := Vector2i(5, 3)
+const HOUSE_SPOT := Vector3(-0.2, 0, -4.7)
+const HORREO_SPOT := Vector3(5.4, 0, -4.0)       # (east of the house, north of the path)
+const PEN_CENTER := Vector3(6.2, 0, 6.4)
+const PEN_HALF := Vector2(4.4, 3.6)
+## The point the camera turns round: between the house, the hórreo and the cows.
+const ORBIT := Vector3(1.8, 1.0, -0.6)
+## The paths (x, z rectangles): one past the house's door, one south from it.
+const PATHS := [Rect2(-60, -1.2, 120, 2.4), Rect2(-1.2, 1.2, 2.4, 60)]
 
 @export var crop_models: PackedStringArray = []
 @export var building_models: PackedStringArray = []
 @export var animal_models: PackedStringArray = []
 @export var animal_styles: PackedStringArray = []
 @export var helper_jobs: PackedStringArray = []
+## How many of each animal graze in the meadow.
+@export var animals_each: int = 2
 @export var tree_models: PackedStringArray = ["tree", "pine", "bush"]
 @export var orbit_degrees_per_second: float = 3.0
 
@@ -41,7 +53,7 @@ func _ready() -> void:
 	_helpers()
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.size = 21.0
+	_camera.size = 16.0
 	_camera.far = 200.0
 	add_child(_camera)
 	_camera.make_current()
@@ -83,8 +95,8 @@ func _ground() -> void:
 		if i % 2 == 0:
 			parts.append(_slab(Rect2(-60 + i * 4.0, -60, 4, 120), 0.004, ground.lerp(GameState.palette("ground_2", Config.COL_GRASS_2), 0.22)))
 	var path := GameState.palette("path", Config.COL_PATH)
-	parts.append(_slab(Rect2(-60, 3.4, 120, 2.6), 0.012, path))
-	parts.append(_slab(Rect2(-1.3, -60, 2.6, 63.4), 0.012, path))
+	for r: Rect2 in PATHS:
+		parts.append(_slab(r, 0.012, path))
 	var mi := MeshKit.instance(parts, "", "flat")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -96,16 +108,16 @@ func _fields() -> void:
 		var origin: Vector3 = spots[i]
 		_field_fence(origin)
 		var soil := MeshKit.instance([
-			MeshKit.box(Vector3(10.6, 0.06, 5.4), origin + Vector3(0, 0.01, 0), Config.COL_SOIL_BORDER),
-			MeshKit.box(Vector3(10.0, 0.08, 4.8), origin + Vector3(0, 0.02, 0), Config.COL_SOIL)], "", "flat")
+			MeshKit.box(Vector3(FIELD_SIZE.x, 0.06, FIELD_SIZE.y), origin + Vector3(0, 0.01, 0), Config.COL_SOIL_BORDER),
+			MeshKit.box(Vector3(FIELD_SIZE.x - 0.6, 0.08, FIELD_SIZE.y - 0.6), origin + Vector3(0, 0.02, 0), Config.COL_SOIL)], "", "flat")
 		soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(soil)
-		for cx in 8:
-			for cz in 4:
+		for cx in FIELD_CROPS.x:
+			for cz in FIELD_CROPS.y:
 				if (cx * 7 + cz * 3 + i) % 9 == 0:
 					continue      # a few harvested gaps
 				var crop := MeshKit.model(crop_models[i], "sway")
-				crop.position = origin + Vector3(-4.2 + cx * 1.2, 0.06, -1.8 + cz * 1.2)
+				crop.position = origin + Vector3((cx - (FIELD_CROPS.x - 1) * 0.5) * 1.2, 0.06, (cz - (FIELD_CROPS.y - 1) * 0.5) * 1.2)
 				if crop is GeometryInstance3D:
 					(crop as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(crop)
@@ -114,7 +126,7 @@ func _fields() -> void:
 ## A low rail fence round a field, open on the side facing the cross path.
 func _field_fence(origin: Vector3) -> void:
 	var half := FIELD_SIZE * 0.5 + Vector2(0.45, 0.45)
-	var gate_side := 1.0 if origin.z < 3.4 else -1.0      # the field's side towards the east-west path
+	var gate_side := 1.0 if origin.z < 0.0 else -1.0      # the field's side towards the east-west path
 	var parts: Array = []
 	var post := func(x: float, z: float) -> void:
 		parts.append(MeshKit.box(Vector3(0.14, 0.7, 0.14), origin + Vector3(x, 0.35, z), Config.COL_WOOD_DARK))
@@ -123,7 +135,7 @@ func _field_fence(origin: Vector3) -> void:
 		var size := Vector3(absf(b.x - a.x) + 0.08, 0.08, absf(b.y - a.y) + 0.08)
 		for y: float in [0.28, 0.56]:
 			parts.append(MeshKit.box(size, origin + Vector3(mid.x, y, mid.y), Config.COL_WOOD))
-	var gate := 1.4        # half the gate's width, in the middle of the path side
+	var gate := 1.0        # half the gate's width, in the middle of the path side
 	rail.call(Vector2(-half.x, -half.y * gate_side), Vector2(half.x, -half.y * gate_side))
 	rail.call(Vector2(-half.x, -half.y), Vector2(-half.x, half.y))
 	rail.call(Vector2(half.x, -half.y), Vector2(half.x, half.y))
@@ -140,14 +152,10 @@ func _field_fence(origin: Vector3) -> void:
 
 
 func _buildings() -> void:
-	# Farmhouse, barn and windmill to the north-east, the hut to the south-west.
-	# Play-test 18: the hórreo by the crossing, in the middle of the picture
-	# (the orbit turns round it, so it is in view on a phone held upright too).
-	var spots := {
-		"farmhouse": [Vector3(6.0, 0, -12.0), 0.0], "old_barn": [Vector3(13.5, 0, -5.5), -12.0],
-		"windmill": [Vector3(19.5, 0, -13.0), -25.0], "helper_hut": [Vector3(-21.0, 0, 10.5), 20.0],
-		"horreo": [HORREO_SPOT, -8.0],
-	}
+	# Play-test 21: the farmhouse north of the path, its door on it, and the
+	# hórreo beside it (play-test 18: near the middle of the picture, in view
+	# on a phone held upright too).
+	var spots := {"farmhouse": [HOUSE_SPOT, 0.0], "horreo": [HORREO_SPOT, -8.0]}
 	var extra_at := -1
 	for i in building_models.size():
 		var id := String(building_models[i])
@@ -157,7 +165,7 @@ func _buildings() -> void:
 		b.position = spots[id][0]
 		b.rotation_degrees.y = spots[id][1]
 		b.name = id.to_pascal_case()
-		if id == "horreo":
+		if id == "horreo" or id == "farmhouse":
 			b.scale = Vector3.ONE * 1.2
 		add_child(b)
 		if id == "farmhouse":
@@ -181,7 +189,7 @@ func _pen() -> void:
 	for x: float in [-half.x, -half.x * 0.5, 0.0, half.x * 0.5, half.x]:
 		for z: float in [-half.y, half.y]:
 			parts.append(MeshKit.box(Vector3(0.16, 0.9, 0.16), c + Vector3(x, 0.45, z), Config.COL_WOOD_DARK))
-	for z in range(-3, 4, 2):
+	for z: float in [-half.y * 0.5, 0.0, half.y * 0.5]:
 		for x: float in [-half.x, half.x]:
 			parts.append(MeshKit.box(Vector3(0.16, 0.9, 0.16), c + Vector3(x, 0.45, z), Config.COL_WOOD_DARK))
 	for y: float in [0.35, 0.7]:
@@ -194,7 +202,7 @@ func _pen() -> void:
 	holder.position = c
 	add_child(holder)
 	for i in animal_models.size():
-		for k in 2:
+		for k in animals_each:
 			var a := Animal.new()
 			holder.add_child(a)
 			a.setup(animal_models[i], StringName(animal_styles[i] if i < animal_styles.size() else "chicken"), half - Vector2(0.9, 0.8))
@@ -208,13 +216,16 @@ func _scenery() -> void:
 	for i in 34:
 		var edge := i % 4
 		var t := rng.randf_range(-1.0, 1.0)
-		var p := Vector3(t * 25.0, 0, -18.5 - rng.randf() * 3.0)
+		var p := Vector3(t * 17.0, 0, -11.5 - rng.randf() * 5.0)
 		if edge == 1:
-			p = Vector3(t * 25.0, 0, 18.5 + rng.randf() * 3.0)
+			p = Vector3(t * 17.0, 0, 14.5 + rng.randf() * 5.0)
 		elif edge == 2:
-			p = Vector3(-25.5 - rng.randf() * 3.0, 0, t * 18.0)
+			p = Vector3(-14.5 - rng.randf() * 5.0, 0, t * 14.0)
 		elif edge == 3:
-			p = Vector3(25.5 + rng.randf() * 3.0, 0, t * 18.0)
+			p = Vector3(14.5 + rng.randf() * 5.0, 0, t * 14.0)
+		# (not on a path)
+		if absf(p.z) < 2.4 or (absf(p.x) < 2.4 and p.z > 0.0):
+			continue
 		var tree := MeshKit.model(tree_models[i % tree_models.size()])
 		tree.position = p
 		tree.rotation.y = rng.randf() * TAU
@@ -225,11 +236,8 @@ func _scenery() -> void:
 func _helpers() -> void:
 	# Along the paths and round the fields, never through a fence or a wall.
 	var routes := [
-		[Vector3(-16, 0, 4.6), Vector3(16, 0, 4.6)],
-		[Vector3(0, 0, -15), Vector3(0, 0, 4.4), Vector3(8, 0, 4.8)],
-		[Vector3(-12, 0, -7.7), Vector3(-5.6, 0, -7.7), Vector3(-5.6, 0, 3.8), Vector3(-12, 0, 3.8)],
-		[Vector3(5.5, 0, 6.8), Vector3(11.8, 0, 6.8), Vector3(11.8, 0, 15.2), Vector3(-0.8, 0, 15.2), Vector3(-0.8, 0, 6.8)],
-		[Vector3(13.5, 0, -2.6), Vector3(2.4, 0, -2.6), Vector3(2.4, 0, 3.8)],
+		[Vector3(-13, 0, 0.3), Vector3(13, 0, 0.3)],
+		[Vector3(0.3, 0, 15), Vector3(0.3, 0, -0.4)],
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -247,10 +255,10 @@ func _helpers() -> void:
 func _place_camera() -> void:
 	var basis := Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-44.0))
 	_camera.basis = basis
-	_camera.position = Vector3(0, 1.0, 0) + basis.z * 60.0
+	_camera.position = ORBIT + basis.z * 60.0
 	# Portrait windows are narrow: zoom out so the farm still fills them.
 	var view := get_viewport().get_visible_rect().size
-	_camera.size = 21.0 if view.x >= view.y else 34.0
+	_camera.size = 16.0 if view.x >= view.y else 28.0
 
 
 func _process(delta: float) -> void:

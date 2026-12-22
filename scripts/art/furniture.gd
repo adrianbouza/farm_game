@@ -10,10 +10,10 @@ extends RefCounted
 ## Shelf display kinds. Footprint 1.9 x 0.95 m (the Shelf's collider), local +Z
 ## is the customers' side, -Z the side the farmer restocks from.
 const DISPLAY_KIND := {
-	&"carrot": "crates", &"tomato": "crates", &"pumpkin": "crates", &"strawberry": "punnets",
-	&"wheat": "sacks", &"flour": "sacks",
-	&"bread": "bread_rack", &"pie": "bakery_table", &"cake": "bakery_table",
-	&"sauce": "dresser", &"jam": "dresser", &"truffle": "deli_case",
+	&"carrot": "crates", &"tomato": "crates", &"potato": "crates", &"kale": "punnets",
+	&"corn": "sacks", &"flour": "sacks",
+	&"bread": "bread_rack", &"empanada": "bakery_table", &"cake": "bakery_table",
+	&"sauce": "dresser", &"caldo": "dresser", &"truffle": "deli_case",
 	&"egg": "chill", &"milk": "chill", &"cheese": "chill",
 	&"wool": "fabric_table", &"cloth": "fabric_table",
 }
@@ -22,9 +22,9 @@ const DISPLAY_KIND := {
 ## Output kinds by product. Footprint about 1.9 x 1.5 m; low and not solid, so
 ## the farmer still walks up to (and over the edge of) the pile.
 const OUTPUT_KIND := {
-	&"carrot": "crate", &"tomato": "crate", &"pumpkin": "crate", &"strawberry": "crate", &"truffle": "crate", &"scraps": "crate", &"egg": "crate",
+	&"carrot": "crate", &"tomato": "crate", &"potato": "crate", &"kale": "crate", &"truffle": "crate", &"scraps": "crate", &"egg": "crate",
 	&"log": "pallet", &"plank": "pallet", &"stone": "pallet", &"brick": "pallet", &"flour": "pallet", &"hay": "pallet", &"water": "pallet",
-	&"bread": "table", &"pie": "table", &"cake": "table", &"jam": "table", &"sauce": "table", &"cheese": "table",
+	&"bread": "table", &"empanada": "table", &"cake": "table", &"caldo": "table", &"sauce": "table", &"cheese": "table",
 	&"milk": "cooler",
 	&"wool": "basket", &"cloth": "basket",
 }
@@ -34,7 +34,7 @@ const KIND_TOP := {"crate": 0.1, "pallet": 0.17, "table": 0.72, "cooler": 0.3, "
 	"wall_bread": 0.8, "wall_pastry": 0.84, "wall_fridge": 0.62, "wall_dairy": 0.72, "wall_eggs": 0.8}
 ## Play-test 5: units that stand against the hall's back wall (customers and
 ## the farmer both use the front, local +Z).
-const WALL_KIND := {&"bread": "wall_bread", &"pie": "wall_pastry", &"cake": "wall_pastry",
+const WALL_KIND := {&"bread": "wall_bread", &"empanada": "wall_pastry", &"cake": "wall_pastry",
 	&"egg": "wall_eggs", &"milk": "wall_fridge", &"cheese": "wall_dairy"}
 
 const BURLAP := Color("c9a66b")

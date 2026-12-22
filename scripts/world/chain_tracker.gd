@@ -1,21 +1,20 @@
 class_name ChainTracker
 extends Node
 ## v5 (Section 7): knows which production chains are mature (every step
-## covered by a helper or an upgrade). A mature chain gets a gold
-## flag and a short celebration, never raises a need (FarmDirector asks
-## here), and the badges of its area fade so settled parts of the farm stop
-## asking for attention.
+## covered by a helper or an upgrade). A mature chain gets a short
+## celebration, never raises a need (FarmDirector asks here), and the badges
+## of its area fade so settled parts of the farm stop asking for attention.
+## (Play-test 22: no gold flag on a pole beside it any more: "remove this
+## flags".)
 
 const FADE_OPACITY := 0.4           # badges of a settled area
 const FADE_HIDE_M := 12.0           # and hidden beyond this distance from the farmer
 const FADE_SHOW_M := 10.0           # (play-test 12) shown again only within this one, so
 									# walking about 12 m away does not make them blink
-const FLAG_GOLD := Color("f2c14e")
 
 var chains: Array[ChainData] = []
 var _mature: Dictionary = {}        # chain id -> true
 var _by_node: Dictionary = {}       # Node -> Array[ChainData]
-var _flags: Dictionary = {}         # chain id -> Node3D
 var _badges: Dictionary = {}        # Node -> Array of GeometryInstance3D
 var _slow: float = 0.0
 var _started: bool = false
@@ -129,7 +128,6 @@ func _recheck(celebrate: bool) -> void:
 		var now := is_mature(c)
 		if now and not _mature.has(c.id):
 			_mature[c.id] = true
-			_plant_flag(c)
 			if celebrate and not done.has(String(c.id)):
 				_celebrate(c)
 			done[String(c.id)] = true
@@ -146,32 +144,6 @@ func _celebrate(c: ChainData) -> void:
 	Fx.confetti(at + Vector3(0, 1.5, 0))
 	AudioManager.play("fanfare", 1.0, -6.0)
 	GameState.bump("chains_matured")
-
-
-func _plant_flag(c: ChainData) -> void:
-	if _flags.has(c.id):
-		return
-	var K := MeshKit
-	var flag := K.instance([
-		K.box(Vector3(0.07, 2.2, 0.07), Vector3(0, 1.1, 0), Models.WOOD_D),
-		K.box(Vector3(0.6, 0.38, 0.04), Vector3(0.33, 1.95, 0), FLAG_GOLD),
-		K.box(Vector3(0.22, 0.2, 0.04), Vector3(0.72, 1.95, 0), FLAG_GOLD, Vector3(0, 0, 45))])
-	flag.name = "GoldFlag_" + String(c.id)
-	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(flag)
-	var n := get_parent().get_node_or_null(c.place) as Node3D
-	var at := place_of(c) + Vector3(1.9, 0, -1.9)
-	if n is Field:
-		at = place_of(c) + Vector3(-Field.SIZE * 0.5 - 0.35, 0, -Field.SIZE * 0.5 - 0.35)
-	flag.global_position = at
-	if is_inside_tree() and Engine.get_process_frames() > 30:
-		flag.scale = Vector3(1, 0.05, 1)
-		flag.create_tween().tween_property(flag, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_flags[c.id] = flag
-
-
-func has_flag(id: StringName) -> bool:
-	return _flags.has(id)
 
 
 # ---------------------------------------------------------------- fading (7.2)

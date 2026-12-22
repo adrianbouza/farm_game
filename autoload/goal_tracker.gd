@@ -1,22 +1,73 @@
 extends Node
-## Farm Journal: walks the data-driven goal list (data/goals), pays the small
-## reward when the current goal is met and tells the HUD what to show.
+## Farm Journal: the data-driven goal list (data/goals). It pays a goal's small
+## reward when the goal is met and tells the HUD which one to show.
+##
+## Review of December 2026: every goal is watched from the start and paid when
+## it is met, in whatever order. The journal used to pay only the one goal it
+## showed: a player who left "Fill a pickup order" for later lost the reward
+## of every goal after it ($63,700 of the $66,865 came after goal 35), and a
+## goal met ahead of its turn paid nothing. The goal the journal shows is
+## still the first one open, but it can be put off with "Later" (later()).
+
+## Saved with the farm (GameState.flags): ids of the goals put off, oldest first.
+const LATER := "goals_later"
 
 var _slow: float = 0.0
-var _armed: StringName = &""      # goal that has been shown while still unmet
+## Goals seen while still unmet since the farm was loaded: only those pay.
+## (A goal that is already met when a farm is loaded was met before the
+## journal knew it: a goal added by an update, on a farm that is past it.)
+var _seen: Dictionary = {}
 
 
 ## Called when the game state is replaced (new game, load).
 func reset() -> void:
-	_armed = &""
+	_seen = {}
 	_slow = 0.0
 
 
+## The goal the journal shows: the first one not done, in the journal's order;
+## those put off with "Later" come after all the others.
 func current() -> GoalData:
+	var later := later_ids()
+	var parked: GoalData = null
+	for g in GameState.goals:
+		if GameState.goals_done.has(String(g.id)):
+			continue
+		if not later.has(String(g.id)):
+			return g
+		if parked == null or later.find(String(g.id)) < later.find(String(parked.id)):
+			parked = g
+	return parked
+
+
+func later_ids() -> Array:
+	var v: Variant = GameState.flags.get(LATER, [])
+	return v if v is Array else []
+
+
+## True when the goal shown can be put off: the first steps are over and
+## another goal is waiting.
+func can_put_off() -> bool:
+	if not GameState.flags.has("coach_done"):
+		return false
+	var open := 0
 	for g in GameState.goals:
 		if not GameState.goals_done.has(String(g.id)):
-			return g
-	return null
+			open += 1
+	return open > 1
+
+
+## "Later": the goal shown goes behind the others. It is still paid when met.
+func later() -> void:
+	var g := current()
+	if g == null or not can_put_off():
+		return
+	var ids := later_ids().duplicate()
+	ids.erase(String(g.id))
+	ids.append(String(g.id))
+	GameState.flags[LATER] = ids
+	EventBus.goal_changed.emit()
+	SaveManager.save_game()
 
 
 ## [done, needed] for a goal.
@@ -39,10 +90,21 @@ func progress(g: GoalData) -> Array:
 			return [mini(_tiles(g.target), g.count), g.count]
 		&"counter":
 			# Play-test 4: a lifetime counter ("dug", "composted", "planted").
+			# (Play-test 23: a farm that owns every field has no marco left to
+			# move: an older save, or one that bought them all first.)
+			if g.target == &"marcos_moved" and _all_land_owned():
+				return [g.count, g.count]
 			return [mini(int(GameState.counters.get(String(g.target), 0)), g.count), g.count]
 		&"upgrade":
 			return [mini(GameState.get_upgrade_level(g.target), g.count), g.count]
 	return [0, 1]
+
+
+func _all_land_owned() -> bool:
+	for u: UnlockData in GameState.unlock_order:
+		if u.kind == &"land" and not GameState.is_unlocked(u.id):
+			return false
+	return true
 
 
 func is_met(g: GoalData) -> bool:
@@ -119,8 +181,22 @@ func target_position(g: GoalData) -> Variant:
 		&"counter":
 			return _counter_place(String(g.target))
 		&"produce":
+			# (play-test 22: scraps come from the green bin: its drop pad)
+			if g.target == &"scraps":
+				var farmer := GameState.player()
+				return _bin_pad(farmer.global_position if farmer != null else Vector3.ZERO)
+			# Play-test 22: trees and rocks: the nearest one that is ready. (A
+			# gather area's own node may stand anywhere: the Field Stones' is at
+			# the middle of the farm, and "here" was a ring among the crops.)
+			var farmer2 := GameState.player()
+			var rock: Variant = gather_place(g.target, farmer2.global_position if farmer2 != null else Vector3.ZERO)
+			if rock != null:
+				return rock
 			for n in tree.get_nodes_in_group("producers"):
 				if (n as Node3D).is_visible_in_tree() and (n.call("produced_items") as Array).has(g.target):
+					# (an animal's product lies on its pen's own pile)
+					if n is AnimalPen and (n as AnimalPen).product != null:
+						return (n as AnimalPen).product.global_position
 					return (n as Node3D).global_position
 		&"order":
 			for b: VehicleBay in tree.get_nodes_in_group("vehicle_bays"):
@@ -150,6 +226,9 @@ func _counter_place(counter: String) -> Variant:
 					return true
 		return false
 	var want := Field.WILD
+	if counter == "marcos_moved":
+		var spot := _nearest_marco(from)
+		return spot.stand_position() if spot != null else null
 	match counter:
 		"composted":
 			if not carrying.call(func(id: StringName) -> bool: return id == &"scraps"):
@@ -187,7 +266,18 @@ func coach_step() -> Dictionary:
 				return _step_scraps(from)
 			var where: Variant = target_position(g)
 			var it: ItemData = GameState.items.get(g.target)
-			return _step("Make %s here", it.display_name if it != null else String(g.target), where, g.target)
+			# Play-test 22: a workshop's product, one step at a time.
+			var maker := _maker_of(g.target)
+			if maker != null:
+				return _step_make(maker, g.target, from, g.count - int(progress(g)[0]), false)
+			# Play-test 22: "Make Stone here", with the ring among the crops,
+			# was the guide for "Break 3 stones from the Field Stones".
+			if gather_place(g.target, from) != null:
+				return _step(GATHER_TEXT.get(g.target, "Collect %s here"), it.display_name if it != null else String(g.target), gather_place(g.target, from), g.target)
+			var made := false
+			for n in get_tree().get_nodes_in_group("producers"):
+				made = made or (n is ProcessingBuilding and (n.call("produced_items") as Array).has(g.target))
+			return _step("Make %s here" if made else "Collect %s here", it.display_name if it != null else String(g.target), where, g.target)
 		&"counter":
 			# Play-test 8: the tutorial's market steps.
 			if g.target == &"stocked":
@@ -196,6 +286,8 @@ func coach_step() -> Dictionary:
 				return _step_serve(from)
 			if g.target == &"shelf_enlarged":
 				return _step_shelf(from)
+			if g.target == &"marcos_moved":
+				return _step_marco(from)
 			return _step_farm(from, String(g.target))
 		&"unlock":
 			var u: UnlockData = GameState.unlocks.get(g.target)
@@ -216,7 +308,10 @@ func coach_step() -> Dictionary:
 					return _step("The Workers Hut is full: build a Bigger Hut", "", at)
 			var pad: Variant = target_position(g)
 			if not GameState.prerequisites_met(u):
-				return _step("First: %s", _missing_name(u), pad)
+				# (review of December 2026: the arrow goes to what is missing, when
+				# that is a pad or a building site of its own)
+				var first := _missing_goal(u)
+				return _step("First: %s", _missing_name(u), target_position(first) if first != null else pad)
 			if u.material_costs.is_empty() and u.heart_cost <= 0 and GameState.money < GameState.remaining_cost(u):
 				return _step_earn(from)
 			# Play-test 12: a building's materials are fetched first (chopped,
@@ -254,6 +349,26 @@ func coach_step() -> Dictionary:
 	return {}
 
 
+## Play-test 23: the nearest marco that can be pushed.
+func _nearest_marco(from: Vector3) -> MarcoSpot:
+	var best: MarcoSpot = null
+	for s: MarcoSpot in get_tree().get_nodes_in_group("marco_spots"):
+		if s.is_inside_tree() and not s.is_queued_for_deletion() and (best == null or s.global_position.distance_to(from) < best.global_position.distance_to(from)):
+			best = s
+	return best
+
+
+func _step_marco(from: Vector3) -> Dictionary:
+	var spot := _nearest_marco(from)
+	if spot == null:
+		return {}
+	if spot.wait_left() > 0.0:
+		return _step("The marco can be pushed again in a moment", "", spot.stand_position())
+	if spot.land != null and spot.land.watched(spot.global_position):
+		return _step("Wait until the neighbour looks away, then push his marco", "", spot.stand_position())
+	return _step("Stand by the marco to push it into the neighbour's field", "", spot.stand_position())
+
+
 ## Play-test 19: the cheapest shelf that can still be made bigger.
 func _step_shelf(from: Vector3) -> Dictionary:
 	var best: Shelf = null
@@ -267,33 +382,125 @@ func _step_shelf(from: Vector3) -> Dictionary:
 	return _step("Tap this shelf, then Bigger shelf", "", best.global_position, best.item.id)
 
 
+const GATHER_TEXT := {&"log": "Stand next to a tree to chop logs", &"stone": "Stand next to a rock to mine stone"}
+
+## Where `id` is chopped, broken or cut: beside the nearest ready tree or rock
+## of an open gather area (play-test 20: the copse by the farm, or the
+## Woodlot), the middle of the nearest area when none is ready. Null when
+## nothing on the farm grows it.
+func gather_place(id: StringName, from: Vector3) -> Variant:
+	var best: Variant = null
+	var best_d := INF
+	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+		# (play-test 23: not the rocks and trees behind the neighbour's fence)
+		if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)) \
+				and Land.is_owned_at(a.centre().x, a.centre().z):
+			var at: Vector3 = a.nearest_ready(from) if a.has_ready() else a.centre()
+			var d := at.distance_squared_to(from) + (0.0 if a.has_ready() else 400.0)
+			if d < best_d:
+				best_d = d
+				best = at
+	return best
+
+
 ## Play-test 12: where to get the first material in `mats` (item id -> count)
 ## the farmer does not carry enough of: a tree, a rock or the workshop that
 ## makes it. {} when everything is carried or stored (the pad is next).
-func _step_gather(mats: Dictionary, from: Vector3, _pad: Variant = null) -> Dictionary:
+func _step_gather(mats: Dictionary, from: Vector3, _pad: Variant = null, depth: int = 0) -> Dictionary:
 	for key in mats:
 		var id := StringName(key)
 		if GameState.count_materials(id) >= int(mats[key]):
 			continue
 		var it: ItemData = GameState.items.get(id)
 		var name := it.display_name if it != null else String(id)
-		# (play-test 20: the nearest open one: the copse by the farm, or the Woodlot)
-		var best: Variant = null
-		var best_d := INF
-		for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
-			if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)):
-				var at: Vector3 = a.nearest_ready(from) if a.has_ready() else a.centre()
-				var d := at.distance_squared_to(from) + (0.0 if a.has_ready() else 400.0)
-				if d < best_d:
-					best_d = d
-					best = at
+		var best: Variant = gather_place(id, from)
 		if best != null:
-			return _step("Stand next to a tree to chop logs" if id == &"log" else "Stand next to a rock to mine stone" if id == &"stone" else "Collect %s here", name, best, id)
-		for b: ProcessingBuilding in get_tree().get_nodes_in_group("buildings"):
-			if b.is_visible_in_tree() and b.recipes.any(func(r: RecipeData) -> bool: return r.output != null and r.output.id == id):
-				return _step("Make %s here", name, b.global_position, id)
+			return _step(GATHER_TEXT.get(id, "Collect %s here"), name, best, id)
+		var field := _field_with(id)
+		if field != &"":
+			var lot: UnlockData = GameState.unlocks.get(Land.unlock_id(field))
+			return _step("Buy this field first: %s", lot.display_name if lot != null else String(field), target_position(_goal_for(Land.unlock_id(field))), id)
+		var maker := _maker_of(id)
+		if maker != null:
+			var waiting := (maker.outputs[id] as PileContainer).count(id) if maker.outputs.has(id) else 0
+			return _step_make(maker, id, from, int(mats[key]) - GameState.count_materials(id) - waiting, true, depth)
 		return _step("First: %s", name, null, id)
 	return {}
+
+
+## Play-test 23: the neighbour's field where `id` is gathered (the stones lie
+## in Souto Vello, and a farmer who bought the track to the Woodlot first was
+## sent to them over his fence). &"" when there is none.
+func _field_with(id: StringName) -> StringName:
+	if Land.current == null:
+		return &""
+	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+		var c := a.centre()
+		if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)) and not Land.is_owned_at(c.x, c.z):
+			return Land.current.parcel_at(c.x, c.z)
+	return &""
+
+
+## The workshop on the farm that makes `id` (null when there is none yet).
+func _maker_of(id: StringName) -> ProcessingBuilding:
+	for b: ProcessingBuilding in get_tree().get_nodes_in_group("buildings"):
+		if b.is_visible_in_tree() and b.produced_items().has(id):
+			return b
+	return null
+
+
+## Play-test 22: what to do next at the workshop `b` so that `left` more of
+## `id` get made ("Make plank here" was all the guide said, whatever the
+## Sawmill was waiting for; with its pile full at 16 planks and 20 asked for,
+## the goal never moved). In order: take the product when its pile is full
+## (or, `take`, when what lies there is enough), bring what the workshop
+## lacks (from the farmer's back, a store, or where it is gathered or made),
+## else wait while it works.
+func _step_make(b: ProcessingBuilding, id: StringName, from: Vector3, left: int, take: bool, depth: int = 0) -> Dictionary:
+	var it: ItemData = GameState.items.get(id)
+	var name := it.display_name if it != null else String(id)
+	var out: PileContainer = b.outputs.get(id)
+	var recipe: RecipeData = null
+	for i in b.recipes.size():
+		if b.recipes[i].output != null and b.recipes[i].output.id == id and b.recipe_active(i):
+			recipe = b.recipes[i]
+	if recipe == null or out == null:
+		return _step("Make %s here", name, b.global_position, id)
+	if take and left <= 0 and out.count(id) > 0:
+		return _step("Pick up the %s here", name, out.global_position, id)
+	if out.total() + recipe.output_count > out.get_capacity():
+		return _step("The pile is full: pick up the %s", name, out.global_position, id)
+	# What is on the trays (and in the works) will make `coming` more.
+	var cycles := 9999
+	for key in recipe.inputs:
+		var tray: PileContainer = b.trays.get(StringName(key))
+		@warning_ignore("integer_division")
+		cycles = mini(cycles, (tray.count(StringName(key)) if tray != null else 0) / maxi(int(recipe.inputs[key]), 1))
+	var coming := (cycles + (1 if b.is_working() else 0)) * recipe.output_count
+	if coming < left:
+		for key in recipe.inputs:
+			var in_id := StringName(key)
+			var tray: PileContainer = b.trays.get(in_id)
+			if tray == null or not tray.has_space_for(in_id) or tray.count(in_id) >= (cycles + 1) * int(recipe.inputs[key]):
+				continue
+			var in_it: ItemData = GameState.items.get(in_id)
+			var in_name := in_it.display_name if in_it != null else String(in_id)
+			if _carrying(func(c: StringName) -> bool: return c == in_id) != &"":
+				return _step("Put the %s on the tray here", in_name, tray.global_position, in_id)
+			var src := GameState.find_source(in_id, from, b)
+			if src != null:
+				return _step("Pick up the %s here", in_name, src.global_position, in_id)
+			if depth < 2:
+				var need := {}
+				need[key] = GameState.count_materials(in_id) + 1
+				var step := _step_gather(need, from, null, depth + 1)
+				if not step.is_empty() and step["pos"] != null:
+					return step
+	if b.is_working() or cycles > 0:
+		return _step("Wait here while the %s is made", name, out.global_position, id)
+	if take and out.count(id) > 0:
+		return _step("Pick up the %s here", name, out.global_position, id)
+	return _step("Make %s here", name, b.global_position, id)
 
 
 func _step(key: String, arg: String = "", pos: Variant = null, icon: StringName = &"") -> Dictionary:
@@ -310,7 +517,32 @@ func _missing_name(u: UnlockData) -> String:
 		var r: RestorationData = GameState.restorations.get(StringName(String(pre).trim_prefix("restore_")))
 		if r != null:
 			return r.display_name
-	return u.display_name
+	# Review of December 2026: an upgrade level ("Stand Level 5") or, for a
+	# shelf with no place left in the stand, the stand's next stage. (It named
+	# the thing itself: "First: Bread Shelf".)
+	var wait := GameState.waiting_for(u)
+	return wait if wait != "" else u.display_name
+
+
+## A stand-in goal for what stands in the way of buying `u`, to point at it
+## (null: an upgrade level, which is bought in a menu).
+func _missing_goal(u: UnlockData) -> GoalData:
+	for pre: StringName in u.prerequisites:
+		if GameState.is_unlocked(pre):
+			continue
+		if GameState.unlocks.has(pre):
+			return _goal_for(pre)
+		var id := StringName(String(pre).trim_prefix("restore_"))
+		if GameState.restorations.has(id):
+			var g := GoalData.new()
+			g.kind = &"restore"
+			g.target = id
+			return g
+	if u.kind == &"shelf" and GameState.shelves_owned() >= int(GameState.get_stat("shelf_slots")):
+		var next := GameState.next_stage(&"stand")
+		if next != null:
+			return _goal_for(next.id)
+	return null
 
 
 func _carrying(test: Callable) -> StringName:
@@ -363,7 +595,9 @@ func _bin_pad(from: Vector3) -> Variant:
 	for bin: DisposalBin in get_tree().get_nodes_in_group("bins"):
 		if bin.is_visible_in_tree() and (best == null or bin.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
 			best = bin
-	return best.to_global(Vector3(0, 0, 1.45)) if best != null else null
+	# (play-test 22: its drop pad, wherever that bin has it: the farmland's
+	# is at its side, and the guide pointed at the ground in front of it)
+	return best.pad_position() if best != null else null
 
 
 func _step_cut(from: Vector3) -> Dictionary:
@@ -386,30 +620,30 @@ func _step_farm(from: Vector3, counter: String) -> Dictionary:
 	var wild: Variant = _cell(Field.WILD)
 	if counter == "dug" or (dug == null and fed == null):
 		if wild != null:
-			return _step("Walk over the wild ground of your farm block to dig it", "", wild)
+			return _step("Stand in your farm block to dig its wild ground", "", wild)
 	if counter == "planted" and fed != null or (fed != null and dug == null):
 		# Play-test 8: every block grows its own crop, the one on its sign.
 		var crop := _crop_at(fed)
 		var seed_id := _carrying(func(id: StringName) -> bool: return Field.crop_of_seed(id) == crop)
 		if seed_id != &"":
-			return _step("Walk onto a dark, composted cell: one bag sows the whole block", "", fed, seed_id)
+			return _step("Stand in the composted block: one bag sows its four cells", "", fed, seed_id)
 		if GameState.money < SeedStall.seed_price(crop) and not SeedStall.free_when_broke(crop):
 			return _step_earn(from, false)
 		for stall: SeedStall in get_tree().get_nodes_in_group("seed_stalls"):
 			if stall.crop_id == crop and stall.is_open():
 				if crop == &"carrot":
-					return _step("Buy carrot seeds: stand on their mat in the Seed Hut", "", stall.global_position, &"seed_carrot")
+					return _step("Buy carrot seeds: stand on their mat in the Warehouse", "", stall.global_position, &"seed_carrot")
 				var c: CropData = GameState.crops.get(crop)
-				return _step("Buy %s seeds: stand on their mat in the Seed Hut", c.item.display_name if c != null else String(crop), stall.global_position, Field.seed_of(crop))
+				return _step("Buy %s seeds: stand on their mat in the Warehouse", c.item.display_name if c != null else String(crop), stall.global_position, Field.seed_of(crop))
 	if dug != null:
 		if _carrying(func(id: StringName) -> bool: return id == &"scraps") != &"":
-			return _step("Walk over the dug cells to spread the scraps", "", dug, &"scraps")
+			return _step("Stand in the farm block to spread the scraps", "", dug, &"scraps")
 		var src := GameState.find_source(&"scraps", from)
 		if src != null:
 			return _step("Pick up the scraps beside the green bin", "", src.global_position, &"scraps")
 		return _step_scraps(from)
 	if wild != null:
-		return _step("Walk over the wild ground of your farm block to dig it", "", wild)
+		return _step("Stand in your farm block to dig its wild ground", "", wild)
 	return {}
 
 
@@ -458,24 +692,30 @@ func _process(delta: float) -> void:
 	_slow = 0.0
 	if GameState.world() == null:
 		return
+	var paid := 0
 	var changed := false
-	var guard := 0
-	while guard < 64:
-		guard += 1
-		var g := current()
-		if g == null:
-			break
+	for g in GameState.goals:
+		if GameState.goals_done.has(String(g.id)):
+			continue
 		if not is_met(g):
-			_armed = g.id
-			break
+			_seen[g.id] = true
+			continue
 		GameState.goals_done[String(g.id)] = true
 		changed = true
-		# Goals that were already met when they came up are skipped silently.
-		if _armed == g.id and g.reward_money > 0:
+		# Goals that were already met when the farm was loaded are closed silently.
+		if _seen.has(g.id) and g.reward_money > 0:
 			GameState.add_money(g.reward_money)
-			EventBus.banner.emit("Goal done! +%s" % GameState.format_money(g.reward_money))
-			AudioManager.play("kaching", 1.1, -5.0)
+			paid += g.reward_money
 			EventBus.goal_done.emit(g.reward_money)
+	if paid > 0:
+		EventBus.banner.emit("Goal done! +%s" % GameState.format_money(paid))
+		AudioManager.play("kaching", 1.1, -5.0)
+	if changed:
+		var later := later_ids().filter(func(id: Variant) -> bool: return not GameState.goals_done.has(String(id)))
+		if later.is_empty():
+			GameState.flags.erase(LATER)
+		else:
+			GameState.flags[LATER] = later
 	EventBus.goal_changed.emit()
 	if changed:
 		SaveManager.save_game()

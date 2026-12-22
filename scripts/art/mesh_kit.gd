@@ -30,6 +30,12 @@ static func sph(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.O
 	return {"t": SPHERE, "radius": radius, "p": pos, "c": col, "s": sc, "r": rot}
 
 
+## A sphere with fewer faces, for small parts drawn many times (leaves, berries,
+## petals): `seg` sides around and half as many rings, against 12 and 6.
+static func sph_low(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO, seg: int = 6) -> Dictionary:
+	return {"t": SPHERE, "radius": radius, "p": pos, "c": col, "s": sc, "r": rot, "seg": seg}
+
+
 static func dome(radius: float, pos: Vector3, col: Color, sc: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> Dictionary:
 	return {"t": DOME, "radius": radius, "p": pos, "c": col, "s": sc, "r": rot}
 
@@ -130,6 +136,16 @@ static func flat_color(col: Color) -> StandardMaterial3D:
 	return m
 
 
+## One plain material for meshes that only cast a shadow and are never seen.
+static func shade_material() -> StandardMaterial3D:
+	if _materials.has("shade"):
+		return _materials["shade"]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_materials["shade"] = m
+	return m
+
+
 # ---------------------------------------------------------------- building
 static func build(parts: Array, key: String = "") -> ArrayMesh:
 	if key != "" and _cache.has(key):
@@ -143,17 +159,19 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 	var layers: Dictionary = {}
 	for part: Dictionary in parts:
 		var t: int = part["t"]
-		var prim := _primitive(part)
-		var arr := prim.get_mesh_arrays()
-		var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var pi: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		# The shape at unit size, and the scale that makes it the part's size.
+		var unit := _unit_arrays(part)
+		var pv: PackedVector3Array = unit[0]
+		var pn: PackedVector3Array = unit[1]
+		var pi: PackedInt32Array = unit[2]
 		var rot: Vector3 = part.get("r", Vector3.ZERO)
 		var basis := Basis.from_euler(rot * (PI / 180.0))
-		var sc: Vector3 = part.get("s", Vector3.ONE)
+		var sc: Vector3 = part.get("s", Vector3.ONE) * (unit[3] as Vector3)
+		# Normals take the inverse scale (a flat side may be 0 thick).
+		var inv := Vector3(_inverse(sc.x), _inverse(sc.y), _inverse(sc.z))
 		var pos: Vector3 = part["p"]
 		var col: Color = part["c"]
-		var half_h: float = float(part.get("h", 0.0)) * 0.5
+		var half_h: float = float(unit[4])
 		var pal: float = float(part.get("pal", 0))
 		var look := col.to_rgba32() * 16 + int(pal)
 		if not layers.has(look):
@@ -173,9 +191,9 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 					if absf(absf(v.y) - half_h) < 0.0001:
 						od.y = signf(v.y)
 				_:
-					od = (n / sc).normalized()
+					od = (n * inv).normalized()
 			verts.append(basis * (v * sc) + pos)
-			normals.append((basis * (n / sc)).normalized())
+			normals.append((basis * (n * inv)).normalized())
 			od = basis * od
 			uv.append(Vector2(od.x, od.y))
 			uv2.append(Vector2(od.z, pal))
@@ -199,6 +217,56 @@ static func build(parts: Array, key: String = "") -> ArrayMesh:
 	return mesh
 
 
+## [vertices, normals, indices, scale, half height of a cylinder before the
+## scale] of a part's shape. Making a primitive mesh costs most of a
+## millisecond on a real renderer (a farm has thousands of parts), so each
+## shape is made once at unit size and scaled: a box, wedge, ball or dome
+## by its size, a cylinder by its widest radius and its height. Only a
+## capsule (round ends on a straight middle) is kept at its own size.
+static var _unit_cache: Dictionary = {}
+
+static func _inverse(x: float) -> float:
+	return 1.0 / x if absf(x) > 0.000001 else 1000000.0
+
+static func _unit_arrays(part: Dictionary) -> Array:
+	var t := int(part["t"])
+	var key: String
+	var scale := Vector3.ONE
+	var unit := part.duplicate()
+	match t:
+		BOX:
+			key = "B"
+			scale = part["size"]
+			unit["size"] = Vector3.ONE
+		PRISM:
+			key = "P%s" % float(part.get("ltr", 0.5))
+			scale = part["size"]
+			unit["size"] = Vector3.ONE
+		SPHERE, DOME:
+			key = "S%d|%d" % [t, int(part.get("seg", 12))]
+			var r := float(part["radius"])
+			scale = Vector3(r, r, r)
+			unit["radius"] = 1.0
+		CYLINDER:
+			var wide := maxf(float(part["rt"]), float(part["rb"]))
+			if wide > 0.0 and float(part["h"]) > 0.0:
+				unit["rt"] = float(part["rt"]) / wide
+				unit["rb"] = float(part["rb"]) / wide
+				unit["h"] = 1.0
+				scale = Vector3(wide, float(part["h"]), wide)
+			key = "C%s|%s|%s|%d" % [unit["rt"], unit["rb"], unit["h"], int(part["sides"])]
+		_:
+			key = "K%s|%s" % [part["radius"], part["h"]]
+	var got: Array
+	if _unit_cache.has(key):
+		got = _unit_cache[key]
+	else:
+		var arr := _primitive(unit).get_mesh_arrays()
+		got = [arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL], arr[Mesh.ARRAY_INDEX]]
+		_unit_cache[key] = got
+	return [got[0], got[1], got[2], scale, float(unit.get("h", 0.0)) * 0.5]
+
+
 static func _primitive(part: Dictionary) -> PrimitiveMesh:
 	match int(part["t"]):
 		BOX:
@@ -214,14 +282,15 @@ static func _primitive(part: Dictionary) -> PrimitiveMesh:
 		SPHERE, DOME:
 			var s := SphereMesh.new()
 			s.radius = part["radius"]
-			s.radial_segments = 12
+			var seg := int(part.get("seg", 12))
+			s.radial_segments = seg
 			if part["t"] == DOME:
 				s.is_hemisphere = true
 				s.height = part["radius"]
 				s.rings = 4
 			else:
 				s.height = float(part["radius"]) * 2.0
-				s.rings = 6
+				s.rings = seg / 2
 			return s
 		CYLINDER:
 			var c := CylinderMesh.new()

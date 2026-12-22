@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 15
+const SAVE_VERSION := 17
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -93,7 +93,7 @@ const BASE_STATS := {
 	"bicycle": 0.0,
 	"mill_speed_mult": 1.0,
 	# Play-test 4: every workshop's own speed (its upgrade adds 25% a level).
-	"sauce_kitchen_speed_mult": 1.0, "bakery_speed_mult": 1.0, "jam_cottage_speed_mult": 1.0,
+	"sauce_kitchen_speed_mult": 1.0, "bakery_speed_mult": 1.0, "caldo_pot_speed_mult": 1.0,
 	"sawmill_speed_mult": 1.0, "kiln_speed_mult": 1.0, "well_speed_mult": 1.0, "hay_baler_speed_mult": 1.0,
 	"dairy_speed_mult": 1.0, "loom_speed_mult": 1.0,
 	# ---- v4
@@ -144,7 +144,12 @@ const HARVEST_RADIUS := 0.8
 ## Play-test 4: the farming cycle. Seconds of standing on wild ground to dig a
 ## cell (it adds up, so walking back and forth digs too), harvests from one
 ## planting before the cell is worn out, compost scraps a bin makes on its own.
-const DIG_TIME := 0.3
+## Play-test 21: a block is worked as one, by standing in it: each of its
+## cells takes this long to dig, to take its scraps and to be sown (the farmer
+## went from cell to cell before, 0.3 s of digging on each).
+const DIG_TIME := 0.6
+const SPREAD_TIME := 0.42
+const SOW_TIME := 0.32
 const CELL_HARVESTS := 4
 ## Seconds between seed packets bought at a Seed Shed stall.
 const SEED_BUY_INTERVAL := 0.2
@@ -226,6 +231,11 @@ const HELPER_ACTION_INTERVAL := 0.15
 const HELPER_LEVEL_MAX := 6
 const HELPER_LEVEL_MULT := [0.55, 0.75, 0.95, 1.15, 1.4, 1.65]   # x helper speed and work rate
 const HELPER_LEVEL_CARRY := 2        # extra items carried per level above 1
+# Play-test 22: the farmer is the best hand on the farm. However well trained,
+# a worker carries at most this share of what the farmer carries (and always
+# at least one item fewer) and walks at most at this share of the farmer's pace.
+const HELPER_CARRY_SHARE := 0.8
+const HELPER_SPEED_SHARE := 0.85
 const HELPER_LEVEL_COST := 0.25      # level 2 costs this share of the hiring price...
 const HELPER_LEVEL_GROWTH := 1.6     # ...and every level after costs this much more
 const HELPER_LEVEL_MIN_COST := 10
@@ -243,6 +253,9 @@ const COL_PLAYER_RING := Color("fff6dc")   # warm white, used by no other charac
 const CUSTOMER_SPEED := 2.7       # play-test 5: a stroll (the farmer walks at 5)
 const FIRST_CUSTOMER_DELAY := 0.5
 const CUSTOMER_PATIENCE := 30.0
+## Play-test 22: how long a customer stands at an empty shelf the Farm Director
+## holds back before going for the rest of the list (or home, without a word).
+const CUSTOMER_HELD_WAIT := 90.0
 const CUSTOMER_TAKE_INTERVAL := 0.1
 const QUEUE_MAX := 6
 ## Checkout: SERVE_TIME + SERVE_TIME_PER_ITEM for each item in the basket.
@@ -272,13 +285,14 @@ const ASPECT_WIDEST := 2.4
 const ASPECT_TALLEST := 0.44
 
 # ---------------------------------------------------------------- palette
-const COL_GRASS := Color("a8dc6a")
-const COL_GRASS_2 := Color("8ccb55")
-const COL_BORDER := Color("6fb043")
-const COL_PATH := Color("f6c77e")
-const COL_ROAD := Color("e9b566")
-const COL_SOIL := Color("9a5b2b")
-const COL_SOIL_BORDER := Color("c07a3a")
+## (Play-test 22: Galicia's deep green grass and damp brown earth.)
+const COL_GRASS := Color("6fa848")
+const COL_GRASS_2 := Color("5a943a")
+const COL_BORDER := Color("467f33")
+const COL_PATH := Color("ad8658")
+const COL_ROAD := Color("97744c")
+const COL_SOIL := Color("7a4a26")
+const COL_SOIL_BORDER := Color("98643a")
 const COL_WOOD := Color("c98a4b")
 const COL_WOOD_DARK := Color("a56a34")
 const COL_OUTLINE := Color("3a2616")

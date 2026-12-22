@@ -18,7 +18,7 @@ extends PanelContainer
 ## during the first steps; the "?" badge brings a step back. Turning the guide
 ## off is in Settings > "Guide and tips".
 ## Play-test 13: no "?" badge (it was a second button beside the goal note's):
-## tapping the goal note, or its folded notebook, opens the card instead.
+## tapping the goal note, or its folded "?" badge, opens the card instead.
 
 const POLL := 0.35
 ## The first steps end with this goal (play-test 8: the first customer served;
@@ -192,6 +192,11 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	if GameState.world() == null or not enabled():
 		_hide()
+		return
+	# Review of December 2026: not before the navigation map has been built
+	# once (the first step's dotted line asked it for a path in the farm's
+	# first frame: an error in the log at every start).
+	if NavigationServer3D.map_get_iteration_id(GameState.world().get_world_3d().navigation_map) == 0:
 		return
 	if first_steps() and GameState.goals_done.has(LAST_FIRST_STEP):
 		GameState.flags["coach_done"] = true

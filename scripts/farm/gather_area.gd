@@ -153,6 +153,48 @@ func reach() -> float:
 	return Config.GATHER_RADIUS if node_data.solid else Config.GRASS_RADIUS
 
 
+## Review of December 2026: the farmer cuts tall grass only while the farm
+## wants it: a first-steps goal asks for grass or scraps, more cells are wild
+## or dug than there are scraps at hand (in the bins and in the basket, each
+## cut grass counting as the scrap it becomes), or the Hay Baler's tray has
+## room. Returns how many more it would cut. Grass used to be
+## cut whenever the farmer walked through it with room in the basket, and the
+## way to the Old Copse and the Field Stones goes through it: the basket
+## filled with grass nobody buys and took no logs or stones until it was
+## emptied at a bin. (The mower has always cut only what is wanted.)
+## And never more than half a basket of it (four at least, a block's worth):
+## three blocks not yet composted want twelve scraps, which was a basket of
+## grass on the next walk to the Old Copse.
+static func grass_wanted(tree: SceneTree) -> int:
+	var scraps := 0
+	for bin: DisposalBin in tree.get_nodes_in_group("bins"):
+		if bin.is_visible_in_tree() and bin.scraps != null:
+			scraps += bin.scraps.count(&"scraps")
+	var carried := 0
+	var room := 99
+	var p := GameState.player()
+	var st: Variant = p.get("stack") if p != null else null
+	if st is ItemContainer:
+		scraps += (st as ItemContainer).count(&"scraps")
+		carried = (st as ItemContainer).count(&"cut_grass")
+		room = maxi(maxi((st as ItemContainer).get_capacity() / 2, 4) - carried, 0)
+	for g: GoalData in GameState.goals:
+		if g.kind == &"produce" and (g.target == &"cut_grass" or g.target == &"scraps") and not GameState.goals_done.has(String(g.id)):
+			return room
+	var need := maxi(Field.scraps_needed(tree) - scraps, 0)
+	# ... and what the Hay Baler's tray still takes.
+	for b in tree.get_nodes_in_group("buildings"):
+		var pb := b as ProcessingBuilding
+		if pb != null and pb.is_visible_in_tree() and pb.trays.has(&"cut_grass") and (pb.trays[&"cut_grass"] as ItemContainer).is_visible_in_tree():
+			need += (pb.trays[&"cut_grass"] as ItemContainer).space_for(&"cut_grass")
+	return mini(maxi(need - carried, 0), room)
+
+
+## True when the farmer cuts this area by walking in (it is not tall grass, or compost is wanted).
+func player_gathers() -> bool:
+	return node_data.solid or item_id() != &"cut_grass" or grass_wanted(get_tree()) > 0
+
+
 func _gatherers() -> Array:
 	var out: Array = []
 	var p := GameState.player()
@@ -168,6 +210,7 @@ func _physics_process(delta: float) -> void:
 	var who := _gatherers()
 	var speed: float = GameState.get_stat("gather_speed_mult")
 	var id := item_id()
+	var player_cuts := player_gathers()
 	for node: Dictionary in _nodes:
 		if float(node["shake"]) > 0.0:
 			node["shake"] = float(node["shake"]) - delta
@@ -184,6 +227,8 @@ func _physics_process(delta: float) -> void:
 			# A helper works its own area only (a lumberjack does not mow on the way).
 			if g is Helper and not (g as Helper).gathers_at(self):
 				continue
+			if g is Player and not player_cuts:
+				continue
 			if g.global_position.distance_to(world) <= reach() and (g.get("stack") as ItemStack).has_space_for(id):
 				user = g
 				break
@@ -198,7 +243,7 @@ func _physics_process(delta: float) -> void:
 			guard += 1
 			node["timer"] = float(node["timer"]) - node_data.interval_s
 			var stack: ItemStack = user.get("stack")
-			if not stack.has_space_for(id):
+			if not stack.has_space_for(id) or (user is Player and not player_gathers()):
 				break
 			stack.push(id, world + Vector3(0, 1.2, 0))
 			node["left"] = int(node["left"]) - 1
@@ -239,4 +284,4 @@ func _info() -> Dictionary:
 			Tappable.row("Regrows in", Tappable.seconds(node_data.regrow_s)),
 			Tappable.row("Ready now", "%d / %d" % [ready_count(), _nodes.size()]),
 			Tappable.row("Helpers", Tappable.helpers_for(self)),
-		]}
+		] + ([{"note": "Nothing needs grass now: the farmer leaves it standing."}] if not player_gathers() else [])}

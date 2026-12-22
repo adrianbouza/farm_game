@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"seed_hut"
-display_name = "Seed Hut"
+display_name = "Warehouse"
 kind = &"building"
 order = 6
 money_cost = 30
 material_costs = {"log": 3, "stone": 3}
-prerequisites = Array[StringName]([&"seeds_wheat"])
+prerequisites = Array[StringName]([&"seeds_corn", &"land_pendello"])
 target_node = NodePath("")
 heart_cost = 0
 track = &"main"

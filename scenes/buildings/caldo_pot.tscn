@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/caldo.tres" id="r0"]
+
+[node name="CaldoPot" type="Node3D"]
+script = ExtResource("1")
+model_id = "caldo_stove"
+recipes = Array[ExtResource("2")]([ExtResource("r0")])
+display_name = "Caldo Pot"
+speed_stat = "caldo_pot_speed_mult"
+collider_size = Vector3(2.2, 2, 1.8)
+tray_x = -1.75
+tray_pitch = 1.9
+out_x = 1.95

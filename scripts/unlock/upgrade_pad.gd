@@ -24,6 +24,12 @@ const GROUP := "upgrade_pads"
 const PAY_SECONDS := 0.9
 const PANEL := preload("res://scripts/ui/upgrade_panel.gd")
 const RED := Color("b0554f")
+## Play-test 22: every upgrades pad shows one of two pictures (each showed its
+## own: a hut and a plus, a shed, tools, a sack of fertiliser...): a house and
+## an arrow up where a building is upgraded, a farmhand where workers are
+## hired and trained.
+const BUILDING_ICON := preload("res://art/icons/pad_upgrade.png")
+const WORKER_ICON := preload("res://art/icons/pad_worker.png")
 
 var data: UpgradeData
 var border: PadBorder
@@ -77,6 +83,11 @@ func station() -> UpgradeStation:
 	return get_node_or_null(station_path) as UpgradeStation
 
 
+func pad_icon() -> Texture2D:
+	var st := station()
+	return WORKER_ICON if not pays() and st != null and st.hires else BUILDING_ICON
+
+
 func _build() -> void:
 	_root = Node3D.new()
 	_root.name = "Root"
@@ -127,6 +138,10 @@ func wanted() -> bool:
 	var st := station()
 	if st == null or not st.is_open() or not FarmStand.tutorial_done():
 		return false
+	# Play-test 23: not on a field that is still the neighbour's (the Farm
+	# Stand's lies in its east wing; the till is tapped until then).
+	if not Land.is_owned_at(global_position.x, global_position.z):
+		return false
 	# (a ruin has no inside yet: the Farmhouse's pad comes with its walls)
 	var b := st.building()
 	if b is InteriorBuilding and not (b as InteriorBuilding).is_standing():
@@ -174,7 +189,7 @@ func _refresh_labels() -> void:
 		if sig == _signature:
 			return
 		_signature = sig
-		tile.set_icon(st.icon() if st != null else null)
+		tile.set_icon(pad_icon())
 		tile.set_caption(tr("Upgrades"), PadTile.INK)
 		tile.ready_pulse = n > 0
 		_title.text = tr("%d to buy now" % n) if n > 0 else ""
@@ -188,7 +203,7 @@ func _refresh_labels() -> void:
 	if sig2 == _signature:
 		return
 	_signature = sig2
-	tile.set_icon(data.icon)
+	tile.set_icon(pad_icon())
 	tile.set_caption(GameState.format_money(price), PadTile.INK if GameState.money > 0 or price == 0 else RED, UiKit.item_icon(&"cash"))
 	tile.ready_pulse = can
 	_title.text = "%s %d/%d" % [tr(data.display_name), lvl, data.max_level]

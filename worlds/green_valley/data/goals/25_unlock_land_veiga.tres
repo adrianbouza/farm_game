@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_land_veiga"
+order = 25
+text = "Buy the mill's meadow: Veiga do Muíño"
+kind = &"unlock"
+target = &"land_veiga"
+count = 1
+reward_money = 40

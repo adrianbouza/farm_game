@@ -14,15 +14,15 @@ const MIN_DISPLAY_GAP := 1.2
 const MIN_ROW_GAP := 3.0
 const OUTPUTS := {
 	"World/Buildings/StoneMill/Out_flour": "pallet", "World/Buildings/SauceKitchen/Out_sauce": "table",
-	"World/Buildings/Bakery/Out_bread": "table", "World/Buildings/Bakery/Out_cake": "table", "World/Buildings/JamCottage/Out_jam": "table",
+	"World/Buildings/Bakery/Out_bread": "table", "World/Buildings/Bakery/Out_cake": "table", "World/Buildings/CaldoPot/Out_caldo": "table",
 	"World/Buildings/Sawmill/Out_plank": "pallet", "World/Buildings/Kiln/Out_brick": "pallet", "World/Buildings/HayBaler/Out_hay": "pallet",
 	"World/Buildings/Dairy/Out_cheese": "table", "World/Buildings/Loom/Out_cloth": "basket",
 	"World/Pens/ChickenPen/Product": "crate", "World/Pens/CowPen/Product": "cooler", "World/Pens/PigPen/Product": "crate",
 	"World/Pens/SheepPen/Product": "basket", "World/Bins/BinFarmEast/Scraps": "crate",
 }
 const DISPLAYS := {
-	"carrot": "crates", "tomato": "crates", "pumpkin": "crates", "strawberry": "punnets", "wheat": "sacks", "flour": "sacks",
-	"bread": "bread_rack", "pie": "bakery_table", "cake": "bakery_table", "sauce": "dresser", "jam": "dresser",
+	"carrot": "crates", "tomato": "crates", "potato": "crates", "kale": "punnets", "corn": "sacks", "flour": "sacks",
+	"bread": "bread_rack", "empanada": "bakery_table", "cake": "bakery_table", "sauce": "dresser", "caldo": "dresser",
 	"truffle": "deli_case", "egg": "chill", "milk": "chill", "cheese": "chill", "wool": "fabric_table", "cloth": "fabric_table",
 }
 
@@ -52,7 +52,7 @@ func _farmland() -> void:
 		in_block = in_block and block.encloses(Rect2(f.global_position.x - n * 0.5, f.global_position.z - n * 0.5, n, n))
 		var key := snappedf(f.global_position.z, 0.1)
 		rows[key] = int(rows.get(key, 0)) + 1
-	t.check(in_block and t.get_tree().get_nodes_in_group("fields").size() == 10, "ten farm blocks lie in one fenced farmland (%s)" % block)
+	t.check(in_block and t.get_tree().get_nodes_in_group("fields").size() == 10, "ten farm blocks lie in one farmland (%s)" % block)
 	t.check(rows.size() == 2 and rows.values().all(func(c: int) -> bool: return c == 5), "in two rows of five (%s)" % str(rows))
 	var carrot := _field("Block1")
 	var till := (t._node("World/FarmStand") as FarmStand).checkout as Node3D
@@ -72,7 +72,7 @@ func _farmland() -> void:
 	t.check(open and t.get_tree().get_nodes_in_group("fields").filter(func(f: Node3D) -> bool: return f.is_visible_in_tree()).size() == 1,
 		"only Farm Block 1 is open at the start, with no gates in the farmland")
 	# Play-test 5: tall grass grows behind the plots, either side of the Old Windmill;
-	# the Jam Cottage keeps its place there.
+	# the Caldo Pot keeps its place there.
 	var wind := t._node("World/Sites/SiteWindmill") as Node3D
 	var grass := t._node("World/Gather/TallGrass") as GatherArea
 	var west := 0
@@ -86,9 +86,9 @@ func _farmland() -> void:
 		else:
 			east += 1
 	# Play-test 6: the Seed Hut stands on the western patch; the eastern one stays.
-	t.check(behind and west == 0 and east > 15, "tall grass grows behind the farmland, east of the Old Windmill (%d tufts)" % east)
-	# Play-test 7: the Jam Cottage's stove stands in the Farmhouse's Jam Room.
-	t.check((t._node("World/Buildings/JamRoom") as InteriorBuilding).contains((t._node("World/Buildings/JamCottage") as Node3D).global_position), "the Jam Cottage stands in the Farmhouse's Jam Room")
+	t.check(behind and west == 0 and east > 15, "tall grass grows behind the farmland, east of the Cruceiro (%d tufts)" % east)
+	# Play-test 7: the Caldo Pot's stove stands in the Farmhouse's Caldo Room.
+	t.check((t._node("World/Buildings/CaldoRoom") as InteriorBuilding).contains((t._node("World/Buildings/CaldoPot") as Node3D).global_position), "the Caldo Pot stands in the Farmhouse's Caldo Room")
 
 
 func _farmhouse() -> void:
@@ -156,9 +156,13 @@ func _everything_open() -> void:
 		var segs: Array = g.leaf_segments(1.0)
 		segs.append_array(g.leaf_segments(-1.0))
 		g.scale = was
+		# (Play-test 22: until Wooden Fences is bought a gate is one bed frame as
+		# long as the gap. Onto the footbridge it folds back along the rail, which
+		# ends at the gate's own post: it is looked at from 0.95 m out.)
+		var from := 0.3 if g.single() else 0.1
 		for seg: Array in segs:
 			for k in 6:
-				var at: Vector3 = (seg[0] as Vector3).lerp(seg[1], 0.1 + k * 0.16)
+				var at: Vector3 = (seg[0] as Vector3).lerp(seg[1], from + k * (0.9 - from) / 5.0)
 				var q := PhysicsShapeQueryParameters3D.new()
 				var s := SphereShape3D.new()
 				s.radius = 0.07

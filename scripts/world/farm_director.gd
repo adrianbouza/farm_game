@@ -223,7 +223,8 @@ func _collect() -> void:
 	# Workshops: an empty input or a full output stops production.
 	for b in tree.get_nodes_in_group("buildings"):
 		var pb := b as ProcessingBuilding
-		if pb == null or not pb.is_visible_in_tree() or _settled(pb) or pb.is_working():
+		# (play-test 22: the Well works only while someone draws from it)
+		if pb == null or not pb.is_visible_in_tree() or _settled(pb) or pb.is_working() or pb.on_demand:
 			continue
 		for i in pb.recipes.size():
 			if not pb.recipe_active(i):

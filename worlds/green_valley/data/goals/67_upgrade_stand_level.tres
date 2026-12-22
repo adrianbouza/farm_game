@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"upgrade_stand_level_7"
+order = 67
+text = "Raise the Farm Stand to level 7"
+kind = &"upgrade"
+target = &"stand_level"
+count = 7
+reward_money = 1000

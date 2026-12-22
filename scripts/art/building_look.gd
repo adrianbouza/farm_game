@@ -8,11 +8,12 @@ extends RefCounted
 ## brought back. Before it is paid for, a building is an overgrown ruin: a
 ## few courses of granite in the grass and one corner still standing
 ## (`remnant`). Paid for, it is that RUIN cleared and put to use: broken
-## walls of mossy field stone, open to the sky, a lean-to of thatch on posts
+## walls of mossy field stone, open to the sky, a lean-to of old uralita on posts
 ## over the back. The first level mends it (PATCHED: the walls up to the
-## eaves, a roof of thatch, old boards for doors and shutters), the second
-## builds it properly (BUILT: tiles or slate, glass, whitewash inside) and
-## FINE_AT levels add the flower pots and the pennant. (Play-test 13's wooden
+## eaves, a roof of old mossy uralita, old boards for doors and shutters), the
+## second builds it properly (BUILT: new sheets, glass, whitewash inside) and
+## FINE_AT levels add the flower pots and the pennant, and (play-test 22) put
+## clay tiles where the sheets were. (Play-test 13's wooden
 ## hut and play-test 16's plank shelter are gone: nothing here is a shack.)
 
 enum { RUIN, PATCHED, BUILT, FINE }
@@ -78,8 +79,11 @@ static func board(col: Color) -> Color:
 	return (BOARDS[i] as Color).lerp(col, HINT)
 
 
-## True for a roof colour (tiles, slate): what thatch replaces on a mended building.
+## True for a roof colour (uralita, an hórreo's tiles): what a mended
+## building has an old roof in place of.
 static func is_roof(col: Color) -> bool:
+	if ModelsV2.is_sheet(col) or ModelsV2.is_tile(col):
+		return true
 	for c: Color in [ModelsV2.HORREO_TILE, ModelsV2.HORREO_TILE_D, Color("5d6672"), Color("4a525d")]:
 		if absf(col.r - c.r) + absf(col.g - c.g) + absf(col.b - c.b) < 0.04:
 			return true
@@ -87,17 +91,37 @@ static func is_roof(col: Color) -> bool:
 
 
 ## A model's parts mended (PATCHED): the stone stays stone, the roof is
-## thatch, and whatever is wood or paint is old boards.
+## old uralita (an hórreo's is thatch), and whatever is wood or paint is old boards.
 static func patched(parts: Array) -> Array:
 	var out: Array = []
 	for p: Dictionary in parts:
 		var q := p.duplicate()
 		var col: Color = p["c"]
-		if is_roof(col):
+		if ModelsV2.is_sheet(col):
+			# (play-test 22: old sheets, dark and mossy; the hórreos keep their thatch)
+			q["c"] = ModelsV2.URALITA_OLD if col.get_luminance() > ModelsV2.URALITA_D.get_luminance() + 0.03 else ModelsV2.URALITA_OLD_D
+		elif is_roof(col):
 			q["c"] = THATCH[0] if absf(col.r - ModelsV2.HORREO_TILE_D.r) > 0.04 and col.get_luminance() > 0.38 else THATCH[1]
 		elif col.s >= 0.2 and not (col.h > 0.18 and col.h < 0.7):
 			q["c"] = board(col)       # (stone is grey, moss and water are green and blue: they stay)
 		out.append(q)
+	return out
+
+
+## Play-test 22: `parts` with its sheets of uralita turned to clay tiles: the
+## roof of a building's last version ("the first versions of the buildings
+## should have uralita roof but the latest should have the typical red-orange
+## tiles of galicia").
+static func tiled(parts: Array) -> Array:
+	var out: Array = []
+	for p: Dictionary in parts:
+		var col: Color = p["c"]
+		if ModelsV2.is_sheet(col):
+			var q := p.duplicate()
+			q["c"] = ModelsV2.TILE if col.get_luminance() > ModelsV2.URALITA_D.get_luminance() + 0.03 else ModelsV2.TILE_D
+			out.append(q)
+		else:
+			out.append(p)
 	return out
 
 
@@ -192,6 +216,48 @@ static func ruin_walls(box: Rect2, corner: Vector2, hi: float, lo: float, salt: 
 	return out
 
 
+## Play-test 22: where a ruin's walls (see ruin_walls, the same arguments)
+## still stand high enough to stop a walker: [size, middle] boxes along its
+## four sides. The doorway, the breaches and the stretches under `min_h` are
+## left open: a ruin is walked into.
+static func ruin_blocks(box: Rect2, corner: Vector2, hi: float, lo: float, salt: int, door_side: String = "+z", door_at: float = 0.0, door_w: float = 1.1, min_h: float = 0.4) -> Array:
+	var out: Array = []
+	var x0 := box.position.x
+	var x1 := box.end.x
+	var z0 := box.position.y
+	var z1 := box.end.y
+	var t := THICK
+	for wall: Array in [["-z", true, x0, x1, z0 + t * 0.5], ["+z", true, x0, x1, z1 - t * 0.5], ["-x", false, z0 + t, z1 - t, x0 + t * 0.5], ["+x", false, z0 + t, z1 - t, x1 - t * 0.5]]:
+		var along_x: bool = wall[1]
+		var fixed: float = wall[4]
+		var is_door: bool = wall[0] == door_side
+		var a0: float = wall[2]
+		var a1: float = wall[3]
+		if a1 - a0 < 0.12:
+			continue
+		# (the same pieces as broken_wall)
+		var n := maxi(1, int(ceil((a1 - a0) / 0.45)))
+		var w := (a1 - a0) / n
+		var from := -1
+		for i in n + 1:
+			var stands := false
+			if i < n:
+				var u := a0 + w * (i + 0.5)
+				if not (is_door and absf(u - door_at) < door_w * 0.5):
+					stands = ruin_height(u if along_x else fixed, fixed if along_x else u, box, corner, hi, lo, salt) >= min_h
+			if stands and from < 0:
+				from = i
+			elif not stands and from >= 0:
+				var u0 := a0 + w * from
+				var u1 := a0 + w * i
+				if along_x:
+					out.append([Vector3(u1 - u0, 2.0, t), Vector3((u0 + u1) * 0.5, 1.0, fixed)])
+				else:
+					out.append([Vector3(t, 2.0, u1 - u0), Vector3(fixed, 1.0, (u0 + u1) * 0.5)])
+				from = -1
+	return out
+
+
 ## What lies about a ruin whose footprint is `box`: stones fallen from its
 ## walls, a beam of the old roof, ivy up its tallest corner and grass.
 static func litter(box: Rect2, corner: Vector2, hi: float, salt: int, inside: bool = true) -> Array:
@@ -269,6 +335,52 @@ static func round_ruin(radius: float, hi: float, salt: int) -> Array:
 	return out
 
 
+## Play-test 22: what is left of a cruceiro: its steps, their stones parted
+## and mossy, the stump of its shaft, the drums that fell from it and the
+## broken cross in the grass.
+static func cross_ruin(salt: int) -> Array:
+	var K := MeshKit
+	var out: Array = []
+	# The steps, stone by stone (the top one has lost a corner).
+	for i in 3:
+		var side := 2.6 - i * 0.62
+		var n := 5 - i
+		var w := side / n
+		for a in n:
+			for b in n:
+				if i == 2 and a == n - 1 and b == n - 1:
+					continue
+				var k := i * 31 + a * 7 + b
+				var col: Color = Rubble.STONES[int(Rubble.rnd(salt + 5, k, i) * Rubble.STONES.size()) % Rubble.STONES.size()]
+				var sink := 0.05 * Rubble.rnd(salt + 9, k, 2)
+				out.append(K.box(Vector3(w - 0.035, 0.24 - sink, w - 0.035), Vector3(-side * 0.5 + w * (a + 0.5), i * 0.24 + (0.24 - sink) * 0.5, -side * 0.5 + w * (b + 0.5)),
+					col, Vector3((Rubble.rnd(salt + 11, k, 3) - 0.5) * 5.0, (Rubble.rnd(salt + 13, k, 4) - 0.5) * 6.0, (Rubble.rnd(salt + 15, k, 5) - 0.5) * 5.0)))
+	# The plinth and the stump of the shaft, broken off aslant.
+	out.append(K.box(Vector3(0.66, 0.44, 0.66), Vector3(0, 0.93, 0), Rubble.STONES[(salt + 2) % Rubble.STONES.size()], Vector3(0, 6, 0)))
+	out.append(K.cyl(0.17, 0.2, 0.5, Vector3(0.02, 1.38, 0), Rubble.STONES[(salt + 4) % Rubble.STONES.size()], Vector3(4, 22.5, -9), 8))
+	# Fallen drums, the capital and the cross, in two pieces.
+	out.append(K.cyl(0.17, 0.19, 0.8, Vector3(1.75, 0.19, 0.7), Rubble.STONES[(salt + 1) % Rubble.STONES.size()], Vector3(90, 38, 0), 8))
+	out.append(K.cyl(0.16, 0.17, 0.6, Vector3(-1.7, 0.18, 1.05), Rubble.STONES[(salt + 6) % Rubble.STONES.size()], Vector3(90, -64, 0), 8))
+	out.append(K.cyl(0.32, 0.17, 0.3, Vector3(-1.75, 0.16, -0.5), Rubble.STONES[(salt + 3) % Rubble.STONES.size()], Vector3(72, 20, 0), 8))
+	out.append(K.box(Vector3(0.84, 0.15, 0.17), Vector3(1.55, 0.09, -0.75), Rubble.STONES[(salt + 5) % Rubble.STONES.size()], Vector3(0, 24, 0)))
+	out.append(K.box(Vector3(0.18, 0.15, 0.6), Vector3(1.5, 0.09, -0.42), Rubble.STONES[(salt + 5) % Rubble.STONES.size()], Vector3(0, 24, 0)))
+	out.append(K.box(Vector3(0.18, 0.15, 0.46), Vector3(0.75, 0.09, -1.75), Rubble.STONES[(salt + 7) % Rubble.STONES.size()], Vector3(0, -50, 4)))
+	# Small stones in the grass, moss on the steps and ivy up the stump.
+	for i in 6:
+		var ang := Rubble.rnd(salt + 41, i, 0) * TAU
+		var r := 1.75 + 0.4 * Rubble.rnd(salt + 43, i, 0)
+		var sz := 0.16 + 0.16 * Rubble.rnd(salt + 47, i, 0)
+		out.append(K.box(Vector3(sz * 1.3, sz * 0.7, sz), Vector3(sin(ang) * r, sz * 0.3, cos(ang) * r), Rubble.STONES[(i + salt) % Rubble.STONES.size()], Vector3(0, ang * 57.0, 8.0)))
+	for i in 7:
+		var ang2 := Rubble.rnd(salt + 51, i, 0) * TAU
+		var r2 := 0.5 + 0.75 * Rubble.rnd(salt + 53, i, 0)
+		var step := clampi(int((1.3 - r2) / 0.31), 0, 2)
+		out.append(K.sph(0.2, Vector3(sin(ang2) * r2, (step + 1) * 0.24, cos(ang2) * r2), Rubble.MOSS[i % Rubble.MOSS.size()], Vector3(1.3, 0.3, 1.0)))
+	for i in 4:
+		out.append(K.sph(0.24, Vector3(-0.16 + 0.07 * i, 0.9 + 0.2 * i, -0.24 + 0.05 * i), IVY[i % IVY.size()], Vector3(0.7, 0.6, 0.7)))
+	return out
+
+
 ## `parts` turned by `angle` (radians) about the y axis.
 static func turned(parts: Array, angle: float) -> Array:
 	var out: Array = []
@@ -319,7 +431,7 @@ static func remnant(box: Rect2, corner: Vector2, hi: float, salt: int, bramble: 
 
 
 ## A lean-to over the back of `box` (local space, the front is +z): four
-## posts and a roof of thatch sloping down to the front, which stays open to
+## posts and a roof of old uralita sloping down to the front, which stays open to
 ## the sky, so what works under it shows from the camera. At most
 ## MAX_SHELTER wide. The cover a ruin gets when it is put to use.
 const MAX_SHELTER := Vector2(5.6, 4.4)
@@ -343,24 +455,19 @@ static func lean_to(box: AABB) -> Array:
 	var depth := z1 - z0 + 0.5
 	var slope := rad_to_deg(atan2(back_h - front_h, z1 - z0))
 	var mid := Vector3((x0 + x1) * 0.5, (back_h + front_h) * 0.5 + 0.06, (z0 + z1) * 0.5 + 0.1)
-	# Bundles of straw side by side, uneven at the eave, and two poles tied
-	# across them to hold them down.
-	var n := maxi(3, int((x1 - x0 + 0.5) / 0.5))
-	var w := (x1 - x0 + 0.5) / n
-	for i in n:
-		var x := x0 - 0.25 + w * (i + 0.5)
-		var d := depth * (1.0 if i % 3 != 1 else 0.92)
-		out.append(K.box(Vector3(w - 0.02, 0.14, d), Vector3(x, mid.y, mid.z - (depth - d) * 0.5), THATCH[i % 2], Vector3(slope, 0, 0)))
+	# Play-test 22: old sheets of uralita (it was bundles of straw), and two
+	# poles laid across them to hold them down.
+	out.append_array(ModelsV2.sheet(Vector3(x1 - x0 + 0.5, 0.08, depth), mid, slope, true))
 	for f: float in [-0.25, 0.25]:
 		var zz := mid.z + depth * f
-		var yy := mid.y + 0.1 - (zz - mid.z) * tan(deg_to_rad(slope))
+		var yy := mid.y + 0.12 - (zz - mid.z) * tan(deg_to_rad(slope))
 		out.append(K.box(Vector3(x1 - x0 + 0.6, 0.06, 0.07), Vector3(mid.x, yy, zz), BOARDS[0], Vector3(slope, 0, 0)))
 	return out
 
 
 ## A model as a ruin put to use: its broken walls (RUIN_WALLS), whatever of
 ## it stands outside them (a mill's wheel pier and flume, sacks by the door)
-## and a lean-to of thatch over the back.
+## and a lean-to of old uralita over the back.
 static func ruin_model(model_id: String, parts: Array) -> Array:
 	var spec: Array = RUIN_WALLS[model_id]
 	var c: Vector3 = spec[0]
@@ -436,6 +543,8 @@ static func parts_of(model_id: String, t: int) -> Array:
 		return ruin_model(model_id, parts)
 	if t == RUIN or t == PATCHED:
 		return patched(parts)
+	# FINE: tiles where the sheets were, and a pennant.
+	parts = tiled(parts)
 	if FLAG_AT.has(model_id):
 		return parts + flag(FLAG_AT[model_id], 1.2)
 	return parts

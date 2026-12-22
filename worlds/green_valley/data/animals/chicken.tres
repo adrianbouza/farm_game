@@ -7,8 +7,8 @@
 script = ExtResource("1")
 id = &"chicken"
 display_name = "Chicken"
-description = "Chickens eat wheat and lay eggs."
-feed_items = Array[StringName]([&"wheat"])
+description = "Chickens eat corn and lay eggs."
+feed_items = Array[StringName]([&"corn"])
 product = ExtResource("2")
 cycle_s = 8
 start_count = 3

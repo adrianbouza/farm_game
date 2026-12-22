@@ -48,7 +48,7 @@ func _init() -> void:
 	_left = _cap(tex, Rect2(0, 0, TEX_H * 0.5, TEX_H))
 	_mid = _cap(tex, Rect2(TEX_H * 0.5, 0, 2, TEX_H))
 	_right = _cap(tex, Rect2(TEX_H * 0.5 + 2, 0, TEX_H * 0.5, TEX_H))
-	_stamp = UiKit.sprite3d(UiKit.tex("stamp_full"), 0.42, 4)
+	_stamp = UiKit.sprite3d(UiKit.stamp_full(), 0.42, 4)
 	_stamp.visible = false
 	_body.add_child(_stamp)
 	_icon = UiKit.sprite3d(null, ICON_SIZE, 3)
@@ -212,5 +212,7 @@ func set_text(text: String, is_full_stamp: bool = false) -> void:
 	for s: Sprite3D in [_left, _mid, _right]:
 		s.visible = not is_full_stamp
 	_stamp.visible = is_full_stamp
+	if is_full_stamp:
+		_stamp.texture = UiKit.stamp_full()
 	_icon.visible = _has_icon and not is_full_stamp
 	_layout()

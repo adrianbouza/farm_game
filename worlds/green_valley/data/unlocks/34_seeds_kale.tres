@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"seeds_kale"
+display_name = "Kale Seeds"
+kind = &"seeds"
+order = 34
+money_cost = 1100
+material_costs = {}
+prerequisites = Array[StringName]([&"bakery", &"land_pendello"])
+target_node = NodePath("")
+heart_cost = 0
+track = &"main"
+description = "Kale seeds in the Warehouse. The Caldo Pot boils kale into caldo."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

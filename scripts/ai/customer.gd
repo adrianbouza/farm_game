@@ -22,6 +22,7 @@ var parcel: PackBox
 var _shelf: Shelf
 var _current_id: StringName
 var _patience: float = 0.0
+var _held_wait: float = 0.0       # seconds at a held, empty shelf
 var _timer: float = 0.0
 var _queue_index: int = -1
 var _bubble: Node3D
@@ -122,6 +123,7 @@ func _next_target() -> void:
 			_shelf = shelf
 			_current_id = id
 			_patience = 0.0
+			_held_wait = 0.0
 			go_to(shelf.customer_position() + Vector3(_side, 0, 0))
 			state = State.TO_SHELF
 			return
@@ -181,6 +183,8 @@ func _tick_shelf(delta: float) -> void:
 	# v5 (6.2): at a shelf the Farm Director holds back, customers wait without losing patience.
 	if not bool(_shelf.get_meta("need_held", false)):
 		_patience += delta
+	else:
+		_held_wait += delta
 	var guard := 0
 	while _timer <= 0.0 and guard < 8:
 		guard += 1
@@ -190,6 +194,7 @@ func _tick_shelf(delta: float) -> void:
 			hands.push(_current_id, _shelf.last_pop_position)
 			wants[_current_id] = int(wants[_current_id]) - 1
 			_patience = 0.0
+			_held_wait = 0.0
 			_timer += Config.CUSTOMER_TAKE_INTERVAL
 			_refresh_bubble()
 			if int(wants[_current_id]) <= 0:
@@ -197,6 +202,27 @@ func _tick_shelf(delta: float) -> void:
 				return
 		else:
 			_timer = 0.2
+	# Play-test 22: ... but not for ever. Needs that show keep their place, and
+	# two workshops nobody can feed kept theirs for good: every empty shelf
+	# stayed held, all seven customers stood at one, each for something the
+	# farm could not make, and none got as far as the carrots on the next
+	# shelf. Nothing sold and no seed could be bought: a dead end. After
+	# CUSTOMER_HELD_WAIT they go for the rest of their list, or home with no
+	# complaint (the wait was never the player's fault).
+	if _held_wait >= Config.CUSTOMER_HELD_WAIT and _shelf.count(_current_id) <= 0:
+		_held_wait = 0.0
+		wants[_current_id] = 0
+		var more := false
+		for id in wants:
+			more = more or int(wants[id]) > 0
+		if basket.is_empty() and not more:
+			wants.clear()
+			state = State.LEAVING
+			go_to(stand.exit_position())
+		else:
+			_refresh_bubble()
+			_next_target()
+		return
 	if _patience >= Adaptive.lever("patience"):
 		# Gave up on this shelf. With an empty basket the customer leaves unhappy;
 		# otherwise they pay for what they already hold.

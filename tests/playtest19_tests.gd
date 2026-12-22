@@ -34,7 +34,7 @@ func _buy(id: StringName, levels: int = 1) -> void:
 func _beds() -> void:
 	print("\n[play-test 19] only the Workers Hut has beds")
 	await t._fresh(1.0)
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut"]:
 		GameState.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)
@@ -63,16 +63,16 @@ func _bags() -> void:
 	for i in f.cell_count():
 		f.dig(i)
 	t.check(Field.BAG_CELLS == 4 and f.count_state(Field.DUG) == 4, "a block has four cells, all dug")
-	t.check(SeedStall.seed_price(&"carrot") == 8 and SeedStall.seed_price(&"wheat") == 12, "a bag costs what four one-cell packets did ($%d carrots, $%d wheat)" % [SeedStall.seed_price(&"carrot"), SeedStall.seed_price(&"wheat")])
+	t.check(SeedStall.seed_price(&"carrot") == 8 and SeedStall.seed_price(&"corn") == 12, "a bag costs what four one-cell packets did ($%d carrots, $%d corn)" % [SeedStall.seed_price(&"carrot"), SeedStall.seed_price(&"corn")])
 	f.compost(0)
 	f.compost(1)
-	t.check(not f.wants_bag(&"wheat") and f.wants_bag(&"carrot") and f.sow(&"wheat") == -1, "a block takes a bag of its own crop only")
+	t.check(not f.wants_bag(&"corn") and f.wants_bag(&"carrot") and f.sow(&"corn") == -1, "a block takes a bag of its own crop only")
 	player.stack.clear()
 	player.stack.push(&"seed_carrot")
 	player.stack.push(&"seed_carrot")
 	t._teleport(f.to_global(f.cell_position(0)))
-	await t._sim(0.5)
-	t.check(f.cell_state(0) == Field.GROWING and f.cell_state(1) == Field.GROWING, "walking onto a composted cell with a bag plants every composted cell of the block")
+	await t._sim(1.2)
+	t.check(f.cell_state(0) == Field.GROWING and f.cell_state(1) == Field.GROWING, "standing in the block with a bag plants every composted cell of the block")
 	t.check(player.stack.count(&"seed_carrot") == 1 and f.seed_left() == 2, "one bag is opened, and seed for two cells stays with the block (%d bags left, seed for %d)" % [player.stack.count(&"seed_carrot"), f.seed_left()])
 	var planted := int(GameState.counters.get("planted", 0))
 	f.compost(2)
@@ -104,16 +104,17 @@ func _pads() -> void:
 		stations[String(p.station().name)] = true
 		if p.pays():
 			outside += 1
-			t.check(p.data.building, "the pad outside the %s pays the building's own upgrade (%s)" % [p.station().title, p.upgrade_id])
+			# (play-test 22: the Stone Mill has one too, for its millstones)
+			t.check(p.data.building or p.upgrade_id == &"stone_mill_speed", "the pad outside the %s pays the building's own upgrade (%s)" % [p.station().title, p.upgrade_id])
 		else:
 			inside += 1
-	t.check(inside == 5 and outside == 2, "five pads inside buildings, two outside for the huts' own stages (%d, %d)" % [inside, outside])
-	var with_inside := ["Farmhouse", "WorkersHut", "SeedHut", "OldBarn", "Counter"]
+	t.check(inside == 5 and outside == 3, "five pads inside buildings, three outside: the huts' own stages and the Stone Mill's (%d, %d)" % [inside, outside])
+	var with_inside := ["Farmhouse", "WorkersHut", "SeedHut", "OldBarn", "Counter", "StoneMillUpgrades"]
 	var extra := []
 	for s: UpgradeStation in t.get_tree().get_nodes_in_group(UpgradeStation.GROUP):
 		if stations.has(String(s.name)) != with_inside.has(String(s.name)):
 			extra.append(String(s.name))
-	t.check(extra.is_empty(), "workshops, hórreos and the Loading Bay have no pad: they are tapped %s" % str(extra))
+	t.check(extra.is_empty(), "the other workshops, hórreos and the Loading Bay have no pad: they are tapped %s" % str(extra))
 	var hut_in := _pad("UpgradePad_Hut")
 	var hut_out := _pad("UpgradePad_HutBuild")
 	var hut := t._node("World/Buildings/HelperHut") as InteriorBuilding
@@ -127,7 +128,7 @@ func _pads() -> void:
 			shown += 1
 	t.check(shown == 0, "no upgrade pad during the first steps (%d)" % shown)
 	G.flags["coach_done"] = true
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(1.2)
@@ -192,7 +193,7 @@ func _stages() -> void:
 	await t._fresh(1.0)
 	var G := GameState
 	G.flags["coach_done"] = true
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"block_3"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut", &"block_3"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.8)

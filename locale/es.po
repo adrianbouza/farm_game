@@ -2776,8 +2776,8 @@ msgid "Kitchen Extension"
 msgstr "Ampliación de cocina"
 
 #: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:17
-msgid "A second floor, a balcony and a flag. A trophy wall shows the product stars; +5% on every sale."
-msgstr "Un segundo piso, un balcón y una bandera. Una pared de trofeos muestra las estrellas de los productos; +5% en cada venta."
+msgid "A second floor, a balcony and a roof of tiles. A trophy wall shows the product stars; +5% on every sale."
+msgstr "Un segundo piso, un balcón y un tejado de tejas. Una pared de trofeos muestra las estrellas de los productos; +5% en cada venta."
 
 #: worlds/green_valley/data/unlocks/39_farmhouse_grand.tres:8
 msgid "Grand Farmhouse"
@@ -3272,8 +3272,8 @@ msgid "The grocer's van takes a mixed load."
 msgstr "La furgoneta del tendero lleva una carga mixta."
 
 #: worlds/green_valley/world.tres:267
-msgid "Rolling fields, a red barn and a river: the farm where it all starts."
-msgstr "Campos ondulados, un granero rojo y un río: la granja donde todo empieza."
+msgid "Rolling fields, an old barn and a river: the farm where it all starts."
+msgstr "Campos ondulados, un granero viejo y un río: la granja donde todo empieza."
 
 msgid "Needs"
 msgstr "Requiere"
@@ -4674,3 +4674,669 @@ msgstr "Los trabajadores se contratan en una plataforma junto a su trabajo: un c
 
 msgid "Workers are hired on a pad beside their work. A Bigger Hut makes room for more."
 msgstr "Los trabajadores se contratan en una plataforma junto a su trabajo. Una Cabaña más grande deja sitio para más."
+
+msgid "Raise the Farm Stand to level 5"
+msgstr "Sube el Puesto de la granja al nivel 5"
+
+msgid "Raise the Farm Stand to level 7"
+msgstr "Sube el Puesto de la granja al nivel 7"
+
+msgid "Build the Farm Shop"
+msgstr "Construye la Tienda de la granja"
+
+msgid "Build the Dairy"
+msgstr "Construye la Quesería"
+
+msgid "Build the Delivery Van"
+msgstr "Construye la Furgoneta de reparto"
+
+msgid "Set up the bread shelf"
+msgstr "Prepara el estante de pan"
+
+msgid "Set up the pie shelf"
+msgstr "Prepara el estante de empanadas"
+
+msgid "Set up the jam shelf"
+msgstr "Prepara el estante de mermelada"
+
+msgid "Set up the egg shelf"
+msgstr "Prepara el estante de huevos"
+
+msgid "Set up the milk shelf"
+msgstr "Prepara el estante de leche"
+
+msgid "Set up the cheese shelf"
+msgstr "Prepara el estante de queso"
+
+msgid "Set up the truffle shelf"
+msgstr "Prepara el estante de trufas"
+
+msgid "Set up the wool shelf"
+msgstr "Prepara el estante de lana"
+
+msgid "Set up the cloth shelf"
+msgstr "Prepara el estante de tela"
+
+msgid "Set up the cake shelf"
+msgstr "Prepara el estante de tartas"
+
+msgid "Your first farm block: four cells of wild ground to dig, compost and plant with carrots."
+msgstr "Tu primera parcela: cuatro celdas de tierra silvestre que cavar, abonar y plantar con zanahorias."
+
+msgid "Reach a 20 harvest combo"
+msgstr "Logra un combo de 20 cosechas"
+
+msgid "First"
+msgstr "Primero"
+
+msgid "Later"
+msgstr "Luego"
+
+msgid "Nothing needs grass now: the farmer leaves it standing."
+msgstr "Ahora nada necesita hierba: el granjero la deja crecer."
+
+msgid "Main menu"
+msgstr "Menú principal"
+
+msgid "This block grows %s"
+msgstr "Esta parcela da %s"
+
+msgid "In: %s"
+msgstr "Entra: %s"
+
+msgid "Out: %s"
+msgstr "Sale: %s"
+
+msgid "everything"
+msgstr "todo"
+
+msgid "none"
+msgstr "ninguno"
+
+msgid "Golden! +%s"
+msgstr "¡Dorada! +%s"
+
+msgid "Tip +%s"
+msgstr "Propina +%s"
+
+msgid "One every"
+msgstr "Uno cada"
+
+msgid "Money"
+msgstr "Dinero"
+
+msgid "Combo x%d! +%s"
+msgstr "¡Combo x%d! +%s"
+
+msgid "Lucky parcel: +%s"
+msgstr "Paquete de la suerte: +%s"
+
+msgid "Rush hour %s  +%d%%"
+msgstr "Hora punta %s  +%d%%"
+
+msgid "Home sweet home!"
+msgstr "¡Hogar, dulce hogar!"
+
+msgid "Wardrobe"
+msgstr "Armario"
+
+msgid "Home you go! +1 heart"
+msgstr "¡A casa! +1 corazón"
+
+msgid "Stand in your farm block to dig its wild ground"
+msgstr "Quédate en tu parcela para cavar su tierra salvaje"
+
+msgid "Stand in the composted block: one bag sows its four cells"
+msgstr "Quédate en la parcela abonada: un saco siembra sus cuatro celdas"
+
+msgid "Stand in the farm block to spread the scraps"
+msgstr "Quédate en la parcela para echar los restos"
+
+msgid "Stand in the block to dig it, come back with four scraps, then with a seed bag: one bag sows the whole block. A block grows the crop on its sign."
+msgstr "Quédate en la parcela para cavarla, vuelve con cuatro restos y luego con un saco de semillas: un saco siembra toda la parcela. Cada parcela da el cultivo de su cartel."
+
+msgid "Stand in a farm block to work it: its four cells are dug, then take one scrap each, then one bag of seed sows them all. A cell gives several harvests, then goes wild again. A block grows one crop: its sign shows which."
+msgstr "Quédate en una parcela para trabajarla: sus cuatro celdas se cavan, luego reciben un resto cada una y después un saco de semillas las siembra todas. Una celda da varias cosechas y luego vuelve a ser salvaje. Una parcela da un solo cultivo: su cartel lo muestra."
+
+msgid "A seed counter gives one bag each time you step onto its mat. One bag sows a whole block: stand in it and its composted cells are sown one after another, the others as soon as they are fed."
+msgstr "Un mostrador de semillas da un saco cada vez que pisas su alfombra. Un saco siembra una parcela entera: quédate en ella y sus celdas abonadas se siembran una tras otra; las demás, en cuanto se abonan."
+
+msgid "A bag of carrot seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de zanahoria. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "A bag of wheat seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de trigo. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "A bag of tomato seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de tomate. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "A bag of pumpkin seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de calabaza. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "A bag of strawberry seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de fresa. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "What next?"
+msgstr "¿Y ahora?"
+
+msgid "Wild berries +%s"
+msgstr "Bayas silvestres +%s"
+
+msgid "Pick up the %s here"
+msgstr "Recoge aquí: %s"
+
+msgid "The pile is full: pick up the %s"
+msgstr "El montón está lleno. Recoge: %s"
+
+msgid "Put the %s on the tray here"
+msgstr "Deja aquí en la bandeja: %s"
+
+msgid "Wait here while the %s is made"
+msgstr "Espera aquí mientras se hace: %s"
+
+msgid "The Cross at the Crossroads"
+msgstr "La cruz del cruce"
+
+msgid "Raise the Cruceiro again"
+msgstr "Vuelve a levantar el cruceiro"
+
+msgid "Cruceiro"
+msgstr "Cruceiro"
+
+msgid "The old cross of the crossroads. Its stones lie in the grass."
+msgstr "La vieja cruz del cruce de caminos. Sus piedras yacen en la hierba."
+
+msgid "Pilgrims on the Way stop at the cross: 2 more customers at a time."
+msgstr "Los peregrinos del Camino paran en la cruz: 2 clientes más a la vez."
+
+msgid "%s seeds are on sale in the Store."
+msgstr "Ya se venden semillas de %s en la tienda."
+
+msgid "Buy carrot seeds: stand on their mat in the Store"
+msgstr "Compra semillas de zanahoria: ponte en su alfombrilla en la tienda"
+
+msgid "Wheat seeds in the Store. The Stone Mill grinds wheat into flour."
+msgstr "Semillas de trigo en la tienda. El molino de piedra muele el trigo en harina."
+
+msgid "Tomato seeds in the Store. The Sauce Kitchen cooks them into sauce."
+msgstr "Semillas de tomate en la tienda. La cocina de salsas las convierte en salsa."
+
+msgid "Pumpkin seeds in the Store. Pumpkins go into the Bakery's pies."
+msgstr "Semillas de calabaza en la tienda. Las calabazas van a las tartas de la panadería."
+
+msgid "Strawberry seeds in the Store. The Jam Cottage turns them into jam."
+msgstr "Semillas de fresa en la tienda. La casita de mermeladas las convierte en mermelada."
+
+msgid "The Store sells its packets cheaper."
+msgstr "La tienda vende sus sobres más baratos."
+
+msgid "Store"
+msgstr "Tienda"
+
+msgid "Buy wheat seeds in the Store"
+msgstr "Compra semillas de trigo en la tienda"
+
+msgid "Buy tomato seeds in the Store"
+msgstr "Compra semillas de tomate en la tienda"
+
+msgid "Buy pumpkin seeds in the Store"
+msgstr "Compra semillas de calabaza en la tienda"
+
+msgid "Buy strawberry seeds in the Store"
+msgstr "Compra semillas de fresa en la tienda"
+
+msgid "Buy %s seeds: stand on their mat in the Store"
+msgstr "Compra semillas de %s: ponte en su alfombrilla en la tienda"
+
+msgid "Build the Store"
+msgstr "Construye la Tienda"
+
+msgid "Mend the Store: the pad by its door"
+msgstr "Arregla la Tienda: la plataforma junto a su puerta"
+
+msgid "Rebuilds the Store: first a roof of thatch, then stone walls and slate, then flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+msgstr "Reconstruye la tienda: primero un tejado de paja, luego muros de piedra y pizarra, luego flores y un banderín. Cada fase deja que sus mejoras de semillas suban tres niveles más."
+
+msgid "The Store sells its seed cheaper."
+msgstr "La tienda vende sus semillas más baratas."
+
+msgid "Stand on its pad to draw water, a bucket at a time."
+msgstr "Párate en su plataforma para sacar agua, cubo a cubo."
+
+msgid "Rebuilds the Warehouse: first a patched roof, then stone walls and a new roof, then a roof of tiles, flowers and a pennant. Each stage lets its seed upgrades go three levels further."
+msgstr "Reconstruye el almacén: primero un tejado remendado, luego muros de piedra y un tejado nuevo, luego un tejado de tejas, flores y un banderín. Cada fase deja que sus mejoras de semillas suban tres niveles más."
+
+msgid "%s seeds are on sale in the Warehouse."
+msgstr "Ya se venden semillas de %s en el almacén."
+
+msgid "Buy carrot seeds: stand on their mat in the Warehouse"
+msgstr "Compra semillas de zanahoria: ponte en su alfombrilla en el almacén"
+
+msgid "Wheat seeds in the Warehouse. The Stone Mill grinds wheat into flour."
+msgstr "Semillas de trigo en el almacén. El molino de piedra muele el trigo en harina."
+
+msgid "Tomato seeds in the Warehouse. The Sauce Kitchen cooks them into sauce."
+msgstr "Semillas de tomate en el almacén. La cocina de salsas las convierte en salsa."
+
+msgid "Pumpkin seeds in the Warehouse. Pumpkins go into the Bakery's pies."
+msgstr "Semillas de calabaza en el almacén. Las calabazas van a las tartas de la panadería."
+
+msgid "Strawberry seeds in the Warehouse. The Jam Cottage turns them into jam."
+msgstr "Semillas de fresa en el almacén. La casita de mermeladas las convierte en mermelada."
+
+msgid "The Warehouse sells its packets cheaper."
+msgstr "El almacén vende sus sobres más baratos."
+
+msgid "Buy wheat seeds in the Warehouse"
+msgstr "Compra semillas de trigo en el almacén"
+
+msgid "Buy tomato seeds in the Warehouse"
+msgstr "Compra semillas de tomate en el almacén"
+
+msgid "Buy pumpkin seeds in the Warehouse"
+msgstr "Compra semillas de calabaza en el almacén"
+
+msgid "Buy strawberry seeds in the Warehouse"
+msgstr "Compra semillas de fresa en el almacén"
+
+msgid "Buy %s seeds: stand on their mat in the Warehouse"
+msgstr "Compra semillas de %s: ponte en su alfombrilla en el almacén"
+
+msgid "Build the Warehouse"
+msgstr "Construye el Almacén"
+
+msgid "Mend the Warehouse: the pad by its door"
+msgstr "Arregla el Almacén: la plataforma junto a su puerta"
+
+msgid "The Warehouse sells its seed cheaper."
+msgstr "El almacén vende sus semillas más baratas."
+
+msgid "%s mended: a roof over it!"
+msgstr "%s: arreglo hecho, ¡ya tiene tejado!"
+
+msgid "Wooden Fences"
+msgstr "Vallas de madera"
+
+msgid "Rail fences and wooden gates"
+msgstr "Vallas de tablas y portillas de madera"
+
+msgid "Takes down the stakes and wire round the farm and puts up rail fences, and hangs wooden gates where the old bed frames were. For the look of it only."
+msgstr "Quita las estacas y el alambre de la granja y pone vallas de tablas, y cuelga portillas de madera donde estaban los somieres viejos. Solo cambia el aspecto."
+
+msgid "Marco moved! %s costs %s now"
+msgstr "¡Marco movido! %s cuesta ahora %s"
+
+msgid "The neighbour saw you! He put the marco back: a fine of %s"
+msgstr "¡El vecino te ha visto! Devolvió el marco a su sitio: multa de %s"
+
+msgid "The neighbour put a marco back: %s"
+msgstr "El vecino devolvió un marco a su sitio: %s"
+
+msgid "Pushed"
+msgstr "Empujado"
+
+msgid "Next push in"
+msgstr "Siguiente empujón en"
+
+msgid "Marco"
+msgstr "Marco"
+
+msgid "The neighbour's boundary stone. Stand beside it to push it into his field: the strip is yours and the field is cheaper to buy. Never while he is near: he fines you and puts it back."
+msgstr "El marco del vecino, la piedra que señala la linde. Ponte a su lado para empujarlo hacia su finca: la franja es tuya y la finca sale más barata. Nunca cuando él esté cerca: te multa y lo devuelve a su sitio."
+
+msgid "The marco can be pushed again in a moment"
+msgstr "El marco se podrá empujar otra vez dentro de un momento"
+
+msgid "Wait until the neighbour walks off, then push his marco"
+msgstr "Espera a que el vecino se aleje y empuja su marco"
+
+msgid "Stand by the marco to push it into the neighbour's field"
+msgstr "Ponte junto al marco para empujarlo hacia la finca del vecino"
+
+msgid "Buy the Warehouse's field: Leira do Pendello"
+msgstr "Compra la finca del Almacén: Leira do Pendello"
+
+msgid "Buy the old copse: Souto Vello"
+msgstr "Compra la arboleda vieja: Souto Vello"
+
+msgid "Buy the Workers Hut's field: Chousa do Medio"
+msgstr "Compra la finca de la Cabaña de trabajadores: Chousa do Medio"
+
+msgid "Move a marco: push the neighbour's stone into his field"
+msgstr "Mueve un marco: empuja la piedra del vecino hacia su finca"
+
+msgid "Buy the field east of the stand: Cortiña de Abaixo"
+msgstr "Compra la finca al este del puesto: Cortiña de Abaixo"
+
+msgid "Buy the mill's meadow: Veiga do Muíño"
+msgstr "Compra el prado del molino: Veiga do Muíño"
+
+msgid "Buy the yard west of the stand: Curro do Pozo"
+msgstr "Compra el patio al oeste del puesto: Curro do Pozo"
+
+msgid "Buy the old house: Casa Vella"
+msgstr "Compra la casa vieja: Casa Vella"
+
+msgid "Buy the track to the Woodlot: Camiño do Monte"
+msgstr "Compra el camino al Bosquecillo: Camiño do Monte"
+
+msgid "Buy the threshing yard: Eira dos Hórreos"
+msgstr "Compra la era: Eira dos Hórreos"
+
+msgid "Buy the long field: Leira Longa"
+msgstr "Compra la finca larga: Leira Longa"
+
+msgid "The neighbour's field with the old warehouse on it, where the seeds are kept."
+msgstr "La finca del vecino con el almacén viejo, donde se guardan las semillas."
+
+msgid "The old copse and the field stones: the first logs and stones."
+msgstr "La arboleda vieja y las piedras del campo: los primeros troncos y piedras."
+
+msgid "The field where the Workers Hut stood."
+msgstr "La finca donde estaba la Cabaña de trabajadores."
+
+msgid "The field east of the stand: room for the stand to grow, and the strawberry beds."
+msgstr "La finca al este del puesto: sitio para que el puesto crezca, y los bancales de fresas."
+
+msgid "The meadow by the river, with the old mill and the footbridge."
+msgstr "El prado junto al río, con el molino viejo y la pasarela."
+
+msgid "The yard west of the stand, with the well: room for the stand to grow, on the way to the old house."
+msgstr "El patio al oeste del puesto, con el pozo: sitio para que el puesto crezca, de camino a la casa vieja."
+
+msgid "The old house and its garden."
+msgstr "La casa vieja y su huerto."
+
+msgid "The threshing yard: hórreos to keep the harvest, and the loading bay."
+msgstr "La era: hórreos para guardar la cosecha, y la zona de carga."
+
+msgid "The track to the Woodlot, past the old barn."
+msgstr "El camino al Bosquecillo, pasando el granero viejo."
+
+msgid "The long field west of yours: the pumpkin beds."
+msgstr "La finca larga al oeste de la tuya: los bancales de calabazas."
+
+msgid "Eh! O meu marco!"
+msgstr "Eh! O meu marco!"
+
+msgid "Leira do Pendello"
+msgstr "Leira do Pendello"
+
+msgid "Souto Vello"
+msgstr "Souto Vello"
+
+msgid "Chousa do Medio"
+msgstr "Chousa do Medio"
+
+msgid "Cortiña de Abaixo"
+msgstr "Cortiña de Abaixo"
+
+msgid "Veiga do Muíño"
+msgstr "Veiga do Muíño"
+
+msgid "Curro do Pozo"
+msgstr "Curro do Pozo"
+
+msgid "Casa Vella"
+msgstr "Casa Vella"
+
+msgid "Eira dos Hórreos"
+msgstr "Eira dos Hórreos"
+
+msgid "Camiño do Monte"
+msgstr "Camiño do Monte"
+
+msgid "Leira Longa"
+msgstr "Leira Longa"
+
+msgid "The neighbour saw you! A fine of %s"
+msgstr "¡El vecino te ha visto! Multa de %s"
+
+msgid "Wait until the neighbour looks away, then push his marco"
+msgstr "Espera a que el vecino mire hacia otro lado y empuja su marco"
+
+msgid "The neighbour's boundary stone. Stand beside it to push it into his field: the strip is yours and the field is cheaper to buy. Push only while he looks away: if he sees you he fines you, and he keeps watch for a while."
+msgstr "El marco del vecino, la piedra que señala la linde. Ponte a su lado para empujarlo hacia su finca: la franja es tuya y la finca sale más barata. Empuja solo cuando mire hacia otro lado: si te ve te multa, y se queda vigilando un buen rato."
+
+msgid "Ladrón de leiras!"
+msgstr "Ladrón de leiras!"
+
+msgid "Que te vin, larpeiro!"
+msgstr "Que te vin, larpeiro!"
+
+msgid "Iso é meu dende o meu avó!"
+msgstr "Iso é meu dende o meu avó!"
+
+msgid "Deixa o marco quedo!"
+msgstr "Deixa o marco quedo!"
+
+msgid "Vou chamar ó alcalde!"
+msgstr "Vou chamar ó alcalde!"
+
+msgid "Hei de pór un can!"
+msgstr "Hei de pór un can!"
+
+msgid "Arre demo! Outra vez?"
+msgstr "Arre demo! Outra vez?"
+
+msgid "Outra vez ti?!"
+msgstr "Outra vez ti?!"
+
+msgid "Xa che dixen que non!"
+msgstr "Xa che dixen que non!"
+
+msgid "Quen moveu isto?!"
+msgstr "Quen moveu isto?!"
+
+msgid "Isto non estaba aquí..."
+msgstr "Isto non estaba aquí..."
+
+msgid "Así! No seu sitio."
+msgstr "Así! No seu sitio."
+
+msgid "E que non se mova!"
+msgstr "E que non se mova!"
+
+msgid "Bah..."
+msgstr "Bah..."
+
+msgid "Será mellor ir sachar."
+msgstr "Será mellor ir sachar."
+
+msgid "Ai, que canseira."
+msgstr "Ai, que canseira."
+
+msgid "Buy this field first: %s"
+msgstr "Compra primero esta finca: %s"
+
+msgid "Corn"
+msgstr "Maíz"
+
+msgid "Potato"
+msgstr "Patata"
+
+msgid "Kale"
+msgstr "Berza"
+
+msgid "Caldo"
+msgstr "Caldo gallego"
+
+msgid "Empanada"
+msgstr "Empanada"
+
+msgid "Kale and potato broth, hot from the pot."
+msgstr "Caldo de berzas y patatas, caliente del pote."
+
+msgid "A potato empanada in its golden crust. Customers queue for it."
+msgstr "Una empanada de patata con su corteza dorada. Los clientes hacen cola por ella."
+
+msgid "Ground corn. Sold as it is or baked."
+msgstr "Maíz molido. Se vende tal cual o se hornea."
+
+msgid "The best-selling raw crop. Boiled into caldo."
+msgstr "El cultivo crudo más vendido. Se cuece para hacer caldo."
+
+msgid "Slow to grow and valuable. They go into empanadas."
+msgstr "Tardan en crecer y valen mucho. Van a las empanadas."
+
+msgid "Corn Seeds"
+msgstr "Semillas de maíz"
+
+msgid "A bag of corn seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de maíz. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "Kale Seeds"
+msgstr "Semillas de berza"
+
+msgid "A bag of kale seeds. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de semillas de berza. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "Seed Potatoes"
+msgstr "Patatas de siembra"
+
+msgid "A bag of seed potatoes. Stand in a composted block: one bag sows its four cells."
+msgstr "Un saco de patatas de siembra. Quédate en una parcela abonada: un saco siembra sus cuatro celdas."
+
+msgid "Buy corn seeds"
+msgstr "Compra semillas de maíz"
+
+msgid "Chickens eat corn and lay eggs."
+msgstr "Las gallinas comen maíz y ponen huevos."
+
+msgid "Corn and flour"
+msgstr "Maíz y harina"
+
+msgid "Potatoes and the Bakery"
+msgstr "Patatas y Panadería"
+
+msgid "Kale and caldo"
+msgstr "Berzas y caldo"
+
+msgid "Caldo to the shelf"
+msgstr "Caldo al estante"
+
+msgid "Corn feeds the Stone Mill and the chickens."
+msgstr "El maíz alimenta el molino de piedra y a las gallinas."
+
+msgid "Kale is the most valuable crop."
+msgstr "Las berzas son el cultivo más valioso."
+
+msgid "Potatoes are slow to grow and worth the wait."
+msgstr "Las patatas tardan en crecer, pero la espera merece la pena."
+
+msgid "Buy corn seeds in the Warehouse"
+msgstr "Compra semillas de maíz en el almacén"
+
+msgid "Set up the corn shelf"
+msgstr "Prepara el estante de maíz"
+
+msgid "Buy seed potatoes in the Warehouse"
+msgstr "Compra patatas de siembra en el almacén"
+
+msgid "Set up the potato shelf"
+msgstr "Prepara el estante de patatas"
+
+msgid "Learn the empanada recipe"
+msgstr "Aprende la receta de la empanada"
+
+msgid "Set up the empanada shelf"
+msgstr "Prepara el estante de empanadas"
+
+msgid "Buy kale seeds in the Warehouse"
+msgstr "Compra semillas de berza en el almacén"
+
+msgid "Set up the kale shelf"
+msgstr "Prepara el estante de berzas"
+
+msgid "Build the Caldo Room"
+msgstr "Construye la sala del caldo"
+
+msgid "Build the Caldo Pot"
+msgstr "Construye el Pote del caldo"
+
+msgid "Set up the caldo shelf"
+msgstr "Prepara el estante de caldo"
+
+msgid "Boils kale into caldo."
+msgstr "Cuece las berzas hasta hacer caldo."
+
+msgid "Bakes potato empanadas."
+msgstr "Hornea empanadas de patata."
+
+msgid "Grinds corn into flour."
+msgstr "Muele el maíz hasta hacer harina."
+
+msgid "Corn seeds in the Warehouse. The Stone Mill grinds corn into flour."
+msgstr "Semillas de maíz en el almacén. El molino de piedra muele el maíz en harina."
+
+msgid "Corn Shelf"
+msgstr "Estante de maíz"
+
+msgid "The field east of the stand: room for the stand to grow, and the kale beds."
+msgstr "La finca al este del puesto: sitio para que el puesto crezca, y los bancales de berzas."
+
+msgid "The long field west of yours: the potato beds."
+msgstr "La finca larga al oeste de la tuya: los bancales de patatas."
+
+msgid "Corn Harvester"
+msgstr "Cosechador de maíz"
+
+msgid "Seed potatoes in the Warehouse. Potatoes go into the Bakery's empanadas."
+msgstr "Patatas de siembra en el almacén. Las patatas van a las empanadas de la panadería."
+
+msgid "Potato Shelf"
+msgstr "Estante de patatas"
+
+msgid "Empanada Shelf"
+msgstr "Estante de empanadas"
+
+msgid "Potato Harvester"
+msgstr "Cosechador de patatas"
+
+msgid "Kale seeds in the Warehouse. The Caldo Pot boils kale into caldo."
+msgstr "Semillas de berza en el almacén. El Pote del caldo cuece las berzas hasta hacer caldo."
+
+msgid "Kale Shelf"
+msgstr "Estante de berzas"
+
+msgid "Caldo Room"
+msgstr "Sala del caldo"
+
+msgid "The last corner of the Farmhouse, where the garden was: a stone room for the Caldo Pot and its stove. The house is a square now."
+msgstr "La última esquina de la casa de la granja, donde estaba el huerto: una sala de piedra para el Pote del caldo y su fogón. Ahora la casa es un cuadrado."
+
+msgid "Caldo Pot"
+msgstr "Pote del caldo"
+
+msgid "Caldo Shelf"
+msgstr "Estante de caldo"
+
+msgid "Kale Harvester"
+msgstr "Cosechador de berzas"
+
+msgid "Runner: Caldo Pot"
+msgstr "Corredor: Pote del caldo"
+
+msgid "Three chickens. Give them corn and water, collect eggs."
+msgstr "Tres gallinas. Dales maíz y agua, y recoge los huevos."
+
+msgid "Faster Caldo Pot"
+msgstr "Pote del caldo más rápido"
+
+msgid "Oil the machines and train the hands: the Caldo Pot works faster."
+msgstr "Engrasa las máquinas y entrena a la gente: el Pote del caldo trabaja más rápido."
+
+msgid "Empanada Recipe"
+msgstr "Receta de empanada"
+
+msgid "Bake empanadas"
+msgstr "Hornea empanadas"
+
+msgid "A potato and a sack of flour make an empanada. Customers queue for it."
+msgstr "Una patata y un saco de harina hacen una empanada. Los clientes hacen cola por ella."
+
+msgid "The Farmhouse's caldo room, where the Caldo Pot stands on its stove. Its east door is the house's front door."
+msgstr "La sala del caldo de la casa de la granja, donde está el Pote del caldo sobre su fogón. Su puerta este es la puerta principal de la casa."
+
+msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
+msgstr "El hogar: una vieja casita de piedra con su fuego, donde irá el telar. A su alrededor se construyen una cocina, un horno y una sala del caldo."

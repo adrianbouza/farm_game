@@ -124,7 +124,7 @@ func _farm_bins() -> void:
 		var pad := bin.to_global(bin.access_offset)
 		var pile := bin.scraps.global_position
 		var mid := bin.global_position
-		t.check(bin.side_pad and absf(pad.x - mid.x) < 0.1 and absf(pile.x - mid.x) < 0.1 and pad.z < mid.z and pile.z > mid.z,
+		t.check(absf(pad.x - mid.x) < 0.1 and absf(pile.x - mid.x) < 0.1 and pad.z < mid.z and pile.z > mid.z,
 			"%s: pad to the north, scraps to the south, in one row" % name)
 		var nearest := INF
 		for f: Field in t.get_tree().get_nodes_in_group("fields"):

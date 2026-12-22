@@ -10,6 +10,7 @@ func _ready() -> void:
 	GameState.load_world()
 	SaveManager.current_slot = 1
 	SaveManager.delete_slot(1)
+	GameState.land_all = true          # (play-test 23: the whole map, as these checks were written for)
 	GameState.reset_state()
 	var main: Node3D = (load("res://worlds/green_valley/map.tscn") as PackedScene).instantiate()
 	add_child(main)

@@ -3,10 +3,15 @@ extends Node3D
 ## Play-test 4: one block of the farmland (play-test 14: 2 x 2 big cells, was
 ## 3 x 3 small ones: nine of everything was tedious). Every cell goes round
 ## the same small cycle, whatever is planted in it:
-##   1. dig it (stand on wild ground a moment),
-##   2. add scraps (walk over the dug cell carrying Scraps),
-##   3. plant seeds (walk over a composted cell carrying a seed bag: play-test
-##      19, one bag sows the block's four cells, see `sow`).
+##   1. dig it,
+##   2. add scraps (one a cell),
+##   3. plant seeds (play-test 19: one bag sows the block's four cells, see
+##      `sow`).
+## Play-test 21: the farmer works a block as one, standing anywhere in it: the
+## cells are dug one after another, then take the scraps carried, then the
+## seed, a moment each (Config.DIG_TIME, SPREAD_TIME, SOW_TIME); nobody goes
+## from cell to cell any more (see Player._tend). Once a bag is opened the
+## block is sown whether the farmer stays or not (`_finish_sowing`).
 ## The crop then grows, is harvested and grows back a few times
 ## (Config.CELL_HARVESTS plus the Hardy Seeds upgrade) before the cell is
 ## worn out and goes back to wild ground. Any crop can grow in any cell.
@@ -31,12 +36,13 @@ const PITCH := 1.5
 const YIELD := 2
 ## The block's planted square, in metres (what other code calls its size).
 const SIZE := GRID * PITCH
-const COL_BASE := Color("cdb98a")
-const COL_WILD := Color("b8c27a")
-const COL_WILD_D := Color("9fb066")
-const COL_DUG := Color("b57a45")
-const COL_FED := Color("6b4428")
-const COL_EDGE := Color("8c6a45")
+# (Play-test 22: darker, as the grass and the earth round them are.)
+const COL_BASE := Color("a98c62")
+const COL_WILD := Color("88a857")
+const COL_WILD_D := Color("6f9146")
+const COL_DUG := Color("8b5c36")
+const COL_FED := Color("4e3220")
+const COL_EDGE := Color("6b5035")
 ## Play-test 8: height of the crop's picture on the block's sign (was 0.44 m).
 const SIGN_ICON := 0.78
 ## Play-test 11: soil levels. Extra harvests per planting at each level (the
@@ -66,8 +72,16 @@ var _golden: PackedByteArray = PackedByteArray()
 var _yaws: PackedFloat32Array = PackedFloat32Array()
 ## Digging progress of each wild cell (seconds stood on it).
 var _dig: PackedFloat32Array = PackedFloat32Array()
-var _soil: Array[MultiMesh] = []           # by state: wild, dug, fed (growing and ripe use fed)
-var _plants: Dictionary = {}               # crop id -> [sprout, ripe, golden] MultiMesh
+var _soil: Array[MultiMeshInstance3D] = [] # by state: wild, dug, fed (growing and ripe use fed)
+var _plants: Dictionary = {}               # crop id -> [sprout, ripe, golden] MultiMeshInstance3D
+## What each cell shows: the crop and 0 sprout, 1 ripe, 2 golden (NO_PLANT: nothing),
+## and how its plants stand. A crop's mesh holds only the cells that show it,
+## packed at the front, and is hidden when none does (review of December 2026:
+## every block used to send all fifteen meshes to the GPU, shrunk to nothing).
+const NO_PLANT := 255
+var _shown_crop: Array[StringName] = []
+var _shown: PackedByteArray = PackedByteArray()
+var _bases: Array[Basis] = []
 var _ripe_count: int = 0
 var _sign: Node3D
 var _sign_icon: Sprite3D
@@ -263,13 +277,23 @@ func wants_bag(crop_id: StringName) -> bool:
 	return GameState.crops.has(crop_id) and accepts(crop_id) and seed_left() == 0 and count_state(FED) > 0
 
 
+## Play-test 21: opens a bag of `crop_id` on the block without planting
+## anything yet (the farmer then sows the cells one by one, `use_seed`).
+## False if the bag is of no use here; it is then not opened.
+func open_bag(crop_id: StringName) -> bool:
+	if not wants_bag(crop_id):
+		return false
+	state()["seed"] = BAG_CELLS
+	state()["seed_crop"] = String(crop_id)
+	_sow_idle = 0.0
+	return true
+
+
 ## Opens a bag of `crop_id` on the block. Returns the cells planted at once
 ## (-1 if the bag is of no use here; it is then not opened).
 func sow(crop_id: StringName) -> int:
-	if not wants_bag(crop_id):
+	if not open_bag(crop_id):
 		return -1
-	state()["seed"] = BAG_CELLS
-	state()["seed_crop"] = String(crop_id)
 	var n := 0
 	for i in cell_count():
 		if use_seed(i):
@@ -287,6 +311,7 @@ func use_seed(i: int) -> bool:
 		state()["seed"] = 0
 		return false
 	state()["seed"] = left - 1
+	_sow_idle = 0.0
 	return true
 
 
@@ -364,7 +389,7 @@ func _harvest(i: int) -> StringName:
 		GameState.bump("golden")
 		var bonus := GameState.price_of(id) * (Config.GOLDEN_VALUE_MULT - 1) * YIELD
 		GameState.add_money(bonus)
-		Fx.float_text("Golden! +" + GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
+		Fx.float_text("Golden! +%s" % GameState.format_money(bonus), last_harvest_position + Vector3(0, 1.4, 0), Color("ffe066"))
 		Fx.sparkle(last_harvest_position)
 		AudioManager.play("kaching", 1.4, -8.0)
 	if not regrows():
@@ -486,6 +511,27 @@ static func owned(tree: SceneTree) -> Array[Field]:
 	return out
 
 
+## Play-test 21: the cell in state `s` nearest to a world point (-1 if the
+## block has none): the one the farmer standing in the block works next.
+func nearest_in_state(s: int, world_pos: Vector3) -> int:
+	var best := -1
+	var best_d := INF
+	for i in _state.size():
+		if _state[i] != s:
+			continue
+		var d := to_global(cell_position(i)).distance_squared_to(world_pos)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## The owned block a world point is on (null if none).
+static func block_under(tree: SceneTree, world_pos: Vector3) -> Field:
+	var hit := cell_under(tree, world_pos)
+	return null if hit.is_empty() else hit[0] as Field
+
+
 ## The owned block and cell under a world point ([] if none).
 static func cell_under(tree: SceneTree, world_pos: Vector3) -> Array:
 	for f in owned(tree):
@@ -593,8 +639,28 @@ func _save_state() -> void:
 	state()["cells"] = cells
 
 
+## Play-test 21: seconds since a cell of this block was last sown. An opened
+## bag is cast: if the farmer walks off before every composted cell is sown,
+## the block sows the rest by itself, a little slower (SELF_SOW x SOW_TIME a
+## cell), so no block is ever left half sown with nothing to show for it.
+const SELF_SOW := 1.6
+var _sow_idle: float = 0.0
+
+
+func _finish_sowing(delta: float) -> void:
+	if seed_left() <= 0:
+		return
+	var i := _state.find(FED)
+	if i == -1:
+		return
+	_sow_idle += delta
+	if _sow_idle >= Config.SOW_TIME * SELF_SOW and use_seed(i):
+		Fx.dust(to_global(cell_position(i)))
+
+
 # ---------------------------------------------------------------- growing
 func _process(delta: float) -> void:
+	_finish_sowing(delta)
 	for i in _state.size():
 		if _state[i] != GROWING:
 			continue
@@ -662,6 +728,10 @@ func _build_visuals() -> void:
 	var looks := [[wild, "farm_cell_wild"], [dug, "farm_cell_dug"], [fed, "farm_cell_fed"]]
 	for look: Array in looks:
 		_soil.append(_multimesh(K.build(look[0], look[1]), "toon", false))
+	_shown.resize(cell_count())
+	_shown.fill(NO_PLANT)
+	_shown_crop.resize(cell_count())
+	_bases.resize(cell_count())
 	for crop: CropData in GameState.crops.values():
 		var ripe := _scene_mesh(crop.ripe_scene)
 		var n := CLUSTER.size()
@@ -669,7 +739,7 @@ func _build_visuals() -> void:
 			_multimesh(ripe, "sway", true, n), _multimesh(ripe, "gold", true, n)]
 
 
-func _multimesh(mesh: Mesh, material: String, shadow: bool, per_cell: int = 1) -> MultiMesh:
+func _multimesh(mesh: Mesh, material: String, shadow: bool, per_cell: int = 1) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -679,8 +749,9 @@ func _multimesh(mesh: Mesh, material: String, shadow: bool, per_cell: int = 1) -
 	mmi.material_override = MeshKit.material(material)
 	if not shadow:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visible = false          # until a cell shows it
 	add_child(mmi)
-	return mm
+	return mmi
 
 
 func _update_cell(i: int) -> void:
@@ -690,8 +761,12 @@ func _update_cell(i: int) -> void:
 	var s := _state[i]
 	var soil := mini(s, FED)
 	for k in _soil.size():
-		_soil[k].set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(PITCH, 1.0, PITCH)), ground) if k == soil else hidden)
-	var show := -1           # 0 sprout, 1 ripe, 2 golden
+		_soil[k].multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(PITCH, 1.0, PITCH)), ground) if k == soil else hidden)
+		var used := false
+		for c in _state.size():
+			used = used or mini(_state[c], FED) == k
+		_soil[k].visible = used
+	var show := NO_PLANT     # 0 sprout, 1 ripe, 2 golden
 	var basis := Basis(Vector3.UP, _yaws[i]).scaled(Vector3.ONE * PLANT_SCALE)
 	if s == RIPE:
 		show = 2 if _golden[i] == 1 else 1
@@ -703,14 +778,43 @@ func _update_cell(i: int) -> void:
 			basis = basis.scaled(Vector3.ONE * lerpf(0.3, 1.0, k))
 		else:
 			show = 0
+	if show != NO_PLANT and not _plants.has(_crop[i]):
+		show = NO_PLANT
+	var was := _shown[i]
+	var was_crop := _shown_crop[i]
+	_shown[i] = show
+	_shown_crop[i] = _crop[i]
+	_bases[i] = basis
+	if was != NO_PLANT and (was != show or was_crop != _crop[i]):
+		_pack_plants(was_crop, was)
+	if show != NO_PLANT:
+		_pack_plants(_crop[i], show)
+
+
+## Lays out one crop's mesh (sprout, ripe or golden): the cells that show it,
+## at the front of the MultiMesh; the rest is not drawn.
+func _pack_plants(crop_id: StringName, look: int) -> void:
+	var mmi: MultiMeshInstance3D = (_plants[crop_id] as Array)[look]
+	var mm := mmi.multimesh
 	var n := CLUSTER.size()
-	for crop_id: StringName in _plants:
-		var mms: Array = _plants[crop_id]
-		for k in 3:
-			var on := crop_id == _crop[i] and k == show
-			for j in n:
-				var b := basis.rotated(Vector3.UP, j * 2.1) if on else basis
-				(mms[k] as MultiMesh).set_instance_transform(i * n + j, Transform3D(b, pos + CLUSTER[j]) if on else hidden)
+	var slot := 0
+	for i in _shown.size():
+		if _shown[i] != look or _shown_crop[i] != crop_id:
+			continue
+		var pos := cell_position(i)
+		for j in n:
+			mm.set_instance_transform(slot * n + j, Transform3D(_bases[i].rotated(Vector3.UP, j * 2.1), pos + CLUSTER[j]))
+		slot += 1
+	mm.visible_instance_count = slot * n
+	mmi.visible = slot > 0
+
+
+## Plants drawn for a crop's look (0 sprout, 1 ripe, 2 golden): tests and tools.
+func plants_drawn(crop_id: StringName, look: int) -> int:
+	if not _plants.has(crop_id):
+		return 0
+	var mmi: MultiMeshInstance3D = (_plants[crop_id] as Array)[look]
+	return mmi.multimesh.visible_instance_count if mmi.visible else 0
 
 
 static func _scene_mesh(scene: PackedScene) -> Mesh:
@@ -763,7 +867,7 @@ func _info() -> Dictionary:
 	var how := "Crops here regrow on their own: a planted cell never needs digging again." if regrows() else \
 		"Crops grow back %d times before the cell needs digging again. Improve the soil for more harvests, and at the top level the crops regrow on their own." % harvests_here()
 	return {"title": "Farm Block %d" % block, "icon": UiKit.item_icon(&"seed_carrot"),
-		"description": tr("Stand on wild ground to dig it, walk over it with scraps, then with a seed bag: one bag sows the whole block. A block grows the crop on its sign.") + " " + tr(how),
+		"description": tr("Stand in the block to dig it, come back with four scraps, then with a seed bag: one bag sows the whole block. A block grows the crop on its sign.") + " " + tr(how),
 		"rows": rows_out, "buttons": buttons}
 
 

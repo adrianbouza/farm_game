@@ -9,7 +9,7 @@ const STEEL := Color("c8c8c8")
 const STEEL_D := Color("8a8f98")
 const INK := Color("3a2616")
 
-const IDS := ["prop_sickle", "prop_bag", "prop_pencil", "prop_bucket", "prop_axe", "prop_pickaxe", "prop_hammer", "prop_dolly", "prop_crate"]
+const IDS := ["prop_sickle", "prop_bag", "prop_pencil", "prop_bucket", "prop_axe", "prop_pickaxe", "prop_hammer", "prop_dolly", "prop_crate", "prop_hoe"]
 
 
 static func v(x: float, y: float, z: float) -> Vector3:
@@ -39,6 +39,11 @@ static func parts(id: String) -> Array:
 		"prop_axe":
 			return [K.cyl(0.028, 0.034, 0.7, v(0, 0.25, 0), WOOD, v(0, 0, 0), 8), K.box(v(0.2, 0.17, 0.045), v(0.1, 0.53, 0), STEEL),
 				K.box(v(0.06, 0.2, 0.05), v(0.2, 0.53, 0), Color("f1f1f1")), K.box(v(0.09, 0.12, 0.06), v(0, 0.53, 0), Color("e23b32"))]
+		"prop_hoe":
+			# Play-test 21: the farmer's hoe: a long handle, the blade square
+			# to it (it points down when the tool is held out of the fist).
+			return [K.cyl(0.026, 0.032, 0.86, v(0, 0.3, 0), WOOD, v(0, 0, 0), 8), K.box(v(0.07, 0.07, 0.09), v(0, 0.72, 0.02), STEEL_D),
+				K.box(v(0.2, 0.035, 0.2), v(0, 0.72, 0.13), STEEL), K.box(v(0.2, 0.036, 0.04), v(0, 0.72, 0.225), Color("f1f1f1"))]
 		"prop_pickaxe":
 			var p: Array = [K.cyl(0.028, 0.034, 0.72, v(0, 0.26, 0), WOOD, v(0, 0, 0), 8), K.box(v(0.1, 0.09, 0.07), v(0, 0.6, 0), STEEL_D)]
 			for s: float in [-1.0, 1.0]:

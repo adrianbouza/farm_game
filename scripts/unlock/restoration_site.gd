@@ -86,12 +86,17 @@ func _ready() -> void:
 	box.size = Vector3(clampf(aabb.size.x, 1.0, 12.0), 2.0, clampf(aabb.size.z, 1.0, 12.0))
 	shape.shape = box
 	shape.position = Vector3(aabb.get_center().x, 1.0, aabb.get_center().z)
+	_body_box = [box.size, shape.position]
 	_body.add_child(shape)
 	add_child(_body)
 	if not solid:
 		_body.collision_layer = 0
 	_sign = UiKit.label3d(data.display_name, 46)
 	_sign.position = Vector3(aabb.get_center().x, minf(aabb.size.y, 4.5) + 0.7, aabb.get_center().z)
+	# (play-test 22: over the top of something tall and slim, such as the
+	# Cruceiro's cross, not across it)
+	if aabb.size.y > 5.0 and aabb.size.x < 4.0:
+		_sign.position.y = aabb.size.y + 0.55
 	add_child(_sign)
 	_build_pad()
 	Tappable.attach(self, Vector3(maxf(aabb.size.x, 2.0), 2.4, maxf(aabb.size.z, 2.0)), _info, Vector3(aabb.get_center().x, 0, aabb.get_center().z))
@@ -250,7 +255,9 @@ func _split_pieces() -> void:
 
 ## The restorations that start as a stone ruin, and its plan. (Not the Old
 ## Barn: it is the farm's wooden building, and so is what is left of it.)
-const STONE_RUINS := {"sawmill": "square", "kiln": "round", "windmill": "round", "train_station": "square"}
+## (Play-test 22: "windmill" is the Cruceiro; a cross leaves no walls, only its
+## steps and what fell from them.)
+const STONE_RUINS := {"sawmill": "square", "kiln": "round", "windmill": "cross", "train_station": "square"}
 
 ## Grey, broken version of the building: its lowest parts plus some rubble.
 ## With a start model: only a neat pile of old boards and stones beside it.
@@ -271,12 +278,11 @@ func _ruin_parts() -> Array:
 		var box := MeshKit.build(src, "model_" + data.model).get_aabb()
 		var salt := hash(String(data.id)) % 71
 		var hi := clampf(box.size.y * 0.5, 1.5, 2.4)
+		if STONE_RUINS[String(data.id)] == "cross":
+			return BuildingLook.cross_ruin(salt)
 		if STONE_RUINS[String(data.id)] == "round":
 			return BuildingLook.round_ruin(clampf(minf(box.size.x, box.size.z) * 0.5, 1.1, 2.2), hi, salt)
-		var w := clampf(box.size.x, 2.4, 7.0)
-		var d := clampf(box.size.z, 2.4, 5.5)
-		var c := box.get_center()
-		return BuildingLook.ruin(Rect2(c.x - w * 0.5, c.z - d * 0.5, w, d), hi, salt)
+		return BuildingLook.ruin(_ruin_rect()[0], hi, salt)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(data.id))
 	var top := 0.1
@@ -351,6 +357,8 @@ func _reveal(animate: bool) -> void:
 			tw.tween_property(mi, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			AudioManager.play("thud", randf_range(0.8, 1.0), -5.0)
 		_shown += 1
+	_fit_body()
+	_shape_body()
 
 
 ## Play-test 12: a finished building walked into (the Train Station) collides
@@ -380,12 +388,106 @@ func floor_height(world_pos: Vector3) -> float:
 	return ModelsV2.floor_height(data.model, to_local(world_pos))
 
 
+## Play-test 22: what stops the farmer at a stone ruin with walls (the
+## Sawmill's, the Train Station's). One box the size of the finished building
+## stood there from the start: round the Station's ruin, whose doorway and
+## floor lie open, it was an invisible wall, 10 m wide with the platform, that
+## reached over most of the pad the works are paid on.
+##  - untouched: the ruin's standing walls (it is walked into);
+##  - being built, a building that is walked into when finished (the
+##    Station): its walls, as when it is done;
+##  - being built, any other: the one box.
+var _body_mode: String = "box"
+var _body_box: Array = []       # [size, middle] of the one box
+
+func _shape_body() -> void:
+	if _done or tidy_start or start_model != "" or _body.has_meta("custom") or _body_box.is_empty():
+		return
+	if String(STONE_RUINS.get(String(data.id), "")) != "square":
+		return
+	var first: Array = _pieces[0] if not _pieces.is_empty() else []
+	var started := stage() > 1 or int(floor(stage_progress() * first.size() + 0.0001)) > 0
+	var walls: Array = ModelsV2.colliders(data.model)
+	var mode := "ruin" if not started else ("walls" if not walls.is_empty() else "box")
+	if mode == _body_mode:
+		return
+	_body_mode = mode
+	var shapes: Array = []
+	match mode:
+		"ruin":
+			var r := _ruin_rect()
+			for b: Array in BuildingLook.ruin_blocks(r[0], Vector2(-1, -1), r[1], 0.5, r[2]):
+				shapes.append([b[0], Transform3D(Basis(), b[1])])
+		"walls":
+			shapes = walls
+		_:
+			shapes = [[_body_box[0], Transform3D(Basis(), _body_box[1])]]
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	for part: Array in shapes:
+		var shape := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = part[0]
+		shape.shape = b
+		shape.transform = part[1]
+		_body.add_child(shape)
+	if is_inside_tree():
+		get_tree().call_group("main", "rebake_navigation")
+
+
+## The footprint, the height and the salt of a square stone ruin (see _ruin_parts).
+func _ruin_rect() -> Array:
+	var box := MeshKit.build(Models.parts(data.model), "model_" + data.model).get_aabb()
+	var w := clampf(box.size.x, 2.4, 7.0)
+	var d := clampf(box.size.z, 2.4, 5.5)
+	var c := box.get_center()
+	return [Rect2(c.x - w * 0.5, c.z - d * 0.5, w, d), clampf(box.size.y * 0.5, 1.5, 2.4), hash(String(data.id)) % 71]
+
+
 func _set_body(on: bool) -> void:
-	_body.collision_layer = 1 if on and solid else 0
+	var layer := 1 if on and solid else 0
 	# Main hides and shows gated nodes by saving and restoring their layers:
 	# keep that copy in step, or a restored site's body would come back.
 	if _body.has_meta("orig_layer"):
-		_body.set_meta("orig_layer", _body.collision_layer)
+		_body.set_meta("orig_layer", layer)
+		if not is_visible_in_tree():
+			return      # hidden: the body comes back with the site
+	_body.collision_layer = layer
+
+
+## Works that start as a pile of boards (the Farmhouse's, in its garden) have
+## nothing standing in them at first, and their body was the size of the
+## finished works: an invisible wall beside the garden's bin. The body is
+## off until the first piece is up, and then wraps only what stands.
+var _nav_mark: Array = []       # what the navigation mesh was last baked with
+
+func _fit_body() -> void:
+	if _done or not tidy_start or start_model != "" or _body.has_meta("custom"):
+		return
+	var box := AABB()
+	var any := false
+	for c in _built.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.is_queued_for_deletion():
+			continue
+		box = box.merge(mi.get_aabb()) if any else mi.get_aabb()
+		any = true
+	_set_body(any)
+	var mark: Array = [false]
+	if any:
+		var shape := _body.get_child(0) as CollisionShape3D
+		(shape.shape as BoxShape3D).size = Vector3(maxf(box.size.x, 0.4), 2.0, maxf(box.size.z, 0.4))
+		shape.position = Vector3(box.get_center().x, 1.0, box.get_center().z)
+		mark = [true, (shape.shape as BoxShape3D).size.snapped(Vector3.ONE * 0.25), shape.position.snapped(Vector3.ONE * 0.25)]
+	# Play-test 22: the paths know about it. The body grew with the works and
+	# the navigation mesh was never baked again: workers (and the pacing bot)
+	# walked into the first walls of the Farmhouse and stood there.
+	if mark != _nav_mark:
+		var first := _nav_mark.is_empty()
+		_nav_mark = mark
+		if is_inside_tree() and not (first and not any):
+			get_tree().call_group("main", "rebake_navigation")
 
 
 func _build_pad() -> void:

@@ -7,6 +7,8 @@ extends Node3D
 @export var home_rect: Rect2 = Rect2(-14, -4, 28, 22)
 ## Areas that are always in bounds (the commons south of the road).
 @export var extra_rects: Array[Rect2] = []
+## The parcel each extra area is reached from (play-test 23).
+@export var extra_land: Array[StringName] = []
 
 const DISTANCE := 70.0
 const NEAR := 30.0
@@ -52,9 +54,14 @@ func _ready() -> void:
 
 
 func _update_bounds() -> void:
-	_bounds = home_rect
-	for r in extra_rects:
-		_bounds = _bounds.merge(r)
+	# Play-test 23: the camera stays on the farm's own land, and looks a
+	# little way past its boundary ("the camera stops a little past your own
+	# boundary"); an extra area counts once its parcel is bought.
+	var land := Land.current
+	_bounds = home_rect if land == null else land.view_rect().grow(Land.VIEW_MARGIN + 1.0)
+	for i in extra_rects.size():
+		if land == null or i >= extra_land.size() or Land.owns(extra_land[i]):
+			_bounds = _bounds.merge(extra_rects[i])
 	for g: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
 		if g.is_open:
 			_bounds = _bounds.merge(g.view_rect())

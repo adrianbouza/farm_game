@@ -85,7 +85,7 @@ func _stone_farm() -> void:
 	t.check(before != null and before.is_visible_in_tree() and before.get_aabb().size.y > 1.0 and before.get_aabb().size.y < 2.6 and mill0 != null,
 		"before the Workers Hut and the Stone Mill are paid for, their ruins lie there, one corner standing (%.1f m)" % (before.get_aabb().size.y if before != null else 0.0))
 	t.check(not seed.is_standing() and seed.get_node_or_null("Before") != null, "the seed counter stands in the old seed store's ruin")
-	for id: StringName in [&"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"stone_mill"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"seed_hut", &"helper_hut", &"stone_mill"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)
@@ -95,7 +95,7 @@ func _stone_farm() -> void:
 	var roof := seed.get("_roof") as MeshInstance3D
 	t.check(seed.is_standing() and seed.call("_ruin") and walls.get_aabb().size.y < seed.back_height + 0.2 and walls.get_aabb().size.y > 1.4,
 		"paid for, it is that ruin put to use: broken walls %.1f m high" % walls.get_aabb().size.y)
-	t.check(roof != null and roof.get_aabb().size.z < seed.size.y * 0.75, "open to the sky at the front, a lean-to of thatch over the back")
+	t.check(roof != null and roof.get_aabb().size.z < seed.size.y * 0.75, "open to the sky at the front, a lean-to over the back")
 	var front := true
 	for seg: Array in seed.call("_segments"):
 		if seg.size() <= 4 and seg[1] > 0.0 and seg[2] > seg[3]:
@@ -107,10 +107,12 @@ func _stone_farm() -> void:
 		"and the old ruin is gone once the building is there")
 	var mill_parts := BuildingLook.ruin_model("water_mill", Models.parts("water_mill"))
 	var tiles := 0
+	# (play-test 22: its lean-to is old uralita; the roof it will have is new sheets)
 	for p: Dictionary in mill_parts:
-		if BuildingLook.is_roof(p["c"]):
+		var col: Color = p["c"]
+		if col.is_equal_approx(ModelsV2.URALITA) or col.is_equal_approx(ModelsV2.URALITA_D) or col.is_equal_approx(ModelsV2.HORREO_TILE) or col.is_equal_approx(ModelsV2.HORREO_TILE_D):
 			tiles += 1
-	t.check(tiles == 0 and _tops(mill_parts).y <= 2.3, "the mill's ruin has no tiled roof and no whole wall")
+	t.check(tiles == 0 and _tops(mill_parts).y <= 2.3, "the mill's ruin has no whole roof and no whole wall")
 	# Restorations.
 	var stone_sites := 0
 	for site: RestorationSite in t.get_tree().get_nodes_in_group("restoration_sites"):
@@ -122,7 +124,7 @@ func _stone_farm() -> void:
 					n += 1
 			if n > 40:
 				stone_sites += 1
-	t.check(stone_sites == RestorationSite.STONE_RUINS.size(), "the Sawmill, the Kiln, the Windmill and the Station are stone ruins before their works (%d)" % stone_sites)
+	t.check(stone_sites == RestorationSite.STONE_RUINS.size(), "the Sawmill, the Kiln, the Cruceiro and the Station are stone ruins before their works (%d)" % stone_sites)
 	# The Old Barn.
 	G.complete_restoration(&"old_barn")
 	await t._sim(0.6)
@@ -135,9 +137,10 @@ func _stone_farm() -> void:
 			if ib is InteriorBuilding and (ib as InteriorBuilding).style == "barn":
 				barn = ib as InteriorBuilding
 	var colours: Dictionary = barn.call("_colours") if barn != null else {}
-	# (Play-test 18: the Old Barn keeps its red boards; it was granite for one play-test.)
-	t.check(barn != null and not barn.call("_stone") and (colours["wall"] as Color) == Color("b5432f") and (colours["trim"] as Color) == Color("f4ecd8"),
-		"the Old Barn is the farm's wooden building: red boards, white trim")
+	# (Play-test 18: the Old Barn kept its red boards; it was granite for one
+	# play-test. Play-test 22: the player had it built of concrete blocks.)
+	t.check(barn != null and not barn.call("_stone") and (colours["wall"] as Color) == ModelsV2.BLOCK and (colours["trim"] as Color) == ModelsV2.BLOCK_L,
+		"the Old Barn is not granite: concrete blocks, cast concrete for its beam and pillars")
 
 
 func _what_next() -> void:

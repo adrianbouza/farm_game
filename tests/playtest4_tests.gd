@@ -44,7 +44,7 @@ func _worker_faces() -> void:
 	GameState.money = 100000
 	GameState.unlock(&"helper_hut")
 	GameState.unlock(&"harvester_carrot_1")
-	for id: StringName in [&"block_2", &"seeds_wheat", &"wheat_shelf"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"corn_shelf"]:
 		GameState.unlock(id)
 	await t._sim(0.3)
 	(t._node("World/Stations/WorkersHut") as UpgradeStation).open_panel()
@@ -63,12 +63,12 @@ func _tables_after_load() -> void:
 	await t._fresh(1.0)
 	var pile := PileContainer.new()
 	pile.persistent = false
-	pile.set_item_type(&"jam")
+	pile.set_item_type(&"caldo")
 	pile.capacity = 6
 	t.get_tree().current_scene.add_child(pile)
 	for i in 3:
-		pile.push(&"jam")
-	Furniture.dress_output(pile, &"jam")     # as a workshop does, after restoring the saved jars
+		pile.push(&"caldo")
+	Furniture.dress_output(pile, &"caldo")     # as a workshop does, after restoring the saved jars
 	var top := Furniture.top("table")
 	var ok := true
 	for vis in pile.visuals:
@@ -97,8 +97,8 @@ func _farming_cycle() -> void:
 	var i := _first(f, Field.WILD)
 	t.check(i != -1 and f.cell_count() == 4, "a block is 2 x 2 big cells (play-test 14) and a new farm has wild ground to dig")
 	t._teleport(f.to_global(f.cell_position(i)))
-	await t._sim(1.0)
-	t.check(f.cell_state(i) == Field.DUG, "standing on wild ground digs it")
+	await t._sim(Config.DIG_TIME * 4.0 + 0.6)
+	t.check(f.cell_state(i) == Field.DUG and f.count_state(Field.WILD) == 0, "standing in a block digs all its wild ground (play-test 21)")
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(0.2)
 	player.stack.push(&"scraps")
@@ -129,21 +129,21 @@ func _seed_stalls() -> void:
 	await t._fresh(1.0)
 	var shed: Node = t._node("World/Buildings/SeedHut")
 	var carrot := shed.get_node("StallCarrot") as SeedStall
-	var wheat := shed.get_node("StallWheat") as SeedStall
+	var corn := shed.get_node("StallCorn") as SeedStall
 	var player: Player = t._player
 	player.stack.clear()
-	t.check(carrot.is_open() and not wheat.is_open(), "carrot seeds are on sale from the start; wheat seeds wait for their pad")
+	t.check(carrot.is_open() and not corn.is_open(), "carrot seeds are on sale from the start; corn seeds wait for their pad")
 	GameState.money = 100
 	t.check(carrot.buy_into(player.stack) and GameState.money == 100 - carrot.price() and player.stack.count(Field.seed_of(&"carrot")) == 1,
 		"buying a packet costs its price and puts it on the stack")
 	GameState.money = 0
 	t.check(carrot.buy_into(player.stack) and player.stack.count(Field.seed_of(&"carrot")) == 2 and GameState.money == 0,
 		"with an empty wallet carrot seeds are free (a farm can always start again)")
-	t.check(not wheat.buy_into(player.stack), "a closed stall sells nothing")
-	GameState.unlock(&"seeds_wheat")
+	t.check(not corn.buy_into(player.stack), "a closed stall sells nothing")
+	GameState.unlock(&"seeds_corn")
 	await t._sim(0.2)
 	GameState.money = 0      # an achievement may have paid a reward
-	t.check(wheat.is_open() and not wheat.buy_into(player.stack), "the wheat stall opens with its pad; wheat seeds are never free")
+	t.check(corn.is_open() and not corn.buy_into(player.stack), "the corn stall opens with its pad; corn seeds are never free")
 	GameState.money = 100
 	player.stack.clear()
 	t._teleport(carrot.global_position)

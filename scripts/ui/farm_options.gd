@@ -78,7 +78,7 @@ static func _pads(tree: SceneTree) -> Array:
 		var costs: Array = []
 		var left := GameState.remaining_cost(u)
 		if u.money_cost > 0:
-			costs.append(_cost(UiKit.item_icon(&"cash"), u.money_cost - left + mini(GameState.money, left), u.money_cost))
+			costs.append(_cost(UiKit.item_icon(&"cash"), GameState.money_price(u) - left + mini(GameState.money, left), GameState.money_price(u)))
 		var hearts_left := GameState.remaining_hearts(u)
 		if u.heart_cost > 0:
 			costs.append(_cost(UiKit.item_icon(&"heart"), u.heart_cost - hearts_left + mini(GameState.hearts, hearts_left), u.heart_cost))

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"land_casa"
+display_name = "Casa Vella"
+kind = &"land"
+order = 110
+money_cost = 160
+material_costs = {}
+prerequisites = Array[StringName]([&"land_curro"])
+target_node = NodePath("")
+heart_cost = 0
+track = &"land"
+description = "The old house and its garden."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

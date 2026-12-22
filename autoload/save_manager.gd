@@ -159,6 +159,8 @@ func build_save() -> Dictionary:
 		"hearts": GameState.hearts,
 		"busy_level": GameState.busy_level,
 		"partial_hearts": GameState.partial_hearts,
+		"marcos": GameState.marcos,
+		"marco_wait": GameState.marco_wait,
 		"restoration": GameState.restoration,
 		"pens": GameState.pens,
 		"orders": GameState.orders,
@@ -293,6 +295,12 @@ func load_slot(n: int) -> bool:
 		if FileAccess.file_exists(slot_path(n)):
 			_backup_corrupt(n)
 		return false
+	if int((parsed as Dictionary).get("version", 0)) < 17:
+		# (play-test 24) Before the products are renamed all through it, the
+		# farm as it was is kept beside the slot, once.
+		var before := "%sslot_%d.before_v17.json" % [slots_dir(), n]
+		if not FileAccess.file_exists(before):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(slot_path(n)), ProjectSettings.globalize_path(before))
 	var data := migrate(parsed as Dictionary)
 	# v5: a slot's "world_id" is ignored; every farm is Green Valley.
 	GameState.load_world()
@@ -310,7 +318,7 @@ func close_slot() -> void:
 
 ## Removes the slot's file and thumbnail only.
 func delete_slot(n: int) -> void:
-	for p in [slot_path(n), thumb_path(n), slot_path(n) + ".tmp", thumb_path(n) + ".tmp"]:
+	for p in [slot_path(n), thumb_path(n), slot_path(n) + ".tmp", thumb_path(n) + ".tmp", "%sslot_%d.before_v17.json" % [slots_dir(), n]]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	if current_slot == n:
@@ -402,6 +410,9 @@ func _backup_corrupt(n: int) -> void:
 ## Upgrades an old save dictionary to the current format, one version at a time.
 func migrate(data: Dictionary) -> Dictionary:
 	var version := int(data.get("version", 0))
+	if version < 17:
+		# First of all, so every step below can speak today's names.
+		_migrate_v17(data)
 	if version < 1:
 		# v0 (pre-release) had no settings or income history.
 		data["settings"] = data.get("settings", {})
@@ -463,14 +474,74 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version < 15:
 		_migrate_v15(data)
 		version = 15
+	if version < 16:
+		_migrate_v16(data)
+		version = 16
+	if version < 17:
+		version = 17      # (its renaming ran first, above)
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
 
 
+## v16 -> v17 (play-test 24: "more Galician products"). Wheat became corn,
+## pumpkins potatoes and strawberries kale ("berzas"); the pie is an empanada,
+## the jam is caldo and the Jam Cottage the Caldo Pot. Every id, and every
+## node name a container is saved under, is renamed: in keys and in values,
+## all through the save. What the player typed (the farm's name, the farmer's
+## looks, the settings) is left alone.
+const V17_KEPT := ["farm_name", "player_appearance", "settings"]
+var _v17_rules: Array = []
+
+
+func _migrate_v17(data: Dictionary) -> void:
+	if _v17_rules.is_empty():
+		# (an id may follow a capital or a digit, never a small letter)
+		_v17_rules.append([RegEx.create_from_string("JamCottage"), "CaldoPot"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])jam_cottage(?![a-z])"), "caldo_pot"])
+		_v17_rules.append([RegEx.create_from_string("Strawberry"), "Kale"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])strawberry(?![a-z])"), "kale"])
+		_v17_rules.append([RegEx.create_from_string("Pumpkin"), "Potato"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])pumpkin(?![a-z])"), "potato"])
+		_v17_rules.append([RegEx.create_from_string("Wheat"), "Corn"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])wheat(?![a-z])"), "corn"])
+		_v17_rules.append([RegEx.create_from_string("Jam(?![a-z])"), "Caldo"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])jam(?![a-z])"), "caldo"])
+		_v17_rules.append([RegEx.create_from_string("Pie(?![a-z])"), "Empanada"])
+		_v17_rules.append([RegEx.create_from_string("(?<![a-z])pie(?![a-z])"), "empanada"])
+	var kept := {}
+	for key: String in V17_KEPT:
+		if data.has(key):
+			kept[key] = data[key]
+			data.erase(key)
+	var renamed: Dictionary = _v17_value(data)
+	data.clear()
+	data.merge(renamed)
+	data.merge(kept)
+
+
+func _v17_value(value: Variant) -> Variant:
+	if value is Dictionary:
+		var out := {}
+		for key: Variant in value:
+			out[_v17_value(key) if key is String or key is StringName else key] = _v17_value(value[key])
+		return out
+	if value is Array:
+		var list: Array = []
+		for item: Variant in value:
+			list.append(_v17_value(item))
+		return list
+	if value is String or value is StringName:
+		var text := String(value)
+		for rule: Array in _v17_rules:
+			text = (rule[0] as RegEx).sub(text, rule[1], true)
+		return text
+	return value
+
+
 ## What a v4 farm paid for things that v5 no longer has (v5 spec, 11.2).
 ## crop -> [first tile price, tiles a field started with]
-const V4_TILES := {"carrot": [5, 4], "wheat": [15, 4], "tomato": [60, 4], "pumpkin": [250, 3], "strawberry": [800, 4]}
+const V4_TILES := {"carrot": [5, 4], "corn": [15, 4], "tomato": [60, 4], "potato": [250, 3], "kale": [800, 4]}
 const V4_TILE_GROWTH := 1.22
 const V4_VEHICLE_REWARD := {"lumber": [1.5, 1], "train": [2.5, 6], "ship": [3.0, 12]}     # multiplier, hearts
 const V4_RESTORATION_STAGES := {
@@ -730,7 +801,7 @@ func _migrate_v7(data: Dictionary) -> void:
 ## - money paid into a crop gate, a field or a field's next tile comes back;
 ## - journal goals: the zone goals become the seed goals, and a farm that was
 ##   past the first goals skips the new digging lessons.
-const V8_CROP_ZONES := {"wheat": "gate_golden_acres", "tomato": "gate_red_rows", "pumpkin": "gate_pumpkin_hollow", "strawberry": "gate_berry_hill"}
+const V8_CROP_ZONES := {"corn": "gate_golden_acres", "tomato": "gate_red_rows", "potato": "gate_potato_hollow", "kale": "gate_berry_hill"}
 
 
 func _migrate_v9(data: Dictionary) -> void:
@@ -740,7 +811,7 @@ func _migrate_v9(data: Dictionary) -> void:
 	var old_fields: Dictionary = data.get("fields", {}) if data.get("fields") is Dictionary else {}
 	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
 	var refund := 0
-	var starts := {"carrot": 4, "wheat": 4, "tomato": 4, "pumpkin": 3, "strawberry": 4}
+	var starts := {"carrot": 4, "corn": 4, "tomato": 4, "potato": 3, "kale": 4}
 	var tiles_of := func(crop: String) -> int:
 		var st: Variant = old_fields.get(crop.capitalize() + "Field1")
 		if not (st is Dictionary):
@@ -753,7 +824,7 @@ func _migrate_v9(data: Dictionary) -> void:
 		if old_fields[fname] is Dictionary:
 			refund += int((old_fields[fname] as Dictionary).get("paid", 0))
 	var block_crops: Array = ["carrot"]
-	for crop: String in ["wheat", "tomato", "pumpkin", "strawberry"]:
+	for crop: String in ["corn", "tomato", "potato", "kale"]:
 		var gate: String = V8_CROP_ZONES[crop]
 		var field := crop + "_field_1"
 		for id: String in [gate, field]:
@@ -783,8 +854,8 @@ func _migrate_v9(data: Dictionary) -> void:
 	data["unlocked"] = owned.keys()
 	data["money"] = int(data.get("money", 0)) + refund
 	var goals: Array = data.get("goals_done", []) if data.get("goals_done") is Array else []
-	var renamed := {"unlock_gate_golden_acres": "unlock_seeds_wheat", "unlock_gate_red_rows": "unlock_seeds_tomato",
-		"unlock_gate_pumpkin_hollow": "unlock_seeds_pumpkin", "unlock_gate_berry_hill": "unlock_seeds_strawberry"}
+	var renamed := {"unlock_gate_golden_acres": "unlock_seeds_corn", "unlock_gate_red_rows": "unlock_seeds_tomato",
+		"unlock_gate_potato_hollow": "unlock_seeds_potato", "unlock_gate_berry_hill": "unlock_seeds_kale"}
 	var out: Array = []
 	for g in goals:
 		var gs := String(g)
@@ -898,7 +969,7 @@ func _migrate_v10(data: Dictionary) -> void:
 
 
 ## Play-test 6: the Bakery's recipe pads -> its one-level upgrades.
-const V10_RECIPES := {"bakery_pie": "pie_recipe", "bakery_cake": "cake_recipe"}
+const V10_RECIPES := {"bakery_empanada": "empanada_recipe", "bakery_cake": "cake_recipe"}
 ## ... and the Farmhouse wings each workshop now stands in.
 const V10_WINGS := {"sauce_kitchen": "house_kitchen", "bakery": "house_bakehouse"}
 
@@ -935,16 +1006,16 @@ func _migrate_v11(data: Dictionary) -> void:
 	data["money"] = int(data.get("money", 0)) + refund
 
 
-## v11 -> v12 (play-test 7). The Jam Cottage moved into the Farmhouse's new
-## Jam Room: a farm that had it (or had started paying for it) gets the room
+## v11 -> v12 (play-test 7). The Caldo Pot moved into the Farmhouse's new
+## Caldo Room: a farm that had it (or had started paying for it) gets the room
 ## free. The Loom moved into the old cottage, which needs nothing.
 func _migrate_v12(data: Dictionary) -> void:
 	var owned := {}
 	for id in data.get("unlocked", []):
 		owned[String(id)] = true
 	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
-	if owned.has("jam_cottage") or int(partial.get("jam_cottage", 0)) > 0:
-		owned["house_jam_room"] = true
+	if owned.has("caldo_pot") or int(partial.get("caldo_pot", 0)) > 0:
+		owned["house_caldo_room"] = true
 	data["unlocked"] = owned.keys()
 
 
@@ -956,6 +1027,18 @@ func _migrate_v12(data: Dictionary) -> void:
 ## Play-test 20: a restoration has no rubble to clear any more (its stage 0):
 ## the ruin is what the building goes up on. A site that had not been cleared
 ## starts at its first real stage.
+## v16 (play-test 23): the farm's land is bought parcel by parcel. A farm
+## saved before that had the whole map: it keeps every parcel.
+func _migrate_v16(data: Dictionary) -> void:
+	var owned := {}
+	for id in data.get("unlocked", []):
+		owned[String(id)] = true
+	for u: UnlockData in GameState.unlock_order:
+		if u.kind == &"land":
+			owned[String(u.id)] = true
+	data["unlocked"] = owned.keys()
+
+
 func _migrate_v15(data: Dictionary) -> void:
 	var rest: Dictionary = data.get("restoration", {}) if data.get("restoration") is Dictionary else {}
 	for id in rest:
@@ -1202,6 +1285,8 @@ func apply_save(data: Dictionary, with_offline: bool) -> void:
 	GameState.busy_level = clampi(int(data.get("busy_level", 2)), 1, 5)
 	Adaptive.reset()
 	GameState.partial_hearts = _int_dict(data.get("partial_hearts", {}))
+	GameState.marcos = _int_dict(data.get("marcos", {}))
+	GameState.marco_wait = maxf(0.0, float(data.get("marco_wait", 0.0)))
 	var rest: Variant = data.get("restoration", {})
 	if typeof(rest) == TYPE_DICTIONARY:
 		for id in rest:

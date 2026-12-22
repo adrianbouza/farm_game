@@ -6,6 +6,9 @@ extends Node3D
 
 @export var unlock_id: StringName
 @export var footprint: Vector2 = Vector2(3, 3)
+## Play-test 22: the tile's side as a share of the common tile's (a seed's pad
+## lies on its counter's mat in the Seed Hut, which is a little smaller).
+@export var tile_scale: float = 1.0
 ## Build-site look (soil mound) for unlocks that cost materials.
 @export var site_style: bool = false
 
@@ -66,9 +69,11 @@ func _build() -> void:
 	# are sand on orange.
 	var orange := site_style or not data.material_costs.is_empty()
 	tile = PadTile.make(footprint, "site" if orange else "buy")
+	tile.scale = Vector3(tile_scale, 1.0, tile_scale)
 	_root.add_child(tile)
 	border = PadBorder.make(PadTile.STANDARD)
 	border.name = "Border"
+	border.scale = Vector3(tile_scale, 1.0, tile_scale)
 	_root.add_child(border)
 	tile.border = border
 	# The ring's logic stays (how near the wallet is to the price); the tile
@@ -78,7 +83,7 @@ func _build() -> void:
 	ring.draw = false
 	ring.progress = -1.0
 	_root.add_child(ring)
-	_icon_tex = icon_for(data)
+	_icon_tex = tile_icon_for(data)
 
 	# Name and small badges (price, hearts, materials) stacked over the pad.
 	# Everything shares one anchor and is laid out with screen-space pixel
@@ -244,7 +249,9 @@ static func _prop(kind: String, at: Vector3, yaw: float) -> Array:
 func affordability() -> float:
 	if data == null or data.money_cost <= 0:
 		return 1.0
-	return clampf(float(data.money_cost - GameState.remaining_cost(data) + GameState.money) / data.money_cost, 0.0, 1.0)
+	# (play-test 23: against the price asked now: a parcel is cheaper by its marcos)
+	var price := maxi(1, GameState.money_price(data))
+	return clampf(float(price - GameState.remaining_cost(data) + GameState.money) / price, 0.0, 1.0)
 
 
 func _refresh_labels() -> void:
@@ -285,13 +292,21 @@ func _refresh_tile() -> void:
 	else:
 		tile.set_caption(tr("Unlock"))
 	if _icon_tex == null:
-		_icon_tex = icon_for(data)
+		_icon_tex = tile_icon_for(data)
 	tile.set_icon(_icon_tex, wait != "")
 	tile.ready_pulse = wait == "" and ring != null and ring.mood() == "glow"
 
 
-## What a pad's tile shows: the crop of a farm block, the item of a shelf or a
-## seed counter, the tool of a worker, the building or animal it adds.
+## Play-test 22: a pad that hires a worker shows a person, whatever the job
+## (it showed the job's thing: a watering can, a crate, a sack; next to the
+## pads that buy things, it read as one more thing to buy). The lists that
+## name the workers one by one keep the job's picture (`icon_for`).
+static func tile_icon_for(d: UnlockData) -> Texture2D:
+	return UpgradePad.WORKER_ICON if d.kind == &"worker" else icon_for(d)
+
+
+## What stands for an unlock: the crop of a farm block, the item of a shelf or
+## a seed counter, the tool of a worker, the building or animal it adds.
 static func icon_for(d: UnlockData) -> Texture2D:
 	var id := String(d.id)
 	var art := func(name: String) -> Texture2D:
@@ -310,11 +325,13 @@ static func icon_for(d: UnlockData) -> Texture2D:
 			return art.call("pad_" + animal)
 	if id.begins_with("stand_"):
 		return art.call("up_sign")
+	if d.kind == &"land":
+		return art.call("pad_land")
 	if id.begins_with("farmhouse_"):
 		return art.call("restore_farmhouse")
 	var named := {"seed_hut": "pad_seed_shed", "helper_hut": "up_hut", "stone_mill": "pad_mill", "house_kitchen": "pad_kitchen",
 		"bakery": "pad_bakery", "loading_bay": "pad_pickup", "delivery_van": "pad_van", "gate_woodlot": "log", "gate_quarry": "stone",
-		"sauce_kitchen": "sauce", "house_bakehouse": "bread", "jam_cottage": "jam", "house_jam_room": "jam", "hay_baler": "hay",
+		"sauce_kitchen": "sauce", "house_bakehouse": "bread", "caldo_pot": "caldo", "house_caldo_room": "caldo", "hay_baler": "hay",
 		"dairy": "cheese", "loom": "cloth"}
 	if named.has(id):
 		var t: Texture2D = art.call(named[id])
@@ -389,7 +406,7 @@ func paid_fraction() -> float:
 	var paid := 0.0
 	if data.money_cost > 0:
 		parts += 1.0
-		paid += 1.0 - float(GameState.remaining_cost(data)) / data.money_cost
+		paid += 1.0 - float(GameState.remaining_cost(data)) / maxi(1, GameState.money_price(data))
 	if data.heart_cost > 0:
 		parts += 1.0
 		paid += 1.0 - float(GameState.remaining_hearts(data)) / data.heart_cost
@@ -472,7 +489,7 @@ func _drain_hearts(delta: float) -> void:
 func _info() -> Dictionary:
 	var rows: Array = []
 	if data.money_cost > 0:
-		rows.append(Tappable.bar("Price", data.money_cost - GameState.remaining_cost(data), data.money_cost, UiKit.item_icon(&"cash")))
+		rows.append(Tappable.bar("Price", GameState.money_price(data) - GameState.remaining_cost(data), GameState.money_price(data), UiKit.item_icon(&"cash")))
 	if data.heart_cost > 0:
 		rows.append(Tappable.bar("Hearts", data.heart_cost - GameState.remaining_hearts(data), data.heart_cost, UiKit.item_icon(&"heart")))
 	for key in data.material_costs:
@@ -481,6 +498,12 @@ func _info() -> Dictionary:
 	var wait := GameState.waiting_for(data)
 	if wait != "":
 		rows.append(Tappable.row("Needs", wait))
+	# Review of December 2026: a material the farm cannot make yet.
+	for key in data.material_costs:
+		var maker := GameState.maker_to_build(StringName(key))
+		if maker != "" and GameState.material_needed(data, StringName(key)) > 0:
+			rows.append(Tappable.row("First", maker))
+			break
 	# (play-test 17: how to pay is a line of its own under the costs; as a
 	# "How" row its words were squeezed three to a line)
 	rows.append({"note": "Stand on the pad to pay. Walking across spends nothing." if not GameState.is_god_mode() else "Stand on the pad to pay (God mode supplies everything)"})

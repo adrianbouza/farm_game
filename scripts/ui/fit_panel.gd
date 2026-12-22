@@ -7,8 +7,9 @@ extends Control
 ## One rule for every device and orientation:
 ##   - the panel is as wide and as tall as its content needs, up to 92% of the
 ##     safe-area width (never more than 720 units) and 88% of the safe-area
-##     height, and it sits in the centre of the safe area, never partly off
-##     screen;
+##     height (95% on a short screen, a phone held sideways: see
+##     height_share), and it sits in the centre of the safe area, never partly
+##     off screen;
 ##   - if the content is taller than that, only the body scrolls: the title
 ##     bar and the close button stay at the top, `top` (tab strips) under
 ##     them, and `footer` (Buy, Confirm, Collect) at the bottom;
@@ -34,6 +35,10 @@ signal dismissed
 
 const WIDTH_SHARE := 0.92
 const HEIGHT_SHARE := 0.88
+## Review of December 2026: a phone held sideways is some 390 units tall, and
+## 12% of that left out was room for one more row in every menu.
+const SHORT_HEIGHT_SHARE := 0.95
+const SHORT_BELOW := 520.0
 const MAX_WIDTH := 720.0
 const CLOSE_SIZE := 56.0
 const TITLE_SIZE := 24
@@ -54,9 +59,16 @@ static var animate: bool = true
 ## False for the rare panel whose body lays itself out in whatever height it
 ## is given and brings its own scrolling list (the farmer editor).
 var body_scrolls: bool = true
-## A screen rectangle below the centre that the card must not cover (the HUD
-## toolbar under the info card). The card stays centred and gets shorter.
-var keep_clear: Rect2 = Rect2()
+## Less air between the title bar, the body and the footer (the info card on
+## a phone held sideways).
+var compact: bool = false:
+	set(v):
+		if compact == v:
+			return
+		compact = v
+		_frame.add_theme_constant_override("separation", 8 if v else 12)
+		content.add_theme_constant_override("separation", 8 if v else 12)
+		_queue_place()
 
 ## The body: add the panel's content here.
 var content: VBoxContainer
@@ -262,6 +274,11 @@ func body() -> FadeScroll:
 
 ## The largest rectangle the panel may take right now: 92% x 88% of the safe
 ## area (at most 720 wide), above the on-screen keyboard. For tests.
+## The share of the safe area's height a panel may take.
+static func height_share(safe_height: float) -> float:
+	return SHORT_HEIGHT_SHARE if safe_height <= SHORT_BELOW else HEIGHT_SHARE
+
+
 func limits() -> Rect2:
 	return _limits
 
@@ -401,15 +418,11 @@ func _place() -> void:
 	var safe := Rect2(m.x, m.y, maxf(view.x - m.x - m.z, 1.0), maxf(view.y - m.y - m.w, 1.0))
 	var free := _free_rect()
 	var max_w := floorf(minf(safe.size.x * WIDTH_SHARE, MAX_WIDTH))
-	var max_h := floorf(minf(safe.size.y * HEIGHT_SHARE, free.size.y))
+	var max_h := floorf(minf(safe.size.y * height_share(safe.size.y), free.size.y))
+	# (review of December 2026: every panel in the centre of the free room.
+	# The info card used to keep clear of the HUD toolbar and stood in the top
+	# half of a phone; now the toolbar steps aside while the card is over it.)
 	var area := free
-	if keep_clear.has_area() and keep_clear.position.y > free.get_center().y \
-			and keep_clear.position.x < free.get_center().x + max_w * 0.5 and keep_clear.end.x > free.get_center().x - max_w * 0.5:
-		# Play-test 16: centred in the room above what it keeps clear of (a
-		# card centred on the screen had half the height on a phone held
-		# sideways: a person's card showed nothing but its button).
-		area = Rect2(free.position, Vector2(free.size.x, maxf(keep_clear.position.y - 8.0 - free.position.y, 120.0)))
-		max_h = minf(max_h, area.size.y)
 	_limits = Rect2(Vector2(free.position.x + (free.size.x - max_w) * 0.5, area.position.y + (area.size.y - max_h) * 0.5), Vector2(max_w, max_h))
 	var sb := card.get_theme_stylebox("panel")
 	# Body content wider than the panel may be (a long word in a narrow

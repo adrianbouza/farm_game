@@ -63,7 +63,7 @@ func _gates() -> void:
 
 
 func _screens() -> void:
-	print("\n[play-test 18] the Old Barn is wood; the hórreo is on the home and loading screens")
+	print("\n[play-test 18] the Old Barn's ruin is no stone ruin; the hórreo is on the home and loading screens")
 	t.check(not RestorationSite.STONE_RUINS.has("old_barn"), "the Old Barn's ruin is not a stone one")
 	var sc: Node3D = (load(GameState.world_data.showcase_scene) as PackedScene).instantiate()
 	t.add_child(sc)
@@ -73,7 +73,7 @@ func _screens() -> void:
 	t.check(horreo != null and horreo.position.distance_to(spot) < 0.01 and Vector2(spot.x, spot.z).length() < 7.0,
 		"the home screen's farm has a hórreo near the middle of the orbit")
 	# Clear of the paths and of the helpers' rounds.
-	var paths := [Rect2(-60, 3.4, 120, 2.6), Rect2(-1.3, -60, 2.6, 63.4)]
+	var paths: Array = (sc.get_script() as Script).get_script_constant_map()["PATHS"]
 	var foot := Rect2(spot.x - 1.3, spot.z - 2.0, 2.6, 4.0)
 	var clear := true
 	for p: Rect2 in paths:
@@ -156,7 +156,7 @@ func _pads() -> void:
 	print("\n[play-test 18] roomier tiles; drop zones are a painted outline")
 	await t._fresh(1.0)
 	GameState.unlock(&"block_1")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	await t._sim(0.6)
 	t.check(PadTile.SIDE >= PadTile.CONTENT + 0.2 and PadTile.SIDE <= 2.0, "a tile is a little bigger than what is printed on it (%.2f m for %.2f)" % [PadTile.SIDE, PadTile.CONTENT])
 	var checked := 0
@@ -183,6 +183,14 @@ func _pads() -> void:
 		var cap_icon := tile.find_child("CaptionIcon", true, false) as Sprite3D
 		var cap_w := float(cap.text.length()) * 32.0 * cap.pixel_size + (line_h * 1.3 if cap_icon != null and cap_icon.visible else 0.0)
 		var bottom := cap_down + line_h * 0.36 + cap_w * 0.5
+		if tile.caption_lines() == 2:
+			# (play-test 24: what a pad waits for, on two lines: the label's
+			# place is the middle of the two, and each line has its own width)
+			var rows := cap.text.split("\n")
+			var pitch := PadTile.WRAP_PITCH * cap.pixel_size
+			bottom = maxf(cap_down - pitch * 0.5 + line_h * 0.36 + rows[0].length() * 16.0 * cap.pixel_size,
+				cap_down + pitch * 0.5 + line_h * 0.36 + rows[1].length() * 16.0 * cap.pixel_size)
+			cap_down -= pitch * 0.5
 		if top > half_diag - 0.08 or bottom > half_diag - 0.08 or icon_up - icon_h * 0.4 < -(cap_down - line_h * 0.4):
 			tight.append("%s: top %.2f, bottom %.2f of %.2f" % [tile.get_parent().get_parent().name, top, bottom, half_diag])
 	t.check(checked >= 3 and tight.is_empty(), "the icon and the price keep clear of the rim (%d tiles) %s" % [checked, tight])

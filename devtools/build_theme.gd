@@ -34,6 +34,8 @@ func _ready() -> void:
 		# Play-test 13: only the title sign (the game's name changed).
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 		await _paint("logo_sign", Vector2i(720, 300), func(c: CanvasItem) -> void: _logo(c))
+	elif "--stamps" in OS.get_cmdline_user_args():
+		await _paint_stamps()
 	else:
 		await _paint_all()
 	get_tree().quit()
@@ -88,19 +90,7 @@ func _paint_all() -> void:
 		_box(c, Rect2(24, 22, 232, 78), 12, PAPER, INK, 3)
 		for x: float in [15.0, 265.0]:
 			c.draw_circle(Vector2(x, 61), 4, INK))
-	await _paint("stamp_full", Vector2i(300, 170), func(c: CanvasItem) -> void:
-		c.draw_set_transform(Vector2(150, 85), deg_to_rad(-9.0), Vector2.ONE)
-		var red := Color(0.86, 0.2, 0.16, 0.95)
-		_box(c, Rect2(-128, -58, 256, 116), 16, Color(1, 0.96, 0.92, 0.9), red, 9)
-		_box(c, Rect2(-112, -42, 224, 84), 8, Color.TRANSPARENT, red, 3)
-		var size := 86
-		var w := _font.get_string_size("FULL", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		c.draw_string(_font, Vector2(-w * 0.5, 30), "FULL", HORIZONTAL_ALIGNMENT_LEFT, -1, size, red)
-		# Worn patches, like an uneven rubber stamp.
-		for i in 26:
-			var p := Vector2(fmod(i * 97.3, 240.0) - 120.0, fmod(i * 53.9, 100.0) - 50.0)
-			c.draw_circle(p, 2.0 + fmod(i * 1.7, 2.5), Color(1, 0.96, 0.92, 0.9))
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
+	await _paint_stamps()
 	await _paint("ticket", Vector2i(240, 110), func(c: CanvasItem) -> void:
 		_box(c, Rect2(6, 8, 228, 94), 12, PAPER, INK, 4)
 		for x: float in [6.0, 234.0]:
@@ -329,6 +319,31 @@ func _heart_patch(c: CanvasItem) -> void:
 	c.draw_polyline(outline, INK, 2.0, true)
 
 
+## Play-test 21: the rubber stamp on a full basket, in every language of the
+## game (stamp_full.png is the English one; UiKit.stamp_full picks).
+const STAMPS := {"": "FULL", "_es": "LLENO", "_de": "VOLL", "_fr": "PLEIN", "_it": "PIENO", "_pt_BR": "CHEIO"}
+
+
+func _paint_stamps() -> void:
+	for suffix: String in STAMPS:
+		var word: String = STAMPS[suffix]
+		await _paint("stamp_full" + suffix, Vector2i(300, 170), func(c: CanvasItem) -> void:
+			c.draw_set_transform(Vector2(150, 85), deg_to_rad(-9.0), Vector2.ONE)
+			var red := Color(0.86, 0.2, 0.16, 0.95)
+			_box(c, Rect2(-128, -58, 256, 116), 16, Color(1, 0.96, 0.92, 0.9), red, 9)
+			_box(c, Rect2(-112, -42, 224, 84), 8, Color.TRANSPARENT, red, 3)
+			var size := 86
+			while size > 40 and _font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 204.0:
+				size -= 2
+			var w := _font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			c.draw_string(_font, Vector2(-w * 0.5, size * 0.35), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, red)
+			# Worn patches, like an uneven rubber stamp.
+			for i in 26:
+				var p := Vector2(fmod(i * 97.3, 240.0) - 120.0, fmod(i * 53.9, 100.0) - 50.0)
+				c.draw_circle(p, 2.0 + fmod(i * 1.7, 2.5), Color(1, 0.96, 0.92, 0.9))
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
+
+
 ## "Sementeira" painted on a wooden sign (our own lettering and layout).
 ## Play-test 13: the game's new name, on one line, as large as the board allows.
 func _logo(c: CanvasItem) -> void:
@@ -348,11 +363,8 @@ func _logo(c: CanvasItem) -> void:
 	var pos := Vector2(360 - w * 0.5, 140.0 + size * 0.36)
 	c.draw_string_outline(_font, pos + Vector2(0, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
 	c.draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 16, INK)
-	# Cream, with the last letters in gold.
-	var head := text.substr(0, 7)
-	c.draw_string(_font, pos, head, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff6e3"))
-	var head_w := _font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	c.draw_string(_font, pos + Vector2(head_w, 0), text.substr(7), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ffd23f"))
+	# Cream, the whole word (its last three letters were gold until play-test 21).
+	c.draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff6e3"))
 	# A sprout springing from the top of the word.
 	c.draw_set_transform(Vector2(360 + w * 0.5 - 18, 140.0 - size * 0.42), -0.3, Vector2(1.5, 1.5))
 	_leaf(c, LEAF, LEAF_D.darkened(0.3))

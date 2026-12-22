@@ -40,21 +40,21 @@ PLAN = [
     # Play-test 8: every block grows its own crop, so a crop's first block
     # comes right after its seeds.
     ("block_2", 75),
-    ("seeds_wheat", 150),                # wheat at 2:30
+    ("seeds_corn", 150),                # corn at 2:30
     # Play-test 12: buildings take logs and stone from the start, so the Woodlot
     # and the Quarry open early (they were at 15:00 and 17:00).
     ("gate_woodlot", 170),
     ("gate_quarry", 215),
     ("seed_hut", 250),                   # built round the seed counters: 4 logs and 4 stones
-    ("block_3", 195),                    # ... and the wheat block
-    ("wheat_shelf", 235),
+    ("block_3", 195),                    # ... and the corn block
+    ("corn_shelf", 235),
     ("helper_hut", 270),
     ("harvester_carrot_1", 300),         # first helper at 5:00
     ("cashier", 345),
     ("stand_stall", 365),                # v5 (8.3): the Farm Stall, before the third shelf
     ("stone_mill", 390),                 # 6:30
     ("flour_shelf", 430),
-    ("harvester_wheat_1", 480),
+    ("harvester_corn_1", 480),
     ("carrier_flour_shelf", 540),        # Runner: Stone Mill
     ("seeds_tomato", 640),               # tomatoes at 10:40
     ("block_4", 690),                    # ... and their block
@@ -70,21 +70,21 @@ PLAN = [
     ("builder", 1400),
     ("block_5", 1060),
     ("block_6", 1460),
-    ("seeds_pumpkin", 1530),             # pumpkins at 25:30
+    ("seeds_potato", 1530),             # potatoes at 25:30
     ("block_7", 1580),                   # ... and their block
-    ("pumpkin_shelf", 1630),
+    ("potato_shelf", 1630),
     ("house_bakehouse", 1680),           # play-test 6: the Bakehouse, then its oven
     ("bakery", 1720),
     ("bread_shelf", 1800),
     # After 30 minutes: a purchase every 60 to 150 s.
-    ("pie_shelf", 2000),
-    ("harvester_pumpkin_1", 2110),
+    ("empanada_shelf", 2000),
+    ("harvester_potato_1", 2110),
     ("carrier_bread_shelf", 2230),       # Runner: Bakery
-    ("seeds_strawberry", 3040),          # strawberries at 50:40
+    ("seeds_kale", 3040),          # kale at 50:40
     ("block_8", 3110),                   # ... and their block
-    ("strawberry_shelf", 3190),
-    ("house_jam_room", 3250),            # play-test 7: the Jam Room, then its stove
-    ("jam_cottage", 3300), ("jam_shelf", 3410), ("harvester_strawberry_1", 3530), ("carrier_jam_shelf", 3650),
+    ("kale_shelf", 3190),
+    ("house_caldo_room", 3250),            # play-test 7: the Caldo Room, then its stove
+    ("caldo_pot", 3300), ("caldo_shelf", 3410), ("harvester_kale_1", 3530), ("carrier_caldo_shelf", 3650),
 ]
 
 # The Sawmill's money stage, planned like a pad (its 20 logs are the real cost).
@@ -94,21 +94,21 @@ RESTORATION_MONEY = {"sawmill": (930, 8)}   # id: (moment, seconds of income)
 # there are always a few cheap levels to choose from, but never twenty.
 UPGRADE_REQUIRES = {
     "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
-    "fertiliser": "seeds_wheat", "wide_shelves": "wheat_shelf", "piggy_bank": "helper_hut",
-    "team_spirit": "harvester_wheat_1",
+    "fertiliser": "seeds_corn", "wide_shelves": "corn_shelf", "piggy_bank": "helper_hut",
+    "team_spirit": "harvester_corn_1",
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
     "golden_crops": "seeds_tomato", "wide_scythe": "seeds_tomato", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot", "bicycle": "restore_sawmill",
     "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",
     # Play-test 3: sold at the Workers Hut once it stands.
     "bigger_hut": "helper_hut",
     # Play-test 4: the Seed Shed's own upgrades.
-    "hardy_seeds": "block_3", "seed_deals": "seeds_wheat",
+    "hardy_seeds": "block_3", "seed_deals": "seeds_corn",
     # Play-test 19: the Seed Hut's own stages, once it stands.
     "seed_hut_build": "seed_hut",
     # Play-test 5: the hórreos' own upgrade.
     "horreo_capacity": "horreo_1",
     # Play-test 6: the Bakery's recipes.
-    "pie_recipe": "bakery", "cake_recipe": "bakery",
+    "empanada_recipe": "bakery", "cake_recipe": "bakery",
 }
 # Play-test 3: upgrades whose first levels are priced by hand. Bigger Hut makes
 # room for 3 more workers; its first levels are cheap next to what the farm
@@ -268,8 +268,8 @@ def simulate(pads, crops, upgrades, tile_growth, until, watch=None):
             if kind == "pad":
                 owned.add(oid)
                 bought_at[oid] = t
-                for item, src in (("wheat", "seeds_wheat"), ("flour", "stone_mill"), ("tomato", "seeds_tomato"), ("sauce", "sauce_kitchen"),
-                                  ("pumpkin", "seeds_pumpkin"), ("bread", "bakery"), ("pie", "pie_shelf"), ("strawberry", "seeds_strawberry")):
+                for item, src in (("corn", "seeds_corn"), ("flour", "stone_mill"), ("tomato", "seeds_tomato"), ("sauce", "sauce_kitchen"),
+                                  ("potato", "seeds_potato"), ("bread", "bakery"), ("empanada", "empanada_shelf"), ("kale", "seeds_kale")):
                     if src in owned:
                         makeable.add(item)
             elif kind == "tile":
@@ -305,19 +305,49 @@ def solve(pads, crops, upgrades, tile_growth):
             for uid, cost in cached["prices"].items():
                 if uid in by_id:
                     by_id[uid]["cost"] = cost
+            _level(by_id)
             _bias(by_id)
             return cached["moments"]
     moments = _solve(pads, crops, upgrades, tile_growth)
     with open(cache_path, "w") as f:
         json.dump({"key": key, "prices": {uid: by_id[uid]["cost"] for uid, _t in PLAN if uid in by_id}, "moments": moments}, f, indent=1, sort_keys=True)
+    _level(by_id)
     _bias(by_id)
     return moments
+
+
+def _level(by_id):
+    """A kind's price never falls along the plan (review of December 2026).
+
+    The solver prices a pad by the money saved since the last purchase, so a pad
+    planned shortly after a dear one came out cheap: a $110 Bakery after a $400
+    Bakehouse, a $120 empanada shelf after a $400 bread shelf. Within each kind
+    (blocks, seeds, shelves, buildings, workers) neighbours that fall are given
+    their average, which keeps the money the kind costs in total and, to a few
+    seconds, the moment each is bought.
+    """
+    kinds = {}
+    for uid, _t in PLAN:
+        if uid in by_id:
+            kinds.setdefault(by_id[uid]["kind"], []).append(by_id[uid])
+    for seq in kinds.values():
+        pools = []          # [sum, pads]
+        for p in seq:
+            pools.append([float(p["cost"]), [p]])
+            while len(pools) > 1 and pools[-2][0] / len(pools[-2][1]) > pools[-1][0] / len(pools[-1][1]):
+                last = pools.pop()
+                pools[-1][0] += last[0]
+                pools[-1][1] += last[1]
+        for total, members in pools:
+            if len(members) > 1:
+                for p in members:
+                    p["cost"] = friendly(total / len(members))
 
 
 # Hand corrections on top of the solved prices, where the pacing bot keeps
 # arriving early or late (the first minutes earn a little more than the
 # fitted curve says, because the farm starts with $20 and three ripe tiles).
-PRICE_BIAS = {"seeds_wheat": 0.9}
+PRICE_BIAS = {"seeds_corn": 0.9}
 
 
 def _bias(by_id):
@@ -369,9 +399,12 @@ def early_costs(uid, fallback):
 # v5 (8.3): stand stages with materials. (moment, seconds of income)
 STAGE_MONEY = {"stand_shop": (1680, 40)}
 # Pads with materials the plan cannot buy, and when a player has them.
-# (play-test 12: the Bakehouse waits for the Sawmill's planks, the Jam Room for
+# (play-test 12: the Bakehouse waits for the Sawmill's planks, the Caldo Room for
 # the Kiln's bricks)
-OWNED_AT = {"stand_shop": 1700, "stand_store": 3700, "restore_sawmill": 960, "restore_kiln": 2400}
+# Review of December 2026: the Farmhouse too. The Caldo Room waits for its
+# restoration, which the plan never owned, so the whole caldo line fell to the
+# solver's floor price ($130 each, after $1,100 kale seeds).
+OWNED_AT = {"stand_shop": 1700, "stand_store": 3700, "restore_sawmill": 960, "restore_kiln": 2400, "restore_farmhouse": 3200}
 SHELF_SLOTS = {"stand_stall": 4, "stand_shop": 4, "stand_store": 8}
 
 

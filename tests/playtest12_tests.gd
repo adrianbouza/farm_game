@@ -1,7 +1,7 @@
 extends RefCounted
 ## Play-test 12: buildings are built from logs, stone, planks and bricks, a
 ## little at first: the Woodlot and the Quarry open early and cheap, the Seed
-## Hut is built on its own pad (the wheat seeds no longer raise it), and a
+## Hut is built on its own pad (the corn seeds no longer raise it), and a
 ## building's upgrade levels take materials too, rising from logs and stone to
 ## planks and bricks. The Seed Hut has a sign that can be read, and the Train
 ## Station is walked through, out at its back door onto the platform.
@@ -35,18 +35,18 @@ func _materials() -> void:
 	# Play-test 20: every building takes wood and stone, the first huts too
 	# (a copse and a few field stones are on the farm from the start).
 	var both := true
-	for id: StringName in [&"seed_hut", &"stone_mill", &"house_kitchen", &"horreo_1", &"loading_bay", &"house_bakehouse", &"house_jam_room"]:
+	for id: StringName in [&"seed_hut", &"stone_mill", &"house_kitchen", &"horreo_1", &"loading_bay", &"house_bakehouse", &"house_caldo_room"]:
 		var mats: Dictionary = _unlock_data(id).material_costs
 		both = both and (mats.has("log") or mats.has("plank")) and (mats.has("stone") or mats.has("brick"))
 	t.check(both, "(play-test 20) every building pad takes wood and stone")
 	# Play-test 13: the Workers Hut comes before there is any wood: money only,
-	# right after the wheat seeds; its Bigger Hut levels take the materials.
+	# right after the corn seeds; its Bigger Hut levels take the materials.
 	var hut := _unlock_data(&"helper_hut")
-	t.check(int(hut.material_costs.get("log", 0)) > 0 and int(hut.material_costs.get("stone", 0)) > 0 and hut.prerequisites == [&"seeds_wheat"],
-		"the Workers Hut takes a few logs and stones, right after the wheat seeds (%s)" % [hut.prerequisites])
+	t.check(int(hut.material_costs.get("log", 0)) > 0 and int(hut.material_costs.get("stone", 0)) > 0 and hut.prerequisites.filter(func(id: StringName) -> bool: return not String(id).begins_with("land_")) == [&"seeds_corn"],
+		"the Workers Hut takes a few logs and stones, right after the corn seeds (%s)" % [hut.prerequisites])
 	# The guide sends the farmer to chop logs for the Workers Hut.
 	GameState.unlock(&"block_2")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"gate_woodlot")
 	GameState.money = 500
 	var step := GoalTracker.call("_step_gather", {"log": 5}, t._player.global_position) as Dictionary
@@ -58,21 +58,21 @@ func _materials() -> void:
 
 
 func _seed_hut() -> void:
-	print("\n[play-test 12] the Seed Hut is built on its pad, not by the wheat seeds")
+	print("\n[play-test 12] the Seed Hut is built on its pad, not by the corn seeds")
 	await t._fresh(1.0)
 	var hut := t._node("World/Buildings/SeedHut") as InteriorBuilding
 	GameState.unlock(&"block_2")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	await t._sim(1.0)
-	var wheat := t._node("World/Buildings/SeedHut/StallWheat") as SeedStall
-	t.check(not hut.is_standing() and wheat.is_visible_in_tree() and wheat.is_open(), "buying wheat seeds opens their counter in the open, beside the carrots'")
+	var corn := t._node("World/Buildings/SeedHut/StallCorn") as SeedStall
+	t.check(not hut.is_standing() and corn.is_visible_in_tree() and corn.is_open(), "buying corn seeds opens their counter in the open, beside the carrots'")
 	var u := _unlock_data(&"seed_hut")
 	var pad: UnlockPad = null
 	for p: Node in t.get_tree().get_nodes_in_group("unlock_pads"):
 		if p.get("unlock_id") == &"seed_hut":
 			pad = p as UnlockPad
 	t.check(pad != null and pad.is_visible_in_tree() and u.material_costs.has("log") and u.material_costs.has("stone"),
-		"the hut's pad is out after the wheat seeds; it takes a few logs and stones (play-test 20)")
+		"the hut's pad is out after the corn seeds; it takes a few logs and stones (play-test 20)")
 	GameState.money = 1000
 	for key in u.material_costs:
 		for k in int(u.material_costs[key]):
@@ -82,16 +82,8 @@ func _seed_hut() -> void:
 	await t._sim(4.0)
 	await t._lapse_end()
 	t.check(GameState.is_unlocked(&"seed_hut") and hut.is_standing(), "standing on it with $%d and its logs and stones builds the hut" % u.money_cost)
-	var sign := hut.get_node_or_null("Shell/SeedSign") as Node3D
-	var board := Vector2.ZERO
-	if sign != null:
-		var aabb := (sign as MeshInstance3D).get_aabb() if sign is MeshInstance3D else AABB()
-		board = Vector2(aabb.size.x, aabb.size.y)
-	t.check(sign != null and sign.is_visible_in_tree() and board.x >= 1.9 and board.y >= 2.0,
-		"a signboard stands in front of it, %.1f m wide (the strip over the door was too small to read)" % board.x)
-	# (play-test 16: a hanging sign with the name in big letters, no tiny packets)
-	var label := sign.find_children("*", "Label3D", false, false) if sign != null else []
-	t.check(label.size() == 1 and (label[0] as Label3D).pixel_size * 64.0 >= 0.25, "with the hut's name in big letters")
+	# (play-test 22: the signboard on a post in front of it is gone)
+	t.check(hut.get_node_or_null("Shell/SeedSign") == null and hut.find_children("SeedSign", "", true, false).is_empty(), "no signboard on a post stands in front of it (play-test 22)")
 
 
 func _upgrade_levels() -> void:
@@ -143,7 +135,7 @@ func _station() -> void:
 func _roofs() -> void:
 	print("\n[play-test 12] roofs come off at once, and only with the farmer past the wall")
 	await t._fresh(1.0)
-	for id: StringName in [&"block_2", &"seeds_wheat", &"gate_woodlot", &"gate_quarry", &"seed_hut"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"gate_woodlot", &"gate_quarry", &"seed_hut"]:
 		GameState.unlock(id)
 	await t._sim(1.0)
 	var hut := t._node("World/Buildings/SeedHut") as InteriorBuilding

@@ -123,6 +123,26 @@ func _translate(s: String, depth: int) -> String:
 			at = ph.get_end()
 		result += dst.substr(at).replace("%%", "%")
 		return result
+	# Play-test 21: a text with spaces round it ("   Cloth" in a list of
+	# rows), and lists put together in code ("Harvester, Runner", the strip
+	# "Double speed 30 s   Combo x5"): each part on its own.
+	var core := s.strip_edges()
+	if core != s and core != "":
+		var t2 := _translate(core, depth + 1)
+		if t2 != "":
+			return s.replace(core, t2)
+	for sep: String in ["   ", ", "]:
+		if not s.contains(sep):
+			continue
+		var bits := s.split(sep)
+		var some := false
+		for i in bits.size():
+			var t3 := _translate(bits[i], depth + 1)
+			if t3 != "":
+				bits[i] = t3
+				some = true
+		if some:
+			return sep.join(bits)
 	if depth == 0:
 		missing[s] = true
 	return ""

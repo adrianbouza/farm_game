@@ -31,8 +31,21 @@ LANGS = ["es", "de", "fr", "it", "pt_BR"]
 SKIP_FILES = {"scripts/ui/debug_overlay.gd", "autoload/audio_manager.gd", "scripts/i18n/pattern_translation.gd", "autoload/loc.gd", "scripts/ui/locale_format.gd"}
 
 STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
-SKIP_LINE = re.compile(r'^\s*(##|#)|print\(|push_warning|push_error|assert\(|printerr|\.name = |get_node|find_child|has_method\(|\.call\(|add_to_group|is_in_group|get_nodes_in_group|get_first_node_in_group|Color\("|preload\(|load\("|has_meta|get_meta|set_meta|has_singleton|get_singleton|theme_type_variation|add_theme_|get_theme_|StringName\("|NodePath\("|\.connect\(|class_name|extends |@export|AudioManager\.play|\.play\(&|flags\[|flags\.has|counters\[|counters\.get|bump\(|get_stat\(|settings\[|settings\.get|\.get\("|\.has\("|\.erase\("|d\["|row\["|c\["|st\["|s\["|b\["|m\["|p\["|data\["|UiKit\.tex\(|UiKit\.panel\(|\.begins_with\(|\.ends_with\(|trim_prefix|trim_suffix|\.replace\(|\.split\(|\.contains\(|== "|!= "|match |OS\.|ProjectSettings|Engine\.|JSON|FileAccess|DirAccess|res://|user://')
+SKIP_LINE = re.compile(r'^\s*(##|#)|RegEx\.create_from_string|print\(|push_warning|push_error|assert\(|printerr|\.name = |get_node|find_child|has_method\(|\.call\(|add_to_group|is_in_group|get_nodes_in_group|get_first_node_in_group|Color\("|preload\(|load\("|has_meta|get_meta|set_meta|has_singleton|get_singleton|theme_type_variation|add_theme_|get_theme_|StringName\("|NodePath\("|\.connect\(|class_name|extends |@export|AudioManager\.play|\.play\(&|flags\[|flags\.has|counters\[|counters\.get|bump\(|get_stat\(|settings\[|settings\.get|\.get\("|\.has\("|\.erase\("|d\["|row\["|c\["|st\["|s\["|b\["|m\["|p\["|data\["|UiKit\.tex\(|UiKit\.panel\(|\.begins_with\(|\.ends_with\(|trim_prefix|trim_suffix|\.replace\(|\.split\(|\.contains\(|== "|!= "|match |OS\.|ProjectSettings|Engine\.|JSON|FileAccess|DirAccess|res://|user://')
 WORDY = re.compile(r"[A-Za-z]{2,}")
+# Play-test 21: texts handed straight to something that shows them are taken
+# whatever else is on the line (SKIP_LINE dropped "Combo x%d! +%s" for the
+# Color(...) beside it), and so is every text of a line marked "# i18n" (a
+# lower-case word such as "none" looks like an id otherwise).
+STR = r'"((?:[^"\\]|\\.)*)"'
+SHOWN = [re.compile(p) for p in (
+    r'Fx\.float_text\(\s*' + STR,
+    r'Tappable\.(?:row|bar|note)\(\s*' + STR,
+    r'Tappable\.row\(\s*"[^"]*",\s*' + STR,
+    r'banner\.emit\(\s*' + STR,
+    r'\btr\(\s*' + STR,
+    r'"(?:text|title|description)":\s*' + STR,
+)]
 
 
 def wanted(s):
@@ -63,6 +76,11 @@ def collect():
         if wanted(text):
             found.setdefault(text, where)
 
+    def force(text, where):
+        text = unescape(text)
+        if len(text) >= 2 and WORDY.search(text) and not re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)+", text):
+            found.setdefault(text, where)
+
     for d in CODE_DIRS:
         for path in sorted(glob.glob(os.path.join(ROOT, d, "**", "*.gd"), recursive=True)):
             rel = os.path.relpath(path, ROOT)
@@ -73,7 +91,16 @@ def collect():
                 for n, line in enumerate(f, 1):
                     if line.startswith(("func ", "static func ")):
                         in_debug = "debug" in line.split("(")[0] or "_trace" in line
-                    if in_debug or SKIP_LINE.search(line) or "debug" in line.lower():
+                    if in_debug or "debug" in line.lower() or re.match(r"^\s*#", line):
+                        continue
+                    marked = line.rstrip().endswith("# i18n")
+                    for rx in SHOWN:
+                        for m in rx.finditer(line.split("  # ")[0]):
+                            force(m.group(1), "%s:%d" % (rel, n))
+                    if marked:
+                        for m in STRING.finditer(line.split("  # ")[0]):
+                            force(m.group(1), "%s:%d" % (rel, n))
+                    if SKIP_LINE.search(line):
                         continue
                     code = line.split("  # ")[0]
                     for m in STRING.finditer(code):

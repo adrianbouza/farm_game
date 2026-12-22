@@ -6,7 +6,8 @@ extends Node3D
 ##   9.1 pass-through: walking within 1.5 m of a shelf, tray, trough or order
 ##       slot hands over up to 3 matching items without stopping.
 ##   9.2 pickups: coin trails along the lanes, wild berry bushes beside long
-##       paths, now and then a lost young animal of a kind the farm keeps (the
+##       paths (a few coins each; play-test 22: no longer crops in the
+##       backpack), now and then a lost young animal of a kind the farm keeps (the
 ##       lucky parcel prefers paths too, see Engagement).
 ##   9.3 paths are 20% faster than grass. Play-test 3: the momentum boost and
 ##       its "flow" meter beside the farmer are gone (the user found the
@@ -301,14 +302,17 @@ func add_bush(at: Vector3) -> Dictionary:
 	return b
 
 
-## What a bush gives: strawberries, or the best crop the farm has.
-func bush_item() -> StringName:
-	if GameState.is_unlocked(&"strawberry_field_1"):
-		return &"strawberry"
-	for id: StringName in [&"pumpkin", &"tomato", &"wheat"]:
-		if GameState.is_unlocked(StringName(String(id) + "_field_1")):
-			return id
-	return &"carrot"
+## Play-test 22: what a bush's berries are worth: BUSH_ITEMS of the dearest
+## crop on sale in the Seed Hut. A bush pays that in coins. (It used to put
+## three of a crop in the farmer's backpack, carrots on every farm since the
+## blocks came: "a bug that randomly adds carrots", in the way of whatever was
+## being carried.)
+func bush_value() -> int:
+	var best := 1
+	for crop: StringName in GameState.crops:
+		if SeedStall.crop_open(crop):
+			best = maxi(best, GameState.price_of(crop))
+	return BUSH_ITEMS * best
 
 
 func _tick_bushes(delta: float, player: Node3D) -> void:
@@ -327,14 +331,11 @@ func _tick_bushes(delta: float, player: Node3D) -> void:
 		flat.y = 0.0
 		if flat.length() > 1.3:
 			continue
-		var stack: ItemStack = player.get("stack")
-		var id := bush_item()
-		var got := 0
-		while got < BUSH_ITEMS and stack != null and stack.has_space_for(id):
-			stack.push(id, node.global_position + Vector3(0, 0.6, 0))
-			got += 1
-		if got == 0:
-			continue          # hands full: the berries wait
+		# (nothing goes in the backpack: see bush_value)
+		var value := bush_value()
+		GameState.add_money(value)
+		GameState.bump("bushes_picked")
+		Fx.float_text("Wild berries +%s" % GameState.format_money(value), node.global_position + Vector3(0, 1.2, 0), Color("b8860b"))
 		b["ready"] = false
 		b["left"] = randf_range(BUSH_RESPAWN_S.x, BUSH_RESPAWN_S.y)
 		(node.get_node("Berries") as Node3D).visible = false

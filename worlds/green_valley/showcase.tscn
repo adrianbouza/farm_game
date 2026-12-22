@@ -4,8 +4,9 @@
 
 [node name="Showcase" type="Node3D"]
 script = ExtResource("1")
-crop_models = PackedStringArray("crop_carrot", "crop_wheat", "crop_pumpkin", "crop_tomato")
-building_models = PackedStringArray("old_barn", "windmill", "helper_hut", "farmhouse", "horreo")
-animal_models = PackedStringArray("animal_chicken", "animal_cow", "animal_sheep")
-animal_styles = PackedStringArray("chicken", "cow", "sheep")
-helper_jobs = PackedStringArray("harvester", "carrier", "builder", "feeder", "lumberjack")
+crop_models = PackedStringArray("crop_carrot", "crop_corn", "crop_potato")
+building_models = PackedStringArray("farmhouse", "horreo")
+animal_models = PackedStringArray("animal_cow")
+animal_styles = PackedStringArray("cow")
+animals_each = 4
+helper_jobs = PackedStringArray("harvester", "carrier")

@@ -110,22 +110,26 @@ func _market_hall() -> void:
 		if u.kind != &"worker":
 			G.unlock(u.id)
 	await t._sim(0.5)
-	var back := [t._node("World/FarmStand/ShelfCarrot") as Shelf, t._node("World/FarmStand/ShelfPumpkin") as Shelf]
-	var sold0 := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0))
+	var back := [t._node("World/FarmStand/ShelfCarrot") as Shelf, t._node("World/FarmStand/ShelfPotato") as Shelf]
+	var sold0 := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0))
 	t._teleport(t._node("World/FarmStand/Checkout").call("serve_position"))
 	Engine.time_scale = 4.0
 	# Which shelf a customer wants is random: wait until five have bought from
 	# the back row (usually within 60 s; a fixed 60 s saw only 2 once).
+	var took := 0
 	for i in 120:
 		for s: Shelf in back:
 			while s.has_space_for(s.item.id):
 				s.push(s.item.id)
 		await t._sim(1.0)
-		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0 >= 5:
+		took += 1
+		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0)) - sold0 >= 5:
 			break
 	Engine.time_scale = 1.0
-	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0
-	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold)" % sold)
+	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0)) - sold0
+	var till := t._node("World/FarmStand/Checkout") as Checkout
+	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold in %d s; %d customers, %d in the queue, the till %s)" % [
+		sold, took, t.get_tree().get_nodes_in_group("customers").size(), till.queue.size(), "attended" if till.is_attended() else "left alone"])
 
 
 func _helper_levels() -> void:
@@ -137,11 +141,13 @@ func _helper_levels() -> void:
 	G.unlock(&"harvester_carrot_1")
 	await t._sim(0.8)
 	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
-	# (play-test 21: it jogs in from its pad first, at the farmer's pace)
+	# (play-test 21: it jogs in from its pad first; play-test 22: as fast as a
+	# worker goes, and its own pace is set on the step after it gets there)
 	var waited := 0.0
 	while h.is_arriving() and waited < 40.0:
 		await t._sim(0.25)
 		waited += 0.25
+	await t._sim(0.2)
 	t.check(h.level() == 1 and is_equal_approx(h.level_mult(), 0.55), "a new helper starts at level 1, slow (x%.2f)" % h.level_mult())
 	t.check(h.speed < Config.BASE_STATS["player_speed"] * 0.5, "a new helper walks well under half the farmer's speed (%.2f m/s)" % h.speed)
 	t.check(G.upgrade_order.all(func(u: UpgradeData) -> bool: return u.id != &"helper_boots" and u.id != &"helper_bags"), "no farm-wide Helper Boots or Helper Bags")
@@ -161,8 +167,8 @@ func _helper_levels() -> void:
 	t.check(is_equal_approx(h.speed, G.get_stat("helper_speed") * G.get_stat("helper_speed_mult") * 0.75), "level 2 walks faster (%.2f m/s)" % h.speed)
 	t.check(G.helper_level_cost("HarvesterCarrot1") > cost, "the next level costs more")
 	# Only this helper got better.
-	G.unlock(&"seeds_wheat")
-	G.unlock(&"wheat_shelf")
+	G.unlock(&"seeds_corn")
+	G.unlock(&"corn_shelf")
 	G.unlock(&"cashier")
 	await t._sim(0.5)
 	t.check(G.helper_level("Cashier") == 1, "other helpers keep their own level")
@@ -187,7 +193,7 @@ func _helper_levels() -> void:
 func _migration() -> void:
 	print("\n[play-test 2] v5 -> v6 save migration")
 	var v5 := {"version": 5, "money": 100, "hearts": 0, "farm_name": "Test", "busy_level": 2,
-		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "wheat_field_1", "wheat_shelf"],
+		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "corn_field_1", "corn_shelf"],
 		"upgrades": {"helper_boots": 3, "helper_bags": 1, "bigger_basket": 2}, "settings": {},
 		"saved_at_unix": int(Time.get_unix_time_from_system())}
 	var data := SaveManager.migrate(v5.duplicate(true))

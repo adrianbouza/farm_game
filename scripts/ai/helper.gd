@@ -10,6 +10,8 @@ enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER, GARDE
 enum State { IDLE, MOVE_TO_SOURCE, LOAD, MOVE_TO_TARGET, UNLOAD, DOZE }
 
 const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader", "gardener"]
+## How long a worker with a part load waits at the Well for the next bucket.
+const WELL_WAIT := 5.0
 const OUTFIT_DIR := "res://characters/outfits/%s.tres"
 
 @export var job: Job = Job.HARVESTER
@@ -228,8 +230,8 @@ func _tick_arrival(delta: float) -> void:
 	_arrive_time += delta
 	if not has_destination():
 		go_to(_home)
-	# Keen to start: a new hire jogs to its job at the farmer's pace, whatever its level.
-	speed = maxf(GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult") * level_mult(), GameState.get_stat("player_speed"))
+	# Keen to start: a new hire jogs to its job as fast as a worker goes, whatever its level.
+	speed = speed_limit()
 	# A long walk is fine; one that gets nowhere (a path not baked yet) is cut short.
 	if walk(delta) or global_position.distance_to(_home) < 0.6 or _arrive_time > 90.0:
 		_arriving = false
@@ -270,7 +272,23 @@ func _carry_capacity() -> int:
 		base = Config.HARVESTER_CARRY
 	elif job == Job.BUILDER or job == Job.LOADER:
 		base = Config.BUILDER_CARRY
-	return base + int(GameState.get_stat("helper_carry_bonus")) + (level() - 1) * Config.HELPER_LEVEL_CARRY
+	return mini(base + int(GameState.get_stat("helper_carry_bonus")) + (level() - 1) * Config.HELPER_LEVEL_CARRY, carry_limit())
+
+
+## Play-test 22: the most a worker carries: less than the farmer does.
+static func carry_limit() -> int:
+	var farmer := int(GameState.get_stat("player_capacity"))
+	return maxi(1, mini(int(floor(farmer * Config.HELPER_CARRY_SHARE)), farmer - 1))
+
+
+## Play-test 22: the fastest a worker walks: slower than the farmer.
+static func speed_limit() -> float:
+	return GameState.get_stat("player_speed") * Config.HELPER_SPEED_SHARE
+
+
+## This worker's walking pace: its level's, never the farmer's.
+func walk_speed() -> float:
+	return minf(GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult") * level_mult(), speed_limit())
 
 
 ## True if this helper is the gatherer of `area`.
@@ -414,7 +432,7 @@ func _physics_process(delta: float) -> void:
 	if not _resolve():
 		model.animate(delta, 0.0)
 		return
-	speed = GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult") * level_mult()
+	speed = walk_speed()
 	state_time += delta
 	if job == Job.CASHIER:
 		_tick_cashier(delta)
@@ -450,7 +468,10 @@ func _animate(delta: float) -> void:
 		Job.FEEDER, Job.BUILDER:
 			working = state == State.UNLOAD and carrying
 	if _outfit != null and _outfit.action != &"":
-		if working:
+		if working and job == Job.GARDENER and not _cell.is_empty() and is_instance_valid(_cell[0]) and (_cell[0] as Field).cell_state(_cell[1]) == Field.WILD:
+			# Play-test 21: wild ground is dug with a hoe (the bucket waits).
+			model.play(&"hoe", true, "prop_hoe")
+		elif working:
 			model.play(_outfit.action, job != Job.HARVESTER)
 		else:
 			model.stop_action()
@@ -699,9 +720,10 @@ func _load(delta: float) -> void:
 			_timer += action_interval()
 		else:
 			# Source is empty: wait here; leave with a part load after a moment.
+			# (Play-test 22: at the Well the next bucket is on its way up.)
 			if stack.total() > 0:
 				_wait += 0.2
-				if _wait >= Config.CARRIER_WAIT_FOR_MORE:
+				if _wait >= (WELL_WAIT if _src.on_demand else Config.CARRIER_WAIT_FOR_MORE):
 					_depart()
 					return
 			elif is_dynamic():
@@ -714,6 +736,15 @@ func _load(delta: float) -> void:
 					return
 			_timer = 0.2
 			return
+
+
+## Play-test 22: true while this worker stands at `c` waiting to load from it
+## (the Well draws a bucket only while someone waits for one).
+func waiting_at(c: ItemContainer) -> bool:
+	if state != State.LOAD or _src != c or stack.is_full():
+		return false
+	# (a feeder never carries more than the trough can take)
+	return not (is_dynamic() and _dst != null and stack.total() >= _dst.space_for(item_id))
 
 
 func _depart() -> void:
@@ -1075,7 +1106,7 @@ func _info() -> Dictionary:
 	var rows: Array = [
 		Tappable.row("Route", _route_text()),
 		Tappable.row("Carries", "%d items" % _carry_capacity() if job != Job.CASHIER else "-"),
-		Tappable.row("Speed", "%s m/s" % str(snappedf(speed if speed > 0.0 else GameState.get_stat("helper_speed") * level_mult(), 0.01))),
+		Tappable.row("Speed", "%s m/s" % str(snappedf(walk_speed(), 0.01))),
 		Tappable.row("State", "Asleep" if is_asleep() else "Awake"),
 	]
 	# Play-test 2: train this helper (faster walking and working, carries one more).

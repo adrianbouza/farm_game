@@ -108,7 +108,7 @@ func _tall_grass() -> void:
 	await t._sim(0.8)
 	t.check(bin.scraps.count(&"scraps") + player.stack.count(&"scraps") == 4, "three cut grass make three scraps, two carrots one more (%d)" % (bin.scraps.count(&"scraps") + player.stack.count(&"scraps")))
 	var hay := load("res://worlds/green_valley/data/recipes/hay.tres") as RecipeData
-	t.check(hay != null and hay.inputs.has("cut_grass") and not hay.inputs.has("wheat"), "the Hay Baler presses cut grass, not wheat")
+	t.check(hay != null and hay.inputs.has("cut_grass") and not hay.inputs.has("corn"), "the Hay Baler presses cut grass, not corn")
 	t.check(GameState.unlocks.has(&"mower"), "a Mower can be hired for the tall grass")
 	t.check(not (GameState.items[&"cut_grass"] as ItemData).sellable, "cut grass cannot be sold")
 	player.stack.clear()
@@ -144,11 +144,11 @@ func _coach() -> void:
 	player.stack.push(&"cut_grass")
 	step = GoalTracker.coach_step()
 	var bin := _grass_bin(t._node("World/Gather/TallGrass") as GatherArea)
-	t.check(String(step["key"]).begins_with("Carry the cut grass to the green bin") and (step["pos"] as Vector3).distance_to(bin.to_global(Vector3(0, 0, 1.45))) < 0.5,
+	t.check(String(step["key"]).begins_with("Carry the cut grass to the green bin") and (step["pos"] as Vector3).distance_to(bin.pad_position()) < 0.5,      # (play-test 22: its pad, at its side)
 		"carrying cut grass: to the bin's pad (%s, %s)" % [step["key"], step["pos"]])
 	player.stack.clear()
 	GameState.goals_done["produce_scraps"] = true
-	t.check(_step().begins_with("Walk over the wild ground"), "then: dig the wild ground")
+	t.check(_step().begins_with("Stand in your farm block to dig"), "then: dig the wild ground")
 	GameState.goals_done["counter_dug_3"] = true
 	var i := _first(f, Field.WILD)
 	f.dig(i)
@@ -157,7 +157,7 @@ func _coach() -> void:
 	t.check(_step() == "Pick up the scraps beside the green bin", "scraps at a bin: pick them up")
 	player.stack.push(&"scraps")
 	step = GoalTracker.coach_step()
-	t.check(String(step["key"]) == "Walk over the dug cells to spread the scraps" and (step["pos"] as Vector3).distance_to(f.to_global(f.cell_position(i))) < 0.1,
+	t.check(String(step["key"]) == "Stand in the farm block to spread the scraps" and (step["pos"] as Vector3).distance_to(f.to_global(f.cell_position(i))) < 0.1,
 		"carrying scraps: to the dug cell")
 	player.stack.clear()
 	f.compost(i)
@@ -169,7 +169,7 @@ func _coach() -> void:
 	var stall := t._node("World/Buildings/SeedHut/StallCarrot") as Node3D
 	t.check(String(step["key"]).begins_with("Buy carrot seeds") and (step["pos"] as Vector3).distance_to(stall.global_position) < 0.1, "a composted cell: buy seeds in the Seed Hut")
 	player.stack.push(Field.seed_of(&"carrot"))
-	t.check(_step() == "Walk onto a dark, composted cell: one bag sows the whole block", "carrying seeds: plant them")
+	t.check(_step() == "Stand in the composted block: one bag sows its four cells", "carrying seeds: plant them")
 	player.stack.clear()
 	f.plant(i, &"carrot")
 	GameState.goals_done["counter_planted_3"] = true
@@ -189,7 +189,7 @@ func _coach() -> void:
 	step = GoalTracker.coach_step()
 	t.check(String(step["key"]) == "Stand on the marked pad to pay for: %s" and step["pos"] != null, "enough money: to the pad")
 	GameState.goals_done["unlock_block_2"] = true
-	GameState.goals_done["unlock_seeds_wheat"] = true
+	GameState.goals_done["unlock_seeds_corn"] = true
 	await t._sim(1.0)
 	t.check(coach.showing() != "", "asked for, the guide stays on step after step")
 	coach.turn_off()
@@ -253,7 +253,7 @@ func _buildings() -> void:
 	t.check(house != null and house.style == "farmhouse" and house.is_visible_in_tree(), "the Farmhouse is a building to walk into")
 	t.check(int(house.call("_house_state")) == 0, "it starts under its old roof")
 	# Play-test 6: the oven and the range stand in the wings built onto the cottage.
-	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"bakery"]:
+	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_potato", &"house_bakehouse", &"bakery"]:
 		GameState.unlock(id)
 	await t._sim(0.4)
 	var oven := t._node("World/Buildings/Bakery") as ProcessingBuilding
@@ -295,7 +295,7 @@ func _buildings() -> void:
 	GameState.upgrades.erase(&"bigger_hut")
 	GameState.set("_stat_cache", {})
 	# The mill, the egg packer, the market.
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"stone_mill")
 	await t._sim(0.3)
 	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
@@ -326,7 +326,7 @@ func _buildings() -> void:
 		order.append(String(g.target))
 	var after := func(first: String, then: String) -> bool: return order.find(then) == order.find(first) + 1 and order.has(first)
 	t.check(after.call("seeds_tomato", "tomato_shelf") and after.call("sauce_kitchen", "sauce_shelf") and after.call("stone_mill", "flour_shelf")
-		and after.call("seeds_pumpkin", "pumpkin_shelf") and after.call("seeds_strawberry", "strawberry_shelf"),
+		and after.call("seeds_potato", "potato_shelf") and after.call("seeds_kale", "kale_shelf"),
 		"the Farm Journal asks for every new product's shelf before the next step")
 
 

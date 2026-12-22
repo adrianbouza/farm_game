@@ -10,7 +10,9 @@ extends Node3D
 
 const OVERRIDES := "res://characters/rig/parts/%s_%s.tscn"
 ## One-shot / looping tool animations: name -> seconds per cycle.
-const ACTIONS := {&"pick": 0.3, &"swipe": 0.36, &"chop": 0.55, &"mine": 0.7, &"hammer": 0.32, &"pour": 0.9, &"celebrate": 0.6, &"spin": 0.5}
+const ACTIONS := {&"pick": 0.3, &"swipe": 0.36, &"chop": 0.55, &"mine": 0.7, &"hammer": 0.32, &"pour": 0.9, &"celebrate": 0.6, &"spin": 0.5,
+	# Play-test 21: working a field block: the hoe, a handful of scraps thrown down, seed cast from the hand.
+	&"hoe": 0.6, &"toss": 0.42, &"sow": 0.64}
 
 enum Carry { NONE, STACK, FRONT }
 
@@ -46,6 +48,10 @@ var _freckles: bool = false
 var _prop: Node3D
 var _prop_rest: Node3D
 var _prop_in_hand: bool = false
+## Play-test 21: a tool held only while an action plays (the farmer's hoe, axe,
+## pickaxe and sickle: they carry none otherwise).
+var _tool: Node3D
+var _tool_id: String = ""
 
 var _phase: float = 0.0
 var _time: float = 0.0
@@ -211,9 +217,19 @@ func _set_part(slot: String, kind: String, option: String, parts: Array, variant
 	var mi := MeshInstance3D.new()
 	mi.mesh = MeshKit.build(parts, "rig_" + key)
 	mi.material_override = _material
-	if slot != "Torso" and slot != "Skull":
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(mi)
+	if slot == "Torso" or slot == "Skull":
+		# The shadow is cast by a twin that is never drawn, in one plain
+		# material for everybody (play-test 23: with a character's own palette
+		# material in the shadow pass, a customer's head now and then threw a
+		# shadow over half the farm for a few frames).
+		var shade := MeshInstance3D.new()
+		shade.name = "Shade"
+		shade.mesh = mi.mesh
+		shade.material_override = MeshKit.shade_material()
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		holder.add_child(shade)
 
 
 func _set_prop(o: OutfitData) -> void:
@@ -291,7 +307,8 @@ func _update_face() -> void:
 
 # ---------------------------------------------------------------- animation
 ## Plays a tool/celebrate animation once (or keeps looping it until stop_action).
-func play(action: StringName, loop: bool = false) -> void:
+## Play-test 21: `tool` (a prop's model id) is held in the hand while it plays.
+func play(action: StringName, loop: bool = false, tool: String = "") -> void:
 	if not ACTIONS.has(action):
 		return
 	if _action == action:
@@ -300,8 +317,41 @@ func play(action: StringName, loop: bool = false) -> void:
 	_action = action
 	_action_t = 0.0
 	_action_loop = loop
-	if action != &"celebrate" and action != &"spin" and action != &"pick":
+	_set_tool(tool)
+	if tool == "" and action != &"celebrate" and action != &"spin" and action != &"pick" and action != &"toss" and action != &"sow":
 		_hold_tool(true)
+
+
+## Puts `id` in the hand for the action that plays ("" takes it away again).
+## The rig's own tool, if it holds one in that hand, is out of sight meanwhile.
+func _set_tool(id: String) -> void:
+	if id == _tool_id:
+		return
+	if _tool != null:
+		_tool.queue_free()
+		_tool = null
+	_tool_id = id
+	if _prop != null and _prop.get_parent() == hand_slot:
+		_prop.visible = id == ""
+	if id == "":
+		return
+	_tool = MeshKit.model(id)
+	_tool.name = "Tool"
+	for mi in [_tool] + _tool.find_children("*", "GeometryInstance3D", true, false):
+		if mi is GeometryInstance3D:
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tool.rotation_degrees = Vector3(90, 0, 0)     # tools point forward out of the fist
+	hand_slot.add_child(_tool)
+
+
+## The tool an action put in the hand ("" if none).
+func tool_in_hand() -> String:
+	return _tool_id
+
+
+## Where the working hand is (world space).
+func hand_position() -> Vector3:
+	return hand_slot.global_position if hand_slot.is_inside_tree() else Vector3.ZERO
 
 
 func stop_action() -> void:
@@ -443,17 +493,51 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 				knee_a = 0.45 * low
 				knee_b = 0.6 * low
 				dip = 0.07 * low
-			&"chop", &"mine":
+			&"toss":
+				# A handful of scraps: the hand swings back, then forward and down, letting go.
+				var throw := smoothstep(0.3, 0.7, t)
+				var back := smoothstep(0.0, 0.3, t) * (1.0 - throw)
+				arm_rx = lerpf(0.15, -1.7, throw) + 0.8 * back
+				arm_rz = -0.28
+				elbow_b = lerpf(0.5, 0.05, throw)
+				arm_lx = -0.25
+				arm_lz = 0.2
+				elbow_a = 0.6
+				lean += 0.08 + 0.3 * throw
+				twist = 0.3 * back - 0.25 * throw
+				knee_a = 0.25 * throw
+				knee_b = 0.25 * throw
+				dip = 0.03 * throw
+			&"sow":
+				# Seed cast from the hand: it dips to the bag at the hip, then
+				# sweeps wide across the front, the body turning with it.
+				var cast := smoothstep(0.3, 0.85, t)
+				var dipin := sin(clampf(t / 0.3, 0.0, 1.0) * PI)
+				arm_rx = lerpf(-0.55, -1.3, cast)
+				arm_rz = lerpf(0.75, -1.05, cast)
+				elbow_b = 0.9 * dipin + 0.15
+				arm_lx = -0.55
+				arm_lz = 0.3
+				elbow_a = 1.1
+				twist = lerpf(0.38, -0.42, cast)
+				lean += 0.1
+				leg_a = -0.16
+				leg_b = 0.16
+				knee_a = 0.12
+				knee_b = 0.12
+			&"chop", &"mine", &"hoe":
 				# Feet apart; raise, a beat at the top, then strike and give at the knees.
 				var strike := smoothstep(0.45, 0.72, t)
 				var raise := smoothstep(0.0, 0.4, t) * (1.0 - strike)
-				arm_rx = lerpf(-0.9, -2.9, raise)
-				arm_lx = lerpf(-0.9, -2.7, raise)
+				# (A hoe is not swung from over the head: a shorter lift, a deeper bow.)
+				var top := -2.2 if _action == &"hoe" else -2.9
+				arm_rx = lerpf(-0.9, top, raise)
+				arm_lx = lerpf(-0.9, top + 0.2, raise)
 				arm_rz = 0.22
 				arm_lz = -0.22
 				elbow_a = 0.15 + 0.55 * raise
 				elbow_b = 0.15 + 0.55 * raise
-				lean += strike * (0.34 if _action == &"mine" else 0.26) - raise * 0.16
+				lean += strike * (0.42 if _action == &"hoe" else (0.34 if _action == &"mine" else 0.26)) - raise * 0.16
 				spread = 0.14
 				leg_a = -0.18
 				leg_b = 0.18
@@ -540,6 +624,7 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 			else:
 				_action = &""
 				_hold_tool(false)
+				_set_tool("")
 
 	# Sleeping: sitting down, legs out, hat over the eyes.
 	if _sleep > 0.0:

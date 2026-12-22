@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/corn.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_corn.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/farm/crops/crop_sprout.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"corn"
+item = ExtResource("2")
+grow_time_s = 9
+ripe_scene = ExtResource("3")
+sprout_scene = ExtResource("4")
+description = "Corn feeds the Stone Mill and the chickens."
+start_tiles = 3
+max_tiles = 9
+first_tile_cost = 40
+tile_growth = 1.22
+free_tiles = 0
+milestone_costs = {6: {"carrot": 6}, 9: {"flour": 6}}

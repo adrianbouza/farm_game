@@ -54,15 +54,15 @@ def xform(x, z, yaw=0.0, scale=1.0, y=0.0):
 # id, name, stack height, base price
 ITEMS = [  # sale price: play-test 3 raised every price from $5 up by 20% (longer walks, slower till)
     ("carrot", "Carrot", 0.2, 2),
-    ("wheat", "Wheat", 0.18, 3),
+    ("corn", "Corn", 0.18, 3),
     ("tomato", "Tomato", 0.3, 6),
-    ("pumpkin", "Pumpkin", 0.36, 11),
-    ("strawberry", "Strawberry", 0.26, 14),
+    ("potato", "Potato", 0.36, 11),
+    ("kale", "Kale", 0.26, 14),
     ("flour", "Flour", 0.2, 12),
     ("sauce", "Tomato Sauce", 0.28, 24),
     ("bread", "Carrot Bread", 0.24, 36),
-    ("pie", "Pumpkin Pie", 0.14, 54),
-    ("jam", "Strawberry Jam", 0.25, 66),
+    ("empanada", "Empanada", 0.14, 54),
+    ("caldo", "Caldo", 0.21, 66),
     # ---- v2 (appended, so v1 files keep their names)
     ("log", "Log", 0.22, 2), ("plank", "Plank", 0.15, 4), ("stone", "Stone", 0.26, 2), ("brick", "Brick", 0.24, 6),
     ("water", "Water", 0.34, 0), ("hay", "Hay Bale", 0.31, 10), ("scraps", "Scraps", 0.24, 0),
@@ -70,29 +70,30 @@ ITEMS = [  # sale price: play-test 3 raised every price from $5 up by 20% (longe
     ("cheese", "Cheese", 0.19, 48), ("cake", "Cake", 0.3, 96), ("cloth", "Cloth", 0.27, 72),
     # ---- play-test 4: seed (the price is what the Seed Hut asks). Play-test 19: a bag
     # sows a whole block of four cells, at four times what a one-cell packet cost.
-    ("seed_carrot", "Carrot Seeds", 0.07, 8), ("seed_wheat", "Wheat Seeds", 0.07, 12), ("seed_tomato", "Tomato Seeds", 0.07, 20),
-    ("seed_pumpkin", "Pumpkin Seeds", 0.07, 36), ("seed_strawberry", "Strawberry Seeds", 0.07, 48),
+    # (play-test 22: a sack, 0.34 m in a stack; it was a flat packet, 0.07 m)
+    ("seed_carrot", "Carrot Seeds", 0.34, 8), ("seed_corn", "Corn Seeds", 0.34, 12), ("seed_tomato", "Tomato Seeds", 0.34, 20),
+    ("seed_potato", "Seed Potatoes", 0.34, 36), ("seed_kale", "Kale Seeds", 0.34, 48),
     # ---- play-test 5: cut in the tall grass; a Compost Bin makes scraps of it, the Hay Baler hay
     ("cut_grass", "Cut Grass", 0.14, 0),
 ]
 # id -> (category, sellable, description)
 ITEM_META = {
-    "seed_carrot": ("seed", False, "A bag of carrot seeds. Walk over a composted cell: one bag sows the whole block."),
-    "seed_wheat": ("seed", False, "A bag of wheat seeds. Walk over a composted cell: one bag sows the whole block."),
-    "seed_tomato": ("seed", False, "A bag of tomato seeds. Walk over a composted cell: one bag sows the whole block."),
-    "seed_pumpkin": ("seed", False, "A bag of pumpkin seeds. Walk over a composted cell: one bag sows the whole block."),
-    "seed_strawberry": ("seed", False, "A bag of strawberry seeds. Walk over a composted cell: one bag sows the whole block."),
+    "seed_carrot": ("seed", False, "A bag of carrot seeds. Stand in a composted block: one bag sows its four cells."),
+    "seed_corn": ("seed", False, "A bag of corn seeds. Stand in a composted block: one bag sows its four cells."),
+    "seed_tomato": ("seed", False, "A bag of tomato seeds. Stand in a composted block: one bag sows its four cells."),
+    "seed_potato": ("seed", False, "A bag of seed potatoes. Stand in a composted block: one bag sows its four cells."),
+    "seed_kale": ("seed", False, "A bag of kale seeds. Stand in a composted block: one bag sows its four cells."),
     "carrot": ("crop", True, "The first crop of the farm. Sells cheap, grows fast."),
     "cut_grass": ("material", False, "Cut in the tall grass. A Compost Bin turns it into scraps, the Hay Baler presses it into hay. It cannot be sold."),
-    "wheat": ("crop", True, "Golden grain. Mill it into flour or feed it to the chickens."),
+    "corn": ("crop", True, "Golden grain. Mill it into flour or feed it to the chickens."),
     "tomato": ("crop", True, "Juicy and red. The Sauce Kitchen loves them."),
-    "pumpkin": ("crop", True, "Big, slow and valuable. Goes into pies."),
-    "strawberry": ("crop", True, "The best-selling raw crop. Makes jam."),
-    "flour": ("processed", True, "Ground wheat. Sold as it is or baked."),
+    "potato": ("crop", True, "Slow to grow and valuable. They go into empanadas."),
+    "kale": ("crop", True, "The best-selling raw crop. Boiled into caldo."),
+    "flour": ("processed", True, "Ground corn. Sold as it is or baked."),
     "sauce": ("processed", True, "Three tomatoes in a jar."),
     "bread": ("processed", True, "Carrot bread, fresh from the Bakery."),
-    "pie": ("processed", True, "Pumpkin pie. Customers queue for it."),
-    "jam": ("processed", True, "Strawberry jam, the pride of Berry Hill."),
+    "empanada": ("processed", True, "A potato empanada in its golden crust. Customers queue for it."),
+    "caldo": ("processed", True, "Kale and potato broth, hot from the pot."),
     "log": ("material", True, "Chopped in the Woodlot. Saw it into planks."),
     "plank": ("material", True, "Building material for coops, barns and repairs."),
     "stone": ("material", True, "Mined in the Quarry. Used for foundations and bricks."),
@@ -110,10 +111,10 @@ ITEM_META = {
 }
 CROP_TEXT = {
     "carrot": "Carrots regrow quickly. Walk over ripe plants to harvest them.",
-    "wheat": "Wheat feeds the Stone Mill and the chickens.",
+    "corn": "Corn feeds the Stone Mill and the chickens.",
     "tomato": "Tomatoes take a little longer and sell for more.",
-    "pumpkin": "Pumpkins are slow to grow and worth the wait.",
-    "strawberry": "Strawberries are the most valuable crop.",
+    "potato": "Potatoes are slow to grow and worth the wait.",
+    "kale": "Kale is the most valuable crop.",
 }
 # id, grow time, start tiles, max tiles, first extra tile cost, milestone tiles {tile number: {item: count}}
 TILE_GROWTH = 1.22
@@ -121,24 +122,24 @@ TILE_GROWTH = 1.22
 # first goal ("Buy a carrot tile") can be met before the first sale.
 FREE_TILES = {"carrot": 1}
 # Play-test 3: crops whose seedling has its own look (the others share crop_sprout).
-SPROUT_MODELS = {"tomato": "crop_sprout_tomato", "strawberry": "crop_sprout_strawberry"}
+SPROUT_MODELS = {"tomato": "crop_sprout_tomato", "kale": "crop_sprout_kale"}
 # v5 (2.2): small, slower fields. More output comes from upgrades and new crops.
 # Play-test 6: about 40% faster (carrot 12 -> 7 s ...): with the seed cycle of
 # play-test 4 (dig, compost, buy seeds, plant) the mid-game ran twice as slow.
 CROPS = [
     ("carrot", 7.0, 3, 9, 15, {6: {"carrot": 4}, 9: {"carrot": 8}}),
-    ("wheat", 9.0, 3, 9, 40, {6: {"carrot": 6}, 9: {"flour": 6}}),
+    ("corn", 9.0, 3, 9, 40, {6: {"carrot": 6}, 9: {"flour": 6}}),
     ("tomato", 11.0, 2, 6, 150, {4: {"flour": 6}, 6: {"flour": 10}}),
-    ("pumpkin", 15.0, 2, 4, 500, {4: {"sauce": 6}}),
-    ("strawberry", 12.0, 2, 6, 1500, {4: {"bread": 6}, 6: {"bread": 10}}),
+    ("potato", 15.0, 2, 4, 500, {4: {"sauce": 6}}),
+    ("kale", 12.0, 2, 6, 1500, {4: {"bread": 6}, 6: {"bread": 10}}),
 ]
 # id, inputs, output, cycle time, input cap, output cap
 RECIPES = [
-    ("flour", {"wheat": 2}, "flour", 3.0, 8, 12),
+    ("flour", {"corn": 2}, "flour", 3.0, 8, 12),
     ("sauce", {"tomato": 3}, "sauce", 4.0, 9, 12),
     ("bread", {"flour": 1, "carrot": 1}, "bread", 5.0, 8, 12),
-    ("pie", {"pumpkin": 1, "flour": 1}, "pie", 6.0, 8, 12),
-    ("jam", {"strawberry": 3}, "jam", 5.0, 9, 12),
+    ("empanada", {"potato": 1, "flour": 1}, "empanada", 6.0, 8, 12),
+    ("caldo", {"kale": 3}, "caldo", 5.0, 9, 12),
     # ---- v2
     ("plank", {"log": 1}, "plank", 3.0, 12, 16),
     ("brick", {"stone": 2, "log": 1}, "brick", 5.0, 12, 15),
@@ -155,16 +156,16 @@ RECIPE_COUNT = {"plank": 2, "brick": 3}
 RECIPE_SLOW = 1.75
 WORKSHOP_SPEED = [  # building id, node name, display name, first three level costs
     ("stone_mill", "StoneMill", "Stone Mill", [80, 200, 450]), ("sauce_kitchen", "SauceKitchen", "Sauce Kitchen", [250, 600, 1300]),
-    ("bakery", "Bakery", "Bakery", [900, 2000, 4500]), ("jam_cottage", "JamCottage", "Jam Cottage", [5000, 11000, 24000]),
+    ("bakery", "Bakery", "Bakery", [900, 2000, 4500]), ("caldo_pot", "CaldoPot", "Caldo Pot", [5000, 11000, 24000]),
     ("sawmill", "Sawmill", "Sawmill", [300, 700, 1500]), ("kiln", "Kiln", "Brick Kiln", [500, 1100, 2400]),
     ("well", "Well", "Well", [400, 900, 2000]), ("hay_baler", "HayBaler", "Hay Baler", [500, 1100, 2400]),
     ("dairy", "Dairy", "Dairy", [800, 1800, 4000]),
     ("loom", "Loom", "Loom", [1200, 2600, 5600]),
 ]
 RECIPE_TEXT = {
-    "flour": "Grinds wheat into flour.", "sauce": "Cooks tomatoes into sauce.", "bread": "Bakes carrot bread.",
-    "pie": "Bakes pumpkin pie.", "jam": "Boils strawberries into jam.", "plank": "Saws every log into two planks.",
-    "brick": "Fires stone into bricks, burning one log per batch.", "water": "Fills buckets of water all day long.",
+    "flour": "Grinds corn into flour.", "sauce": "Cooks tomatoes into sauce.", "bread": "Bakes carrot bread.",
+    "empanada": "Bakes potato empanadas.", "caldo": "Boils kale into caldo.", "plank": "Saws every log into two planks.",
+    "brick": "Fires stone into bricks, burning one log per batch.", "water": "Stand on its pad to draw water, a bucket at a time.",
     "hay": "Presses cut grass into hay bales for cows and sheep.",
     "cheese": "Turns milk into cheese.", "cake": "Bakes a cake from flour, an egg and milk.",
     "cloth": "Weaves wool into cloth.",
@@ -182,7 +183,7 @@ UPGRADES = [
     ("team_spirit", "Helpers", "Team Spirit", "up_coffee", 5, 1000, 1.8, "helper_speed_mult", 0.05, {}, "Helper speed {from%} to {to%}", [150, 300, 600]),
     # Play-test 19: the Seed Hut's own stages (mended, rebuilt in stone, fine), paid on
     # the pad by its door. Each lets what is sold inside go three levels further.
-    ("seed_hut_build", "Fields", "Seed Hut", "pad_seed_shed", 3, 0, 1.0, "seed_hut_cap", 3.0, {}, "Its upgrades go up to level {from} to {to}", [90, 500, 3000]),
+    ("seed_hut_build", "Fields", "Warehouse", "pad_seed_shed", 3, 0, 1.0, "seed_hut_cap", 3.0, {}, "Its upgrades go up to level {from} to {to}", [90, 500, 3000]),
     ("fertiliser", "Fields", "Fertiliser", "up_fertiliser", 10, 150, 1.65, "grow_time_mult", -0.05, {}, "Grow time {from%} to {to%}", [25, 60, 120]),
     ("wide_shelves", "Farm Stand", "Wide Shelves", "shelf", 6, 300, 1.8, "shelf_capacity", 6.0, {}, "Shelf capacity {from} to {to}", [30, 70, 150]),
     ("stand_level", "Farm Stand", "Stand Level", "up_sign", 8, 500, 1.7, "stand_level", 1.0, {"spawn_interval": -0.3, "max_customers": 1.0},
@@ -190,6 +191,9 @@ UPGRADES = [
     ("premium_labels", "Farm Stand", "Premium Labels", "up_labels", 10, 1000, 1.75, "price_mult", 0.1, {}, "Sale prices {from%} to {to%}", [60, 140, 320]),
     ("piggy_bank", "Farm Stand", "Piggy Bank", "up_piggy", 5, 400, 2.2, "piggy_level", 1.0, {}, "Cash flies to you from further away, level {from} to {to}", [20, 60, 200]),
     ("night_shift", "Farm", "Night Shift", "up_night", 6, 2000, 1.9, "offline_cap_hours", 1.0, {}, "Offline cap {from} to {to} h", [300, 700, 1500]),
+    # Play-test 22: the farm's fences are stakes and wire and its gates old bed
+    # frames; this puts up the rail fences and wooden gates they were.
+    ("wood_fences", "Farm", "Wooden Fences", "up_fence", 1, 3000, 1.0, "wood_fences", 1.0, {}, "Rail fences and wooden gates", []),
     # ---- v2
     ("wide_scythe", "Player", "Wide Scythe", "up_scythe", 6, 2000, 1.8, "scythe_level", 1.0, {}, "Harvest in a circle, level {from} to {to}", [250, 600, 1400]),
     ("sharp_tools", "Player", "Sharp Tools", "up_tools", 5, 1500, 1.7, "gather_speed_mult", 0.15, {}, "Chop and mine speed {from%} to {to%}", [200, 450, 1000]),
@@ -206,7 +210,7 @@ UPGRADES = [
     # ---- play-test 5: every hórreo holds more (tap a hórreo)
     ("horreo_capacity", "Storage", "Bigger Hórreos", "horreo", 6, 1500, 1.9, "horreo_capacity", 20.0, {}, "Hórreo capacity {from} to {to}", [400, 900, 2000]),
     # ---- play-test 6: the Bakery's recipes are learned at the Bakery (one level each)
-    ("pie_recipe", "Bakery", "Pumpkin Pie Recipe", "pie", 1, 500, 1.0, "pie_recipe", 1.0, {}, "Bake pumpkin pie", []),
+    ("empanada_recipe", "Bakery", "Empanada Recipe", "empanada", 1, 500, 1.0, "empanada_recipe", 1.0, {}, "Bake empanadas", []),
     ("cake_recipe", "Bakery", "Cake Recipe", "cake", 1, 10000, 1.0, "cake_recipe", 1.0, {}, "Bake cakes", []),
 ]
 for (_bid, _node, _title, _costs) in WORKSHOP_SPEED:
@@ -226,9 +230,9 @@ CARRIERS = [
 BUILDING_UPGRADES = ["bigger_hut", "seed_hut_build"]
 UPGRADE_CAPS = {"fertiliser": "seed_hut_cap", "hardy_seeds": "seed_hut_cap", "seed_deals": "seed_hut_cap", "golden_crops": "seed_hut_cap"}
 # Upgrades the price plan leaves alone (priced by hand, bought when the player likes).
-UNPLANNED_UPGRADES = ["seed_hut_build"]
+UNPLANNED_UPGRADES = ["seed_hut_build", "wood_fences"]
 RENAMED_UPGRADES = {"bigger_sign": "stand_level", "coffee_machine": "team_spirit"}
-UPGRADE_MATS = {"wheelbarrow": {"plank": 30}, "bicycle": {"plank": 10, "brick": 10}, "water_pump": {"brick": 20}}
+UPGRADE_MATS = {"wheelbarrow": {"plank": 30}, "bicycle": {"plank": 10, "brick": 10}, "water_pump": {"brick": 20}, "wood_fences": {"plank": 40}}
 # Play-test 12: a building's upgrades rebuild it bit by bit, so each level asks
 # for materials as well as money: a few logs or stones for the first levels,
 # then planks, then bricks (one entry per level; the last one repeats).
@@ -252,7 +256,7 @@ for _uid in ("fertiliser", "hardy_seeds", "seed_deals", "team_spirit"):
 for _uid in ("golden_crops", "better_deals"):
     UPGRADE_MAT_LEVELS[_uid] = PLANK_TO_BRICK
 UPGRADE_MAT_LEVELS["big_troughs"] = [{"plank": 8}, {"plank": 12, "brick": 6}, {"brick": 15}]
-UPGRADE_MATS.update({"pie_recipe": {"plank": 6}, "cake_recipe": {"brick": 12, "plank": 10}})
+UPGRADE_MATS.update({"empanada_recipe": {"plank": 6}, "cake_recipe": {"brick": 12, "plank": 10}})
 # Which upgrades rebuild which building (BuildingLook): node name -> ids.
 LOOK_UPGRADES = {
     # (play-test 19: a hut's look follows its own stages, no longer what is sold inside)
@@ -263,7 +267,8 @@ LOOK_UPGRADES = {
 UPGRADE_TEXT = {
     "bigger_basket": "Carry a taller stack.", "running_shoes": "Walk faster.", "quick_hands": "Pick up and drop items faster.",
     "bigger_hut": "Beds for three more workers in the Workers Hut. The hut is rebuilt bigger as it grows.",
-    "seed_hut_build": "Rebuilds the Seed Hut: first a roof of thatch, then stone walls and slate, then flowers and a pennant. Each stage lets its seed upgrades go three levels further.",
+    "seed_hut_build": "Rebuilds the Warehouse: first a patched roof, then stone walls and a new roof, then a roof of tiles, flowers and a pennant. Each stage lets its seed upgrades go three levels further.",
+    "wood_fences": "Takes down the stakes and wire round the farm and puts up rail fences, and hangs wooden gates where the old bed frames were. For the look of it only.",
     "team_spirit": "A happy team works faster.", "fertiliser": "Crops regrow sooner.",
     "wide_shelves": "Shelves hold more stock.",
     "stand_level": "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes.",
@@ -275,9 +280,9 @@ UPGRADE_TEXT = {
     "big_troughs": "Feed and water troughs hold more.", "water_pump": "Pipes water straight to every pen.",
     "better_deals": "Vehicle orders pay a bigger bonus.",
     "hardy_seeds": "Every planting gives one more harvest before the cell needs digging again.",
-    "seed_deals": "The Seed Hut sells its seed cheaper.",
+    "seed_deals": "The Warehouse sells its seed cheaper.",
     "horreo_capacity": "Longer granaries: every hórreo holds 20 more.",
-    "pie_recipe": "A pumpkin and a sack of flour make a pie. Customers queue for it.",
+    "empanada_recipe": "A potato and a sack of flour make an empanada. Customers queue for it.",
     "cake_recipe": "Flour, an egg and milk make a cake. Needs the Chicken Coop and the Cow Barn.",
 }
 # Play-test 6: more unlocks an upgrade waits for, besides UPGRADE_REQUIRES.
@@ -289,13 +294,13 @@ for (_bid, _node, _title, _costs) in WORKSHOP_SPEED:
 # North is -Z. From the road (south edge) northwards:
 #   south row     Farmhouse, the market hall (Farm Stand, the hub), Loading Bay, Workers Hut, the hórreos
 #   lane L1
-#   farmland      one fenced block of five plots side by side: Pumpkin, Wheat, Carrot, Tomato,
-#                 Strawberry. The Carrot plot (open from the start) is in the middle, straight north
-#                 of the hall's till; the farm grows outwards from it (Wheat, Tomato, Pumpkin,
-#                 Strawberry). The Barnyard lies to the west, the Seed Shed and the path to the
+#   farmland      one fenced block of five plots side by side: Potato, Corn, Carrot, Tomato,
+#                 Kale. The Carrot plot (open from the start) is in the middle, straight north
+#                 of the hall's till; the farm grows outwards from it (Corn, Tomato, Potato,
+#                 Kale). The Barnyard lies to the west, the Seed Shed and the path to the
 #                 footbridge to the east.
 #   lane L3
-#   workshop row  Bakery, Stone Mill, Old Windmill, Sauce Kitchen, Jam Cottage, each behind its plot
+#   workshop row  Bakery, Stone Mill, the Cruceiro, Sauce Kitchen, Caldo Pot, each behind its plot
 #                 (the input trays face the farmland, the products come out at the back)
 #   lane L4
 #   north row     Woodlot + Sawmill | Quarry + Brick Kiln, Train Station, then the railway
@@ -314,7 +319,7 @@ STATION_X = 35.5               # the Train Station (its restoration site)
 STATION_ROAD_X = 31.1
 SX = 3.0                       # x of the market hall and of the farmland's middle plot
 PLOT_PITCH = 5.4
-# Plot centres by crop (carrot, wheat, tomato, pumpkin, strawberry). The carrot plot is
+# Plot centres by crop (carrot, corn, tomato, potato, kale). The carrot plot is
 # the middle one: the first minutes are a loop between it, its shelf and the till, so
 # it sits right above the till (a west-to-east row put it 17 m away, and the pacing bot
 # spent its first minutes walking).
@@ -335,7 +340,8 @@ LANE_E = (FL_X1, 20.2)         # north-south lane east of the farmland
 BARNYARD_N = L4[1]
 WORKSHOP_Z = -9.6              # the workshops' centre line (the Bakery, with two columns of trays, 2 m further back)
 OLD_BARN = (-28.0, BARNYARD_N + 1.9)   # (v5) its back wall closed the Barnyard's north fence
-# Play-test 4: the restored Old Barn is a red barn the farmer walks into, along
+# Play-test 4: the restored Old Barn is a barn the farmer walks into (red
+# boards then; concrete blocks since play-test 22), along
 # the Barnyard's north fence. Inside: a stall for each animal along the back wall
 # (troughs and product), the hay loft, a compost bin and the Animals upgrade pad
 # by the east door. Its wide south doors open onto the yard where every animal
@@ -402,7 +408,7 @@ COTTAGE_SIZE = (8.0, 6.0)
 COTTAGE_DOOR_X = 2.2                   # its south door (into the Kitchen once that is built)
 HOUSE_KITCHEN = (-36.6, 17.0)          # the L's leg (no north wall: the cottage's south wall)
 HOUSE_KITCHEN_SIZE = (8.0, 5.4)
-KITCHEN_DOOR_Z = -0.8                  # its east door, onto the garden (into the Jam Room once that is built)
+KITCHEN_DOOR_Z = -0.8                  # its east door, onto the garden (into the Caldo Room once that is built)
 BAKEHOUSE = (-26.9, 11.0)              # the L's arm (no west wall: the cottage's east wall)
 BAKEHOUSE_SIZE = (10.8, 6.0)
 BAKEHOUSE_EAST_DOOR_Z = 0.5
@@ -413,17 +419,17 @@ FARMHOUSE = ((COTTAGE[0] - COTTAGE_SIZE[0] / 2 - 0.3 + HOUSE_E) / 2, COTTAGE[1])
 GARDEN_DOOR_X = BAKEHOUSE[0] + BAKEHOUSE_DOOR_X        # the Bakehouse's door onto the garden ...
 BACK_DOOR_X = BAKEHOUSE[0] + BAKEHOUSE_DOOR_X          # ... and its back door, across lane L1 from the Barnyard's south gate
 HOUSE_NORTH = COTTAGE[1] - COTTAGE_SIZE[1] / 2 - 0.3
-# Play-test 7: the house is a square. The fourth room, the Jam Room, fills the
+# Play-test 7: the house is a square. The fourth room, the Caldo Room, fills the
 # old garden (the corner of the L: no north or west wall of its own); its east
 # door is the house's front door, onto the yard, with the porch round it. The
 # cottage has no bed any more: the Loom stands in it, by the old hearth.
-JAM_ROOM = (BAKEHOUSE[0], HOUSE_KITCHEN[1])
-JAM_ROOM_SIZE = (BAKEHOUSE_SIZE[0], HOUSE_KITCHEN_SIZE[1])
-JAM_DOOR_Z = -1.4                      # its east door, house space
-FRONT_DOOR_Z = JAM_ROOM[1] + JAM_DOOR_Z
-# Play-test 16: the Farmhouse's restoration works, in the garden (the Jam
+CALDO_ROOM = (BAKEHOUSE[0], HOUSE_KITCHEN[1])
+CALDO_ROOM_SIZE = (BAKEHOUSE_SIZE[0], HOUSE_KITCHEN_SIZE[1])
+CALDO_DOOR_Z = -1.4                      # its east door, house space
+FRONT_DOOR_Z = CALDO_ROOM[1] + CALDO_DOOR_Z
+# Play-test 16: the Farmhouse's restoration works, in the garden (the Caldo
 # Room's ground, which waits for them) by the cottage's south-east corner.
-FARMHOUSE_WORKS = (JAM_ROOM[0] - 0.4, JAM_ROOM[1] - 1.4, 0)
+FARMHOUSE_WORKS = (CALDO_ROOM[0] - 0.4, CALDO_ROOM[1] - 1.4, 0)
 HALL_WEST = SX - 12.4         # the market hall's west wall (StageBuilding.HALL_W)
 YARD_X = (HOUSE_E + HALL_WEST) / 2     # the middle of the yard between the two
 # The vehicles' lean-to and the Well stand in that yard.
@@ -444,12 +450,19 @@ HUT_SIZE = HUT_SIZES[0]
 # counters along its north wall and two along its west wall.
 SEED_HUT = (-6.0, -10.8)
 SEED_HUT_SIZE = (7.6, 5.4)
-SEED_HUT_DOOR_X = 1.2
+# (Play-test 22: the door is 1.4 m further west: the upgrades' pad by the east
+# wall lay just inside it and the rebuilding pad just outside.)
+SEED_HUT_DOOR_X = -0.2
 # crop: (x, z, yaw) of its counter's mat, hut space (CROPS order)
-SEED_STALLS = [(-0.9, -1.15, 0), (0.85, -1.15, 0), (2.6, -1.15, 0), (-2.25, 0.15, 90), (-2.25, 1.85, 90)]
+# (Play-test 22: 1.63 m apart along the north wall, clear of the west wall's
+# two: the mats, 1.6 m tiles, lay across each other.)
+SEED_STALLS = [(-0.61, -1.15, 0), (1.02, -1.15, 0), (2.65, -1.15, 0), (-2.25, 0.15, 90), (-2.25, 1.85, 90)]
+SEED_TILE_SCALE = 0.845      # SeedStall.TILE_SCALE: a seed's buy pad is as big as the mat it lies on
 PATHS = [
     (WEST, L1[0], EAST - WEST, L1[1] - L1[0]),            # L1, along the hall's farm side
-    (HOUSE_E, L1[1], 17.4 - HOUSE_E, ROAD_N - L1[1]),    # the yard around the market hall, from the Farmhouse down to the road
+    # the yard around the market hall, from the Farmhouse down to the road (play-test 22: from
+    # under the house's east wall: a strip of grass showed in its doorways and along its foot)
+    (HOUSE_E - 0.32, L1[1], 17.4 - HOUSE_E + 0.32, ROAD_N - L1[1]),
     (16.0, 18.0, 15.5, ROAD_N - 18.0),                   # Loading Bay apron
     (LANE_A[0], NORTH_ROW, LANE_A[1] - LANE_A[0], L1[0] - NORTH_ROW),
     (LANE_E[0], NORTH_ROW, LANE_E[1] - LANE_E[0], L1[0] - NORTH_ROW),
@@ -465,7 +478,7 @@ PATHS = [
     (31.5, HARBOUR_N + 4.6, 9.0, 9.0),                   # the harbour quay
 ]
 # Play-test 5: tall grass grows where the Stone Mill and the Sauce Kitchen
-# stood (east of the Old Windmill). Walking into it cuts it. Play-test 6: the
+# stood (east of the Cruceiro). Walking into it cuts it. Play-test 6: the
 # Seed Hut stands on the west patch.
 GRASS_PATCHES = [(5.6, -13.6, 5.2, 6.4)]     # x, z, w, d
 GRASS_PITCH = 1.05
@@ -478,9 +491,14 @@ for (_gx, _gz, _gw, _gd) in GRASS_PATCHES:
             _ox = (GRASS_PITCH / 2 if _j % 2 and _i < _nx - 1 else 0.0)
             _pt = (round(_gx + (_gw - (_nx - 1) * GRASS_PITCH) / 2 + _i * GRASS_PITCH + _ox, 2),
                    round(_gz + (_gd - (_nz - 1) * GRASS_PITCH) / 2 + _j * GRASS_PITCH, 2))
-            # (play-test 6: none in the patch's south-west corner, where its bin stands)
-            if not (_pt[0] < _gx + 2.5 and _pt[1] > _gz + _gd - 3.6):
+            # (play-test 6: none in the patch's south-west corner, where its bin stood.
+            # Play-test 22: nor beside the tomato harvester's hiring pad, which
+            # stands in that corner with the Mower's: grass grew through it.)
+            if not ((_pt[0] < _gx + 2.5 and _pt[1] > _gz + _gd - 3.6) or (_pt[0] < _gx + 3.4 and _pt[1] > _gz + _gd - 1.6)):
                 GRASS_POINTS.append(_pt)
+# (The two tufts that took are not planted again elsewhere. They stood for a
+# while north of the patch, on the way to the Old Copse: the farmer cut both
+# on every walk and carried two cut grass about for the rest of the day.)
 GRASS_BIN = (5.9, -8.6)       # where the Mower starts (play-test 7: no bin here any more)
 QUARRY_GATE_X = -5.0   # east of the Bakery's pads in lane L4
 # name, zone display name, x, z, yaw, zone key
@@ -523,6 +541,8 @@ STONE_FENCES = [
     # the Sheep Meadow
     ("z", 47.5, -12.0, 6.5, [opening(0.1, GAP)]), ("x", -12.0, 47.5, 66.5, []), ("x", 6.5, 47.5, 66.5, []), ("z", 66.5, -12.0, 6.5, []),
 ]
+# Play-test 21: the two ways into the Barn's yard have a door each (SwingDoor).
+BARN_YARD_DOORS = [-37.4, -26.6]
 WOOD_FENCES = [
     # the north row: Woodlot | Quarry | the Train Station's yard (play-test 5: its own, with an access road)
     ("x", NORTH_ROW, WEST, EAST, [-22.5, QUARRY_GATE_X, opening(STATION_ROAD_X, 1.4)]), ("z", LANE_A[0], NORTH, NORTH_ROW, []),
@@ -530,19 +550,18 @@ WOOD_FENCES = [
     # the Barnyard (the Old Barn's back wall closes the north side between its corners)
     ("x", BARNYARD_N, WEST, LANE_A[0], []),
     # the Barn's yard (the barn's south wall closes its north side)
-    ("z", BARN_YARD[0], BARN_YARD[1], BARN_YARD[1] + BARN_YARD[3], []), ("x", BARN_YARD[1] + BARN_YARD[3], BARN_YARD[0], BARN_YARD[0] + BARN_YARD[2], [opening(-37.4), opening(-26.6)]),
+    ("z", BARN_YARD[0], BARN_YARD[1], BARN_YARD[1] + BARN_YARD[3], []), ("x", BARN_YARD[1] + BARN_YARD[3], BARN_YARD[0], BARN_YARD[0] + BARN_YARD[2], [opening(x) for x in BARN_YARD_DOORS]),
     ("z", BARN_YARD[0] + BARN_YARD[2], BARN_YARD[1], BARN_YARD[1] + BARN_YARD[3], []),
     ("z", LANE_A[0], BARNYARD_N, L1[0], [-0.5]), ("x", L1[0], WEST, LANE_A[0], [BACK_DOOR_X]),
-    # the farmland: one fenced block with gaps to the hall, the tall grass and the side lanes
-    ("x", FL_Z1, FL_X0, FL_X1, [opening(x, 1.0) for x in FARM_DOORS_X]),
-    ("x", FL_Z0, FL_X0, FL_X1, [opening(x, 1.0) for x in FARM_BACK_X]),
-    # Play-test 7: the side gaps open on the north half of the strips (the bins'
-    # pads and scraps piles fill the south half).
-    ("z", FL_X0, FL_Z0, FL_Z1, [opening(FARM_SIDE_GAP_Z)]), ("z", FL_X1, FL_Z0, FL_Z1, [opening(FARM_SIDE_GAP_Z)]),
+    # Play-test 22: no fence round the farmland any more (it was one fenced
+    # block with gaps to the hall, the tall grass and the side lanes: FARM_DOORS_X,
+    # FARM_BACK_X, FARM_SIDE_GAP_Z): the crop fields lie open, walked onto from
+    # any side.
     # the footbridge
     ("x", -1.65, EAST, 47.5, []), ("x", 1.85, EAST, 47.5, []),
 ]
 FENCES = STONE_FENCES + WOOD_FENCES
+BRIDGE_RAILS_Z = (-1.65, 1.85)
 
 
 def plot_fence(k):
@@ -565,22 +584,35 @@ BLOCK_ORDER = [(2, 0), (2, 1), (1, 0), (3, 0), (1, 1), (3, 1), (0, 0), (4, 0), (
 BLOCKS = [("Block%d" % (k + 1), BLOCK_X[c], BLOCK_ROW_Z[r]) for k, (c, r) in enumerate(BLOCK_ORDER)]
 BLOCK_POS = {b[0]: b for b in BLOCKS}
 # Play-test 8: every block grows one crop, set here (not by the first packet
-# planted): a column of the farmland each, carrots in the middle, wheat west
-# of them, tomatoes east, pumpkins and strawberries at the ends.
-BLOCK_CROPS = {1: "carrot", 2: "carrot", 3: "wheat", 5: "wheat", 4: "tomato", 6: "tomato",
-               7: "pumpkin", 9: "pumpkin", 8: "strawberry", 10: "strawberry"}
+# planted): a column of the farmland each, carrots in the middle, corn west
+# of them, tomatoes east, potatoes and kale at the ends.
+BLOCK_CROPS = {1: "carrot", 2: "carrot", 3: "corn", 5: "corn", 4: "tomato", 6: "tomato",
+               7: "potato", 9: "potato", 8: "kale", 10: "kale"}
 # Play-test 8: a new farm owns no block. It starts with exactly the price of
 # the first one (play-test 14: its cells are wild ground).
 BLOCK1_PRICE = 10
 BEDS[:] = [(x - 1.7, z - 1.7, 3.4, 3.4) for (_n, x, z) in BLOCKS]
 # Hand prices of the blocks the pacing plan does not place (the late ones).
-BLOCK_PRICES = [0, 30, 80, 300, 1200, 3000, 9000, 30000, 60000, 120000]
+# Review of December 2026: the last two blocks follow the eighth ($1,100 once
+# solved) at $6,000 and $20,000; they were $60,000 and $120,000, list prices
+# from before the main line was solved against the farm's income.
+BLOCK_PRICES = [0, 30, 80, 300, 1200, 3000, 9000, 30000, 6000, 20000]
 # The cells the farm starts with in Block1: [state, crop, harvests left] by cell
 # (row by row from the north-west); state 4 = ripe, 2 = composted, 0 = wild ground.
 # Play-test 8: no carrots at the start; the first block's cells wait for seed.
 # Play-test 14: wild ground (the tutorial goes through the whole cycle: cut
 # grass, compost it, dig, spread the scraps, plant); 2 x 2 big cells.
 START_CELLS = [[0, "", 0]] * 4
+# Play-test 22: the Bakery's oven against the Bakehouse's north wall (the oven
+# is 2.3 m deep, its stones a little more, and its flue rises along the wall), and how far south of it the
+# middle row of its trays and tables lies (where the oven stood).
+BAKERY_Z = BAKEHOUSE[1] - BAKEHOUSE_SIZE[1] / 2 + 1.3
+# The Loom likewise, against the old cottage's north wall (its warp beam is
+# 0.73 m behind its middle).
+LOOM_Z = COTTAGE[1] - COTTAGE_SIZE[1] / 2 + 0.8
+LOOM_ROWS_Z = COTTAGE[1] - 0.6 - LOOM_Z
+BAKERY_X = 0.3                 # in the Bakehouse's space (interior_building.gd: OVEN_FLUE)
+BAKERY_ROWS_Z = BAKEHOUSE[1] - 0.1 - BAKERY_Z
 # name, scene, x, z, yaw. Trays are on a building's local -X side and output
 # pads on +X: yaw 90 puts the trays south (towards the farmland) and the outputs north.
 BUILDINGS = [
@@ -591,8 +623,15 @@ BUILDINGS = [
     # doors). Play-test 7: the range backs onto the Kitchen's north wall, west
     # of the cottage's door (RANGE_X in interior_building.gd: its chimney).
     ("SauceKitchen", "sauce_kitchen", HOUSE_KITCHEN[0] - 1.2, HOUSE_KITCHEN[1] - HOUSE_KITCHEN_SIZE[1] / 2 + 0.73, 0),
-    ("Bakery", "bakery", BAKEHOUSE[0] + 1.0, BAKEHOUSE[1] - 0.1, 0),
-    ("JamCottage", "jam_cottage", JAM_ROOM[0] - 0.6, HOUSE_S + 1.0, 0),      # play-test 7: in the Jam Room, against its north wall
+    # (play-test 22: the oven stands with its back to the Bakehouse's north wall;
+    # it stood in the middle of the room. Its trays and tables keep their rows:
+    # BAKERY_ROWS_Z.)
+    # Then 0.7 m further west ("move the oven out of the middle of the door.
+    # move it left"), and its tables 0.9 m: the bread table stood in front of
+    # the back door (x 3.5 to 5.3 in the room). No further: a helper filling
+    # the far trays stands 1.2 m west of them, by the cottage's wall.
+    ("Bakery", "bakery", BAKEHOUSE[0] + BAKERY_X, BAKERY_Z, 0),
+    ("CaldoPot", "caldo_pot", CALDO_ROOM[0] - 0.6, HOUSE_S + 1.0, 0),      # play-test 7: in the Caldo Room, against its north wall
     # The Well's bucket rack is on its south side (yaw -90), clear of the Farmhouse's east door.
     ("Sawmill", "sawmill", -19.0, -24.3, 0), ("Kiln", "kiln", 16.5, -24.0, 0), ("Well", "well", WELL[0], WELL[1], -90),
     # Play-test 7: out of the ways in: the Hay Baler against the Barnyard's east
@@ -601,7 +640,10 @@ BUILDINGS = [
     ("HayBaler", "hay_baler", -15.6, -10.8, -90), ("Dairy", "dairy", -38.0, 2.4, 180),
     # (play-test 7: in the old cottage; play-test 20: 0.4 m further west, so the
     # nook between the hearth and the east door holds the upgrades pad)
-    ("Loom", "loom", COTTAGE[0] - 1.2, COTTAGE[1] - 0.6, 0),
+    # Play-test 22: its back to the cottage's north wall ("this cloth machine
+    # should be against the wall"); the wool's tray and the cloth's pallet keep
+    # their places in the room (LOOM_ROWS_Z).
+    ("Loom", "loom", COTTAGE[0] - 1.2, LOOM_Z, 0),
 ]
 BUILDING_POS = {b[0]: b for b in BUILDINGS}
 # Play-test 3: a bigger market hall (24.8 x 12.1 m) with room between the
@@ -611,7 +653,7 @@ BUILDING_POS = {b[0]: b for b in BUILDINGS}
 # flour flank the middle aisle, which runs from the middle north door (straight
 # down from the carrot plot) to the south door, with the checkout at its north end.
 # The middle row has the Bakery's goods on the west (the Bakery is west) and the
-# Sauce Kitchen's and Jam Cottage's on the east. Displays are 3.4 m apart (1.5 m
+# Sauce Kitchen's and Caldo Pot's on the east. Displays are 3.4 m apart (1.5 m
 # between their ends) and the aisles between the rows are 2.4 m wide.
 STAND = (SX, 12.5)
 # Play-test 5: the back wall is lined with wall units between the three farm
@@ -626,11 +668,11 @@ WALL_X = (-10.85, -5.4, -2.75, 2.75, 5.4, 10.85)
 ROWS_Z = (WALL_Z, 0.0, 3.4)
 COLS_X = (-9.7, -6.3, -2.9, 2.9, 6.3, 9.7)
 SHELVES = {}
-WALL_SHELVES = ["bread", "pie", "cake", "egg", "milk", "cheese"]
+WALL_SHELVES = ["bread", "empanada", "cake", "egg", "milk", "cheese"]
 for _x, _item in zip(WALL_X, WALL_SHELVES):
     SHELVES[_item] = (_x, WALL_Z, 0)
-for _items, _z in ((["pumpkin", "wheat", "flour", "carrot", "tomato", "strawberry"], ROWS_Z[1]),
-                   (["sauce", "jam", "truffle", "wool", "cloth"], ROWS_Z[2])):
+for _items, _z in ((["potato", "corn", "flour", "carrot", "tomato", "kale"], ROWS_Z[1]),
+                   (["sauce", "caldo", "truffle", "wool", "cloth"], ROWS_Z[2])):
     for _x, _item in zip(COLS_X, _items):
         SHELVES[_item] = (_x, _z, 0)
 ROW_Z = ROWS_Z[1]
@@ -647,7 +689,7 @@ ROAD_ENDS = [(-125, ROAD_N + 1.2), (145, ROAD_N + 1.2)]
 PLAYER_START = (SX - 4.6, STAND[1] - 1.7)
 # Ground the decoration keeps clear (x, z, w, d).
 RESERVED = {
-    "FarmhouseDoor": (HOUSE_E + 0.15, FRONT_DOOR_Z - 1.25, 2.1, 2.5),       # play-test 7: the Jam Room's east door
+    "FarmhouseDoor": (HOUSE_E + 0.15, FRONT_DOOR_Z - 1.25, 2.1, 2.5),       # play-test 7: the Caldo Room's east door
     "FarmhouseEastDoor": (HOUSE_E + 0.15, BAKEHOUSE[1] + BAKEHOUSE_EAST_DOOR_Z - 1.25, 2.1, 2.5),
     "HutDoor": (HUT_X - 1.25, HUT_SOUTH + 0.45, 2.5, 2.4),
     "SeedHutDoor": (SEED_HUT[0] + SEED_HUT_DOOR_X - 1.25, SEED_HUT[1] + SEED_HUT_SIZE[1] / 2 + 0.45, 2.5, 2.0),
@@ -745,13 +787,15 @@ def block(k):
 
 
 # The oven's and the range's pads lie on the floor in front of them (dx, dz).
-KITCHEN_PADS = {"Bakery": (0.0, 2.2), "SauceKitchen": (0.0, 2.0), "JamCottage": (0.0, 2.0), "Loom": (0.0, 1.9)}
+# (Play-test 22: the Caldo Pot's 0.3 m nearer its stove: it lay across the
+# pad of the kitchen bin's scraps.)
+KITCHEN_PADS = {"Bakery": (0.0, 2.2 + BAKERY_ROWS_Z), "SauceKitchen": (0.0, 2.0), "CaldoPot": (0.0, 1.7), "Loom": (0.0, 1.9 + LOOM_ROWS_Z)}
 
 
 def seed_pad(crop):
     """Placement of a crop's seed unlock: on its counter's mat in the Seed Hut."""
     x, z, yaw = SEED_STALLS[[c[0] for c in CROPS].index(crop)]
-    return dict(target="", pad=(SEED_HUT[0] + x, SEED_HUT[1] + z), fp=(1.4, 1.1) if yaw == 0 else (1.1, 1.4))
+    return dict(target="", pad=(SEED_HUT[0] + x, SEED_HUT[1] + z), fp=(1.4, 1.1) if yaw == 0 else (1.1, 1.4), tile_scale=SEED_TILE_SCALE)
 
 
 def shelf(item):
@@ -773,13 +817,26 @@ def building(name):
 # pad (the field hands start in lane L1, behind the market's back shelves).
 # The field hands' pads stand at the head of their crop's column, across lane
 # L3 north of the farmland: seen by the camera and off every lane.
+# Play-test 22: none lies across a building any more. The potato harvester's
+# and the gardeners' lay in the Warehouse's front wall (its yard is 0.9 m deep):
+# they stand in the farmland's two side strips, north of its bins, the
+# potatoes' beside their column and the gardeners' by the first bin. The
+# kale harvester's had the Field Stones' sign on it, the tomato
+# harvester's and the Mower's had tall grass growing through them, the Bakery
+# runner's lay against the Well, the Sauce Kitchen runner's in the wall
+# between the Kitchen and the cottage, the mill runner's under the eaves of
+# the grown Workers Hut. (tests: `_hire_pads` in playtest22_tests.gd.)
+FARM_SIDE_PAD_Z = -2.5
 HIRE_PADS = {
-    "harvester_carrot_1": (5.15, -7.3), "harvester_wheat_1": (-0.6, -7.3), "harvester_tomato_1": (7.2, -7.3),
-    "harvester_pumpkin_1": (-8.6, -7.25), "harvester_strawberry_1": (14.3, -7.25),
-    "gardener_1": (-11.0, -7.3), "gardener_2": (-11.0, -7.3),
+    "harvester_carrot_1": (5.15, -7.3), "harvester_corn_1": (-0.1, -7.3), "harvester_tomato_1": (7.2, -7.3),
+    "harvester_potato_1": (FL_X0 + 1.35, FARM_SIDE_PAD_Z), "harvester_kale_1": (14.75, -7.3),
+    "gardener_1": (FL_X1 - 1.35, FARM_SIDE_PAD_Z), "gardener_2": (FL_X1 - 1.35, FARM_SIDE_PAD_Z),
     # (the Bakery runner starts in the Bakehouse's east doorway, on the cake pile:
     # its pad stands in the yard, past the well, on the way to the bread shelf)
-    "carrier_bread_shelf": (-14.2, 9.1),
+    "carrier_bread_shelf": (-12.5, 9.1),
+    "carrier_sauce_shelf": (-33.8, 15.45),
+    "carrier_flour_shelf": (35.6, -12.2),
+    "mower": (6.3, -9.5),
 }
 
 
@@ -827,14 +884,14 @@ unlock("start", "Home Field", "preplaced", 0, {}, [], dict(target="", pad=None, 
 # ---- Play-test 4: farm blocks (bought on a pad in their middle) and seeds (in the market's seed corner)
 BLOCK_TEXT = "Four more cells to dig, compost and plant. Its sign shows the one crop it grows."
 unlock("block_1", "Farm Block 1", "field", BLOCK1_PRICE, {}, [], block(1),
-       text="Your first farm block: nine cells, composted and ready for carrot seeds.")
+       text="Your first farm block: four cells of wild ground to dig, compost and plant with carrots.")
 unlock("block_2", "Farm Block 2", "field", BLOCK_PRICES[1], {}, ["block_1"], block(2), text=BLOCK_TEXT)
-unlock("block_3", "Farm Block 3", "field", BLOCK_PRICES[2], {}, ["block_2", "seeds_wheat"], block(3), text=BLOCK_TEXT)
-unlock("seeds_wheat", "Wheat Seeds", "seeds", 60, {}, ["block_2"], seed_pad("wheat"),
-       text="Wheat seeds in the Seed Hut. The Stone Mill grinds wheat into flour.")
-unlock("wheat_shelf", "Wheat Shelf", "shelf", 25, {}, ["seeds_wheat"], shelf("wheat"))
+unlock("block_3", "Farm Block 3", "field", BLOCK_PRICES[2], {}, ["block_2", "seeds_corn"], block(3), text=BLOCK_TEXT)
+unlock("seeds_corn", "Corn Seeds", "seeds", 60, {}, ["block_2"], seed_pad("corn"),
+       text="Corn seeds in the Warehouse. The Stone Mill grinds corn into flour.")
+unlock("corn_shelf", "Corn Shelf", "shelf", 25, {}, ["seeds_corn"], shelf("corn"))
 # Play-test 12: every building is built from what the farm gathers, a little at
-# first. The Seed Hut no longer rises with the wheat seeds: their counter stands
+# first. The Seed Hut no longer rises with the corn seeds: their counter stands
 # in the open beside the carrots' until the hut is built round them, on a pad
 # inside its door.
 # Play-test 13: every building is first put up for money alone, as a poor
@@ -843,26 +900,27 @@ unlock("wheat_shelf", "Wheat Shelf", "shelf", 25, {}, ["seeds_wheat"], shelf("wh
 # Play-test 20: every building takes wood and stone (the copse and the field
 # stones by the tall grass give the first ones): a few logs and stones for the
 # first huts, planks and stone further on, planks and bricks at the end.
-unlock("seed_hut", "Seed Hut", "building", 40, {"log": 3, "stone": 3}, ["seeds_wheat"],
+unlock("seed_hut", "Warehouse", "building", 40, {"log": 3, "stone": 3}, ["seeds_corn"],
        dict(target="", pad=(SEED_HUT[0] + SEED_HUT_DOOR_X, SEED_HUT[1] + 1.5), fp=(2.2, 1.6)),
        text="The old seed store, mended with a few logs and stones round the seed counters. Its upgrades rebuild it in stone.")
 # Play-test 6: the hut's pad is the cabin's own ground (the rope shows where it will stand).
-# Play-test 13: back to right after the wheat seeds, for money only (there is
+# Play-test 13: back to right after the corn seeds, for money only (there is
 # no wood that early); its Bigger Hut levels take the logs, stone and bricks.
-unlock("helper_hut", "Workers Hut", "building", 40, {"log": 4, "stone": 4}, ["seeds_wheat"], dict(target=B + "HelperHut", pad=(HUT[0], HUT[1]), fp=(HUT_SIZE[0] + 0.6, HUT_SIZE[1] + 0.6)),
+unlock("helper_hut", "Workers Hut", "building", 40, {"log": 4, "stone": 4}, ["seeds_corn"], dict(target=B + "HelperHut", pad=(HUT[0], HUT[1]), fp=(HUT_SIZE[0] + 0.6, HUT_SIZE[1] + 0.6)),
        text="A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger.")
-hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["seeds_wheat"], "HarvesterCarrot1", "carrot", PLOT_X[0] + 2.7, HIRE_Z)
-unlock("cashier", "Cashier", "worker", 80, {}, ["wheat_shelf", "helper_hut"], worker(cashier("Cashier", 17.0, 8.0)),
+hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["seeds_corn"], "HarvesterCarrot1", "carrot", PLOT_X[0] + 2.7, HIRE_Z)
+unlock("cashier", "Cashier", "worker", 80, {}, ["corn_shelf", "helper_hut"], worker(cashier("Cashier", 17.0, 8.0)),
        text="Serves the checkout so you never have to stand there.")
-unlock("stone_mill", "Stone Mill", "building", 250, {"log": 6, "stone": 10}, ["seeds_wheat"], building("StoneMill"))
+unlock("stone_mill", "Stone Mill", "building", 250, {"log": 6, "stone": 10}, ["seeds_corn"], building("StoneMill"))
 unlock("flour_shelf", "Flour Shelf", "shelf", 80, {}, ["stone_mill"], shelf("flour"))
-hire_harvester("harvester_wheat_1", "Wheat Harvester", 250, ["stone_mill"], "HarvesterWheat1", "wheat", PLOT_X[1], HIRE_Z, 1)
-hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["harvester_wheat_1", "flour_shelf"], "RunnerStoneMill", B + "StoneMill", MILL[0] - 3.4, MILL[1] - 4.6, 1)
+hire_harvester("harvester_corn_1", "Corn Harvester", 250, ["stone_mill"], "HarvesterCorn1", "corn", PLOT_X[1], HIRE_Z, 1)
+hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["harvester_corn_1", "flour_shelf"], "RunnerStoneMill", B + "StoneMill", MILL[0] - 3.0, MILL[1] - 4.6, 1)
 # ---- Tomatoes
 unlock("seeds_tomato", "Tomato Seeds", "seeds", 700, {}, ["flour_shelf"], seed_pad("tomato"),
-       text="Tomato seeds in the Seed Hut. The Sauce Kitchen cooks them into sauce.")
+       text="Tomato seeds in the Warehouse. The Sauce Kitchen cooks them into sauce.")
 unlock("block_4", "Farm Block 4", "field", BLOCK_PRICES[3], {}, ["block_3", "seeds_tomato"], block(4), text=BLOCK_TEXT)
-unlock("gardener_1", "Gardener", "worker", 600, {}, ["block_4", "helper_hut"], worker(gardener("Gardener1", PLOT_X[0] - 2.7, HIRE_Z), "gardener_1"),
+# Review of December 2026: $300 (it was $600 beside harvesters at $40 to $130).
+unlock("gardener_1", "Gardener", "worker", 300, {}, ["block_4", "helper_hut"], worker(gardener("Gardener1", PLOT_X[0] - 2.7, HIRE_Z), "gardener_1"),
        text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 unlock("tomato_shelf", "Tomato Shelf", "shelf", 200, {}, ["seeds_tomato"], shelf("tomato"))
 # Play-test 6: the Farmhouse grows before its workshops move in. Their pads are
@@ -874,42 +932,43 @@ unlock("sauce_kitchen", "Sauce Kitchen", "building", 1200, {"log": 4, "stone": 8
 unlock("sauce_shelf", "Sauce Shelf", "shelf", 400, {}, ["sauce_kitchen"], shelf("sauce"))
 hire_harvester("harvester_tomato_1", "Tomato Harvester", 900, ["sauce_kitchen"], "HarvesterTomato1", "tomato", PLOT_X[2], HIRE_Z)
 hire_runner("carrier_sauce_shelf", "Runner: Sauce Kitchen", 1100, ["harvester_tomato_1", "sauce_shelf"], "RunnerSauceKitchen", B + "SauceKitchen", HOUSE_KITCHEN[0] + 2.8, HOUSE_KITCHEN[1] - 1.9, 1)
-# ---- Pumpkins
+# ---- Potatoes
 unlock("block_5", "Farm Block 5", "field", BLOCK_PRICES[4], {}, ["block_4", "seeds_tomato"], block(5), text=BLOCK_TEXT)
 unlock("block_6", "Farm Block 6", "field", BLOCK_PRICES[5], {}, ["block_5"], block(6), text=BLOCK_TEXT)
-unlock("seeds_pumpkin", "Pumpkin Seeds", "seeds", 5000, {}, ["sauce_kitchen", "gate_quarry"], seed_pad("pumpkin"),
-       text="Pumpkin seeds in the Seed Hut. Pumpkins go into the Bakery's pies.")
-unlock("pumpkin_shelf", "Pumpkin Shelf", "shelf", 1200, {}, ["seeds_pumpkin"], shelf("pumpkin"))
-unlock("house_bakehouse", "Bakehouse", "building", 5000, {"plank": 20, "stone": 20}, ["seeds_pumpkin"],
+unlock("seeds_potato", "Seed Potatoes", "seeds", 5000, {}, ["sauce_kitchen", "gate_quarry"], seed_pad("potato"),
+       text="Seed potatoes in the Warehouse. Potatoes go into the Bakery's empanadas.")
+unlock("potato_shelf", "Potato Shelf", "shelf", 1200, {}, ["seeds_potato"], shelf("potato"))
+unlock("house_bakehouse", "Bakehouse", "building", 5000, {"plank": 20, "stone": 20}, ["seeds_potato"],
        dict(target=B + "Bakehouse", pad=BAKEHOUSE, fp=(BAKEHOUSE_SIZE[0] - 0.4, BAKEHOUSE_SIZE[1] - 0.4)),
        text="The Farmhouse's other wing: a stone bakehouse with room for the Bakery's oven. The house is an L now.")
 unlock("bakery", "Bakery", "building", 6000, {"plank": 10, "stone": 20}, ["house_bakehouse"], building("Bakery"))
 unlock("bread_shelf", "Bread Shelf", "shelf", 2500, {}, ["bakery"], shelf("bread"))
-# Play-test 6: the pie and cake recipes are Bakery upgrades (tap the Bakery);
+# Play-test 6: the empanada and cake recipes are Bakery upgrades (tap the Bakery);
 # their shelves wait for them.
-unlock("pie_shelf", "Pie Shelf", "shelf", 2500, {}, ["bakery"], shelf("pie"), requires={"pie_recipe": 1})
-hire_harvester("harvester_pumpkin_1", "Pumpkin Harvester", 4000, ["bakery"], "HarvesterPumpkin1", "pumpkin", PLOT_X[3], HIRE_Z, 1)
+unlock("empanada_shelf", "Empanada Shelf", "shelf", 2500, {}, ["bakery"], shelf("empanada"), requires={"empanada_recipe": 1})
+hire_harvester("harvester_potato_1", "Potato Harvester", 4000, ["bakery"], "HarvesterPotato1", "potato", PLOT_X[3], HIRE_Z, 1)
 hire_runner("carrier_bread_shelf", "Runner: Bakery", 5000, ["bread_shelf"], "RunnerBakery", B + "Bakery", BAKEHOUSE[0] + 4.0, BAKEHOUSE[1] + 1.8)
-# ---- Strawberries, and the last blocks
-unlock("block_7", "Farm Block 7", "field", BLOCK_PRICES[6], {}, ["block_6", "seeds_pumpkin"], block(7), text=BLOCK_TEXT)
-unlock("seeds_strawberry", "Strawberry Seeds", "seeds", 40000, {}, ["bakery"], seed_pad("strawberry"),
-       text="Strawberry seeds in the Seed Hut. The Jam Cottage turns them into jam.")
-unlock("gardener_2", "Gardener", "worker", 8000, {}, ["block_7", "gardener_1", "helper_hut"], worker(gardener("Gardener2", PLOT_X[0] - 3.6, HIRE_Z, 1), "gardener_2"),
+# ---- Kale, and the last blocks
+unlock("block_7", "Farm Block 7", "field", BLOCK_PRICES[6], {}, ["block_6", "seeds_potato"], block(7), text=BLOCK_TEXT)
+unlock("seeds_kale", "Kale Seeds", "seeds", 40000, {}, ["bakery"], seed_pad("kale"),
+       text="Kale seeds in the Warehouse. The Caldo Pot boils kale into caldo.")
+# Review of December 2026: $2,500 (it was $8,000 beside workers at $600).
+unlock("gardener_2", "Gardener", "worker", 2500, {}, ["block_7", "gardener_1", "helper_hut"], worker(gardener("Gardener2", PLOT_X[0] - 3.6, HIRE_Z, 1), "gardener_2"),
        text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 for _k in range(8, 11):
-    # (play-test 8: Block 8 is the strawberries' own, so it is on the main track)
-    unlock("block_%d" % _k, "Farm Block %d" % _k, "field", BLOCK_PRICES[_k - 1], {}, ["block_%d" % (_k - 1), "seeds_strawberry"], block(_k),
+    # (play-test 8: Block 8 is the kale' own, so it is on the main track)
+    unlock("block_%d" % _k, "Farm Block %d" % _k, "field", BLOCK_PRICES[_k - 1], {}, ["block_%d" % (_k - 1), "seeds_kale"], block(_k),
            track="main" if _k == 8 else "side", text=BLOCK_TEXT)
-unlock("strawberry_shelf", "Strawberry Shelf", "shelf", 11000, {}, ["seeds_strawberry"], shelf("strawberry"))
-# Play-test 7: the Jam Room, the square's last corner, then the stove in it
-# (together the old Jam Cottage's price).
-unlock("house_jam_room", "Jam Room", "building", 20000, {"plank": 40, "brick": 30}, ["seeds_strawberry", "restore_farmhouse"],    # (play-test 16: its ground holds the Farmhouse's works till then)
-       dict(target=B + "JamRoom", pad=(JAM_ROOM[0] + 1.6, JAM_ROOM[1] + 0.2), fp=(JAM_ROOM_SIZE[0] - 3.6, JAM_ROOM_SIZE[1] - 0.6)),
-       text="The last corner of the Farmhouse, where the garden was: a stone room for the Jam Cottage's stove. The house is a square now.")
-unlock("jam_cottage", "Jam Cottage", "building", 30000, {"plank": 15, "brick": 25}, ["house_jam_room"], building("JamCottage"))
-unlock("jam_shelf", "Jam Shelf", "shelf", 24000, {}, ["jam_cottage"], shelf("jam"))
-hire_harvester("harvester_strawberry_1", "Strawberry Harvester", 12000, ["jam_cottage"], "HarvesterStrawberry1", "strawberry", PLOT_X[4], HIRE_Z)
-hire_runner("carrier_jam_shelf", "Runner: Jam Cottage", 10000, ["harvester_strawberry_1", "jam_shelf"], "RunnerJamCottage", B + "JamCottage", JAM_ROOM[0] + 3.4, JAM_ROOM[1] + 1.4, 1)
+unlock("kale_shelf", "Kale Shelf", "shelf", 11000, {}, ["seeds_kale"], shelf("kale"))
+# Play-test 7: the Caldo Room, the square's last corner, then the stove in it
+# (together the old Caldo Pot's price).
+unlock("house_caldo_room", "Caldo Room", "building", 20000, {"plank": 40, "brick": 30}, ["seeds_kale", "restore_farmhouse"],    # (play-test 16: its ground holds the Farmhouse's works till then)
+       dict(target=B + "CaldoRoom", pad=(CALDO_ROOM[0] + 1.6, CALDO_ROOM[1] + 0.2), fp=(CALDO_ROOM_SIZE[0] - 3.6, CALDO_ROOM_SIZE[1] - 0.6)),
+       text="The last corner of the Farmhouse, where the garden was: a stone room for the Caldo Pot and its stove. The house is a square now.")
+unlock("caldo_pot", "Caldo Pot", "building", 30000, {"plank": 15, "brick": 25}, ["house_caldo_room"], building("CaldoPot"))
+unlock("caldo_shelf", "Caldo Shelf", "shelf", 24000, {}, ["caldo_pot"], shelf("caldo"))
+hire_harvester("harvester_kale_1", "Kale Harvester", 12000, ["caldo_pot"], "HarvesterKale1", "kale", PLOT_X[4], HIRE_Z)
+hire_runner("carrier_caldo_shelf", "Runner: Caldo Pot", 10000, ["harvester_kale_1", "caldo_shelf"], "RunnerCaldoPot", B + "CaldoPot", CALDO_ROOM[0] + 3.4, CALDO_ROOM[1] + 1.4, 1)
 
 
 # ---- v5 (8.3): the Farm Stand grows into a store. Cash for the Stall and the
@@ -925,21 +984,27 @@ stage("stand_shop", "Farm Shop", "stand", pacing_plan.stage_money("stand_shop", 
       requires={"stand_level": 5},
       text="An open-fronted shop with a second till. Room for 10 shelves, customers with trolleys, +10% on every sale.",
       effects={"shelf_slots": 4.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
-stage("stand_store", "Country Store", "stand", 40000, {"brick": 80, "plank": 60, "cloth": 10}, ["stand_shop"], STAND_PAD, hearts=8,
+# Review of December 2026: the Country Store is where the animals' products are
+# sold (the Shop's ten places are the main line's ten products), so it comes
+# at the start of the animal line: no cloth in it (cloth is the line's last
+# product, from the Loom) and $5,000, between the Coop and the Cow Barn. It was
+# $40,000 with 10 cloth: eggs, milk, cheese and truffles had no shelf until
+# about $95,000 had been spent.
+stage("stand_store", "Country Store", "stand", 5000, {"brick": 80, "plank": 80}, ["stand_shop"], STAND_PAD, hearts=8,
       requires={"stand_level": 7},
       text="A brick-and-timber store with a third till. Room for every shelf, hand carts and cargo bikes, 4 more customers, +15% on every sale.",
       effects={"shelf_slots": 8.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 2.0, "max_customers": 4.0, "price_mult": 0.05})
 # ---- v5 (8.4): the Farmhouse grows after its restoration.
 HOUSE_PAD = (HOUSE_E + 4.4, FRONT_DOOR_Z)        # in the yard, in front of the porch
-# Play-test 16: the porch is at the Jam Room's front door: it waits for the house to be whole.
-stage("farmhouse_porch", "Porch and Garden", "farmhouse", 5000, {"plank": 30, "stone": 20}, ["restore_farmhouse", "house_jam_room"], HOUSE_PAD, hearts=5,
+# Play-test 16: the porch is at the Caldo Room's front door: it waits for the house to be whole.
+stage("farmhouse_porch", "Porch and Garden", "farmhouse", 5000, {"plank": 30, "stone": 20}, ["restore_farmhouse", "house_caldo_room"], HOUSE_PAD, hearts=5,
       text="A porch with a rocking chair and a kitchen garden. Change the farmer's outfit at the porch; Welcome Back earnings x1.25.",
       effects={"offline_mult": 0.25})
 stage("farmhouse_kitchen", "Pantry and Herb Patch", "farmhouse", 20000, {"plank": 50, "brick": 40}, ["farmhouse_porch"], HOUSE_PAD, hearts=8,
       text="A pantry of preserves and a herb patch by the garden door. Family recipes: +5% on everything the workshops make.",
       effects={"processed_price_mult": 0.05})
 stage("farmhouse_grand", "Grand Farmhouse", "farmhouse", 60000, {"brick": 80, "plank": 60, "cloth": 15}, ["farmhouse_kitchen"], HOUSE_PAD, hearts=15,
-      text="A second floor, a balcony and a flag. A trophy wall shows the product stars; +5% on every sale.",
+      text="A second floor, a balcony and a roof of tiles. A trophy wall shows the product stars; +5% on every sale.",
       effects={"price_mult": 0.05})
 
 
@@ -947,21 +1012,32 @@ def _solve_prices():
     crops = [dict(id=c[0], start=c[2], max=c[3], first=c[4], milestones=c[5]) for c in CROPS]
     ups = [dict(id=u[0], max=u[4], base=u[5], growth=u[6], mats=UPGRADE_MATS.get(u[0], {}), early=pacing_plan.early_costs(u[0], u[11]),
                 requires=pacing_plan.UPGRADE_REQUIRES.get(u[0], "")) for u in UPGRADES if u[0] not in UNPLANNED_UPGRADES]
-    return pacing_plan.solve(U, crops, ups, TILE_GROWTH)
+    # Play-test 23: the plan is solved without the land. A parcel is priced by
+    # hand from the same income (see LAND): the pads keep the prices they had,
+    # to the dollar, and the cache keeps its key.
+    kept = {u["id"]: u["prereqs"] for u in U}
+    pads = [u for u in U if u["kind"] != "land"]
+    for u in pads:
+        u["prereqs"] = [q for q in u["prereqs"] if not q.startswith("land_")]
+    try:
+        return pacing_plan.solve(pads, crops, ups, TILE_GROWTH)
+    finally:
+        for u in U:
+            u["prereqs"] = kept[u["id"]]
 
 
 # Purchases that no longer exist, with the price a save paid for them (it is paid back once).
 # v4 removed the "Field 2" pads (fields grow tile by tile).
-REMOVED_UNLOCKS = {"carrot_field_2": 40, "wheat_field_2": 400, "tomato_field_2": 2000, "pumpkin_field_2": 8000, "strawberry_field_2": 12000}
+REMOVED_UNLOCKS = {"carrot_field_2": 40, "corn_field_2": 400, "tomato_field_2": 2000, "potato_field_2": 8000, "kale_field_2": 12000}
 # v5 (11.2): helpers carry whole jobs, so the carriers that only moved field
 # baskets, the second harvesters and two long conveyors are gone (v4 prices).
 REMOVED_UNLOCKS.update({
-    "carrier_carrot_shelf": 25, "carrier_wheat_mill": 25, "carrier_tomato_kitchen": 65, "harvester_carrot_2": 90,
-    "carrier_wheat_shelf": 100, "carrier_pumpkin_bakery": 350, "carrier_flour_bakery": 350, "carrier_carrot_bakery": 400,
-    "carrier_pie_shelf": 500, "harvester_wheat_2": 550, "harvester_tomato_2": 650, "carrier_tomato_shelf": 750,
-    "carrier_strawberry_jam": 1300, "harvester_pumpkin_2": 2200, "carrier_pumpkin_shelf": 2600, "harvester_strawberry_2": 5700,
-    "carrier_strawberry_shelf": 450, "carrier_log_sawmill": 500, "carrier_stone_kiln": 4500, "belt_planks": 8000,
-    "carrier_egg_shelf": 4000, "carrier_wheat_baler": 4000, "carrier_milk_shelf": 6000,
+    "carrier_carrot_shelf": 25, "carrier_corn_mill": 25, "carrier_tomato_kitchen": 65, "harvester_carrot_2": 90,
+    "carrier_corn_shelf": 100, "carrier_potato_bakery": 350, "carrier_flour_bakery": 350, "carrier_carrot_bakery": 400,
+    "carrier_empanada_shelf": 500, "harvester_corn_2": 550, "harvester_tomato_2": 650, "carrier_tomato_shelf": 750,
+    "carrier_kale_caldo": 1300, "harvester_potato_2": 2200, "carrier_potato_shelf": 2600, "harvester_kale_2": 5700,
+    "carrier_kale_shelf": 450, "carrier_log_sawmill": 500, "carrier_stone_kiln": 4500, "belt_planks": 8000,
+    "carrier_egg_shelf": 4000, "carrier_corn_baler": 4000, "carrier_milk_shelf": 6000,
     # v5 follow-up: conveyors and output chutes are gone, the helpers do that work.
     "belt_eggs": 5000, "belt_hay": 6000, "chute_sauce": 3000,
 })
@@ -973,7 +1049,7 @@ REMOVED_UNLOCKS.update({"egg_packer": 4000, "carton_shelf": 3000, "runner_egg_pa
 # Play-test 6: recipe pads became Bakery upgrades (a save that owned one gets the
 # upgrade instead, see SaveManager._migrate_v11; only what was paid on an
 # unfinished pad is paid back).
-RECIPE_UNLOCKS_TO_UPGRADES = {"bakery_pie": "pie_recipe", "bakery_cake": "cake_recipe"}
+RECIPE_UNLOCKS_TO_UPGRADES = {"bakery_empanada": "empanada_recipe", "bakery_cake": "cake_recipe"}
 REMOVED_UPGRADES.update({
     "egg_packer_speed": [600, 1900, 4700, 10300, 21500],
     "helper_boots": [20, 50, 90, 154, 254, 414, 674, 1094, 1764, 2864],
@@ -998,7 +1074,7 @@ PENS = [
 PEN_POS = {p[0]: p for p in PENS}
 # id, name, feed, product, cycle, start, max, pen cost, extra cost, sound, text
 ANIMALS = [
-    ("chicken", "Chicken", ["wheat"], "egg", 8.0, 3, 8, 2000, 300, "cluck", "Chickens eat wheat and lay eggs."),
+    ("chicken", "Chicken", ["corn"], "egg", 8.0, 3, 8, 2000, 300, "cluck", "Chickens eat corn and lay eggs."),
     ("cow", "Cow", ["hay"], "milk", 12.0, 1, 4, 8000, 1500, "moo", "Cows eat hay and give milk."),
     ("pig", "Pig", ["scraps", "carrot"], "truffle", 20.0, 1, 4, 15000, 3000, "oink", "Pigs eat scraps or carrots and dig up truffles."),
     ("sheep", "Sheep", ["hay"], "wool", 15.0, 2, 6, 25000, 2500, "baa", "Sheep eat hay and grow wool."),
@@ -1022,13 +1098,15 @@ GATHER = [
     # Play-test 7: 1.5 m further east, for the bin in the south-west corner.
     ("Woodlot", "Woodlot", "tree", [(x, z) for z in (-26.0, -23.4, -20.8) for x in (-37.5, -34.0, -30.5, -27.0)], (-25.0, -18.4)),
     ("Quarry", "Quarry", "rock", [(x, z) for z in (-25.6, -22.0) for x in (1.0, 4.3, 7.6, 10.9)], (QUARRY_GATE_X - 2.3, -18.4)),
-    ("TallGrass", "Tall Grass", "grass", GRASS_POINTS, (GRASS_PATCHES[0][0] + GRASS_PATCHES[0][2] + 0.7, GRASS_PATCHES[0][1] + GRASS_PATCHES[0][3] + 0.3)),
+    ("TallGrass", "Tall Grass", "grass", GRASS_POINTS, (GRASS_PATCHES[0][0] + GRASS_PATCHES[0][2] - 0.5, GRASS_PATCHES[0][1] + GRASS_PATCHES[0][3] + 0.3)),
     # Play-test 20: every building takes wood and stone, the first huts too,
     # so a few trees and a few field stones are on the farm from the start
     # (in the green east of the tall grass). The Woodlot and the Quarry are
     # where the real loads come from.
-    ("Copse", "Old Copse", "tree", COPSE_TREES, (16.6, -11.4)),
-    ("FieldStones", "Field Stones", "rock", FIELD_STONES, (14.4, -7.2)),
+    # (play-test 22: the Copse's sign clear of the bin's scraps; the stones'
+    # clear of the kale harvester's hiring pad, which it stood on)
+    ("Copse", "Old Copse", "tree", COPSE_TREES, (15.6, -10.9)),
+    ("FieldStones", "Field Stones", "rock", FIELD_STONES, (16.5, -6.9)),
 ]
 # Too small to feed vehicle orders (the first logs and stones, for building).
 SMALL_GATHER = {"Copse", "FieldStones"}
@@ -1047,14 +1125,21 @@ RESTORATIONS = [
      ["restore_sawmill"], "Opens the Barnyard: a barn with stalls for chickens, cows and pigs, and a yard they share.", {}, "old_barn", True,
      BARN, (0, 0, -5.5), (3.0, 2.2), True, "The heart of the old family farm."),
     ("river_bridge", "Old Footbridge", [dict(materials={"log": 20}, piece_count=8), dict(materials={"plank": 40, "stone": 30}, piece_count=14)],
-     ["restore_old_barn", "seeds_pumpkin"], "Opens the Sheep Meadow across the river.", {}, "bridge", False,
+     ["restore_old_barn", "seeds_potato"], "Opens the Sheep Meadow across the river.", {}, "bridge", False,
      # The pad is on the farm side of the river (local +Z is world -X at yaw -90).
      (44, 0.1, -90), (0, 0, 4.7), (2.2, 2.0), False, "Washed away years ago. The meadow lies beyond."),
-    ("windmill", "Old Windmill", [dict(materials={"brick": 30}, piece_count=8), dict(materials={"plank": 40, "wheat": 30}, piece_count=10),
-                                  dict(materials={"cloth": 10}, hearts=8, piece_count=8)],
-     ["restore_old_barn", "stone_mill"], "The Stone Mill works twice as fast.",
-     {"mill_speed_mult": 1.0}, "windmill", False,
-     (PLOT_X[0], WORKSHOP_Z, 0), (0, 0, 3.3), (2.2, 3.0), True, "Its sails need new cloth."),
+    # Play-test 22: a Galician cruceiro, the granite cross of a crossroads,
+    # where the Old Windmill stood: stone for its steps (and logs for the
+    # scaffold: every building takes wood and stone; planks, which the Old Barn
+    # and the footbridge are waiting for at that point, cost the pacing bot 30
+    # purchases in 55 minutes), stone and brick for its
+    # shaft, and the valley's goodwill for the cross. (Its id is still
+    # "windmill": saved farms know the project by that name.)
+    ("windmill", "Cruceiro", [dict(materials={"stone": 40, "log": 10}, piece_count=8), dict(materials={"stone": 30, "brick": 20}, piece_count=8),
+                              dict(hearts=8, piece_count=6)],
+     ["restore_old_barn", "stone_mill"], "Pilgrims on the Way stop at the cross: 2 more customers at a time.",
+     {"max_customers": 2.0}, "cruceiro", False,
+     (PLOT_X[0], WORKSHOP_Z, 0), (0, 0, 3.3), (2.2, 3.0), True, "The old cross of the crossroads. Its stones lie in the grass."),
     # Play-test 13: the Farmhouse's works open early (they waited for the
     # Footbridge, past an hour in): money and a few logs and stones first, then
     # planks, then bricks.
@@ -1099,8 +1184,13 @@ BAY_POS = {b[0]: b for b in BAYS}
 CASH_PADS = [("BayCashPad", 22.5, 19.4, "loading_bay"), ("ShipCashPad", 34.0, HARBOUR_N + 11.4, "cargo_ship")]
 ORDERS_BOARD = (29.2, 19.0)
 GIFT_CRATE = (YARD_X + 0.9, 15.4)
-# node, x, z, yaw, gate unlock id ("" = always there). The drop pad is on the
-# bin's local +Z side. v5 (2.4): one at the start, one more in every area.
+# node, x, z, yaw, gate unlock id ("" = always there), the side to walk past on.
+# v5 (2.4): one at the start, one more in every area.
+# Play-test 22: every bin is one row, the bin in the middle: its pad on the
+# bin's local -X side, its scraps on its +X side (three had the pad in front
+# and the scraps beside it, an L; two the pad and then the scraps in front,
+# the bin at the row's end). A row lies along a fence or a wall, with room to
+# walk past on the other side (local +Z = 1, -Z = -1).
 FARM_BIN_Z = 1.5
 BINS = [
     # Play-test 4: bins stand in corners, at least 8 m apart and never on a lane: the
@@ -1113,23 +1203,42 @@ BINS = [
     # to the north (at the end of the track between the two rows of blocks)
     # and its scraps to the south, with a walkway between the row and the
     # blocks: nothing there is reached across a block.
-    ("BinFarmEast", FL_X1 - 0.85, FARM_BIN_Z, -90, "", "side", 1.0), ("BinFarmWest", FL_X0 + 0.85, FARM_BIN_Z, -90, "block_3", "side", -1.0),
+    ("BinFarmEast", FL_X1 - 0.85, FARM_BIN_Z, -90, "", 1.0), ("BinFarmWest", FL_X0 + 0.85, FARM_BIN_Z, -90, "block_3", -1.0),
+    # Play-test 23: the home plot's own, until the field with the farmland's
+    # east bin is bought (BIN_UNTIL; a whole farm has the bins it had): on the
+    # grass along the lane, west of the tall grass (north of it the grass hid
+    # its pad from the camera), the walkway on the lane's side.
+    ("BinHome", 2.4, L4[1] + 0.95, 0, "", -1.0),
     # Play-test 8: no bin by the Seed Hut any more.
     # Play-test 7: no bin by the Old Windmill any more (the tall grass goes to the
     # farmland's). The Farmhouse has its own, in the garden corner by the
-    # Kitchen's door: the Jam Room is built round it. The mill has one at its back.
-    ("BinKitchen", JAM_ROOM[0] - 4.1, JAM_ROOM[1] + 1.9, 0, ""),
-    # Play-test 6: the yard's own, by the Bakehouse's east wall (the Well's water, the oven's products).
-    ("BinYard", HOUSE_E + 0.9, 9.3, 90, ""), ("BinMill", 37.6, -13.4, 0, "stone_mill"),
-    ("BinWorkshopsEast", LANE_E[0] - 0.8, L4[1] + 0.9, -90, "seeds_tomato"),
+    # Kitchen's door: the Caldo Room is built round it. The mill has one at its back.
+    # Play-test 6: the yard had its own, by the Bakehouse's east wall.
+    # Play-test 22: neither the Farmhouse's (BinKitchen) nor the yard's (BinYard)
+    # any more: two bins on the open grass by the house, 14 m apart, before the
+    # rooms they served were built. The farmland's west bin is the nearest.
+    # (Play-test 22: the Stone Mill's own, at its back, is gone too.)
+    # (the workshop row's north-east corner: along lane E, the pad to the north)
+    ("BinWorkshopsEast", LANE_E[0] - 0.85, L4[1] + 2.5, -90, "seeds_tomato", 1.0),
     # Play-test 7: the Woodlot's and the Quarry's in their south-west corners (the
-    # trees moved east for it); none by the Sawmill.
-    ("BinWoodlot", WEST + 1.25, NORTH_ROW - 0.95, 180, "gate_woodlot", True),
-    ("BinQuarry", LANE_A[0] + 1.0, NORTH_ROW - 0.95, 180, "gate_quarry", True), ("BinKiln", 22.2, -21.6, 180, "restore_kiln"),
-    ("BinBarnyardWest", -31.0, 3.3, 180, "restore_old_barn"),      # clear of the south gate's swing and the Dairy
+    # trees moved east for it); none by the Sawmill. (Play-test 22: along the
+    # west wall and the west fence, the scraps in the corner.)
+    ("BinWoodlot", WEST + 1.25, NORTH_ROW - 3.2, -90, "gate_woodlot", -1.0),
+    ("BinQuarry", LANE_A[0] + 1.05, NORTH_ROW - 3.2, -90, "gate_quarry", -1.0),
+    # (along the yard's south fence, the pad in its south-east corner)
+    ("BinKiln", 22.2, NORTH_ROW - 1.0, 180, "restore_kiln", 1.0),
+    # (along the Barnyard's south fence, clear of the south gate's swing and the Dairy)
+    ("BinBarnyardWest", -31.0, 3.3, 180, "restore_old_barn", 1.0),
     # Play-test 7: one bin in the barn, by its east door (the west one is gone).
-    ("BinSheepMeadow", 51.0, -3.2, 0, "restore_river_bridge"), ("BinBarn", BARN[0] + 7.7, BARN[1] + 2.7, 180, "restore_old_barn"),
+    # Play-test 22: the Sheep Meadow's against its west wall, north of the gate,
+    # pad, bin and scraps in one row along it (it stood out in the grass by the
+    # fold, its pad in front and its scraps beside it).
+    ("BinSheepMeadow", 48.55, -4.7, 90, "restore_river_bridge", 1.0),
+    # (along the barn's south wall, the scraps in its south-east corner)
+    ("BinBarn", BARN[0] + 6.0, BARN[1] + 2.7, 0, "restore_old_barn", -1.0),
 ]
+# Play-test 23: a bin that is taken away when this is bought.
+BIN_UNTIL = {"BinHome": "land_cortina"}
 # Nodes that appear with an unlock id without being the single target of an UnlockData.
 GATED = {
     G + "GateBarnyard": "restore_old_barn", G + "GateBarnyardSouth": "restore_old_barn", G + "GateSheepMeadow": "restore_river_bridge",
@@ -1154,7 +1263,7 @@ STATIONS = [
     ("Farmhouse", B + "Farmhouse", (COTTAGE[0], COTTAGE[1]), 6.6, ["Player", "Farm"], "Farmhouse", "", None, None),
     # (the hut's door offset from the arrow: its south wall stays put as it grows)
     ("WorkersHut", B + "HelperHut", (HUT_X, HUT_SOUTH - 3.0), 4.6, ["Helpers"], "Workers Hut", "helper_hut", None, (0.0, 4.3)),
-    ("SeedHut", B + "SeedHut", (SEED_HUT[0], SEED_HUT[1]), 4.4, ["Fields"], "Seed Hut", "", None, None),
+    ("SeedHut", B + "SeedHut", (SEED_HUT[0], SEED_HUT[1]), 4.4, ["Fields"], "Warehouse", "", None, None),
     ("OldBarn", B + "Barn", (BARN[0], BARN[1]), 5.2, ["Animals"], "Barn", "restore_old_barn", None, None),
     ("Counter", "World/FarmStand/Checkout", (STAND[0] + CHECKOUT[0], STAND[1] + CHECKOUT[1]), 2.4, ["Farm Stand"], "Farm Stand", "", None, None),
     ("LoadingBay", O + "OrdersBoard", ORDERS_BOARD, 2.8, ["Orders"], "Loading Bay", "loading_bay", None, None),
@@ -1176,7 +1285,9 @@ for (_bid, _node, _title, _costs) in WORKSHOP_SPEED:
 UPGRADE_PADS = [
     ("UpgradePad_HutBuild", "WorkersHut", "bigger_hut", (HUT_X + 3.1, HUT_SOUTH + 1.9)),
     ("UpgradePad_Hut", "WorkersHut", "", (HUT_X, HUT_SOUTH - 1.15)),
-    ("UpgradePad_SeedHutBuild", "SeedHut", "seed_hut_build", (SEED_HUT[0] + SEED_HUT_DOOR_X + 2.9, SEED_HUT[1] + SEED_HUT_SIZE[1] / 2 + 1.9)),
+    # (play-test 22: 0.7 m further west: it lay across the corn harvester's
+    # hiring pad; the door moved west of it, so it is not in the way in)
+    ("UpgradePad_SeedHutBuild", "SeedHut", "seed_hut_build", (SEED_HUT[0] + 3.4, SEED_HUT[1] + SEED_HUT_SIZE[1] / 2 + 1.9)),
     # Play-test 20: an inside pad lies against a wall, off every line the farmer
     # walks from a door to a counter, a stall or a shelf (the Seed Hut's lay in
     # the middle of the room, the barn's in its aisle, the cottage's inside its
@@ -1190,6 +1301,10 @@ UPGRADE_PADS = [
     # of the room; the one cell of the market hall's shelf grid that has no shelf)
     ("UpgradePad_Barn", "OldBarn", "", (BARN[0] - BARN_SIZE[0] / 2 + 1.2, BARN[1] + BARN_SIZE[1] / 2 - 1.45)),
     ("UpgradePad_Farmhouse", "Farmhouse", "", (COTTAGE[0] + COTTAGE_SIZE[0] / 2 - 1.2, COTTAGE[1] - 0.9)),
+    # Play-test 22: the Stone Mill's own, like the Workers Hut's and the
+    # Warehouse's: it pays "Faster Stone Mill" (the mill was tapped for it). On the
+    # grass south of the mill, beside its corn tray and off the path.
+    ("UpgradePad_Mill", "StoneMillUpgrades", "stone_mill_speed", (MILL[0] - 1.25, MILL[1] + 4.75)),
     ("UpgradePad_Stand", "Counter", "", (STAND[0] + COLS_X[5], STAND[1] + ROWS_Z[2] - 0.6)),
 ]
 
@@ -1217,6 +1332,10 @@ def extras(animal, pen_name, noun, start, maximum, cost, prereq):
     for i in range(1, maximum - start + 1):
         uid = "%s_extra_%d" % (animal, i)
         pad = (p[2], p[3] + p[5] / 2 + 1.2) if pen_name != "SheepPen" else (p[2] - 2.6, p[3] + 0.2)
+        if pen_name == "ChickenPen":
+            pad = (pad[0] + 0.65, pad[1])      # (play-test 22: clear of the barn's upgrade pad in the corner)
+        if pen_name == "PigPen":
+            pad = (pad[0] - 0.65, pad[1])      # (play-test 22: clear of the pad of the barn's bin)
         unlock(uid, "Another %s" % noun, "animal", cost, {}, [last], dict(target="", pad=pad, fp=(1.6, 1.6)),
                track="side", text="Adds one more %s to the pen." % noun.lower())
         last = uid
@@ -1239,9 +1358,9 @@ def horreo(k):
 
 
 horreo(0)
-unlock("mower", "Mower", "worker", 500, {}, ["block_3", "helper_hut"], worker(gatherer("Mower", "TallGrass", GRASS_BIN[0] + 0.2, GRASS_BIN[1] - 2.6, 1)),
+unlock("mower", "Mower", "worker", 500, {}, ["block_3", "helper_hut"], worker(gatherer("Mower", "TallGrass", GRASS_BIN[0] + 0.2, GRASS_BIN[1] - 2.6, 1), "mower"),
        text="Cuts the tall grass and carries it to a Compost Bin (for scraps) or the Hay Baler.", **V2)
-unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["seeds_wheat", "gate_woodlot"], gate("GateQuarry", QUARRY_GATE_X, NORTH_ROW + 1.75),
+unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["seeds_corn", "gate_woodlot"], gate("GateQuarry", QUARRY_GATE_X, NORTH_ROW + 1.75),
        text="Eight rocks to mine for stone, and a kiln to repair.", **V2)
 unlock("lumberjack", "Lumberjack", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(gatherer("Lumberjack", "Woodlot", -16.4, -26.6)),
        text="Chops the Woodlot and carries the logs to the Sawmill, the Kiln or a building site.", **V2)
@@ -1255,7 +1374,7 @@ unlock("loader", "Loader", "worker", 6000, {}, ["delivery_van", "helper_hut"], w
        text="Carries stock to waiting vehicles.", **V2)
 # ---- Barnyard (opened by the Old Barn)
 unlock("chicken_pen", "Chicken Coop", "build_site", 2000, {"plank": 15, "stone": 10}, ["restore_old_barn"], pen("ChickenPen"),
-       text="Three chickens. Give them wheat and water, collect eggs.", **V2)
+       text="Three chickens. Give them corn and water, collect eggs.", **V2)
 unlock("egg_shelf", "Egg Shelf", "shelf", 1500, {}, ["chicken_pen"], shelf("egg"), **V2)
 extras("chicken", "ChickenPen", "Chicken", 3, 8, 300, "chicken_pen")
 unlock("hay_baler", "Hay Baler", "build_site", 3000, {"plank": 15, "stone": 10}, ["restore_old_barn"], building("HayBaler"),
@@ -1294,6 +1413,155 @@ hire_runner("runner_loom", "Runner: Loom", 12000, ["cloth_shelf", "feeder_sheep"
 for _k in range(1, len(HORREOS)):
     horreo(_k)
 
+# ============================================================ land (play-test 23)
+# "I want to limit the map at the beginning. Right now is too big. You should
+# buy new parcels to amplify the land. A fun thing in Galicia is the 'mover
+# marcos', which consists on moving the delimiters of a field to steal from
+# the neighbour." Today's map, cut into parcels: the farm starts on the home
+# plot (the stand, three columns of the farmland, the tall grass) and the
+# rest is the neighbour's, behind boundary stones (marcos) and a wire fence,
+# until it is bought at the pad where a lane meets that fence. The zones
+# behind their own gates (Woodlot, Quarry, Barnyard, Sheep Meadow, station,
+# harbour) are not parcels: their gates' pads stand on parcels.
+HOME_W = BLOCK_X[1] - PLOT_PITCH / 2      # between the potato and the corn columns
+HOME_E = BLOCK_X[3] + PLOT_PITCH / 2      # between the tomato and the kale columns
+HOME_GRASS_W = -1.6                       # north of the farmland: clear of the Warehouse's east wall
+HUT_E = 32.0                              # between the Workers Hut's field and the Stone Mill's
+LAND_ROW_S = L3[0]                        # the workshop row's south edge (lane L3 is the farmland's)
+LAND_FIELD_S = L1[0]                      # the farmland's south edge (lane L1 is the yards')
+# Prices: about 20 to 25 seconds of the income of the moment the parcel is
+# first needed on the plan (pacing_plan.PLAN), a little more than the pads
+# round it: the plan itself is solved without the land (_solve_prices) and
+# every pad keeps its price. The ten cost $1,245 together.
+# id, name, rectangles (x0, z0, x1, z1), price, the parcel it is bought from,
+# its pad (x, z), marco, what it says. A marco is (side of the parcel the
+# stone stands on, from, to along that side, metres a push moves it), or None.
+LAND = [
+    ("home", "A Sementeira", [(HOME_W, LAND_ROW_S, HOME_E, SOUTH), (HOME_GRASS_W, NORTH_ROW, HOME_E, LAND_ROW_S)], 0, "", None, None, ""),
+    # (with the lane in front of the Warehouse: the long field's fence ran
+    # 1.7 m from its door, too narrow to walk, and both pacing bots stood
+    # inside the new Warehouse for the rest of their runs)
+    ("pendello", "Leira do Pendello", [(LANE_A[0], NORTH_ROW, HOME_GRASS_W, LAND_ROW_S), (LANE_A[0], LAND_ROW_S, HOME_W, L3[1])], 20, "home", (HOME_GRASS_W + 1.05, -17.5), None,
+     "The neighbour's field with the old warehouse on it, where the seeds are kept."),
+    ("souto", "Souto Vello", [(HOME_E, NORTH_ROW, LANE_E[1], LAND_ROW_S)], 40, "home", (HOME_E - 2.8, -18.4),
+     # (pad and marco in a row along the lane's north edge: further south the
+     # tall grass and the copse's first birch stand in front of a tile)
+     ("w", NORTH_ROW, LAND_ROW_S, 0.4, -18.4),
+     "The old copse and the field stones: the first logs and stones."),
+    ("chousa", "Chousa do Medio", [(LANE_E[1], NORTH_ROW, HUT_E, LAND_FIELD_S)], 60, "souto", (LANE_E[1] - 1.05, -17.5),
+     ("w", NORTH_ROW, LAND_ROW_S, 0.8, -11.0),
+     "The field where the Workers Hut stood."),
+    ("cortina", "Cortiña de Abaixo", [(HOME_E, LAND_ROW_S, LANE_E[1], SOUTH)], 75, "home", (HOME_E - 1.05, (L1[0] + L1[1]) / 2),
+     # (on the frontage, south of the stall's floor: the stall's rails stand on the line)
+     ("w", LAND_FIELD_S, SOUTH, 0.5, 19.7),
+     "The field east of the stand: room for the stand to grow, and the kale beds."),
+    ("veiga", "Veiga do Muíño", [(HUT_E, NORTH_ROW, EAST, LAND_FIELD_S)], 90, "chousa", (HUT_E - 1.05, 0.1),
+     ("w", NORTH_ROW, LAND_FIELD_S, 0.7, -3.4),
+     "The meadow by the river, with the old mill and the footbridge."),
+    ("curro", "Curro do Pozo", [(HOUSE_E, LAND_FIELD_S, HOME_W, SOUTH)], 120, "home", (HOME_W + 1.05, (L1[0] + L1[1]) / 2),
+     ("e", LAND_FIELD_S, SOUTH, 0.5, 19.7),
+     "The yard west of the stand, with the well: room for the stand to grow, on the way to the old house."),
+    # (no marco: the old house stands on the boundary)
+    ("casa", "Casa Vella", [(WEST, LAND_FIELD_S, HOUSE_E, SOUTH)], 160, "curro", (HOUSE_E + 1.05, (L1[0] + L1[1]) / 2), None,
+     "The old house and its garden."),
+    # (its marco south of the hórreos' places, which reach the boundary)
+    ("eira", "Eira dos Hórreos", [(LANE_E[1], LAND_FIELD_S, EAST, SOUTH)], 250, "cortina", (LANE_E[1] - 1.05, (L1[0] + L1[1]) / 2),
+     ("w", 15.8, SOUTH, 0.8, 17.0),
+     "The threshing yard: hórreos to keep the harvest, and the loading bay."),
+    ("camino", "Camiño do Monte", [(WEST, NORTH_ROW, LANE_A[0], L4[1])], 30, "pendello", (LANE_A[0] + 1.05, -18.45),
+     ("e", NORTH_ROW, L4[1], 1.0, -16.3),
+     "The track to the Woodlot, past the old barn."),
+    ("leira", "Leira Longa", [(LANE_A[0], L3[1], HOME_W, LAND_FIELD_S)], 400, "pendello", (-11.0, LAND_ROW_S - 1.15),
+     ("n", LANE_A[0], HOME_W, 0.7, -8.7),
+     "The long field west of yours: the potato beds."),
+]
+# Where the neighbour walks on a parcel that is still his (open ground, in
+# the order he goes: the straight lines between them are clear).
+LAND_WALK = {
+    "pendello": [(-11.3, -10.5), (-11.3, -14.6), (-6.0, -17.3)],
+    "souto": [(12.0, -17.4), (19.2, -17.4), (19.2, -8.0)],
+    "chousa": [(30.5, -15.0), (22.5, -14.8), (23.0, -3.5), (25.0, 2.8)],
+    "cortina": [(19.2, -2.0), (19.2, 5.4), (17.6, 12.0), (17.6, 17.0)],
+    "veiga": [(33.3, -15.0), (33.3, -3.0), (37.5, 2.8)],
+    "curro": [(-15.6, 11.5), (-12.0, 13.5), (-8.5, 19.6)],
+    "casa": [(-38.0, 5.4), (-30.0, 5.4), (-24.5, 5.4)],
+    "eira": [(24.5, 5.4), (38.0, 6.0), (38.0, 12.0)],
+    "camino": [(-17.0, -17.5), (-28.0, -17.5), (-38.0, -17.5)],
+    "leira": [(-13.1, -5.2), (-13.1, 3.4), (-6.0, 3.4)],
+}
+# What the neighbour grows on a parcel while it is his (x0, z0, x1, z1, crop):
+# kale ("berzas"), maize ("millo") and potatoes ("patacas"), on open ground
+# (where the farm's beds, its hall's wings and its hórreos will be).
+_B = [(b[0], b[1], b[0] + b[2], b[1] + b[3]) for b in BEDS]      # the ten beds, in BLOCKS' order
+LAND_PLOTS = {
+    "cortina": [_B[7] + ("millo",), _B[9] + ("berzas",)],
+    "leira": [_B[6] + ("patacas",), _B[8] + ("millo",)],
+    "chousa": [(20.9, -12.6, 23.6, -4.6, "berzas"), (21.0, 2.0, 31.2, 4.0, "patacas")],
+    "veiga": [(36.8, 1.7, 40.0, 4.0, "berzas")],
+    "curro": [(-9.2, 7.0, -5.6, 18.0, "patacas"), (-20.4, 8.0, -16.8, 14.0, "millo")],
+    "eira": [(21.0, 7.6, 26.0, 14.4, "berzas"), (29.0, 7.6, 35.4, 14.4, "millo")],
+}
+LAND_IDS = [l[0] for l in LAND]
+# The side of the farm that no wall closes: the road. A parcel not bought yet
+# is fenced along it (x0, z0, x1, z1).
+LAND_OPEN = [(-10.8, SOUTH, 31.5, SOUTH)]
+# Unlocks that belong to another parcel than their pad lies on.
+LAND_OF = {"loading_bay": "eira"}       # (the Orders Board stands in the yard)
+
+
+def land_at(x, z):
+    """The parcel a point lies on ("" outside them all: a zone, the road)."""
+    for l in LAND:
+        for (x0, z0, x1, z1) in l[2]:
+            if x0 <= x < x1 and z0 <= z < z1:
+                return l[0]
+    return ""
+
+
+def site_pad(r):
+    """World position of a restoration's pad."""
+    (x, z, yaw), (ox, _oy, oz) = r[8], r[9]
+    a = math.radians(yaw)
+    return (x + ox * math.cos(a) + oz * math.sin(a), z - ox * math.sin(a) + oz * math.cos(a))
+
+
+for _u in U:
+    if _u["pad"] is None:
+        continue
+    _l = LAND_OF.get(_u["id"]) or land_at(*_u["pad"])
+    if _l and _l != "home":
+        _u["prereqs"] = _u["prereqs"] + ["land_" + _l]
+# The roofed hall stands on both wings.
+for _u in U:
+    if _u["id"] == "stand_shop":
+        _u["prereqs"] = _u["prereqs"] + ["land_curro", "land_cortina"]
+for _r in RESTORATIONS:
+    _l = land_at(*site_pad(_r))
+    if _l and _l != "home":
+        _r[3].append("land_" + _l)
+# The Barnyard is entered from the old house's lane and from the long field.
+SITE_POS["old_barn"][3].append("land_casa")
+for (_id, _name, _rects, _price, _from, _pad, _marco, _text) in LAND[1:]:
+    unlock("land_" + _id, _name, "land", _price, {}, [] if _from == "home" else ["land_" + _from],
+           dict(target="", pad=_pad, fp=(1.9, 1.9)), track="land", text=_text)      # (a track of its own: no cap on the pads shown)
+# What stands on a parcel waits for it too (as well as for its own unlock).
+for _k in list(GATED):
+    if _k.startswith("World/Bins/"):
+        _b = [b for b in BINS if b[0] == _k.split("/")[-1]][0]
+        _l = land_at(_b[1], _b[2])
+        if _l and _l != "home":
+            GATED[_k] += ",land_" + _l
+for _b in BINS:
+    _l = land_at(_b[1], _b[2])
+    if not _b[4] and _l and _l != "home":
+        GATED["World/Bins/" + _b[0]] = "land_" + _l
+GATED[G + "GateBarnyard"] += ",land_leira"
+GATED[G + "GateBarnyardSouth"] += ",land_casa"
+
+# Where the carrot seed is sold until the Warehouse's field is bought: at the
+# back of the stand, in its west corner (the farmer starts beside it).
+SEED_CART = (STAND[0] - 5.9, STAND[1] - 4.2)
+
 # The Farm Journal: kind, target, count, reward, text
 GOALS = [
     # Play-test 8: the tutorial. Buy the first block with the money the farm
@@ -1310,73 +1578,109 @@ GOALS = [
     ("counter", "stocked", 3, 5, "Stock 3 carrots in the market"),
     ("counter", "served", 1, 10, "Serve your first customer"),
     ("unlock", "block_2", 1, 15, "Buy Farm Block 2"),
-    ("unlock", "seeds_wheat", 1, 25, "Buy wheat seeds in the Seed Hut"),
-    ("unlock", "wheat_shelf", 1, 30, "Set up the wheat shelf"),
+    # Play-test 23: the land is bought parcel by parcel, each one just before
+    # what stands on it is asked for.
+    ("unlock", "land_pendello", 1, 10, "Buy the Warehouse's field: Leira do Pendello"),
+    ("unlock", "seeds_corn", 1, 25, "Buy corn seeds in the Warehouse"),
+    ("unlock", "corn_shelf", 1, 30, "Set up the corn shelf"),
     # Play-test 19: the two huts are goals of their own (the hiring goal only
     # said "first build the Workers Hut", and nothing led to the Seed Hut).
     # Play-test 20: the huts take logs and stone: where those come from, first.
+    ("unlock", "land_souto", 1, 15, "Buy the old copse: Souto Vello"),
     ("produce", "log", 3, 15, "Chop 3 logs in the Old Copse"),
     ("produce", "stone", 3, 15, "Break 3 stones from the Field Stones"),
-    ("unlock", "seed_hut", 1, 30, "Build the Seed Hut"),
+    ("unlock", "seed_hut", 1, 30, "Build the Warehouse"),
+    ("unlock", "land_chousa", 1, 20, "Buy the Workers Hut's field: Chousa do Medio"),
+    ("counter", "marcos_moved", 1, 25, "Move a marco: push the neighbour's stone into his field"),
     ("unlock", "helper_hut", 1, 30, "Build the Workers Hut"),
     ("unlock", "harvester_carrot_1", 1, 40, "Hire a carrot harvester (Workers Hut)"),
+    ("unlock", "land_cortina", 1, 30, "Buy the field east of the stand: Cortiña de Abaixo"),
     ("unlock", "cashier", 1, 40, "Hire a cashier (Workers Hut)"),
     ("upgrade", "stand_level", 3, 30, "Raise the Farm Stand to level 3"),
     # Play-test 19: a shelf is made bigger from its card.
     ("counter", "shelf_enlarged", 1, 40, "Make a shelf bigger: tap it"),
     ("unlock", "stand_stall", 1, 60, "Build the Farm Stall"),
+    ("unlock", "land_veiga", 1, 40, "Buy the mill's meadow: Veiga do Muíño"),
     ("unlock", "stone_mill", 1, 60, "Build the Stone Mill"),
     # Play-test 5: every new product gets its shelf before the next big step
     # (a block of tomatoes with nowhere to sell them earns nothing).
     ("unlock", "flour_shelf", 1, 40, "Set up the flour shelf"),
-    ("unlock", "seeds_tomato", 1, 150, "Buy tomato seeds in the Seed Hut"),
+    ("unlock", "seeds_tomato", 1, 150, "Buy tomato seeds in the Warehouse"),
     ("unlock", "tomato_shelf", 1, 80, "Set up the tomato shelf"),
+    ("unlock", "land_curro", 1, 50, "Buy the yard west of the stand: Curro do Pozo"),
+    ("unlock", "land_casa", 1, 60, "Buy the old house: Casa Vella"),
     ("unlock", "house_kitchen", 1, 150, "Build the Farmhouse Kitchen"),      # play-test 6: the range's room
     ("unlock", "sauce_kitchen", 1, 250, "Build the Sauce Kitchen"),
     ("unlock", "sauce_shelf", 1, 120, "Set up the sauce shelf"),
     ("unlock", "gardener_1", 1, 150, "Hire a gardener (Workers Hut)"),
+    ("unlock", "land_camino", 1, 15, "Buy the track to the Woodlot: Camiño do Monte"),
     ("unlock", "gate_woodlot", 1, 300, "Open the Woodlot"),
     ("produce", "log", 12, 150, "Chop logs"),
     # Play-test 19: the first building stage paid on the pad by a door.
-    ("upgrade", "seed_hut_build", 1, 150, "Mend the Seed Hut: the pad by its door"),
+    ("upgrade", "seed_hut_build", 1, 150, "Mend the Warehouse: the pad by its door"),
     ("restore", "sawmill", 1, 300, "Restore the Sawmill shack"),
     ("produce", "plank", 20, 200, "Saw planks"),
+    ("unlock", "land_eira", 1, 100, "Buy the threshing yard: Eira dos Hórreos"),
     ("unlock", "loading_bay", 1, 200, "Build the Loading Bay"),
     ("order", "pickup", 1, 300, "Fill a pickup order"),
     ("unlock", "horreo_1", 1, 150, "Build a hórreo"),
     ("unlock", "gate_quarry", 1, 300, "Open the Quarry"),
     ("restore", "kiln", 1, 500, "Restore the Brick Kiln"),
     ("produce", "brick", 15, 400, "Fire bricks"),
-    ("unlock", "seeds_pumpkin", 1, 1500, "Buy pumpkin seeds in the Seed Hut"),
-    ("unlock", "pumpkin_shelf", 1, 400, "Set up the pumpkin shelf"),
+    ("unlock", "land_leira", 1, 150, "Buy the long field: Leira Longa"),
+    ("unlock", "seeds_potato", 1, 1500, "Buy seed potatoes in the Warehouse"),
+    ("unlock", "potato_shelf", 1, 400, "Set up the potato shelf"),
+    # Review of December 2026: the stall's six places are full now. The journal
+    # leads to the Farm Shop, and every product gets a goal for its shelf (it
+    # asked for seven of the seventeen, and never for the Shop or the Warehouse).
+    ("upgrade", "stand_level", 5, 400, "Raise the Farm Stand to level 5"),
+    ("unlock", "stand_shop", 1, 800, "Build the Farm Shop"),
     ("unlock", "house_bakehouse", 1, 1000, "Build the Bakehouse"),            # play-test 6: the oven's room
     ("unlock", "bakery", 1, 2000, "Build the Bakery"),
-    ("upgrade", "pie_recipe", 1, 800, "Learn the pie recipe"),
+    ("unlock", "bread_shelf", 1, 500, "Set up the bread shelf"),
+    ("upgrade", "empanada_recipe", 1, 800, "Learn the empanada recipe"),
+    ("unlock", "empanada_shelf", 1, 500, "Set up the empanada shelf"),
+    # Review of December 2026: kale and caldo end the main line, before
+    # the animals (they were the journal's last goals, after a $30,000 Loom,
+    # while their prices are the main line's). The Farmhouse comes before the
+    # Caldo Room, which stands on its works.
+    ("unlock", "seeds_kale", 1, 1500, "Buy kale seeds in the Warehouse"),
+    ("unlock", "kale_shelf", 1, 800, "Set up the kale shelf"),
+    ("restore", "farmhouse", 1, 2000, "Restore the Farmhouse"),
+    ("unlock", "house_caldo_room", 1, 1500, "Build the Caldo Room"),              # play-test 7: the stove's room
+    ("unlock", "caldo_pot", 1, 2000, "Build the Caldo Pot"),
+    ("unlock", "caldo_shelf", 1, 800, "Set up the caldo shelf"),
     ("restore", "old_barn", 1, 1000, "Restore the Old Barn"),
     ("unlock", "chicken_pen", 1, 500, "Build the Chicken Coop"),
+    ("upgrade", "stand_level", 7, 1000, "Raise the Farm Stand to level 7"),
+    ("unlock", "stand_store", 1, 2000, "Build the Country Store"),
+    ("unlock", "egg_shelf", 1, 800, "Set up the egg shelf"),
     ("produce", "egg", 20, 500, "Collect eggs"),
     ("unlock", "hay_baler", 1, 500, "Build the Hay Baler"),
     ("unlock", "cow_pen", 1, 1000, "Build the Cow Barn"),
+    ("unlock", "milk_shelf", 1, 1000, "Set up the milk shelf"),
     ("produce", "milk", 15, 800, "Collect milk"),
+    ("unlock", "dairy", 1, 2000, "Build the Dairy"),
+    ("unlock", "cheese_shelf", 1, 1500, "Set up the cheese shelf"),
+    ("unlock", "delivery_van", 1, 1500, "Build the Delivery Van"),
     ("order", "van", 2, 1500, "Fill delivery van orders"),
     ("restore", "river_bridge", 1, 2000, "Rebuild the Old Footbridge"),
     ("unlock", "pig_pen", 1, 2000, "Build the Pig Sty"),
+    ("unlock", "truffle_shelf", 1, 2000, "Set up the truffle shelf"),
     ("produce", "truffle", 5, 2000, "Find truffles"),
     ("unlock", "sheep_pen", 1, 3000, "Build the Sheep Fold"),
+    ("unlock", "wool_shelf", 1, 2500, "Set up the wool shelf"),
     ("unlock", "loom", 1, 3000, "Build the Loom"),
     ("produce", "cloth", 10, 3000, "Weave cloth"),
-    ("restore", "windmill", 1, 4000, "Restore the Windmill"),
+    ("unlock", "cloth_shelf", 1, 3000, "Set up the cloth shelf"),
+    ("restore", "windmill", 1, 4000, "Raise the Cruceiro again"),
     ("upgrade", "cake_recipe", 1, 3000, "Learn the cake recipe"),
-    ("unlock", "seeds_strawberry", 1, 4000, "Buy strawberry seeds in the Seed Hut"),
-    ("unlock", "strawberry_shelf", 1, 2000, "Set up the strawberry shelf"),
-    ("unlock", "house_jam_room", 1, 2000, "Build the Jam Room"),              # play-test 7: the stove's room
-    ("unlock", "jam_cottage", 1, 5000, "Build the Jam Cottage"),
-    ("restore", "farmhouse", 1, 6000, "Restore the Farmhouse"),
+    ("unlock", "cake_shelf", 1, 3000, "Set up the cake shelf"),
     ("restore", "train_station", 1, 10000, "Restore the Train Station"),
 ]
 BUILDING_INFO = {
     "stone_mill": ("Stone Mill", "mill_speed_mult"), "sauce_kitchen": ("Sauce Kitchen", "sauce_kitchen_speed_mult"), "bakery": ("Bakery", "bakery_speed_mult"),
-    "jam_cottage": ("Jam Cottage", "jam_cottage_speed_mult"), "sawmill": ("Sawmill", "sawmill_speed_mult"), "kiln": ("Brick Kiln", "kiln_speed_mult"),
+    "caldo_pot": ("Caldo Pot", "caldo_pot_speed_mult"), "sawmill": ("Sawmill", "sawmill_speed_mult"), "kiln": ("Brick Kiln", "kiln_speed_mult"),
     "well": ("Well", "well_speed_mult"), "hay_baler": ("Hay Baler", "hay_baler_speed_mult"),
     "dairy": ("Dairy", "dairy_speed_mult"), "loom": ("Loom", "loom_speed_mult"),
 }
@@ -1387,18 +1691,18 @@ WATER = ("Water", ["upgrade:water_pump"])
 CHAINS = [
     ("carrot", "Carrots", ["carrot"], "", [("Harvest and deliver", ["harvester_carrot_1"])],
      [F + "Block1", S + "Carrot"], F + "Block1"),
-    ("wheat", "Wheat and flour", ["wheat", "flour"], "seeds_wheat",
-     [("Harvest and deliver", ["harvester_wheat_1"]), ("Flour to the shelf", ["carrier_flour_shelf"])],
-     [F + "Block3", S + "Wheat", B + "StoneMill", S + "Flour"], F + "Block3"),
+    ("corn", "Corn and flour", ["corn", "flour"], "seeds_corn",
+     [("Harvest and deliver", ["harvester_corn_1"]), ("Flour to the shelf", ["carrier_flour_shelf"])],
+     [F + "Block3", S + "Corn", B + "StoneMill", S + "Flour"], F + "Block3"),
     ("tomato", "Tomatoes and sauce", ["tomato", "sauce"], "seeds_tomato",
      [("Harvest and deliver", ["harvester_tomato_1"]), ("Sauce to the shelf", ["carrier_sauce_shelf"])],
      [F + "Block4", S + "Tomato", B + "SauceKitchen", S + "Sauce"], F + "Block4"),
-    ("pumpkin", "Pumpkins and the Bakery", ["pumpkin", "bread", "pie"], "seeds_pumpkin",
-     [("Harvest and deliver", ["harvester_pumpkin_1"]), ("Baking to the shelves", ["carrier_bread_shelf"])],
-     [F + "Block6", S + "Pumpkin", B + "Bakery", S + "Bread", S + "Pie", S + "Cake"], F + "Block6"),
-    ("strawberry", "Strawberries and jam", ["strawberry", "jam"], "seeds_strawberry",
-     [("Harvest and deliver", ["harvester_strawberry_1"]), ("Jam to the shelf", ["carrier_jam_shelf"])],
-     [F + "Block7", S + "Strawberry", B + "JamCottage", S + "Jam"], F + "Block7"),
+    ("potato", "Potatoes and the Bakery", ["potato", "bread", "empanada"], "seeds_potato",
+     [("Harvest and deliver", ["harvester_potato_1"]), ("Baking to the shelves", ["carrier_bread_shelf"])],
+     [F + "Block6", S + "Potato", B + "Bakery", S + "Bread", S + "Empanada", S + "Cake"], F + "Block6"),
+    ("kale", "Kale and caldo", ["kale", "caldo"], "seeds_kale",
+     [("Harvest and deliver", ["harvester_kale_1"]), ("Caldo to the shelf", ["carrier_caldo_shelf"])],
+     [F + "Block7", S + "Kale", B + "CaldoPot", S + "Caldo"], F + "Block7"),
     ("wood", "Logs and planks", ["log", "plank"], "gate_woodlot", [("Chop and deliver", ["lumberjack"])],
      ["World/Gather/Woodlot", B + "Sawmill"], B + "Sawmill"),
     ("stone", "Stone and bricks", ["stone", "brick"], "gate_quarry", [("Mine and deliver", ["quarry_worker"])],
@@ -1428,12 +1732,12 @@ ACHIEVEMENTS = [
     ("First steps", "green_thumb", "Green Thumb", "Plant your first seeds", "counter", "planted", 1, "cash", "leaf"),
     ("First steps", "helping_hands", "Helping Hands", "Hire your first helper", "helpers", "", 1, ("hearts", 1), "heart"),
     ("First steps", "tidy_farmer", "Tidy Farmer", "Use a Compost Bin", "counter", "binned", 1, "cash", "leaf"),
-    ("Growing", "golden_acres", "Golden Grain", "Buy wheat seeds", "unlock", "seeds_wheat", 1, "cash", "wheat"),
+    ("Growing", "golden_acres", "Golden Grain", "Buy corn seeds", "unlock", "seeds_corn", 1, "cash", "corn"),
     ("Growing", "five_crops", "Five Crops", "Unlock all 5 crops", "crops", "", 5, ("hearts", 2), "heart"),
     ("Growing", "full_field", "Full Field", "Plant every cell of a farm block", "fields_full", "", 1, "cash", "leaf"),
     ("Growing", "every_tile", "Every Block", "Own all ten farm blocks with every cell planted", "fields_full", "", 0, ("cosmetic", "flower_straw", "Straw hat with a flower"), "star"),
     ("Growing", "lucky_find", "Lucky Find", "Harvest a golden crop", "counter", "golden", 1, "cash", "star"),
-    ("Growing", "in_the_flow", "In the Flow", "Reach a 50 harvest combo", "counter", "combo_best", 50, "cash", "star"),
+    ("Growing", "in_the_flow", "In the Flow", "Reach a 20 harvest combo", "counter", "combo_best", 20, "cash", "star"),
     ("Market", "stand_to_stall", "Stand to Stall", "Build the Farm Stall", "unlock", "stand_stall", 1, "cash", "coin"),
     ("Market", "country_store", "Country Store", "Build the Country Store", "unlock", "stand_store", 1, ("cosmetic", "awning_colour", "Shop awning colour choice"), "star"),
     ("Market", "big_basket", "Big Basket", "Serve one customer buying 25 items or more", "counter", "big_basket", 1, "cash", "coin"),
@@ -1448,8 +1752,8 @@ ACHIEVEMENTS = [
     ("Animals", "spun_gold", "Spun Gold", "Make your first cloth", "produced", "cloth", 1, "cash", "cloth"),
     ("Builders", "fixer_upper", "Fixer-Upper", "Finish your first restoration", "restorations", "", 1, ("hearts", 2), "heart"),
     ("Builders", "barn_raiser", "Barn Raiser", "Restore the Old Barn", "unlock", "restore_old_barn", 1, "cash", "coin"),
-    ("Builders", "wind_in_the_sails", "Wind in the Sails", "Restore the Windmill", "unlock", "restore_windmill", 1, "cash", "coin"),
-    ("Builders", "home_sweet_home", "Home Sweet Home", "Restore the Farmhouse", "unlock", "restore_farmhouse", 1, ("cosmetic", "welcome_mat", "Welcome mat decoration"), "star"),
+    ("Builders", "wind_in_the_sails", "The Cross at the Crossroads", "Raise the Cruceiro again", "unlock", "restore_windmill", 1, "cash", "coin"),
+    ("Builders", "home_sweet_home", "Home Sweet Home", "Restore the Farmhouse", "unlock", "restore_farmhouse", 1, ("hearts", 3), "heart"),
     ("Builders", "grand_home", "Grand Home", "Build the Grand Farmhouse", "unlock", "farmhouse_grand", 1, ("cosmetic", "weather_vane", "Weather vane decoration"), "star"),
     ("Builders", "all_aboard", "All Aboard", "Restore the Train Station", "unlock", "restore_train_station", 1, ("cosmetic", "conductor", "Conductor's cap"), "star"),
     ("Automation", "hands_off", "Hands Off", "Make your first chain mature", "chains", "", 1, "cash", "coin"),
@@ -1481,7 +1785,7 @@ MAP_AREAS = {
 DECOR_V2 = [
     # east of the farmland: an orchard corner around the Workers Hut and the water mill
     ("tree", 24.0, -13.6, 0, 1.1), ("tree", 31.4, -14.4, 0, 1.0),
-    ("bush", 24.2, -3.6, 0, 0.9), ("bush", 38.6, -3.2, 0, 1.0), ("flowers", 31.6, -4.2, 0, 1.2), ("hay_bale", 27.6, -16.0, 15, 1.0),
+    ("bush", 24.2, -3.6, 0, 0.9), ("bush", 39.6, -2.6, 0, 1.0), ("flowers", 31.6, -4.2, 0, 1.2), ("hay_bale", 27.6, -16.0, 15, 1.0),
     # north row
     ("pine", -25.6, -26.6, 0, 1.1), ("bush", -40.6, -27.0, 0, 0.9), ("pine", -12.4, -26.6, 0, 1.0), ("bush", -9.6, -20.4, 0, 0.9),
     ("pine", 23.4, -26.5, 0, 1.1), ("bush", 26.6, -21.2, 0, 1.0), ("flowers", 38.6, -21.0, 0, 1.2), ("barrel", 20.8, -26.8, 15, 1.0),
@@ -1491,9 +1795,9 @@ DECOR_V2 = [
     ("flowers", -20.6, 20.4, 0, 1.2),
     ("tree", 38.6, 18.8, 0, 1.0), ("bush", 36.0, 19.4, 0, 0.9), ("barrel", 24.6, 17.0, 0, 1.0), ("hay_bale", 38.6, 16.6, 20, 1.0),
     ("flowers", 39.4, 2.6, 0, 1.1),
-    # the far bank of the river: sheep can be seen long before the bridge is rebuilt
-    ("sheep_far", 52.0, -8.5, 20, 1.0), ("sheep_far", 60.5, -6.2, -40, 1.0), ("sheep_far", 63.0, -1.0, 70, 1.0),
-    ("sheep_far", 50.5, 4.6, 10, 1.0), ("sheep_far", 64.0, 4.0, 120, 1.0),
+    # the far bank of the river. (Play-test 22: its five still sheep, "seen long
+    # before the bridge is rebuilt", are gone: in the meadow's shade they read
+    # as bushes shaped like sheep, beside the fold's real ones.)
     ("tree", 66.0, 0.9, 0, 1.2), ("tree", 49.2, -10.6, 0, 1.1), ("flowers", 62.4, 5.2, 0, 1.3), ("bush", 65.2, -3.4, 0, 1.0),
     # Play-test 5: the sheep's own cabin, in the meadow's north-east corner.
     ("sheep_cabin", 62.4, -9.6, 0, 1.0),
@@ -1502,7 +1806,7 @@ DECOR_V2 = [
     ("stone_bridge", STONE_BRIDGE[0], STONE_BRIDGE[1], 0, 1.0),
 ]
 DECOR = [
-    ("flower_pot", STAND[0] + 13.0, L1[1] + 0.6, 0, 1.0), ("flower_pot", STAND[0] + 2.8, STAND[1] + 6.9, 0, 1.0),
+    ("flower_pot", STAND[0] + 12.4, L1[1] + 0.6, 0, 1.0), ("flower_pot", STAND[0] + 2.8, STAND[1] + 6.9, 0, 1.0),
     ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 6.4, STAND[1] + 7.6, 0, 1.0), ("barrel", STAND[0] + 10.6, STAND[1] + 7.2, 10, 1.0),
 ]
 
@@ -1732,11 +2036,16 @@ def gen_data_v2():
             "reward_multiplier = %s" % num(mult), "hearts = %d" % hearts, 'model = "%s"' % model])
     # (play-test 20: two goals for the same thing, "chop 3 logs" long before
     # "chop 12": the biggest keeps the plain id, as farms saved before know it)
+    # (review of December 2026: three goals for the Farm Stand's level: the
+    # first, level 3, keeps the plain id)
     most = {}
+    least = {}
     for (kind, target, count, _reward, _text) in GOALS:
         most[(kind, target)] = max(most.get((kind, target), 0), count)
+        least[(kind, target)] = min(least.get((kind, target), count), count)
     for i, (kind, target, count, reward, text) in enumerate(GOALS):
-        numbered = kind in ("tiles", "counter") or (kind == "produce" and count < most[(kind, target)])
+        numbered = kind in ("tiles", "counter") or (kind == "produce" and count < most[(kind, target)]) \
+            or (kind == "upgrade" and count > least[(kind, target)])
         resource("worlds/green_valley/data/goals/%02d_%s_%s.tres" % (i, kind, target), "GoalData", "goal_data.gd", [], [
             'id = &"%s_%s%s"' % (kind, target, "_%d" % count if numbered else ""), "order = %d" % i, 'text = "%s"' % text, 'kind = &"%s"' % kind,
             'target = &"%s"' % target, "count = %d" % count, "reward_money = %d" % reward])
@@ -1757,7 +2066,7 @@ def model_scene(rel, name, model_id):
     script_scene(rel, name, "MeshInstance3D", "scripts/art/procedural_model.gd", {"model_id": '"%s"' % model_id})
 
 
-def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, collider=None, compact=False, layout=None):
+def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, collider=None, compact=False, layout=None, on_demand=False, rows_z=0.0):
     ext = ['[ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]',
            '[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]']
     refs = []
@@ -1778,8 +2087,15 @@ def building_scene(rel, name, model, recipes, unlock_ids=None, grind=False, coll
         body.append("look_upgrades = PackedStringArray(%s)" % ", ".join('"%s"' % x for x in LOOK_UPGRADES[name]))
     if collider:
         body.append("collider_size = Vector3(%s, %s, %s)" % tuple(num(float(c)) for c in collider))
+    if on_demand:
+        body.append("on_demand = true")
+    if rows_z:
+        body.append("rows_z = %s" % num(float(rows_z)))
     if compact:
-        body.append("tray_x = -2.1\ntray_pitch = 1.9\nout_x = 2.3")
+        # (the Bakery. Play-test 22: its tables 0.2 m nearer the oven, clear
+        # of the back door; the trays' tiles are 1.9 m wide, so their columns
+        # stay 1.9 m apart)
+        body.append("tray_x = -2.1\ntray_pitch = 1.9\nout_x = 2.1")
     elif layout:
         body.append("tray_x = %s\ntray_pitch = 1.9\nout_x = %s" % layout)
     write(rel, "[gd_scene load_steps=%d format=3]\n\n%s\n\n%s\n" % (len(ext) + 1, "\n".join(ext), "\n".join(body)))
@@ -1800,6 +2116,7 @@ def gen_scenes():
     script_scene("scenes/helpers/helper.tscn", "Helper", "CharacterBody3D", "scripts/ai/helper.gd")
     script_scene("scenes/customers/customer.tscn", "Customer", "CharacterBody3D", "scripts/ai/customer.gd")
     script_scene("scenes/farm/field.tscn", "Field", "Node3D", "scripts/farm/field.gd")
+    script_scene("scenes/world/swing_door.tscn", "SwingDoor", "Node3D", "scripts/world/swing_door.gd")
     script_scene("scenes/market/shelf.tscn", "Shelf", "Node3D", "scripts/market/shelf.gd")
     script_scene("scenes/market/checkout.tscn", "Checkout", "Node3D", "scripts/market/checkout.gd")
     script_scene("scenes/market/cash_pad.tscn", "CashPad", "Node3D", "scripts/market/cash_pad.gd")
@@ -1827,7 +2144,7 @@ def gen_scenes():
                       # play-test 16: it rises when restored (or with its Kitchen, if that comes first)
                       appears_with='&"restore_farmhouse"', appears_or='&"house_kitchen"',
                       door_x=num(COTTAGE_DOOR_X), door_width="1.4", east_door_z="0.8", east_door_width="1.6",
-                      description='"Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."'))
+                      description='"Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."'))
     script_scene("scenes/buildings/farmhouse_kitchen.tscn", "FarmhouseKitchen", "Node3D", "scripts/world/interior_building.gd",
                  dict(house, size="Vector2(%s, %s)" % HOUSE_KITCHEN_SIZE, title='"Farmhouse Kitchen"', back_height="2.4", room='"kitchen"',
                       wall_off='"n"', roof_along_z="true", upper_floor="false", door_width="0.0",
@@ -1839,13 +2156,13 @@ def gen_scenes():
                       north_door_x=num(BAKEHOUSE_DOOR_X), north_door_width="1.8",
                       east_door_z=num(BAKEHOUSE_EAST_DOOR_Z), east_door_width="2.0",
                       description='"The Farmhouse\'s bakehouse, where the Bakery\'s oven stands."'))
-    script_scene("scenes/buildings/jam_room.tscn", "JamRoom", "Node3D", "scripts/world/interior_building.gd",
-                 dict(house, size="Vector2(%s, %s)" % JAM_ROOM_SIZE, title='"Jam Room"', back_height="2.4", room='"jam"',
+    script_scene("scenes/buildings/caldo_room.tscn", "CaldoRoom", "Node3D", "scripts/world/interior_building.gd",
+                 dict(house, size="Vector2(%s, %s)" % CALDO_ROOM_SIZE, title='"Caldo Room"', back_height="2.4", room='"caldo"',
                       wall_off='"nw"', roof_along_z="true", upper_floor="false", door_width="0.0",
-                      east_door_z=num(JAM_DOOR_Z), east_door_width="2.0",
-                      description='"The Farmhouse\'s jam room, where the Jam Cottage\'s stove stands. Its east door is the house\'s front door."'))
+                      east_door_z=num(CALDO_DOOR_Z), east_door_width="2.0",
+                      description='"The Farmhouse\'s caldo room, where the Caldo Pot stands on its stove. Its east door is the house\'s front door."'))
     script_scene("scenes/buildings/seed_hut.tscn", "SeedHut", "Node3D", "scripts/world/interior_building.gd",
-                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Seed Hut"', "back_height": "2.6", "appears_with": '&"seed_hut"',
+                 {"size": "Vector2(%s, %s)" % SEED_HUT_SIZE, "style": '"seed_shed"', "title": '"Warehouse"', "back_height": "2.6", "appears_with": '&"seed_hut"',
                   "look_upgrades": looks("SeedHut"),
                   "door_x": num(SEED_HUT_DOOR_X), "door_width": "2.0",
                   "description": '"Bags of seed for every crop. Stand on a counter\'s mat to buy one."'})
@@ -1866,14 +2183,15 @@ def gen_scenes():
     building_scene("scenes/buildings/stone_mill.tscn", "StoneMill", "water_mill", ["flour"], grind=True, collider=(2.8, 2.0, 4.0))
     # The Farmhouse kitchen's range and oven: trays and products close in.
     building_scene("scenes/buildings/sauce_kitchen.tscn", "SauceKitchen", "range", ["sauce"], collider=(2.2, 2.0, 2.0), layout=("-1.6", "1.75"))
-    building_scene("scenes/buildings/bakery.tscn", "Bakery", "bread_oven", ["bread", "pie", "cake"], ["", "pie_recipe", "cake_recipe"],
-                   collider=(2.2, 2.0, 2.4), compact=True)
+    building_scene("scenes/buildings/bakery.tscn", "Bakery", "bread_oven", ["bread", "empanada", "cake"], ["", "empanada_recipe", "cake_recipe"],
+                   collider=(2.2, 2.0, 2.4), compact=True, rows_z=BAKERY_ROWS_Z)
     building_scene("scenes/buildings/sawmill.tscn", "Sawmill", "sawmill", ["plank"])
     building_scene("scenes/buildings/kiln.tscn", "Kiln", "kiln", ["brick"], collider=(2.4, 2.0, 2.4))
-    building_scene("scenes/buildings/well.tscn", "Well", "well", ["water"], collider=(1.9, 1.6, 1.9))
+    # (play-test 22: it draws a bucket while someone stands on its pad, 2 m from it)
+    building_scene("scenes/buildings/well.tscn", "Well", "well", ["water"], collider=(1.9, 1.6, 1.9), layout=("-2.9", "2.0"), on_demand=True)
     building_scene("scenes/buildings/hay_baler.tscn", "HayBaler", "baler", ["hay"], collider=(2.5, 1.8, 2.0))
     building_scene("scenes/buildings/dairy.tscn", "Dairy", "dairy", ["cheese"], collider=(2.7, 2.0, 2.2))
-    building_scene("scenes/buildings/loom.tscn", "Loom", "loom_frame", ["cloth"], collider=(2.2, 2.0, 1.5), layout=("-1.75", "1.95"))
+    building_scene("scenes/buildings/loom.tscn", "Loom", "loom_frame", ["cloth"], collider=(2.2, 2.0, 1.5), layout=("-1.75", "1.95"), rows_z=LOOM_ROWS_Z)
     script_scene("scenes/farm/animal_pen.tscn", "AnimalPen", "Node3D", "scripts/farm/animal_pen.gd")
     script_scene("scenes/farm/gather_area.tscn", "GatherArea", "Node3D", "scripts/farm/gather_area.gd")
     script_scene("scenes/unlock/restoration_site.tscn", "RestorationSite", "Node3D", "scripts/unlock/restoration_site.gd")
@@ -1882,7 +2200,7 @@ def gen_scenes():
     script_scene("scenes/buildings/horreo.tscn", "Horreo", "Node3D", "scripts/components/horreo.gd")
     script_scene("scenes/world/compost_bin.tscn", "CompostBin", "Node3D", "scripts/components/disposal_bin.gd")
     script_scene("scenes/world/gift_crate.tscn", "GiftCrate", "Node3D", "scripts/world/gift_crate.gd")
-    building_scene("scenes/buildings/jam_cottage.tscn", "JamCottage", "jam_stove", ["jam"], collider=(2.2, 2.0, 1.8), layout=("-1.75", "1.95"))
+    building_scene("scenes/buildings/caldo_pot.tscn", "CaldoPot", "caldo_stove", ["caldo"], collider=(2.2, 2.0, 1.8), layout=("-1.75", "1.95"))
     write("scenes/market/farm_stand.tscn", """[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/market/farm_stand.gd" id="1"]
@@ -2033,6 +2351,53 @@ def gate_tight():
 GATE_TIGHT = gate_tight()
 
 
+# Play-test 22: until the Wooden Fences upgrade a gate is one old bed frame
+# ("the mattress door should be one sheet"), hung on one post and as long as
+# the gap. Open, it stands 3.2 m out from its hinge, twice as far as a wooden
+# leaf.
+SOMIER = 2 * GAP - 0.3
+
+
+def somier_clear(gate, hinge, side, degrees, rects):
+    """True when the bed frame, hung on the post at local x = hinge * GAP and
+    pushed `degrees` open to local +Z (side 1) or -Z, touches none of `rects`."""
+    (_n, _t, gx, gz, yaw, _z) = gate
+    a = math.radians(degrees)
+    r = 0.6            # (a fence that ends at the gate's own post is not in its way)
+    while r <= SOMIER + 0.05:
+        ox, oz = rot(hinge * (GAP - 0.12) - hinge * r * math.cos(a), side * r * math.sin(a), yaw)
+        # (5 cm of air: the Sheep Meadow's gate opens onto the footbridge, whose
+        # rails are as far apart as its posts: the frame folds back along one)
+        spot = (gx + ox - 0.05, gz + oz - 0.05, gx + ox + 0.05, gz + oz + 0.05)
+        if any(_hit(spot, f) for f in rects):
+            return False
+        r += 0.1
+    return True
+
+
+def gate_somiers():
+    """For each gate: (the post its bed frame hangs on (-1, 1), how far it opens
+    to local +Z and to local -Z, in degrees). It opens square, or 85 degrees
+    where a rail runs along it (the footbridge). The post is the one that lets
+    it open widest, clear of the fences and the bins (hung on its south post,
+    the Barnyard's gate swept the bin across the lane, 3 m away)."""
+    fr = fence_rects() + [(b[1] - 0.9, b[2] - 0.9, b[1] + 0.9, b[2] + 0.9) for b in BINS]
+    out = {}
+    for g in GATES:
+        best = None
+        for hinge in (-1.0, 1.0):
+            limits = [next((d for d in (90, 85) if somier_clear(g, hinge, side, d, fr)), 0) for side in (1.0, -1.0)]
+            if best is None or sum(limits) > sum(best[1]):
+                best = (hinge, limits)
+        assert min(best[1]) >= 85, "gate %s: something stands in the sweep of its bed frame on either post (%s)" % (g[0], best[1])
+        out[g[0]] = best
+    return out
+
+
+GATE_SOMIER = gate_somiers()
+print("somier gates:", GATE_SOMIER)
+
+
 def rect(r):
     return "Rect2(%s)" % ", ".join(num(float(v)) for v in r)
 
@@ -2081,6 +2446,24 @@ def gen_main():
         "road_rect": rect(ROAD), "walk_rect": rect(WALK), "water_rects": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in RIVERS),
         "player_walls": "Array[Rect2]([%s])" % ", ".join(rect(r) for r in PLAYER_WALLS)})
 
+    # Play-test 23: the land. (Before the fences: they ask it what is owned.)
+    def land_entry(l):
+        (lid, name, rects, _price, src, _pad, marco, _text) = l
+        body = ['"name": "%s"' % name, '"rects": [%s]' % ", ".join(rect((x0, z0, x1 - x0, z1 - z0)) for (x0, z0, x1, z1) in rects),
+                '"from": &"%s"' % src]
+        if marco:
+            body.append('"marco": ["%s", %s]' % (marco[0], ", ".join(num(float(v)) for v in marco[1:])))
+        if lid in LAND_PLOTS:
+            body.append('"plots": [%s]' % ", ".join('[%s, "%s"]' % (rect((x0, z0, x1 - x0, z1 - z0)), kind)
+                                                    for (x0, z0, x1, z1, kind) in LAND_PLOTS[lid]))
+        if lid in LAND_WALK:
+            body.append('"walk": [%s]' % ", ".join("Vector2(%s, %s)" % (num(float(x)), num(float(z))) for x, z in LAND_WALK[lid]))
+        return '&"%s": {%s}' % (lid, ", ".join(body))
+    node("Land", "World", ntype="Node3D", props={
+        "script": res("land", "Script", "scripts/world/land.gd"),
+        "parcels": "{%s}" % ", ".join(land_entry(l) for l in LAND),
+        "open_sides": "Array[Rect2]([%s])" % ", ".join(rect((x0, z0, x1 - x0, z1 - z0)) for (x0, z0, x1, z1) in LAND_OPEN)})
+
     node("Fences", "World", ntype="Node3D")
     fence = res("fence", "PackedScene", "scenes/world/fence.tscn")
     count = [0]
@@ -2097,9 +2480,16 @@ def gen_main():
             props = {"transform": t, "length": num(float(end - start))}
             if skip:
                 props["skip_posts"] = "PackedInt32Array(%s)" % ", ".join(str(k) for k in skip)
+            # Play-test 22: the footbridge's two rails are rails whatever the
+            # farm's fences are (stakes and wire stood along a wooden bridge).
+            if axis == "x" and fixed in BRIDGE_RAILS_Z and start >= EAST - 0.01:
+                props["rails"] = "true"
             node("Fence%02d" % count[0], parent, inst=fence, props=props)
 
     fences("World/Fences", WOOD_FENCES, seen)
+    door = res("swing_door", "PackedScene", "scenes/world/swing_door.tscn")
+    for i, x in enumerate(BARN_YARD_DOORS):
+        node("YardDoor%d" % (i + 1), "World/Fences", inst=door, props={"transform": xform(x, BARN_YARD[1] + BARN_YARD[3]), "width": "2.4"})
     node("Walls", "World", ntype="Node3D")
     wall = res("stone_wall", "PackedScene", "scenes/world/stone_wall.tscn")
     for (start, end, axis, fixed, _skip) in fence_segments(STONE_FENCES, seen.copy()):
@@ -2132,6 +2522,11 @@ def gen_main():
             props["swing"] = "-1.0"
         if name in GATE_TIGHT:
             props["tight"] = "%.1f" % GATE_TIGHT[name]
+        hinge, limits = GATE_SOMIER[name]
+        if hinge > 0:
+            props["somier_hinge"] = "1.0"
+        if limits != [90, 90]:
+            props["somier_limits"] = "Vector2(%d, %d)" % (limits[0], limits[1])
         node(name, "World/Zones", inst=gate_scene, props=props)
 
     node("Fields", "World", ntype="Node3D")
@@ -2160,8 +2555,8 @@ def gen_main():
          props={"transform": xform(HOUSE_KITCHEN[0], HOUSE_KITCHEN[1])})
     node("Bakehouse", "World/Buildings", inst=res("b_bakehouse", "PackedScene", "scenes/buildings/bakehouse.tscn"),
          props={"transform": xform(BAKEHOUSE[0], BAKEHOUSE[1])})
-    node("JamRoom", "World/Buildings", inst=res("b_jam_room", "PackedScene", "scenes/buildings/jam_room.tscn"),
-         props={"transform": xform(JAM_ROOM[0], JAM_ROOM[1])})
+    node("CaldoRoom", "World/Buildings", inst=res("b_caldo_room", "PackedScene", "scenes/buildings/caldo_room.tscn"),
+         props={"transform": xform(CALDO_ROOM[0], CALDO_ROOM[1])})
     # Play-test 6: the seed counters, in the Seed Hut (its space). The stall stands
     # behind its mat (the mat is at the stall's local +z).
     node("SeedHut", "World/Buildings", inst=res("b_seed_hut", "PackedScene", "scenes/buildings/seed_hut.tscn"),
@@ -2172,6 +2567,11 @@ def gen_main():
         props = {"transform": xform(x, z, yaw), "crop_id": '&"%s"' % c[0]}
         if k > 0:
             props["requires"] = '&"seeds_%s"' % c[0]
+        else:
+            # Play-test 23: until the Warehouse's field is bought the carrot
+            # seed is sold from a counter at the back of the stand.
+            props["away"] = "Vector3(%s, 0, %s)" % (num(float(SEED_CART[0])), num(float(SEED_CART[1])))
+            props["away_until"] = '&"land_pendello"'
         node("Stall" + camel(c[0]), "World/Buildings/SeedHut", inst=stall_scene, props=props)
 
     node("FarmStand", "World", inst=res("farm_stand", "PackedScene", "scenes/market/farm_stand.tscn"), props={
@@ -2245,12 +2645,9 @@ def gen_main():
     node("Bins", "World", ntype="Node3D")
     bin_scene = res("compost_bin", "PackedScene", "scenes/world/compost_bin.tscn")
     for b in BINS:
-        props = {"transform": xform(b[1], b[2], b[3])}
-        if len(b) > 5 and b[5] == "side":
-            props["side_pad"] = "true"
-            props["walk_side"] = num(float(b[6]))
-        elif len(b) > 5 and b[5]:
-            props["scraps_ahead"] = "true"
+        props = {"transform": xform(b[1], b[2], b[3]), "walk_side": num(float(b[5]))}
+        if b[0] in BIN_UNTIL:
+            props["until"] = '&"%s"' % BIN_UNTIL[b[0]]
         node(b[0], "World/Bins", inst=bin_scene, props=props)
 
     node("Engagement", ".", ntype="Node", props={"script": res("engagement", "Script", "scripts/world/engagement.gd")})
@@ -2286,9 +2683,12 @@ def gen_main():
         # play-tests 3 to 20 hired them at the Workers Hut)
         if u["pad"] is None:
             continue
-        node("Pad_" + u["id"], "World/Pads", inst=site_scene if u["mats"] else pad_scene, props={
+        pad_props = {
             "transform": xform(u["pad"][0], u["pad"][1]), "unlock_id": '&"%s"' % u["id"],
-            "footprint": "Vector2(%s, %s)" % (num(float(u["fp"][0])), num(float(u["fp"][1])))})
+            "footprint": "Vector2(%s, %s)" % (num(float(u["fp"][0])), num(float(u["fp"][1])))}
+        if u.get("tile_scale"):
+            pad_props["tile_scale"] = num(float(u["tile_scale"]))
+        node("Pad_" + u["id"], "World/Pads", inst=site_scene if u["mats"] else pad_scene, props=pad_props)
 
     # The upgrade stations (a marker on each building that sells upgrades).
     node("Stations", "World", ntype="Node3D")
@@ -2316,7 +2716,9 @@ def gen_main():
     node("Player", ".", inst=res("player", "PackedScene", "scenes/player/player.tscn"),
          props={"transform": xform(PLAYER_START[0], PLAYER_START[1])})
     node("CameraRig", ".", inst=res("camera_rig", "PackedScene", "scenes/player/camera_rig.tscn"),
-         props={"home_rect": rect(ZONES["home"]), "extra_rects": "Array[Rect2]([%s, %s])" % (rect(HARBOUR_YARD), rect(ZONES["station"]))})
+         props={"home_rect": rect(ZONES["home"]), "extra_rects": "Array[Rect2]([%s, %s])" % (rect(HARBOUR_YARD), rect(ZONES["station"])),
+                # (the harbour is reached along the road past the threshing yard, the station from the hut's field)
+                "extra_land": 'Array[StringName]([&"eira", &"chousa"])'})
     node("HUD", ".", inst=res("hud", "PackedScene", "scenes/ui/hud.tscn"))
 
     text = "[gd_scene load_steps=%d format=3]\n\n" % (len(order) + 1)
@@ -2325,8 +2727,10 @@ def gen_main():
 
 
 # ============================================================ worlds (v3)
-WORLD_PALETTE = {"ground": "a8dc6a", "ground_2": "8ccb55", "border": "6fb043", "path": "f6c77e", "road": "e9b566",
-                 "water": "59b7e8", "sky": "6fb043"}
+# Play-test 22: "in galicia grass is darker green, with darker more humid
+# dirt": deep green meadow and damp brown earth (it was lime grass and sand).
+WORLD_PALETTE = {"ground": "6fa848", "ground_2": "5a943a", "border": "467f33", "path": "ad8658", "road": "97744c",
+                 "water": "59b7e8", "sky": "467f33"}
 
 
 def palette_text(pal):
@@ -2349,7 +2753,7 @@ def gen_worlds():
 
     d = "worlds/green_valley/data/"
     body = ['id = &"green_valley"', 'display_name = "Green Valley"',
-            'description = "Rolling fields, a red barn and a river: the farm where it all starts."']
+            'description = "Rolling fields, an old barn and a river: the farm where it all starts."']
     for key in ("icon", "preview"):
         rel = "worlds/green_valley/%s.png" % key
         if exists(rel) and exists(rel + ".import"):
@@ -2394,16 +2798,17 @@ def gen_worlds():
 
 [node name="Showcase" type="Node3D"]
 script = ExtResource("1")
-crop_models = PackedStringArray("crop_carrot", "crop_wheat", "crop_pumpkin", "crop_tomato")
-building_models = PackedStringArray("old_barn", "windmill", "helper_hut", "farmhouse", "horreo")
-animal_models = PackedStringArray("animal_chicken", "animal_cow", "animal_sheep")
-animal_styles = PackedStringArray("chicken", "cow", "sheep")
-helper_jobs = PackedStringArray("harvester", "carrier", "builder", "feeder", "lumberjack")
+crop_models = PackedStringArray("crop_carrot", "crop_corn", "crop_potato")
+building_models = PackedStringArray("farmhouse", "horreo")
+animal_models = PackedStringArray("animal_cow")
+animal_styles = PackedStringArray("cow")
+animals_each = 4
+helper_jobs = PackedStringArray("harvester", "carrier")
 """)
 
 
 # ============================================================ characters (v3)
-PROPS = ["sickle", "bag", "pencil", "bucket", "axe", "pickaxe", "hammer", "dolly", "crate"]
+PROPS = ["sickle", "bag", "pencil", "bucket", "axe", "pickaxe", "hammer", "dolly", "crate", "hoe"]
 # job id: (name, hat, hat colour, top, top colour, shirt colour, bottom, bottom colour, boots, boots colour,
 #          accessories, accent, prop, slot, prop position, prop rotation, action, carry prop, signature colour)
 OUTFITS = {
@@ -2478,7 +2883,8 @@ def check():
         for p in r[3]:
             assert p in ids, "unknown restoration prerequisite %s" % p
     for k, v in GATED.items():
-        assert v in ids, "unknown gate id %s" % v
+        for one in v.split(","):
+            assert one in ids, "unknown gate id %s" % one
         assert k not in targets, "gated node is also an unlock target: " + k
     for g in GOALS:
         if g[0] == "unlock":
