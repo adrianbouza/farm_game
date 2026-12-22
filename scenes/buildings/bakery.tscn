@@ -3,14 +3,14 @@
 [ext_resource type="Script" path="res://scripts/buildings/processing_building.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="2"]
 [ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/bread.tres" id="r0"]
-[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/pie.tres" id="r1"]
+[ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/empanada.tres" id="r1"]
 [ext_resource type="Resource" path="res://worlds/green_valley/data/recipes/cake.tres" id="r2"]
 
 [node name="Bakery" type="Node3D"]
 script = ExtResource("1")
 model_id = "bread_oven"
 recipes = Array[ExtResource("2")]([ExtResource("r0"), ExtResource("r1"), ExtResource("r2")])
-recipe_unlock_ids = Array[StringName]([&"", &"pie_recipe", &"cake_recipe"])
+recipe_unlock_ids = Array[StringName]([&"", &"empanada_recipe", &"cake_recipe"])
 display_name = "Bakery"
 speed_stat = "bakery_speed_mult"
 collider_size = Vector3(2.2, 2, 2.4)

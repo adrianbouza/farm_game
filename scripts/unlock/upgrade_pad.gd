@@ -138,6 +138,10 @@ func wanted() -> bool:
 	var st := station()
 	if st == null or not st.is_open() or not FarmStand.tutorial_done():
 		return false
+	# Play-test 23: not on a field that is still the neighbour's (the Farm
+	# Stand's lies in its east wing; the till is tapped until then).
+	if not Land.is_owned_at(global_position.x, global_position.z):
+		return false
 	# (a ruin has no inside yet: the Farmhouse's pad comes with its walls)
 	var b := st.building()
 	if b is InteriorBuilding and not (b as InteriorBuilding).is_standing():

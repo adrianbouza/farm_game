@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrier_caldo_shelf"
+display_name = "Runner: Caldo Pot"
+kind = &"worker"
+order = 44
+money_cost = 1300
+material_costs = {}
+prerequisites = Array[StringName]([&"harvester_kale_1", &"caldo_shelf", &"helper_hut", &"land_casa"])
+target_node = NodePath("World/Helpers/RunnerCaldoPot")
+heart_cost = 0
+track = &"main"
+description = "Carries what the workshop makes to its shelf, to a workshop that uses it, or to a hórreo."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

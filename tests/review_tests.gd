@@ -120,8 +120,8 @@ func _full_stand() -> void:
 	print("\n[review] a full stand says what it waits for")
 	await t._fresh(1.0)
 	GameState.flags["coach_done"] = true
-	for id in [&"block_1", &"block_2", &"seeds_wheat", &"wheat_shelf", &"helper_hut", &"gate_woodlot", &"gate_quarry", &"stone_mill", &"flour_shelf",
-			&"seeds_tomato", &"tomato_shelf", &"house_kitchen", &"sauce_kitchen", &"sauce_shelf", &"seeds_pumpkin", &"pumpkin_shelf", &"house_bakehouse", &"bakery"]:
+	for id in [&"block_1", &"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"gate_woodlot", &"gate_quarry", &"stone_mill", &"flour_shelf",
+			&"seeds_tomato", &"tomato_shelf", &"house_kitchen", &"sauce_kitchen", &"sauce_shelf", &"seeds_potato", &"potato_shelf", &"house_bakehouse", &"bakery"]:
 		GameState.unlock(id)
 	_level(&"stand_level", 3)
 	GameState.unlock(&"stand_stall")
@@ -300,12 +300,12 @@ func _prices() -> void:
 				falls += "%s %d after %d; " % [u.id, u.money_cost, last]
 			last = u.money_cost
 		t.check(falls == "", "%s prices never fall (%s%s)" % [kind, line, falls])
-	var seeds := (G.unlocks[&"seeds_strawberry"] as UnlockData).money_cost
+	var seeds := (G.unlocks[&"seeds_kale"] as UnlockData).money_cost
 	var cheap := ""
-	for id in [&"house_jam_room", &"jam_cottage", &"jam_shelf", &"harvester_strawberry_1", &"carrier_jam_shelf"]:
+	for id in [&"house_caldo_room", &"caldo_pot", &"caldo_shelf", &"harvester_kale_1", &"carrier_caldo_shelf"]:
 		if (G.unlocks[id] as UnlockData).money_cost < seeds:
 			cheap += "%s %d; " % [id, (G.unlocks[id] as UnlockData).money_cost]
-	t.check(cheap == "", "the jam line costs no less than the strawberry seeds, %s (%s)" % [G.format_money(seeds), cheap])
+	t.check(cheap == "", "the caldo line costs no less than the kale seeds, %s (%s)" % [G.format_money(seeds), cheap])
 	var g1 := (G.unlocks[&"gardener_1"] as UnlockData).money_cost
 	var g2 := (G.unlocks[&"gardener_2"] as UnlockData).money_cost
 	t.check(g1 <= 2 * (G.unlocks[&"carrier_sauce_shelf"] as UnlockData).money_cost and g2 <= 5 * (G.unlocks[&"carrier_bread_shelf"] as UnlockData).money_cost,
@@ -393,7 +393,7 @@ func _small_fixes() -> void:
 	await t._fresh(1.0)
 	t.check(GameState.maker_to_build(&"plank") == "Sawmill" and GameState.maker_to_build(&"brick") == "Brick Kiln" and GameState.maker_to_build(&"log") == "",
 		"planks need the Sawmill and bricks the Brick Kiln first; logs need nothing ('%s', '%s')" % [GameState.maker_to_build(&"plank"), GameState.maker_to_build(&"brick")])
-	for id in [&"block_2", &"seeds_wheat", &"gate_woodlot", &"gate_quarry", &"helper_hut", &"stone_mill", &"flour_shelf", &"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_pumpkin"]:
+	for id in [&"block_2", &"seeds_corn", &"gate_woodlot", &"gate_quarry", &"helper_hut", &"stone_mill", &"flour_shelf", &"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_potato"]:
 		GameState.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)
@@ -414,7 +414,7 @@ func _small_fixes() -> void:
 func _cards() -> void:
 	print("\n[review] a tapped thing's card stands in the middle and needs no scrolling")
 	await t._fresh(1.0)
-	for id in [&"block_2", &"seeds_wheat", &"helper_hut", &"cashier", &"stone_mill"]:
+	for id in [&"block_2", &"seeds_corn", &"helper_hut", &"cashier", &"stone_mill"]:
 		GameState.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.8)

@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1")
 id = &"flour"
-inputs = {"wheat": 2}
+inputs = {"corn": 2}
 output = ExtResource("2")
 output_count = 1
 cycle_time_s = 5.25
 input_cap = 8
 output_cap = 12
-description = "Grinds wheat into flour."
+description = "Grinds corn into flour."

@@ -46,6 +46,8 @@ func run(runner: Node) -> void:
 	await preload("res://tests/review_tests.gd").new().run(t)
 	await preload("res://tests/playtest21_tests.gd").new().run(t)
 	await preload("res://tests/playtest22_tests.gd").new().run(t)
+	await preload("res://tests/playtest23_tests.gd").new().run(t)
+	await preload("res://tests/playtest24_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -59,7 +61,7 @@ func _shelf(item: String) -> Shelf:
 func _unit() -> void:
 	print("\n[v5] numbers: fields, shelves, start money")
 	# Section 2.2: crop -> grow time (play-test 6: about 40% faster)
-	var table := {"carrot": 7.0, "wheat": 9.0, "tomato": 11.0, "pumpkin": 15.0, "strawberry": 12.0}
+	var table := {"carrot": 7.0, "corn": 9.0, "tomato": 11.0, "potato": 15.0, "kale": 12.0}
 	var ok := true
 	for id: String in table:
 		var c: CropData = GameState.crops.get(StringName(id))
@@ -70,7 +72,7 @@ func _unit() -> void:
 	t.check(is_equal_approx(Config.BASE_STATS["shelf_capacity"], 6.0), "shelves start at 6 items")
 	t.check(GameState.starting_money() == (GameState.unlocks[&"block_1"] as UnlockData).money_cost and Config.SAVE_VERSION >= 5, "a new farm starts with Block 1's price (play-test 8); saves are version 5 or later")
 	var gone := 0
-	for id in ["carrier_carrot_shelf", "carrier_wheat_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
+	for id in ["carrier_carrot_shelf", "carrier_corn_mill", "harvester_carrot_2", "carrier_log_sawmill", "carrier_egg_shelf", "belt_planks", "belt_eggs", "belt_hay", "chute_sauce"]:
 		if GameState.unlocks.has(StringName(id)):
 			gone += 1
 	t.check(gone == 0, "field carriers, second harvesters, crate carriers and conveyors are no longer for sale")
@@ -177,8 +179,8 @@ func _whole_jobs() -> void:
 	await t._sim(1.0)
 	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
 	for i in 6:
-		if mill.trays[&"wheat"].has_space_for(&"wheat"):
-			mill.trays[&"wheat"].push(&"wheat")
+		if mill.trays[&"corn"].has_space_for(&"corn"):
+			mill.trays[&"corn"].push(&"corn")
 	# Milling, then the walk to the market: wait for the first sack (it took
 	# 60 to 100 s, so a fixed 90 s failed now and then).
 	var flour := _shelf("flour")
@@ -203,10 +205,10 @@ func _migration() -> void:
 	for i in 14:
 		all9.append(i)
 	var v4 := {"version": 4, "world_id": "green_valley", "farm_name": "Old Farm", "money": 1000, "hearts": 2,
-		"unlocked": ["start", "gate_golden_acres", "wheat_field_1", "wheat_shelf", "helper_hut", "harvester_carrot_1", "harvester_carrot_2",
-			"carrier_carrot_shelf", "carrier_wheat_mill", "stone_mill", "flour_shelf", "carrier_flour_shelf", "gate_woodlot", "storage_shed", "restore_sawmill"],
-		"upgrades": {}, "partial_payments": {"carrier_wheat_shelf": 30},
-		"fields": {"CarrotField1": {"tiles": all9, "paid": 3}, "WheatField1": {"tiles": [0, 1, 2, 3, 4]}},
+		"unlocked": ["start", "gate_golden_acres", "corn_field_1", "corn_shelf", "helper_hut", "harvester_carrot_1", "harvester_carrot_2",
+			"carrier_carrot_shelf", "carrier_corn_mill", "stone_mill", "flour_shelf", "carrier_flour_shelf", "gate_woodlot", "storage_shed", "restore_sawmill"],
+		"upgrades": {}, "partial_payments": {"carrier_corn_shelf": 30},
+		"fields": {"CarrotField1": {"tiles": all9, "paid": 3}, "CornField1": {"tiles": [0, 1, 2, 3, 4]}},
 		"containers": {"World/Fields/CarrotField1/Crate": {"carrot": 8}, "World/Gather/Woodlot/Crate": {"log": 40},
 			"World/BarnStall/ShelfEgg": {"egg": 2}, "storage_shed": {"log": 25}},
 		"orders": {"train": {"state": "loading", "t": 50.0, "items": {"carrot": 10}, "loaded": {}}, "lumber": {"state": "cooldown", "t": 5.0, "items": {}, "loaded": {}},
@@ -240,14 +242,14 @@ func _migration() -> void:
 	t.check(not (data["orders"] as Dictionary).has("train") and not (data["orders"] as Dictionary).has("lumber") and (data["orders"] as Dictionary).has("pickup"), "train and lumber orders are removed, the pickup's is kept")
 	t.check(not (data["restoration"] as Dictionary).has("harbour_dock"), "the Harbour Dock project is removed")
 	SaveManager.apply_save(data, false)
-	t.check(not GameState.is_unlocked(&"harvester_carrot_2") and not GameState.is_unlocked(&"carrier_carrot_shelf") and not GameState.is_unlocked(&"carrier_wheat_mill"),
+	t.check(not GameState.is_unlocked(&"harvester_carrot_2") and not GameState.is_unlocked(&"carrier_carrot_shelf") and not GameState.is_unlocked(&"carrier_corn_mill"),
 		"field carriers and the second harvester are gone")
 	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"harvester_carrot_1"), "the first harvester stays and the workshop carrier is now a Runner")
 	Engine.time_scale = 1.0
 	await t._load_main()
 	# (play-test 14: four big cells of two items each)
 	t.check(_field("Block1").count_state(Field.RIPE) == 4, "the full carrot field became Farm Block 1, all ripe")
-	t.check(_field("Block2").count_state(Field.RIPE) == 3, "a field under the maximum keeps its count as ripe cells (5 wheat: 3 big cells)")
+	t.check(_field("Block2").count_state(Field.RIPE) == 3, "a field under the maximum keeps its count as ripe cells (5 corn: 3 big cells)")
 	t.check(t._player.global_position.distance_to((t.get_tree().get_first_node_in_group("farm_stand") as Node3D).global_position) < 6.0, "the farmer starts at the Farm Stand")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
 	t.check(stand != null and _shelf("egg").total() == 2, "the egg shelf's stock moved with it")
@@ -276,7 +278,7 @@ func _adaptive() -> void:
 	A.reset()
 	t.check(A.level() == 2 and A.mood() == "Steady", "a new game starts at Busy level 2 (mood: Steady)")
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
-	t.check(stand.mood != null and not stand.mood.is_busy(), "no Busy day sign on an ordinary day")
+	t.check(stand.mood != null and not stand.mood.is_busy(), "an ordinary day is not a busy one")
 	var card: Dictionary = (stand.checkout.get_node("Tappable") as Tappable).provider.call()
 	var mood_row := ""
 	for row: Dictionary in card.get("rows", []):
@@ -295,7 +297,7 @@ func _adaptive() -> void:
 	t.check(GameState.price_of(&"carrot") == int(round(base * 0.9)) and A.tier_offset() == -1 and A.needs_limit() == 2 and stand.mood.is_quiet(), "level 1: x0.9, one tier lower, 2 needs, birds sing")
 	A.force_level(4)
 	await t._sim(0.7)
-	t.check(stand.mood.is_busy() and A.mood() == "Busy" and AudioManager.music_player().pitch_scale > 1.0, "level 4: the Busy day sign and slightly faster music")
+	t.check(stand.mood.is_busy() and A.mood() == "Busy" and AudioManager.music_player().pitch_scale > 1.0, "level 4: a busy day, with slightly faster music")
 	# Levers follow a change gradually.
 	A.force_level(2)
 	A.set_level(3)
@@ -502,8 +504,8 @@ func _chains() -> void:
 	var chains := ChainTracker.instance()
 	t.check(chains != null and chains.chains.size() == 11, "11 production chains are defined in data (%d)" % (chains.chains.size() if chains != null else 0))
 	var carrot := chains.chain(&"carrot")
-	var wheat := chains.chain(&"wheat")
-	t.check(chains.exists(carrot) and not chains.exists(wheat) and not chains.is_mature(carrot), "a chain exists once its field is owned; a new farm has one, not mature")
+	var corn := chains.chain(&"corn")
+	t.check(chains.exists(carrot) and not chains.exists(corn) and not chains.is_mature(carrot), "a chain exists once its field is owned; a new farm has one, not mature")
 	var banners: Array = []
 	var on_banner := func(text: String) -> void: banners.append(text)
 	EventBus.banner.connect(on_banner)
@@ -517,15 +519,15 @@ func _chains() -> void:
 		if b.begins_with("Chain complete!"):
 			said = true
 	t.check(said, "a short \"Chain complete!\" celebration plays")
-	t.check(chains.exists(wheat) and wheat.step_count() == 2 and chains.covered_steps(wheat) == 0 and not chains.is_mature(wheat), "the wheat chain has 2 steps and none covered yet")
+	t.check(chains.exists(corn) and corn.step_count() == 2 and chains.covered_steps(corn) == 0 and not chains.is_mature(corn), "the corn chain has 2 steps and none covered yet")
 	GameState.unlock(&"stone_mill")
-	GameState.unlock(&"harvester_wheat_1")
+	GameState.unlock(&"harvester_corn_1")
 	await t._sim(0.3)
-	t.check(chains.covered_steps(wheat) == 1 and not chains.is_mature(wheat), "the Wheat Harvester covers 1 of 2")
+	t.check(chains.covered_steps(corn) == 1 and not chains.is_mature(corn), "the Corn Harvester covers 1 of 2")
 	GameState.unlock(&"flour_shelf")
 	GameState.unlock(&"carrier_flour_shelf")
 	await t._sim(0.3)
-	t.check(chains.is_mature(wheat), "the Stone Mill's Runner covers the last step")
+	t.check(chains.is_mature(corn), "the Stone Mill's Runner covers the last step")
 	var tomato := chains.chain(&"tomato")
 	t.check(Array(tomato.covers(1)) == ["carrier_sauce_shelf"], "the sauce step is covered by its runner")
 	# A mature chain never raises a need.
@@ -550,7 +552,7 @@ func _chains() -> void:
 	t.check(badge != null and badge.kind == "clipboard" and badge.is_visible_in_tree(), "a clipboard badge on the toolbar opens the overview")
 	var rows := OverviewPanel.chain_rows()
 	var ids: Array = rows.map(func(r: Dictionary) -> StringName: return r["id"])
-	t.check(ids == [&"carrot", &"wheat"], "one row per chain the farm has (%s)" % str(ids))
+	t.check(ids == [&"carrot", &"corn"], "one row per chain the farm has (%s)" % str(ids))
 	t.check(String(rows[0]["light"]) == "green" and bool(rows[0]["mature"]) and float(rows[0]["per_minute"]) >= 0.0, "a row has a light, the mature state and output per minute")
 	badge.pressed.emit()
 	await t._sim(0.6)
@@ -602,8 +604,8 @@ func _stages() -> void:
 	t.check(G.waiting_for(stall) == "" and not (t._node("World/Pads/Pad_stand_stall") as UnlockPad).is_shown(), "while the stand has shelf room its next stage stays out of sight")
 	# Shelf slots: the third shelf has no room until the Stall is built.
 	G.unlock(&"block_2")
-	G.unlock(&"seeds_wheat")
-	G.unlock(&"wheat_shelf")
+	G.unlock(&"seeds_corn")
+	G.unlock(&"corn_shelf")
 	G.unlock(&"stone_mill")
 	G.unlock(&"gate_woodlot")       # play-test 12: the Farm Stall is built of logs from the Woodlot
 	await t._sim(0.3)
@@ -695,7 +697,7 @@ func _stages() -> void:
 	var porch: UnlockData = G.unlocks[&"farmhouse_porch"]
 	t.check(house.level() == 0 and not G.prerequisites_met(porch), "the Farmhouse stages wait for its restoration")
 	G.complete_restoration(&"farmhouse")
-	G.unlock(&"house_jam_room")      # (play-test 16: the porch is at the Jam Room's door)
+	G.unlock(&"house_caldo_room")      # (play-test 16: the porch is at the Caldo Room's door)
 	await t._sim(0.3)
 	t.check(G.prerequisites_met(porch) and porch.money_cost == 5000 and int(porch.material_costs.get("plank", 0)) == 30 and porch.heart_cost == 5,
 		"Porch and Garden: $5,000, 30 planks, 5 hearts")

@@ -22,7 +22,7 @@ const BIN_REACH := 11.5
 ## its kitchens make is sold, and the farmland's or the Barnyard's bin is a
 ## walk across the yard.
 const HOUSE_BIN_REACH := 28.5
-const HOUSE_KITCHENS := ["Bakery", "SauceKitchen", "JamCottage", "Loom"]
+const HOUSE_KITCHENS := ["Bakery", "SauceKitchen", "CaldoPot", "Loom"]
 ## (The Stone Mill's own bin went the same way: the workshop row's is the nearest.)
 const MILL_BIN_REACH := 21.0
 ## Play-test 7: bins stand in the corners of the Woodlot and the Quarry, and the
@@ -58,7 +58,7 @@ const HUB_HALF := Vector2(12.4, 6.05)
 ## (west to east within its row), row (north to south)].
 ## Play-test 3: the crops lie side by side in one farmland (row 3), each with
 ## its workshop right behind it (row 2), the Cruceiro (the site is still named SiteWindmill) next to the Stone Mill.
-## Play-test 7: the Jam Cottage moved into the Farmhouse (row 4).
+## Play-test 7: the Caldo Pot moved into the Farmhouse (row 4).
 const MAP_AREAS := {
 	"Woodlot": ["World/Gather/Woodlot", 1, 1], "Sawmill": ["World/Sites/SiteSawmill", 2, 1], "Quarry": ["World/Gather/Quarry", 3, 1],
 	"Brick Kiln": ["World/Sites/SiteKiln", 4, 1], "Train Station": ["World/Sites/SiteTrainStation", 5, 0],
@@ -235,7 +235,7 @@ func _check_distances() -> void:
 			if gap < 4.5:
 				_add(gap >= FIELD_GAP.x and gap <= FIELD_GAP.y, "%s <-> %s gap: %.1f m (2-3 m)" % [a.name, b.name, gap])
 	for b: ProcessingBuilding in _buildings():
-		if ["StoneMill", "SauceKitchen", "Bakery", "JamCottage"].has(String(b.name)):
+		if ["StoneMill", "SauceKitchen", "Bakery", "CaldoPot"].has(String(b.name)):
 			# (play-test 20: to its nearest tray. A workshop is solid from the
 			# moment it is paid for, so its middle is no place to walk to;
 			# it used to be measured while the new building was still a speck.)

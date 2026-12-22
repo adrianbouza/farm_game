@@ -36,7 +36,7 @@ extends Node3D
 ## see through a whole house from any of its rooms.
 @export var link: StringName = &""
 ## The Farmhouse's rooms: "loom" (the old cottage), "kitchen", "bakehouse",
-## "jam" (play-test 7: the square's fourth corner).
+## "caldo" (play-test 7: the square's fourth corner).
 @export var room: String = ""
 ## The Farmhouse: this wing gets the upper floor when the house is restored.
 @export var upper_floor: bool = true
@@ -291,7 +291,7 @@ func _before_parts() -> Array:
 	var out: Array = []
 	if style == "seed_shed":
 		# An open-air seed counter: a plank deck round the first counters (the
-		# carrots' and, play-test 12, the wheat's: the hut is built round them
+		# carrots' and, play-test 12, the corn's: the hut is built round them
 		# later) and a few seed sacks. (Play-test 22: the striped parasol
 		# beside them is gone.)
 		var x0 := -2.3
@@ -519,7 +519,7 @@ func _furniture_boxes() -> Array:
 				[wx + 1.1, n + 0.55, 1.0, 0.8],          # the spinning wheel
 				[ex - 0.55, size.y * 0.5 - 0.55, 0.9, 0.9],     # baskets of wool
 			]
-		"jam":
+		"caldo":
 			var s := size.y * 0.5
 			return [
 				[0.6, s - 0.55, 1.7, 0.9],               # the jar table
@@ -548,10 +548,10 @@ static func house_tiled() -> bool:
 
 
 ## What the roof depends on: the house's state (and, for the Kitchen, whether
-## the Jam Room's roof continues its own).
+## the Caldo Room's roof continues its own).
 func _roof_key() -> int:
 	var key := _house_state() * 2 + _look * 100
-	if room == "kitchen" and GameState.is_unlocked(&"house_jam_room"):
+	if room == "kitchen" and GameState.is_unlocked(&"house_caldo_room"):
 		key += 1
 	return key
 
@@ -896,8 +896,8 @@ func _room_parts() -> Array:
 	match room:
 		"loom":
 			return _cottage_parts()
-		"jam":
-			return _jam_room_parts()
+		"caldo":
+			return _caldo_room_parts()
 		"kitchen":
 			return _kitchen_parts()
 		"bakehouse":
@@ -987,15 +987,16 @@ func _cottage_parts() -> Array:
 	return p
 
 
-## Play-test 7: the Jam Room, the square's fourth corner (the old garden): the
-## Jam Cottage's stove against the Bakehouse's wall, a shelf of jars over the
-## strawberries' tray and a table where the jars are filled.
-func _jam_room_parts() -> Array:
+## Play-test 7: the Caldo Room, the square's fourth corner (the old garden): the
+## Caldo Pot's stove against the Bakehouse's wall, a cupboard of clay pots by
+## the kale's tray and a table where the bowls are filled (play-test 24: it was
+## the Jam Room).
+func _caldo_room_parts() -> Array:
 	var K := MeshKit
 	var p: Array = _flagstones()
 	var n := -size.y * 0.5
 	var s := size.y * 0.5
-	# A low cupboard of jars against the north wall, west of the stove (the
+	# A low cupboard of clay pots against the north wall, west of the stove (the
 	# Bakehouse's wall is low on this side).
 	var cb := Vector3(-4.3, 0, n + 0.3)
 	p.append(K.box(Vector3(1.6, 0.78, 0.5), cb + Vector3(0, 0.39, 0), Models.WOOD_D))
@@ -1004,21 +1005,21 @@ func _jam_room_parts() -> Array:
 		p.append(K.box(Vector3(0.7, 0.6, 0.03), cb + Vector3(dx, 0.4, 0.26), Models.WOOD))
 		p.append(K.sph(0.035, cb + Vector3(dx + (0.25 if dx < 0.0 else -0.25), 0.45, 0.29), Models.GOLD))
 	for k in 5:
-		var jc: Color = [Color("c2255c"), Color("d86a8e"), Color("e9c46a")][k % 3]
+		var jc: Color = [Models.CLAY, Color("c98a4b"), Models.CLAY_D][k % 3]
 		p.append(K.cyl(0.08, 0.08, 0.17, cb + Vector3(-0.6 + k * 0.3, 0.93, -0.05 + (k % 2) * 0.1), jc, Vector3.ZERO, 8))
 		p.append(K.cyl(0.085, 0.085, 0.04, cb + Vector3(-0.6 + k * 0.3, 1.03, -0.05 + (k % 2) * 0.1), Color("f3ecdc"), Vector3.ZERO, 8))
-	# The jar table by the south wall: jars, lids and a bowl of strawberries.
+	# The table by the south wall: bowls for the caldo and a bowl of kale.
 	var t := Vector3(0.6, 0, s - 0.55)
 	p.append(K.box(Vector3(1.6, 0.08, 0.7), t + Vector3(0, 0.78, 0), Models.WOOD))
 	for lx: float in [-0.7, 0.7]:
 		for lz: float in [-0.27, 0.27]:
 			p.append(K.box(Vector3(0.08, 0.74, 0.08), t + Vector3(lx, 0.37, lz), Models.WOOD_D))
 	for k in 4:
-		p.append(K.cyl(0.08, 0.08, 0.17, t + Vector3(-0.55 + k * 0.22, 0.91, -0.1), Color("c2255c") if k % 2 == 0 else Color("f3ecdc"), Vector3.ZERO, 8))
+		p.append(K.cyl(0.08, 0.08, 0.17, t + Vector3(-0.55 + k * 0.22, 0.91, -0.1), Models.CLAY if k % 2 == 0 else Color("f3ecdc"), Vector3.ZERO, 8))
 	p.append(K.cyl(0.2, 0.13, 0.12, t + Vector3(0.45, 0.88, 0.05), Color("f3ecdc"), Vector3.ZERO, 10))
 	for k in 5:
-		p.append(K.sph(0.06, t + Vector3(0.38 + (k % 3) * 0.07, 0.97, (0.09 if k >= 3 else 0.0)), Color("d63a3a")))
-	# Sacks of sugar under it.
+		p.append(K.sph(0.07, t + Vector3(0.38 + (k % 3) * 0.07, 0.97, (0.09 if k >= 3 else 0.0)), [Models.KALE, Models.KALE_L, Models.KALE_D][k % 3] as Color, Vector3(1.2, 0.5, 1.0)))
+	# Sacks of white beans under it.
 	for k in 2:
 		p.append(K.sph(0.24, t + Vector3(-0.35 + k * 0.5, 0.2, 0.05), Color("efe6d0"), Vector3(1, 0.85, 0.8)))
 	return p
@@ -1213,11 +1214,11 @@ func _chimney(cpos: Vector3, eave: float, rise: float, half: float, restored: bo
 	return out
 
 
-## Play-test 10: the Farmhouse's front wings (the Kitchen and the Jam Room)
+## Play-test 10: the Farmhouse's front wings (the Kitchen and the Caldo Room)
 ## are one storey under a single lean-to roof that falls to the road: one
 ## plane from under the back range's eaves down to their south walls (the two
 ## gables side by side made a W). Both wings use the same heights, so their
-## roofs meet in one plane; the Kitchen leaves its east end bare once the Jam
+## roofs meet in one plane; the Kitchen leaves its east end bare once the Caldo
 ## Room is built against it (see _roof_key).
 const LEAN_HIGH := 3.25         # the roof's underside where it meets the back range's wall
 
@@ -1240,9 +1241,9 @@ func _leg_roof_parts() -> Array:
 	var tan_a := (LEAN_HIGH - low) / (sz - nz)
 	var ang := atan(tan_a)
 	var under := func(z: float) -> float: return low + (sz - z) * tan_a
-	# The roof's ends: the Kitchen's east end stops at its wall when the Jam
-	# Room continues the plane; the Jam Room starts at that wall.
-	var joined := room == "kitchen" and GameState.is_unlocked(&"house_jam_room")
+	# The roof's ends: the Kitchen's east end stops at its wall when the Caldo
+	# Room continues the plane; the Caldo Room starts at that wall.
+	var joined := room == "kitchen" and GameState.is_unlocked(&"house_caldo_room")
 	var r0 := wx if "w" in wall_off else wx - 0.3
 	var r1 := ex if joined else ex + 0.3
 	var z0 := nz - 0.35                   # tucked under the back range's eaves
@@ -1414,11 +1415,10 @@ func _roof_parts() -> Array:
 		out.append(K.box(Vector3(0.9, 0.1, 0.08), Vector3(wx, 1.25, fz + 0.02), c["trim"]))
 		out.append(K.box(Vector3(0.36, 0.76, 0.05), Vector3(wx - 0.6, 1.65, fz + 0.01), shutter))
 		out.append(K.box(Vector3(0.36, 0.76, 0.05), Vector3(wx + 0.6, 1.65, fz + 0.01), shutter))
-	if style == "seed_shed":
-		out.append(K.box(Vector3(1.8, 0.5, 0.08), Vector3(door_x, door_h + 0.55, fz + 0.04), Models.CREAM))
-		for i in 3:
-			out.append(K.box(Vector3(0.3, 0.3, 0.04), Vector3(door_x - 0.5 + i * 0.5, door_h + 0.55, fz + 0.09),
-				[ModelsV2.SEED_COLOURS["carrot"], ModelsV2.SEED_COLOURS["wheat"], ModelsV2.SEED_COLOURS["tomato"]][i]))
+	# (Play-test 24, "remove the board of the ceiling": the Warehouse had a
+	# cream board with three squares in the seeds' colours over its door. The
+	# roof's low edge comes down in front of that wall, so the board stood
+	# through the sheets, and flickered there as the camera moved.)
 	return out
 
 

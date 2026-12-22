@@ -22,6 +22,9 @@ func _ready() -> void:
 	# --test makes Config.save_dir "user://test/", never the real saves.
 	Config.unlock_camera_pan = false
 	Config.dozing_enabled = false
+	# Play-test 23: the tests were written for a farm that owns the whole map;
+	# the tests of the land itself (playtest23_tests.gd) turn this off.
+	GameState.land_all = true
 	# Older tests count exact money: the Busy level levers stay at their base values.
 	Adaptive.neutral = true
 	Config.calm_extras = false             # the older tests count money to the dollar
@@ -30,7 +33,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--review") and not OS.get_cmdline_user_args().has("--p21") and not OS.get_cmdline_user_args().has("--p22") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--review") and not OS.get_cmdline_user_args().has("--p21") and not OS.get_cmdline_user_args().has("--p23") and not OS.get_cmdline_user_args().has("--p24") and not OS.get_cmdline_user_args().has("--p22") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -65,6 +68,22 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--p21"):
 		# Quick run of the play-test 21 tests only.
 		await preload("res://tests/playtest21_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p24"):
+		# Quick run of the play-test 24 tests only.
+		await preload("res://tests/playtest24_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p23"):
+		# Quick run of the play-test 23 tests only.
+		await preload("res://tests/playtest23_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -909,13 +928,13 @@ func _test_mixed_delivery() -> void:
 	print("\n[accept] mixed stack: a target only takes what it accepts")
 	await _fresh(2.0)
 	var shelf: Shelf = _node("World/FarmStand/ShelfCarrot")
-	for id: StringName in [&"carrot", &"wheat", &"carrot", &"tomato", &"carrot"]:
+	for id: StringName in [&"carrot", &"corn", &"carrot", &"tomato", &"carrot"]:
 		_player.stack.push(id)
 	_teleport(shelf.to_global(Vector3(0, 0, -1.3)))
 	await _sim(1.5)
 	check(shelf.count(&"carrot") == 3 and shelf.total() == 3, "shelf received the 3 carrots only")
-	check(_player.stack.count(&"wheat") == 1 and _player.stack.count(&"tomato") == 1 and _player.stack.total() == 2,
-		"wheat and tomato stayed on the stack")
+	check(_player.stack.count(&"corn") == 1 and _player.stack.count(&"tomato") == 1 and _player.stack.total() == 2,
+		"corn and tomato stayed on the stack")
 	# Target full: transfer pauses and nothing is lost.
 	_player.stack.clear()
 	while shelf.total() < shelf.get_capacity() - 3:
@@ -1011,11 +1030,11 @@ func _test_build_site() -> void:
 	for i in need - 4:
 		_player.stack.push(&"plank")
 	for i in 3:
-		_player.stack.push(&"wheat")
+		_player.stack.push(&"corn")
 	_teleport(pad.global_position)
 	await _sim(4.0)
 	check(not GameState.is_unlocked(&"hay_baler"), "money alone does not complete it")
-	check(GameState.material_delivered(u, &"plank") == need - 4 and _player.stack.count(&"wheat") == 3, "took %d planks, left the wheat" % (need - 4))
+	check(GameState.material_delivered(u, &"plank") == need - 4 and _player.stack.count(&"corn") == 3, "took %d planks, left the corn" % (need - 4))
 	for i in 5:
 		_player.stack.push(&"plank")
 	# (play-test 20: every building takes wood and stone)
@@ -1025,7 +1044,7 @@ func _test_build_site() -> void:
 				_player.stack.push(StringName(key))
 	await _sim(4.0)
 	check(GameState.is_unlocked(&"hay_baler"), "completed once %d planks, the stone and $%d were delivered" % [need, u.money_cost])
-	check(_player.stack.count(&"plank") == 1 and _player.stack.count(&"wheat") >= 3, "surplus plank and the wheat were not taken")
+	check(_player.stack.count(&"plank") == 1 and _player.stack.count(&"corn") >= 3, "surplus plank and the corn were not taken")
 
 
 func _test_data_driven() -> void:
@@ -1060,7 +1079,7 @@ func _test_full_sequence_and_helpers() -> void:
 	# Play-test 4: new blocks are wild ground until the farmer plants them; plant
 	# every crop on two blocks, as a player this far along would have (gardeners
 	# then keep the cells going).
-	var crops: Array = [&"carrot", &"wheat", &"tomato", &"pumpkin", &"strawberry"]
+	var crops: Array = [&"carrot", &"corn", &"tomato", &"potato", &"kale"]
 	var fields := Field.owned(get_tree())
 	for k in fields.size():
 		var f: Field = fields[k]
@@ -1157,7 +1176,7 @@ func _test_full_sequence_and_helpers() -> void:
 	check(GameState.automated_income_per_second() > 0.0, "automated income is being tracked")
 	for b: ProcessingBuilding in get_tree().get_nodes_in_group("buildings"):
 		# These have a full helper/conveyor supply line; the rest need the player.
-		if b.name in ["StoneMill", "SauceKitchen", "Bakery", "JamCottage", "Sawmill", "Well", "HayBaler", "EggPacker"]:
+		if b.name in ["StoneMill", "SauceKitchen", "Bakery", "CaldoPot", "Sawmill", "Well", "HayBaler", "EggPacker"]:
 			check(b.cycles_done > 0, "%s processed %d cycles" % [b.name, b.cycles_done])
 		else:
 			print("    %s processed %d cycles (player-fed)" % [b.name, b.cycles_done])
@@ -1335,17 +1354,17 @@ func _test_v2_bin_storage_cards() -> void:
 	for i in 3:
 		_player.stack.push(&"carrot")
 	for i in 5:
-		_player.stack.push(&"wheat")
+		_player.stack.push(&"corn")
 	_teleport(hor.push_zone.global_position)
 	await _sim(1.5)
-	check(hor.count(&"wheat") == 5 and hor.item_id() == &"wheat", "the push pad stores the top item's kind (wheat)")
-	check(_player.stack.count(&"carrot") == 3 and hor.count(&"carrot") == 0, "a hórreo holding wheat refuses carrots")
+	check(hor.count(&"corn") == 5 and hor.item_id() == &"corn", "the push pad stores the top item's kind (corn)")
+	check(_player.stack.count(&"carrot") == 3 and hor.count(&"carrot") == 0, "a hórreo holding corn refuses carrots")
 	_teleport(AWAY)
 	await _sim(0.3)
 	_player.stack.clear()
 	_teleport(hor.pull_zone.global_position)
 	await _sim(2.0)
-	check(_player.stack.count(&"wheat") == 5 and hor.total() == 0, "the pull pad moves the items onto the stack")
+	check(_player.stack.count(&"corn") == 5 and hor.total() == 0, "the pull pad moves the items onto the stack")
 	_teleport(AWAY)
 	await _sim(0.3)
 	check(hor.item_id() == &"" and hor.has_space_for(&"carrot"), "an empty hórreo takes anything again")
@@ -1487,7 +1506,7 @@ func _test_v2_gather_and_restore() -> void:
 	# Builder: carries materials from a crate to the active site on its own.
 	GameState.unlock(&"helper_hut")
 	GameState.unlock(&"block_2")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"gate_quarry")
 	GameState.unlock(&"horreo_1")
 	GameState.unlock(&"builder")
@@ -1515,14 +1534,14 @@ func _test_v2_animals() -> void:
 	var pen: AnimalPen = _node("World/Pens/ChickenPen")
 	check(pen.is_visible_in_tree() and pen.animal_count() == 3, "the coop starts with 3 chickens")
 	for i in 10:
-		pen.feed.push(&"wheat")
+		pen.feed.push(&"corn")
 	await _sim(9.0)
 	check(pen.product.total() == 0 and pen.feed.total() == 10, "no water: nothing is produced, no feed is eaten")
 	for i in 10:
 		pen.water.push(&"water")
 	await _sim(8.5)
 	var eggs := pen.product.total()
-	check(eggs == 3 and pen.feed.total() == 7 and pen.water.total() == 7, "3 chickens laid 3 eggs in one cycle, using 1 wheat + 1 water each (%d eggs)" % eggs)
+	check(eggs == 3 and pen.feed.total() == 7 and pen.water.total() == 7, "3 chickens laid 3 eggs in one cycle, using 1 corn + 1 water each (%d eggs)" % eggs)
 	GameState.unlock(&"chicken_extra_1")
 	await _sim(0.2)
 	check(pen.animal_count() == 4, "the extra-animal pad adds a chicken")

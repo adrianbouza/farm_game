@@ -217,9 +217,19 @@ func _set_part(slot: String, kind: String, option: String, parts: Array, variant
 	var mi := MeshInstance3D.new()
 	mi.mesh = MeshKit.build(parts, "rig_" + key)
 	mi.material_override = _material
-	if slot != "Torso" and slot != "Skull":
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(mi)
+	if slot == "Torso" or slot == "Skull":
+		# The shadow is cast by a twin that is never drawn, in one plain
+		# material for everybody (play-test 23: with a character's own palette
+		# material in the shadow pass, a customer's head now and then threw a
+		# shadow over half the farm for a few frames).
+		var shade := MeshInstance3D.new()
+		shade.name = "Shade"
+		shade.mesh = mi.mesh
+		shade.material_override = MeshKit.shade_material()
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		holder.add_child(shade)
 
 
 func _set_prop(o: OutfitData) -> void:

@@ -53,6 +53,8 @@ var _face: MeshInstance3D
 var _icon: Sprite3D
 var _caption: Label3D
 var _cap_icon: Sprite3D
+var _cap_text: String = ""       # the caption as given (it may be printed on two lines)
+var _cap_lines: int = 1
 var _sink: float = 0.0
 var _lit: bool = false
 var _glow_mat: StandardMaterial3D
@@ -196,7 +198,7 @@ func _ready() -> void:
 
 func _relayout() -> void:
 	if _caption != null and _caption.visible:
-		set_caption(_caption.text, _caption.modulate, _cap_icon.texture if _cap_icon.visible else null)
+		set_caption(_cap_text, _caption.modulate, _cap_icon.texture if _cap_icon.visible else null)
 	if _icon != null and _icon.visible:
 		set_icon(_icon.texture, _icon.modulate.r < 0.9)
 
@@ -273,12 +275,48 @@ func set_icon(tex: Texture2D, dim: bool = false) -> void:
 	var px := side * (0.5 if has_caption else 0.62)
 	if side < 2.0:
 		px = side * (0.56 if has_caption else 0.66)
+	var lift := side * 0.13 if has_caption else 0.0
+	if has_caption and _cap_lines > 1:
+		# Two lines of text under it: a smaller picture, up in the far corner.
+		px = side * WRAP_ICON
+		lift = face_reach(side) - px * 0.75
 	_icon.texture = tex
 	_icon.pixel_size = px / float(maxi(tex.get_height(), 1))
-	_icon.position = screen_up() * (side * 0.13 if has_caption else 0.0) + Vector3(0, FACE_TOP + 0.012, 0)
+	_icon.position = screen_up() * lift + Vector3(0, FACE_TOP + 0.012, 0)
 	_icon.modulate = Color(0.55, 0.55, 0.55, 0.75) if dim else Color.WHITE
 	_icon.visible = true
 	_orient(_icon)
+
+
+## Play-test 24: "this pad is completely wrong. the text is too small" (a
+## woodcutter's pad waiting for a bed: "Cabaña más grande 1" on one line,
+## 9 cm high, a third of a price's). What a pad waits for is a name of two or
+## three words, and one line of it is as wide as the tile allows only when it
+## is tiny. Such a caption goes on two lines, three times the size, and the
+## picture above it is smaller to make room.
+const WRAP_FROM := 10            # letters: longer captions of several words take two lines
+const WRAP_PITCH := 66.0         # from one line to the next, in the label's pixels
+const WRAP_ICON := 0.45          # the picture's height over two lines, as a share of the content
+const WRAP_MAX := 0.0052         # no larger than this (a price is 0.0067)
+const GLYPH := 32.0              # a letter's width at the caption's font size, on average
+
+
+## How far from its middle the face reaches towards a corner (the tile is
+## seen corner-on), less a margin: what is printed keeps inside it.
+static func face_reach(side: float) -> float:
+	return ((side + SIDE - CONTENT) * 0.5 - INSET) * sqrt(2.0) - 0.1
+
+
+## A caption cut in two at the space nearest its middle ("" when it stays on
+## one line: short, one word, or with an icon before it).
+static func wrapped(text: String, with_icon: bool = false) -> PackedStringArray:
+	if with_icon or text.length() < WRAP_FROM or not text.contains(" ") or text.contains("\n"):
+		return PackedStringArray()
+	var best := -1
+	for i in text.length():
+		if text[i] == " " and (best < 0 or absi(i * 2 - text.length()) < absi(best * 2 - text.length())):
+			best = i
+	return PackedStringArray([text.substr(0, best), text.substr(best + 1)])
 
 
 ## The text printed near the tile's lower edge (a price, a count), with an
@@ -308,6 +346,28 @@ func set_caption(text: String, color: Color = INK, icon: Texture2D = null) -> vo
 		_cap_icon.name = "CaptionIcon"
 		_press.add_child(_cap_icon)
 	var side := content_side()
+	_cap_text = text
+	var lines := wrapped(text, icon != null)
+	var was_lines := _cap_lines
+	_cap_lines = 2 if lines.size() == 2 else 1
+	if _cap_lines == 2:
+		_caption.text = lines[0] + "\n" + lines[1]
+		_caption.modulate = color
+		_caption.line_spacing = WRAP_PITCH - _caption.font.get_height(64)
+		# As large as both lines fit the corner-on face: a line's ends must
+		# keep inside it at the line's lower edge.
+		var reach := face_reach(side)
+		var first := side * 0.08          # the first line's middle, below the tile's
+		var need := maxf(23.0 + GLYPH * 0.5 * lines[0].length(), WRAP_PITCH + 23.0 + GLYPH * 0.5 * lines[1].length())
+		_caption.pixel_size = minf(WRAP_MAX, (reach - first) / need)
+		_caption.position = -screen_up() * (first + WRAP_PITCH * 0.5 * _caption.pixel_size) + Vector3(0, FACE_TOP + 0.012, 0)
+		_caption.visible = true
+		_orient(_caption)
+		_cap_icon.visible = false
+		if _icon != null and _icon.visible and (not was_shown or was_lines != 2):
+			set_icon(_icon.texture, _icon.modulate.r < 0.9)
+		return
+	_caption.line_spacing = 0.0
 	_caption.text = text
 	_caption.modulate = color
 	# As large as fits: about three quarters of the content's width for the
@@ -327,12 +387,18 @@ func set_caption(text: String, color: Color = INK, icon: Texture2D = null) -> vo
 		_cap_icon.pixel_size = line_h * 1.1 / float(maxi(icon.get_height(), 1))
 		var width := float(text.length()) * 32.0 * _caption.pixel_size
 		_cap_icon.position = down + Vector3(0, FACE_TOP + 0.012, 0) - right * (width * 0.5 + line_h * 0.2)
-	if not was_shown and _icon != null and _icon.visible:
+	if (not was_shown or was_lines != 1) and _icon != null and _icon.visible:
 		set_icon(_icon.texture, _icon.modulate.r < 0.9)
 
 
+## The caption as it was given (one line, however it is printed).
 func caption_text() -> String:
-	return _caption.text if _caption != null and _caption.visible else ""
+	return _cap_text if _caption != null and _caption.visible else ""
+
+
+## How many lines the caption is printed on.
+func caption_lines() -> int:
+	return _cap_lines if _caption != null and _caption.visible else 0
 
 
 func icon_texture() -> Texture2D:

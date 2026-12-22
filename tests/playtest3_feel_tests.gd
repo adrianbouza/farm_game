@@ -3,7 +3,7 @@ extends RefCounted
 ## purchases into bags and boxes, happy customers fill a bar that gives
 ## hearts, no "walk faster" bar, lost animals only of kinds the farm keeps,
 ## no stray dash on the HUD tags, small pad badges (with a setting), tomato
-## and strawberry plants that look different, the trash mark on the lid only.
+## and kale plants that look different, the trash mark on the lid only.
 ## Called from tests/v5_tests.gd (also with --v5).
 
 var t: Node          # the test runner (check, _fresh, _sim, _teleport, _node)
@@ -244,7 +244,7 @@ func _badges() -> void:
 	await t._fresh(1.0)
 	var G := GameState
 	G.unlock(&"block_2")
-	G.unlock(&"seeds_wheat")          # (play-test 8: Block 3 grows wheat and waits for its seeds)
+	G.unlock(&"seeds_corn")          # (play-test 8: Block 3 grows corn and waits for its seeds)
 	await t._sim(0.5)
 	var shelf := t._node("World/FarmStand/ShelfCarrot") as Shelf
 	var badge: Badge = shelf.get("_badge")
@@ -280,26 +280,32 @@ func _badges() -> void:
 
 # ---------------------------------------------------------------- 9
 func _plants() -> void:
-	print("\n[play-test 3] tomato and strawberry plants look different")
+	print("\n[play-test 3] tomato and kale plants look different")
 	var tomato: CropData = null
 	var berry: CropData = null
 	for c: CropData in GameState.world_data.crops:
 		if c.id == &"tomato":
 			tomato = c
-		if c.id == &"strawberry":
+		if c.id == &"kale":
 			berry = c
 	var tb := MeshKit.build(Models.parts("crop_tomato")).get_aabb()
-	var sb := MeshKit.build(Models.parts("crop_strawberry")).get_aabb()
+	var sb := MeshKit.build(Models.parts("crop_kale")).get_aabb()
 	t.check(tb.size.y > 0.95 and tb.size.y > tb.size.x * 1.6, "the tomato is a tall staked vine (%.2f m high, %.2f m wide)" % [tb.size.y, tb.size.x])
-	t.check(sb.size.y < 0.35 and sb.size.x > sb.size.y * 1.8, "the strawberry is a low, wide rosette (%.2f m high, %.2f m wide)" % [sb.size.y, sb.size.x])
+	# (play-test 24: the bed that grew strawberries, a low rosette with white
+	# flowers, grows kale: a wide crown of blue-green leaves on a bare stalk)
+	t.check(sb.size.y > 0.75 and sb.size.x > 0.8 and sb.size.x > tb.size.x * 1.2, "the kale is a wide crown on its stalk (%.2f m high, %.2f m wide; the tomato is %.2f m wide)" % [sb.size.y, sb.size.x, tb.size.x])
 	# Growing plants are the ripe model, scaled: the shapes keep their proportions.
-	t.check(tb.size.y / tb.size.x > 2.0 * sb.size.y / sb.size.x, "so they differ at every size while growing")
-	var whites := Models.parts("crop_strawberry").filter(func(p: Dictionary) -> bool: return (p["c"] as Color).is_equal_approx(Models.WHITE))
-	t.check(whites.size() >= 5, "the strawberry has white flowers (%d petals)" % whites.size())
-	t.check(tomato != null and berry != null and tomato.sprout_scene.resource_path.ends_with("crop_sprout_tomato.tscn") and berry.sprout_scene.resource_path.ends_with("crop_sprout_strawberry.tscn"),
-		"each has its own seedling (a tomato seedling on a cane, a tiny strawberry rosette)")
+	t.check(tb.size.y / tb.size.x > 1.5 * sb.size.y / sb.size.x, "so they differ at every size while growing (%.2f against %.2f)" % [tb.size.y / tb.size.x, sb.size.y / sb.size.x])
+	var reds := Models.parts("crop_kale").filter(func(p: Dictionary) -> bool: return (p["c"] as Color).is_equal_approx(Models.RED))
+	var leaves := Models.parts("crop_kale").filter(func(p: Dictionary) -> bool: return [Models.KALE, Models.KALE_L, Models.KALE_D].has(p["c"] as Color))
+	t.check(reds.is_empty() and leaves.size() >= 7 and Models.parts("crop_tomato").any(func(p: Dictionary) -> bool: return (p["c"] as Color).is_equal_approx(Models.RED)),
+		"the kale is all blue-green leaves (%d), the tomato has its red fruit" % leaves.size())
+	var whites := Models.parts("crop_potato").filter(func(p: Dictionary) -> bool: return (p["c"] as Color).is_equal_approx(Models.WHITE))
+	t.check(whites.size() >= 5, "the white flowers are the potato plant's (%d petals)" % whites.size())
+	t.check(tomato != null and berry != null and tomato.sprout_scene.resource_path.ends_with("crop_sprout_tomato.tscn") and berry.sprout_scene.resource_path.ends_with("crop_sprout_kale.tscn"),
+		"each has its own seedling (a tomato seedling on a cane, a tiny kale rosette)")
 	var ts := MeshKit.build(Models.parts("crop_sprout_tomato")).get_aabb()
-	var ss := MeshKit.build(Models.parts("crop_sprout_strawberry")).get_aabb()
+	var ss := MeshKit.build(Models.parts("crop_sprout_kale")).get_aabb()
 	t.check(ts.size.y > ss.size.y * 3.0, "the seedlings differ too (%.2f m and %.2f m high)" % [ts.size.y, ss.size.y])
 
 

@@ -291,7 +291,7 @@ func _late(bot: FarmBot) -> void:
 	await _wait(60.0)
 	Engine.time_scale = 1.0
 	for spot: Array in [["home", Vector3(0, 0, 9.5)], ["stand", Vector3(6, 0, 11)], ["mill", Vector3(-23, 0, 10)],
-			["kitchen", Vector3(24, 0, 10)], ["bakery", Vector3(-12, 0, -12)], ["jam", Vector3(12, 0, -12)]]:
+			["kitchen", Vector3(24, 0, 10)], ["bakery", Vector3(-12, 0, -12)], ["caldo", Vector3(12, 0, -12)]]:
 		player.global_position = spot[1]
 		await _wait(1.6)
 		await _shot("late_" + spot[0])
@@ -307,7 +307,7 @@ func _v2(bot: FarmBot) -> void:
 	var hud := _main.get_node("HUD")
 	# Early v2: Woodlot open, sawmill half rebuilt, loading bay with an order.
 	GameState.add_money(3000)
-	for id: StringName in [&"helper_hut", &"block_2", &"seeds_wheat", &"gate_woodlot", &"loading_bay", &"horreo_1"]:
+	for id: StringName in [&"helper_hut", &"block_2", &"seeds_corn", &"gate_woodlot", &"loading_bay", &"horreo_1"]:
 		GameState.unlock(id)
 	var site: RestorationSite = _main.get_node("World/Sites/SiteSawmill")
 	site.finish_stage()
@@ -374,7 +374,7 @@ func _notch_overlay(m: Vector4) -> void:
 func _stations() -> void:
 	var hud := _main.get_node("HUD")
 	await _wait(1.0)
-	for id in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"helper_hut", &"stone_mill"]:
+	for id in [&"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"stone_mill"]:
 		GameState.unlock(id)
 	GameState.add_money(400)
 	await _wait(1.0)

@@ -90,10 +90,21 @@ func progress(g: GoalData) -> Array:
 			return [mini(_tiles(g.target), g.count), g.count]
 		&"counter":
 			# Play-test 4: a lifetime counter ("dug", "composted", "planted").
+			# (Play-test 23: a farm that owns every field has no marco left to
+			# move: an older save, or one that bought them all first.)
+			if g.target == &"marcos_moved" and _all_land_owned():
+				return [g.count, g.count]
 			return [mini(int(GameState.counters.get(String(g.target), 0)), g.count), g.count]
 		&"upgrade":
 			return [mini(GameState.get_upgrade_level(g.target), g.count), g.count]
 	return [0, 1]
+
+
+func _all_land_owned() -> bool:
+	for u: UnlockData in GameState.unlock_order:
+		if u.kind == &"land" and not GameState.is_unlocked(u.id):
+			return false
+	return true
 
 
 func is_met(g: GoalData) -> bool:
@@ -215,6 +226,9 @@ func _counter_place(counter: String) -> Variant:
 					return true
 		return false
 	var want := Field.WILD
+	if counter == "marcos_moved":
+		var spot := _nearest_marco(from)
+		return spot.stand_position() if spot != null else null
 	match counter:
 		"composted":
 			if not carrying.call(func(id: StringName) -> bool: return id == &"scraps"):
@@ -272,6 +286,8 @@ func coach_step() -> Dictionary:
 				return _step_serve(from)
 			if g.target == &"shelf_enlarged":
 				return _step_shelf(from)
+			if g.target == &"marcos_moved":
+				return _step_marco(from)
 			return _step_farm(from, String(g.target))
 		&"unlock":
 			var u: UnlockData = GameState.unlocks.get(g.target)
@@ -333,6 +349,26 @@ func coach_step() -> Dictionary:
 	return {}
 
 
+## Play-test 23: the nearest marco that can be pushed.
+func _nearest_marco(from: Vector3) -> MarcoSpot:
+	var best: MarcoSpot = null
+	for s: MarcoSpot in get_tree().get_nodes_in_group("marco_spots"):
+		if s.is_inside_tree() and not s.is_queued_for_deletion() and (best == null or s.global_position.distance_to(from) < best.global_position.distance_to(from)):
+			best = s
+	return best
+
+
+func _step_marco(from: Vector3) -> Dictionary:
+	var spot := _nearest_marco(from)
+	if spot == null:
+		return {}
+	if spot.wait_left() > 0.0:
+		return _step("The marco can be pushed again in a moment", "", spot.stand_position())
+	if spot.land != null and spot.land.watched(spot.global_position):
+		return _step("Wait until the neighbour looks away, then push his marco", "", spot.stand_position())
+	return _step("Stand by the marco to push it into the neighbour's field", "", spot.stand_position())
+
+
 ## Play-test 19: the cheapest shelf that can still be made bigger.
 func _step_shelf(from: Vector3) -> Dictionary:
 	var best: Shelf = null
@@ -356,7 +392,9 @@ func gather_place(id: StringName, from: Vector3) -> Variant:
 	var best: Variant = null
 	var best_d := INF
 	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
-		if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)):
+		# (play-test 23: not the rocks and trees behind the neighbour's fence)
+		if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)) \
+				and Land.is_owned_at(a.centre().x, a.centre().z):
 			var at: Vector3 = a.nearest_ready(from) if a.has_ready() else a.centre()
 			var d := at.distance_squared_to(from) + (0.0 if a.has_ready() else 400.0)
 			if d < best_d:
@@ -378,12 +416,29 @@ func _step_gather(mats: Dictionary, from: Vector3, _pad: Variant = null, depth: 
 		var best: Variant = gather_place(id, from)
 		if best != null:
 			return _step(GATHER_TEXT.get(id, "Collect %s here"), name, best, id)
+		var field := _field_with(id)
+		if field != &"":
+			var lot: UnlockData = GameState.unlocks.get(Land.unlock_id(field))
+			return _step("Buy this field first: %s", lot.display_name if lot != null else String(field), target_position(_goal_for(Land.unlock_id(field))), id)
 		var maker := _maker_of(id)
 		if maker != null:
 			var waiting := (maker.outputs[id] as PileContainer).count(id) if maker.outputs.has(id) else 0
 			return _step_make(maker, id, from, int(mats[key]) - GameState.count_materials(id) - waiting, true, depth)
 		return _step("First: %s", name, null, id)
 	return {}
+
+
+## Play-test 23: the neighbour's field where `id` is gathered (the stones lie
+## in Souto Vello, and a farmer who bought the track to the Woodlot first was
+## sent to them over his fence). &"" when there is none.
+func _field_with(id: StringName) -> StringName:
+	if Land.current == null:
+		return &""
+	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+		var c := a.centre()
+		if a.item_id() == id and a.is_visible_in_tree() and (a.gate_id == &"" or GameState.is_unlocked(a.gate_id)) and not Land.is_owned_at(c.x, c.z):
+			return Land.current.parcel_at(c.x, c.z)
+	return &""
 
 
 ## The workshop on the farm that makes `id` (null when there is none yet).

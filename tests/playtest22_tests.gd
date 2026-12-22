@@ -78,7 +78,7 @@ func _cruceiro() -> void:
 	for st: Dictionary in r.stages:
 		for id in (st.get("materials", {}) as Dictionary):
 			mats[String(id)] = true
-	t.check(mats.has("stone") and not mats.has("cloth") and not mats.has("wheat"), "it is built of stone, not of sailcloth and wheat (%s)" % ", ".join(mats.keys()))
+	t.check(mats.has("stone") and not mats.has("cloth") and not mats.has("corn"), "it is built of stone, not of sailcloth and corn (%s)" % ", ".join(mats.keys()))
 	var site := t._node("World/Sites/SiteWindmill") as RestorationSite
 	var ruin: Array = site.call("_ruin_parts")
 	var top := 0.0
@@ -386,7 +386,7 @@ func _seed_hut() -> void:
 			canopy += 1
 	t.check(canopy == 0 and top < 2.0, "the open-air seed counter has no parasol beside it (nothing above %.1f m)" % top)
 	# Built: neither pad within a step of the doorway.
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"seed_hut")
 	await t._sim(0.6)
 	var d0 := hut.door_x - hut.door_width * 0.5
@@ -499,7 +499,7 @@ func _house_bins() -> void:
 			shown += 1
 	t.check(t.get_node_or_null("/root/Main/World/Bins/BinKitchen") == null and t._main.find_child("BinKitchen", true, false) == null and t._main.find_child("BinYard", true, false) == null,
 		"the Farmhouse's bin and the yard's are gone")
-	t.check(near == 0 and t.get_tree().get_nodes_in_group("bins").size() == 9, "no bin where they stood (the nearest is %.0f m off)" % closest)
+	t.check(near == 0 and t.get_tree().get_nodes_in_group("bins").size() == 10, "no bin where they stood (the nearest is %.0f m off)" % closest)
 	t.check(shown == 1, "a new farm has one bin: the farmland's (%d)" % shown)
 	# The Stone Mill's is gone too; the Sheep Meadow's stands against its west
 	# wall, its pad, the bin and its scraps in one row along it.
@@ -650,7 +650,7 @@ func _store() -> void:
 			goals.append(g.text)
 	t.check(hut.title == "Warehouse" and u.display_name == "Warehouse" and (GameState.upgrade_defs[&"seed_hut_build"] as UpgradeData).display_name == "Warehouse",
 		"the building, its pad and its rebuilding are called Warehouse")
-	t.check(old == 0 and goals.has("Build the Warehouse") and goals.has("Buy wheat seeds in the Warehouse") and goals.size() >= 6, "the journal says so too (%d goals)" % goals.size())
+	t.check(old == 0 and goals.has("Build the Warehouse") and goals.has("Buy corn seeds in the Warehouse") and goals.size() >= 6, "the journal says so too (%d goals)" % goals.size())
 	var texts := 0
 	for d: UnlockData in GameState.unlock_order:
 		if d.description.contains("the Store") or d.display_name == "Store":
@@ -666,7 +666,7 @@ func _store() -> void:
 	t.check(String(TranslationServer.translate("Country Store")) == "Country Store", "the market's Country Store keeps its own name")
 	# Its sign on a post: gone, from the plot, the ruin and the built hut.
 	var signs := hut.find_children("SeedSign", "", true, false).size()
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"seed_hut")
 	await t._sim(0.6)
 	await t._lapse_end()
@@ -748,7 +748,7 @@ func _bins_row() -> void:
 			var what := _solid_at(spot, 0.3)
 			if what != "":
 				blocked.append("%s: %s" % [bin.name, what])
-	t.check(bins == 9 and crooked.is_empty(), "all %d bins: pad, bin and scraps in one straight row, the bin between them%s" % [bins, "" if crooked.is_empty() else " (not " + ", ".join(crooked) + ")"])
+	t.check(bins == 10 and crooked.is_empty(), "all %d bins: pad, bin and scraps in one straight row, the bin between them%s" % [bins, "" if crooked.is_empty() else " (not " + ", ".join(crooked) + ")"])
 	t.check(blocked.is_empty(), "each has its pad and the walk past its scraps clear%s" % ("" if blocked.is_empty() else ": " + ", ".join(blocked)))
 	# The six that were an L or had the bin at the row's end stand along a fence or a wall.
 	var edges := {"BinWorkshopsEast": Vector2(18.3, NAN), "BinWoodlot": Vector2(-42.0, NAN), "BinQuarry": Vector2(-14.0, NAN),
@@ -806,11 +806,11 @@ func _hire_pads() -> void:
 	var store := t._node("World/Buildings/SeedHut") as InteriorBuilding
 	var front := store.global_position.z + store.size.y * 0.5
 	var in_yard: Array = []
-	for id: String in ["harvester_pumpkin_1", "gardener_1", "gardener_2", "harvester_wheat_1"]:
+	for id: String in ["harvester_potato_1", "gardener_1", "gardener_2", "harvester_corn_1"]:
 		var p2 := _pad_of(id)
 		if p2 != null and absf(p2.global_position.x - store.global_position.x) < store.size.x * 0.5 + 0.3 + half and p2.global_position.z - half < front + 0.3:
 			in_yard.append(id)
-	t.check(in_yard.is_empty(), "none in the Store's front wall (the pumpkin harvester's and the gardeners' were)%s" % ("" if in_yard.is_empty() else ": " + ", ".join(in_yard)))
+	t.check(in_yard.is_empty(), "none in the Store's front wall (the potato harvester's and the gardeners' were)%s" % ("" if in_yard.is_empty() else ": " + ", ".join(in_yard)))
 	var well := t._node("World/Buildings/Well") as Node3D
 	var baker := _pad_of("carrier_bread_shelf")
 	t.check(baker != null and absf(baker.global_position.x - well.global_position.x) > half + 0.95 + 0.3, "the Bakery runner's stands clear of the Well (%.1f m from its middle)" % absf(baker.global_position.x - well.global_position.x))
@@ -857,14 +857,14 @@ func _mill_pad() -> void:
 	var pad := t._node("World/Pads/UpgradePad_Mill") as UpgradePad
 	await t._sim(0.8)
 	t.check(pad != null and pad.pays() and pad.upgrade_id == &"stone_mill_speed" and not pad.is_shown(), "it pays Faster Stone Mill; no pad before the mill is built")
-	for id: StringName in [&"block_2", &"seeds_wheat", &"stone_mill"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"stone_mill"]:
 		GameState.unlock(id)
 	await t._sim(1.2)
 	var mill := t._node("World/Buildings/StoneMill") as ProcessingBuilding
 	var at := pad.global_position
-	var tray := (mill.trays[&"wheat"] as Node3D).global_position
+	var tray := (mill.trays[&"corn"] as Node3D).global_position
 	t.check(pad.is_shown() and at.distance_to(mill.global_position) < 5.5 and at.distance_to(tray) < 3.0,
-		"with the mill built, its pad lies beside the wheat tray (%.1f m from the mill)" % at.distance_to(mill.global_position))
+		"with the mill built, its pad lies beside the corn tray (%.1f m from the mill)" % at.distance_to(mill.global_position))
 	# Off the path up to the mill (x 34.2 to 36.4) and clear of everything solid.
 	t.check(at.x - PadTile.SIDE * 0.5 >= 36.39 and _solid_at(at, PadTile.SIDE * 0.5) == "", "off the path and on clear grass (%s)" % _solid_at(at, PadTile.SIDE * 0.5))
 	# Standing on it pays the level, money and logs.
@@ -996,13 +996,13 @@ func _works_paths() -> void:
 func _held_shelf() -> void:
 	print("\n[play-test 22] customers do not stand at a held shelf for ever")
 	await t._fresh(1.0)
-	for id: StringName in [&"block_2", &"seeds_wheat", &"block_3", &"wheat_shelf"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"block_3", &"corn_shelf"]:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
-	var wheat := stand.shelf_for(&"wheat")
+	var corn := stand.shelf_for(&"corn")
 	var carrot := stand.shelf_for(&"carrot")
-	wheat.clear()
+	corn.clear()
 	carrot.clear()
 	for i in 6:
 		carrot.push(&"carrot")
@@ -1015,26 +1015,26 @@ func _held_shelf() -> void:
 	var left := [0]
 	var on_left := func(_happy: bool) -> void: left[0] += 1
 	EventBus.customer_left.connect(on_left)
-	var only := stand.spawn(wheat.customer_position(), GameState.world_data.carriers[0])
-	var both := stand.spawn(wheat.customer_position(), GameState.world_data.carriers[0])
+	var only := stand.spawn(corn.customer_position(), GameState.world_data.carriers[0])
+	var both := stand.spawn(corn.customer_position(), GameState.world_data.carriers[0])
 	for c: Customer in [only, both]:
-		c.wants = {&"wheat": 2} if c == only else {&"wheat": 1, &"carrot": 2}
-		c.set("_shelf", wheat)
-		c.set("_current_id", &"wheat")
+		c.wants = {&"corn": 2} if c == only else {&"corn": 1, &"carrot": 2}
+		c.set("_shelf", corn)
+		c.set("_current_id", &"corn")
 		c.state = Customer.State.AT_SHELF
 	Engine.time_scale = 6.0
 	var waited := 0.0
 	while waited < Config.CUSTOMER_HELD_WAIT * 0.7:
-		wheat.set_meta("need_held", true)
+		corn.set_meta("need_held", true)
 		await t._sim(1.0)
 		waited += 1.0
 	var patient: bool = only.state == Customer.State.AT_SHELF and both.state == Customer.State.AT_SHELF and float(only.get("_patience")) < 2.0
 	while waited < Config.CUSTOMER_HELD_WAIT + 25.0:
-		wheat.set_meta("need_held", true)
+		corn.set_meta("need_held", true)
 		await t._sim(1.0)
 		waited += 1.0
 	Engine.time_scale = 1.0
-	wheat.set_meta("need_held", false)
+	corn.set_meta("need_held", false)
 	EventBus.customer_left.disconnect(on_left)
 	stand.set_process(true)
 	FarmDirector.instance().set_physics_process(true)
@@ -1104,21 +1104,21 @@ func _house_scaffold() -> void:
 	t.check(box.end.x <= -1.5, "and clear of the front door and its pergola (it ends %.1f m south of the door)" % -box.end.x)
 	# On the map: inside the farm's wall, on no path.
 	var world := scaffold.global_transform * box
-	var house := t._node("World/Buildings/JamRoom") as InteriorBuilding
+	var house := t._node("World/Buildings/CaldoRoom") as InteriorBuilding
 	var east := house.global_position.x + house.size.x * 0.5 + InteriorBuilding.WALL
 	var south := house.global_position.z + house.size.y * 0.5 + InteriorBuilding.WALL
 	t.check(world.position.x >= east - 0.05 and world.end.x <= east + 1.75 and world.end.z <= south + 0.05 and world.position.z >= house.global_position.z - house.size.y * 0.5,
-		"on the map it stands on the Jam Room's east wall, inside the farm (x %.1f to %.1f, z %.1f to %.1f)" % [world.position.x, world.end.x, world.position.z, world.end.z])
+		"on the map it stands on the Caldo Room's east wall, inside the farm (x %.1f to %.1f, z %.1f to %.1f)" % [world.position.x, world.end.x, world.position.z, world.end.z])
 	var pad := Vector3.ZERO
 	for p: UnlockPad in t.get_tree().get_nodes_in_group("unlock_pads"):
 		if p.data != null and p.data.id == &"farmhouse_porch":
 			pad = p.global_position
 	t.check(pad != Vector3.ZERO and (pad.x - world.end.x) > 1.5, "the stage's pad in the yard is clear of it (%.1f m)" % (pad.x - world.end.x))
 	# It goes up while a stage is being paid, and comes down when it is built.
-	for id: StringName in [&"helper_hut", &"gate_quarry", &"seeds_tomato", &"house_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"seeds_strawberry"]:
+	for id: StringName in [&"helper_hut", &"gate_quarry", &"seeds_tomato", &"house_kitchen", &"seeds_potato", &"house_bakehouse", &"seeds_kale"]:
 		GameState.unlock(id)
 	GameState.complete_restoration(&"farmhouse")
-	GameState.unlock(&"house_jam_room")
+	GameState.unlock(&"house_caldo_room")
 	await t._sim(0.8)
 	await t._lapse_end()
 	GameState.partial_payments["farmhouse_porch"] = 100
@@ -1150,11 +1150,11 @@ func _works_yard() -> void:
 		if ModelsV2.is_sheet(part["c"]):
 			sheets += 1
 	t.check(sheets >= 10, "sheets of uralita wait in it for the roof (%d parts)" % sheets)
-	# On the Jam Room's ground (the garden), which waits for the works.
-	var jam := t._node("World/Buildings/JamRoom") as InteriorBuilding
+	# On the Caldo Room's ground (the garden), which waits for the works.
+	var caldo := t._node("World/Buildings/CaldoRoom") as InteriorBuilding
 	var world := site.global_transform * box
-	var g0 := jam.global_position - Vector3(jam.size.x * 0.5, 0, jam.size.y * 0.5)
-	var g1 := jam.global_position + Vector3(jam.size.x * 0.5, 0, jam.size.y * 0.5)
+	var g0 := caldo.global_position - Vector3(caldo.size.x * 0.5, 0, caldo.size.y * 0.5)
+	var g1 := caldo.global_position + Vector3(caldo.size.x * 0.5, 0, caldo.size.y * 0.5)
 	t.check(world.position.x >= g0.x and world.end.x <= g1.x and world.position.z >= g0.z and world.end.z <= g1.z,
 		"the yard lies inside the garden (x %.1f to %.1f, z %.1f to %.1f)" % [world.position.x, world.end.x, world.position.z, world.end.z])
 	t.check(world.position.z - g0.z < 0.6, "along the house's side of it (%.1f m from the wall line)" % (world.position.z - g0.z))
@@ -1223,7 +1223,9 @@ func _no_bunting() -> void:
 		if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).get_aabb().size.y > 2.0:
 			tall += 1
 	t.check(mood.get_node_or_null("Bunting") == null and tall == 0, "on the busiest day no posts and no cord of flags stand over the hall")
-	t.check(mood.is_busy() and (mood.get_node("BusySign") as Node3D).visible, "the Busy day sign still says so")
+	# (play-test 23: nor the "Busy day!" board on its post)
+	t.check(mood.is_busy() and mood.get_node_or_null("BusySign") == null and mood.find_children("*", "Label3D", true, false).is_empty() and mood.find_children("*", "MeshInstance3D", true, false).is_empty(),
+		"it is a busy day, and no sign post says so")
 	Adaptive.force_level(2)
 	await t._sim(0.8)
 	t.check(not mood.is_busy(), "and goes on an ordinary day")
@@ -1299,7 +1301,7 @@ func _uralita() -> void:
 	t.check(barn != null and M.is_sheet(walls["roof"]) and (walls["wall"] as Color) == M.BLOCK, "the Old Barn too, on its walls of blocks")
 	# The workshops and cabins that are models.
 	bad.clear()
-	var models := ["water_mill", "sheep_cabin", "jam_house", "sawmill", "dairy", "loom", "old_barn", "farmhouse", "cottage"]
+	var models := ["water_mill", "sheep_cabin", "caldo_house", "sawmill", "dairy", "loom", "old_barn", "farmhouse", "cottage"]
 	for id: String in models:
 		var c: Array = count.call(Models.parts(id))
 		if c[0] < 8 or c[2] < 6 or c[1] > 0:
@@ -1334,10 +1336,10 @@ func _uralita() -> void:
 func _oven_wall() -> void:
 	print("\n[play-test 22] the Bakery's oven stands against the Bakehouse's wall")
 	await t._fresh(1.0)
-	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"bakery", &"pie_recipe", &"cake_recipe"]:
+	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"seeds_potato", &"house_bakehouse", &"bakery", &"empanada_recipe", &"cake_recipe"]:
 		if GameState.unlocks.has(id):
 			GameState.unlock(id)
-	for id: String in ["pie_recipe", "cake_recipe"]:
+	for id: String in ["empanada_recipe", "cake_recipe"]:
 		if GameState.upgrade_defs.has(StringName(id)):
 			GameState.upgrades[id] = 1
 			EventBus.upgrade_bought.emit(StringName(id), 1)
@@ -1478,7 +1480,7 @@ func _block_barn() -> void:
 				red_px += 1
 	t.check(seen > 0 and grey > seen * 0.5 and red_px < seen * 0.03, "the picture on its pad is a grey barn (%d%% grey, %d%% red)" % [grey * 100 / maxi(seen, 1), red_px * 100 / maxi(seen, 1)])
 	t.check(Models.parts("app_icon_barn").filter(func(p: Dictionary) -> bool: return (p["c"] as Color) == M.ROOF_RED).size() > 0,
-		"the app's icon keeps the red barn")
+		"the red barn of boards is kept as a model (the app's icon showed it until play-test 24)")
 
 
 ## Play-test 22: "this cloth machine should be against the wall". The Loom
@@ -1730,7 +1732,7 @@ func _tiles() -> void:
 	t.check(M.TILE.h < 0.07 and M.TILE.s > 0.6 and M.TILE.r > 0.75 and M.TILE.g > 0.3 and not M.is_sheet(M.TILE) and M.is_tile(M.TILE_D), "the tiles are red-orange (%s)" % M.TILE.to_html(false))
 	await t._fresh(1.0)
 	t._no_goal_pay()
-	for id: StringName in [&"helper_hut", &"seed_hut", &"stone_mill", &"seeds_wheat"]:
+	for id: StringName in [&"helper_hut", &"seed_hut", &"stone_mill", &"seeds_corn"]:
 		if GameState.unlocks.has(id):
 			GameState.unlock(id)
 	await t._sim(0.5)
@@ -1784,7 +1786,7 @@ func _tiles() -> void:
 	t.check(built.x > 4 and built.y == 0 and fine.y == built.x and fine.x == 0 and mended.y == 0, "the Stone Mill: %d sheets built, the same %d parts in tiles at its last version" % [built.x, fine.y])
 	# The Farmhouse: uralita until it is the Grand Farmhouse.
 	GameState.complete_restoration(&"farmhouse")
-	for id: StringName in [&"house_kitchen", &"house_bakehouse", &"house_jam_room"]:
+	for id: StringName in [&"house_kitchen", &"house_bakehouse", &"house_caldo_room"]:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	await t._lapse_end()

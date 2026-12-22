@@ -1,18 +1,16 @@
 class_name MarketMood
 extends Node3D
 ## v5 (4.4): the farm shows its Busy level instead of a number. At level 4
-## and 5 a sign by the Farm Stand says "Busy day!" and the music is a little
-## faster; at level 1 birds sing and the music slows down.
+## and 5 the music is a little faster; at level 1 birds sing and the music
+## slows down.
+## (Play-test 23: "I want you to remove all this sign posts": the board on a
+## post that said "Busy day!" by the Farm Stand is gone too.)
 ## (Play-test 22: no bunting any more: its two tall posts and the cord of
 ## paper flags between them, right across the hall, are gone.)
 
 const BUSY_PITCH := 1.04
 const QUIET_PITCH := 0.97
 
-## Half the length of the stand along X (the sign stands at its west end).
-@export var half_length: float = 11.6
-
-var _sign: Node3D
 var _bird_t: float = 8.0
 var _chirp: AudioStreamWAV
 var _shown: int = -1
@@ -20,7 +18,6 @@ var _shown: int = -1
 
 func _ready() -> void:
 	add_to_group("market_mood")
-	_build()
 	Adaptive.level_changed.connect(func(_l: int) -> void: refresh())
 	refresh()
 
@@ -32,44 +29,19 @@ func _exit_tree() -> void:
 
 
 func is_busy() -> bool:
-	return _sign.visible
+	return _shown >= 4
 
 
 func is_quiet() -> bool:
 	return _shown == 1
 
 
-func _build() -> void:
-	var K := MeshKit
-	_sign = Node3D.new()
-	_sign.name = "BusySign"
-	_sign.position = Vector3(-half_length - 0.2, 0, 2.6)
-	var board := K.instance([
-		K.box(Vector3(0.1, 1.5, 0.1), Vector3(0, 0.75, 0), Models.WOOD_D),
-		K.box(Vector3(1.5, 0.6, 0.08), Vector3(0, 1.5, 0), Models.WOOD)])
-	_sign.add_child(board)
-	var text := Label3D.new()
-	text.text = "Busy day!"
-	text.font_size = 56
-	text.pixel_size = 0.005
-	text.modulate = Color("5b3a1e")
-	text.outline_size = 0
-	text.position = Vector3(0, 1.5, 0.05)
-	_sign.add_child(text)
-	add_child(_sign)
-
-
 func refresh() -> void:
 	var level := Adaptive.level()
 	_shown = level
-	var busy := level >= 4
-	if busy and not _sign.visible and is_inside_tree():
-		_sign.scale = Vector3(1, 0.01, 1)
-		create_tween().tween_property(_sign, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_sign.visible = busy
 	var music := AudioManager.music_player()
 	if music != null:
-		music.pitch_scale = BUSY_PITCH if busy else (QUIET_PITCH if level == 1 else 1.0)
+		music.pitch_scale = BUSY_PITCH if is_busy() else (QUIET_PITCH if level == 1 else 1.0)
 
 
 func _process(delta: float) -> void:

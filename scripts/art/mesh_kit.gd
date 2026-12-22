@@ -136,6 +136,16 @@ static func flat_color(col: Color) -> StandardMaterial3D:
 	return m
 
 
+## One plain material for meshes that only cast a shadow and are never seen.
+static func shade_material() -> StandardMaterial3D:
+	if _materials.has("shade"):
+		return _materials["shade"]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_materials["shade"] = m
+	return m
+
+
 # ---------------------------------------------------------------- building
 static func build(parts: Array, key: String = "") -> ArrayMesh:
 	if key != "" and _cache.has(key):

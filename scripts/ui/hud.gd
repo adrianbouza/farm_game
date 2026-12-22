@@ -744,7 +744,8 @@ static func goal_fraction(g: GoalData) -> float:
 		var u: UnlockData = GameState.unlocks.get(g.target)
 		if u != null and u.money_cost > 0 and not GameState.is_unlocked(u.id):
 			var left := GameState.remaining_cost(u)
-			return clampf(float(u.money_cost - left + mini(GameState.money, left)) / u.money_cost, 0.0, 1.0)
+			var price := maxi(1, GameState.money_price(u))
+			return clampf(float(price - left + mini(GameState.money, left)) / price, 0.0, 1.0)
 	var pr := GoalTracker.progress(g)
 	return clampf(float(pr[0]) / maxf(float(pr[1]), 1.0), 0.0, 1.0)
 

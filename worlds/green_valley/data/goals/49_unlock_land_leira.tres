@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GoalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/goal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unlock_land_leira"
+order = 49
+text = "Buy the long field: Leira Longa"
+kind = &"unlock"
+target = &"land_leira"
+count = 1
+reward_money = 150

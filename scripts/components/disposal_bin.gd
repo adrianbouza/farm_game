@@ -15,6 +15,10 @@ const PIG_UNLOCK := &"pig_pen"
 ## Play-test 22: every bin is such a row (some had the pad in front and the
 ## scraps beside it, an L, or the bin at the end of the row).
 @export var walk_side: float = 1.0
+## Play-test 23: a bin that stands only until this is bought (the home
+## plot's: the field with the farmland's own bin). Its scraps go to the
+## nearest bin that stands then.
+@export var until: StringName = &""
 
 const SIDE_PAD := Vector3(-1.55, 0, 0)
 const SIDE_PAD_SIZE := Vector2(1.6, 1.5)      # (local x along the row, z across it)
@@ -114,6 +118,30 @@ func _ready() -> void:
 	EventBus.unlocked.connect(func(_id: StringName) -> void: _refresh_scraps())
 	_refresh_scraps()
 	super._ready()
+	if until != &"":
+		EventBus.unlocked.connect(func(_id: StringName) -> void: _leave.call_deferred())
+		_leave.call_deferred()
+
+
+## Play-test 23: taken away once `until` is bought.
+func _leave() -> void:
+	if until == &"" or not visible or not is_inside_tree() or not GameState.is_unlocked(until):
+		return
+	var other: DisposalBin = null
+	for b: DisposalBin in get_tree().get_nodes_in_group("bins"):
+		if b != self and b.is_visible_in_tree() and (other == null or b.global_position.distance_to(global_position) < other.global_position.distance_to(global_position)):
+			other = b
+	while other != null and scraps.count(&"scraps") > 0 and other.scraps.has_space_for(&"scraps"):
+		scraps.pop_id(&"scraps")
+		other.scraps.push(&"scraps")
+	var up: Node = get_parent()
+	while up != null and not up.has_method("set_node_active"):
+		up = up.get_parent()
+	if up == null:
+		visible = false
+		return
+	up.call("set_node_active", self, false, false)
+	up.call("rebake_navigation")
 
 
 ## Play-test 22: where the farmer stands to drop things in: the middle of the

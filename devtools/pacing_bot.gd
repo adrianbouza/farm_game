@@ -15,14 +15,14 @@ extends Node
 const TARGETS := [
 	# label, seconds, what counts (v5, Section 3.1)
 	["Farm Block 2", 75.0, "unlock:block_2"],
-	["Wheat seeds", 150.0, "unlock:seeds_wheat"],
+	["Corn seeds", 150.0, "unlock:seeds_corn"],
 	["First helper", 300.0, "helper"],
 	["Stone Mill", 390.0, "unlock:stone_mill"],
 	["Tomato seeds", 640.0, "unlock:seeds_tomato"],
 	["Woodlot", 900.0, "unlock:gate_woodlot"],
 	["First restoration", 900.0, "restore"],
-	["Pumpkin seeds", 1530.0, "unlock:seeds_pumpkin"],
-	["Strawberry seeds", 3040.0, "unlock:seeds_strawberry"],
+	["Potato seeds", 1530.0, "unlock:seeds_potato"],
+	["Kale seeds", 3040.0, "unlock:seeds_kale"],
 ]
 ## v5 (3.3): two profiles. Focused is always busy and buys the cheapest thing
 ## at once; it must hit the targets within 20%. Casual pauses 20% of the time
@@ -115,6 +115,9 @@ func _ready() -> void:
 	GameState.load_world()
 	SaveManager.current_slot = 1
 	SaveManager.delete_slot(1)
+	# Play-test 23: "--whole-map" plays a farm that owns every parcel from the
+	# start (the game as it was), to compare a run with one that buys its land.
+	GameState.land_all = OS.get_cmdline_user_args().has("--whole-map")
 	GameState.reset_state()
 	Adaptive.reset()
 	main = (load("res://worlds/green_valley/map.tscn") as PackedScene).instantiate()
@@ -311,7 +314,7 @@ func _cell(state: int, id: StringName = &"") -> Array:
 ## all when there is none. (Taking simply the nearest sent a broke farmer to
 ## and fro between two blocks: by the carrot block the plan was "buy carrot
 ## seeds", free when broke; a few steps on, the nearest composted cell was a
-## wheat one with no money for its seed, the plan became "take scraps", and
+## corn one with no money for its seed, the plan became "take scraps", and
 ## the way there led back past the carrot block.)
 func _fed_cell(id: StringName) -> Array:
 	var best: Array = []
@@ -539,6 +542,11 @@ var _fetch_until: float = 0.0
 var _commit_until: float = 0.0
 
 func _reachable(to: Vector3) -> bool:
+	# Play-test 23: on the neighbour's land? (The field stones lie in Souto
+	# Vello: a bot that had not bought it set out for them round the valley
+	# and stood at the end of the road for 53 minutes.)
+	if not Land.is_owned_at(to.x, to.z):
+		return false
 	# Inside the rectangle of a zone whose gate is still closed?
 	for gate: ZoneGate in get_tree().get_nodes_in_group("zone_gates"):
 		if not gate.is_open and gate.zone_rect.has_point(Vector2(to.x, to.z)):
@@ -706,6 +714,25 @@ func _plan() -> void:
 			if c["kind"] == "pad" and c["id"] == String(asked.target) and (c["mats"] as Dictionary).is_empty() and _go_buy(c):
 				_why = "journal " + str(c["id"])
 				return
+	# Play-test 23: "Move a marco": the farmer stands by the nearest one while
+	# the neighbour is out of sight (and works on while he watches, or during
+	# the wait after a push).
+	if asked != null and asked.kind == &"counter" and asked.target == &"marcos_moved":
+		# (hide and seek: a marco he neither looks at nor stands near, the
+		# nearest such; none while he is alert by the only one there is)
+		var marco: MarcoSpot = null
+		for m: MarcoSpot in get_tree().get_nodes_in_group("marco_spots"):
+			if m.is_queued_for_deletion() or m.land == null or m.wait_left() > 0.0:
+				continue
+			var nb: Neighbour = m.land.neighbour
+			if nb != null and nb.present() and (nb.sees(m.stand_position()) or nb.global_position.distance_to(m.global_position) < Neighbour.ALERT_SIGHT + 4.0):
+				continue
+			if marco == null or m.global_position.distance_to(player.global_position) < marco.global_position.distance_to(player.global_position):
+				marco = m
+		if marco != null:
+			_why = "journal marco"
+			_walk(marco.stand_position(), "push a marco")
+			return
 	# Review of December 2026: grass in the basket is composted before anything
 	# is fetched. The bot kept it for good while it fetched logs for the
 	# journal, one at a time in the room the grass left. Play-test 22: and all

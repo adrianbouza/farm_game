@@ -57,6 +57,7 @@ const SHEET_RIB := 0.42
 const GRANITE := [Color("c9c1b2"), Color("bdb5a5"), Color("d3ccbf"), Color("b0a898")]
 const GRANITE_L := Color("ddd6ca")
 const GRANITE_JOINT := Color("8e877b")
+const MARCO_LICHEN := Color("b9b46a")
 const WOOD_SHUTTER := Color("7a4a2a")
 
 ## Where loaded crates appear on each vehicle (local positions).
@@ -297,6 +298,18 @@ static func stake(at: Vector3, k: int, thick: float = 0.13, height: float = 1.05
 	var lean := Vector3(4.0 * sin(k * 2.3 + at.x), 0, 4.0 * cos(k * 1.7 + at.z))
 	return [MeshKit.box(Vector3(thick, h, thick), at + Vector3(0, h * 0.5, 0), STAKE if k % 2 == 0 else STAKE_D, lean),
 		MeshKit.box(Vector3(thick * 0.6, 0.07, thick * 0.6), at + Vector3(0, h + 0.03, 0), STAKE_D, lean)]
+
+
+## Play-test 23: a marco, the boundary stone between two fields: a rough
+## granite post set in the ground, leaning a little, lichen on its head.
+static func marco(at: Vector3, k: int, height: float = 0.78) -> Array:
+	var K := MeshKit
+	var lean := Vector3(5.0 * sin(k * 2.3 + at.x), 20.0 * sin(k * 1.3 + at.z), 5.0 * cos(k * 1.7 + at.z))
+	var col: Color = GRANITE[k % GRANITE.size()]
+	return [K.box(Vector3(0.34, height, 0.26), at + Vector3(0, height * 0.5 - 0.04, 0), col, lean),
+		K.box(Vector3(0.28, 0.1, 0.2), at + Vector3(0, height + 0.0, 0), GRANITE_L, lean),
+		K.box(Vector3(0.2, 0.05, 0.16), at + Vector3(0.02, height + 0.06, 0.01), MARCO_LICHEN, lean),
+		K.box(Vector3(0.46, 0.1, 0.38), at + Vector3(0, 0.05, 0), GRANITE_JOINT, Vector3(0, lean.y, 0))]
 
 
 ## A fence of stakes and three wires, `length` along +x from the origin, with
@@ -924,7 +937,7 @@ static func parts(id: String) -> Array:
 		"tall_grass":
 			# Play-test 7: a tussock, a low round tuft with tapering blades that
 			# bend outwards (three rings, longest in the middle) and two seed
-			# stalks with a wheat-like head. Fewer, wider blades read cleaner
+			# stalks with a corn-like head. Fewer, wider blades read cleaner
 			# under the outline than many thin sticks.
 			var p: Array = [K.dome(0.36, v(0, 0.0, 0), Color("4f8a32"), v(1.0, 0.55, 1.0)),
 				K.dome(0.26, v(0.05, 0.05, -0.04), Color("5f9c3a"), v(1.0, 0.7, 1.0))]
@@ -968,7 +981,7 @@ static func parts(id: String) -> Array:
 			# Play-test 5: a Galician water mill ("muíño") in granite, with a
 			# tiled roof. Local +z is the river side: the wheel (the spinner)
 			# hangs there on its axle between the wall and a pier in the water.
-			# The door is on the -x side, where the wheat goes in.
+			# The door is on the -x side, where the corn goes in.
 			var p: Array = [K.box(v(3.0, 0.2, 3.9), v(0, 0.1, -0.2), GRANITE_JOINT)]
 			p.append_array(granite_walls(2.7, 3.5, 2.3, 0.2, v(0, 0, -0.2), 31))
 			p.append(prism(3.44, 2.7, 0.95, v(0, 2.5, -0.2), GRANITE[1], true))
@@ -1065,10 +1078,11 @@ static func parts(id: String) -> Array:
 			for k in 3:
 				p.append(K.box(v(0.44, 0.02, 0.055), v(0, 0.68 + k * 0.15, -0.26), Color("b88a4c")))
 			return p
-		"jam_stove":
-			# Play-test 7: the Jam Cottage's stove in the Farmhouse's Jam Room: a
+		"caldo_stove":
+			# Play-test 7: the Caldo Pot's stove in the Farmhouse's Caldo Room: a
 			# granite firebox with an iron top against the wall, the big copper
-			# jam pan on it, a hood and flue up the wall, jars along the edge.
+			# pot of caldo on it, a hood and flue up the wall, clay bowls along the edge
+			# (play-test 24: it was the jam pan and its jars).
 			# Front: +z.
 			var iron := Color("3a3d44")
 			var p: Array = granite_walls(1.9, 1.2, 0.7, 0.0, v(0, 0, -0.2), 113)
@@ -1076,25 +1090,26 @@ static func parts(id: String) -> Array:
 			p.append(K.box(v(0.5, 0.3, 0.05), v(-0.45, 0.36, 0.42), Models.DARK))
 			p.append(K.box(v(0.36, 0.16, 0.06), v(-0.45, 0.33, 0.43), Models.ORANGE))
 			p.append(K.cyl(0.025, 0.025, 1.9, v(0, 0.62, 0.45), Models.GOLD, v(0, 0, 90), 6))
-			# The jam pan: wide and shallow, full of jam, with a long handle.
+			# The pot: wide, full of green caldo, with a long handle; kale and
+			# pieces of potato in it.
 			p.append(K.cyl(0.5, 0.4, 0.3, v(-0.2, 0.93, -0.2), Color("c8743a"), Vector3.ZERO, 14))
-			p.append(K.cyl(0.46, 0.46, 0.03, v(-0.2, 1.05, -0.2), Color("c2255c"), Vector3.ZERO, 14))
+			p.append(K.cyl(0.46, 0.46, 0.03, v(-0.2, 1.05, -0.2), Color("86b060"), Vector3.ZERO, 14))
 			p.append(K.box(v(0.5, 0.04, 0.06), v(0.48, 1.0, -0.2), Color("a85e2c")))
 			for k in 4:
-				p.append(K.sph(0.05, v(-0.4 + k * 0.13, 1.07, -0.1 - (k % 2) * 0.15), Color("e0405a")))
-			# Jars cooling on the stove's edge.
+				p.append(K.sph(0.06, v(-0.4 + k * 0.13, 1.07, -0.1 - (k % 2) * 0.15), Models.CREAM if k % 2 == 0 else Models.KALE, v(1.2, 0.5, 1.0)))
+			# Bowls ("cuncas") waiting on the stove's edge.
 			for k in 3:
-				p.append(K.cyl(0.08, 0.08, 0.17, v(0.55 + (k % 2) * 0.2, 0.87, -0.55 + k * 0.2), Color("c2255c"), Vector3.ZERO, 8))
-				p.append(K.cyl(0.085, 0.085, 0.04, v(0.55 + (k % 2) * 0.2, 0.97, -0.55 + k * 0.2), Color("f3ecdc"), Vector3.ZERO, 8))
+				p.append(K.cyl(0.1, 0.06, 0.1, v(0.55 + (k % 2) * 0.2, 0.83, -0.55 + k * 0.2), Models.CLAY, Vector3.ZERO, 8))
+				p.append(K.cyl(0.105, 0.105, 0.02, v(0.55 + (k % 2) * 0.2, 0.89, -0.55 + k * 0.2), Models.CLAY_D, Vector3.ZERO, 8))
 			# The hood on two corbels and the flue up the wall.
 			p.append(K.box(v(2.0, 0.45, 0.55), v(0, 2.05, -0.62), GRANITE[0]))
 			p.append(K.box(v(2.1, 0.1, 0.62), v(0, 1.8, -0.6), GRANITE_L))
 			p.append(K.box(v(0.8, 0.9, 0.42), v(0, 2.7, -0.7), GRANITE[1]))
 			for cx: float in [-0.92, 0.92]:
 				p.append(K.box(v(0.16, 1.05, 0.3), v(cx, 1.27, -0.7), GRANITE[3]))
-			# Strings of strawberries drying under the hood.
+			# Strings of chourizos smoking under the hood.
 			for k in 4:
-				p.append(K.sph(0.5, v(-0.6 + k * 0.4, 1.6, -0.5), Color("d63a3a") if k % 2 == 0 else Color("4f9a3a"), v(0.08, 0.24, 0.08)))
+				p.append(K.sph(0.5, v(-0.6 + k * 0.4, 1.6, -0.5), Color("8f2f2a") if k % 2 == 0 else Color("a33a30"), v(0.08, 0.24, 0.08)))
 			return p
 		"loom_frame":
 			# Play-test 7: the Loom in the Farmhouse's old cottage: a wooden floor
@@ -1217,21 +1232,21 @@ static func parts(id: String) -> Array:
 			for k in 3:
 				p.append(K.sph(0.5, v(-1.5 + k * 1.4, 0.2, -1.32), Color("6f9a4a"), v(0.6, 0.26, 0.14)))
 			return p
-		"jam_house":
-			# The Jam Cottage in Galician dress: granite, a tiled roof, a
-			# pink door and shutters, a copper pan of jam outside.
+		"caldo_house":
+			# The Caldo Pot in Galician dress: granite, a tiled roof, a
+			# green door and shutters, a copper pot of caldo outside.
 			var p: Array = [K.box(v(2.6, 0.14, 2.2), v(0, 0.07, 0), GRANITE_JOINT)]
 			p.append_array(granite_walls(2.4, 2.0, 1.5, 0.14, Vector3.ZERO, 71))
 			p.append(prism(2.38, 2.0, 0.85, v(0, 1.64, 0), GRANITE[1]))
 			p.append_array(gable_roof(2.9, 1.25, 1.64, 0.95, Vector3.ZERO, URALITA, URALITA_D, false, 3, GRANITE_L))
-			p.append(K.box(v(0.62, 1.1, 0.08), v(0.45, 0.69, 1.01), Color("d86a8e")))
+			p.append(K.box(v(0.62, 1.1, 0.08), v(0.45, 0.69, 1.01), Color("5d8f6c")))
 			p.append(K.box(v(0.8, 0.14, 0.12), v(0.45, 1.3, 1.02), GRANITE_L))
-			p.append_array(window(v(-0.55, 1.0, 1.0), 0.5, 0.46, false, 1.0, Color("d86a8e"), true))
-			p.append_array(window(v(1.2, 1.0, 0.1), 0.46, 0.44, true, 1.0, Color("d86a8e"), false))
+			p.append_array(window(v(-0.55, 1.0, 1.0), 0.5, 0.46, false, 1.0, Color("5d8f6c"), true))
+			p.append_array(window(v(1.2, 1.0, 0.1), 0.46, 0.44, true, 1.0, Color("5d8f6c"), false))
 			p.append(K.box(v(0.34, 0.9, 0.34), v(-0.7, 2.35, -0.3), GRANITE[2]))
 			p.append(K.box(v(0.42, 0.08, 0.42), v(-0.7, 2.84, -0.3), GRANITE_JOINT))
 			p.append(K.cyl(0.4, 0.32, 0.42, v(1.65, 0.21, 0.75), Color("c8743a"), Vector3.ZERO, 10))
-			p.append(K.cyl(0.35, 0.35, 0.04, v(1.65, 0.42, 0.75), Color("c2255c"), Vector3.ZERO, 10))
+			p.append(K.cyl(0.35, 0.35, 0.04, v(1.65, 0.42, 0.75), Color("86b060"), Vector3.ZERO, 10))
 			return p
 		# ------------------------------------------------------------ workshops
 		"sawmill":
@@ -1339,10 +1354,27 @@ static func parts(id: String) -> Array:
 			for y: float in [0.3, 0.58]:
 				p.append(K.box(v(1.3, 0.1, 0.08), v(0, y, 0), Models.WOOD))
 			return p
+		"pad_land":
+			# Play-test 23: a parcel for sale: a marco, a length of wire fence
+			# and the meadow behind it.
+			var p: Array = [K.box(v(1.5, 0.06, 0.9), v(0.1, 0.03, -0.35), Color("86ad52"))]
+			p.append_array(marco(v(-0.55, 0, 0.1), 0, 0.72))
+			p.append_array(stake(v(0.25, 0, 0.1), 1, 0.11, 0.8))
+			p.append_array(stake(v(0.85, 0, 0.1), 2, 0.11, 0.8))
+			for y: float in [0.3, 0.55, 0.8]:
+				p.append(K.box(v(1.4, 0.035, 0.035), v(0.15, y, 0.1), WIRE))
+			return p
+		"pad_marco":
+			# "Mover marcos": the boundary stone and the way it is pushed.
+			var p: Array = marco(v(-0.3, 0, 0), 0, 0.95)
+			p.append(K.box(v(0.5, 0.16, 0.16), v(0.45, 0.5, 0), Models.GOLD))
+			p.append(K.box(v(0.34, 0.16, 0.16), v(0.72, 0.6, 0), Models.GOLD, v(0, 0, -40)))
+			p.append(K.box(v(0.34, 0.16, 0.16), v(0.72, 0.4, 0), Models.GOLD, v(0, 0, 40)))
+			return p
 		"app_icon_barn":
-			# The red barn of boards the Old Barn was until play-test 22: the
-			# app's icon is drawn from it (devtools/render_icons.gd), and the
-			# icon keeps it.
+			# The red barn of boards the Old Barn was until play-test 22. The
+			# app's icon was drawn from it until play-test 24 (the icon is a
+			# picture of a hórreo now: devtools/render_icons.gd).
 			var p: Array = [K.box(v(5.2, 0.2, 3.8), v(0, 0.1, 0), STONE_D)]
 			for x: float in [-2.4, -0.8, 0.8, 2.4]:
 				for z: float in [-1.7, 1.7]:
@@ -1736,7 +1768,7 @@ static func parts(id: String) -> Array:
 		"icon_harvest":
 			# The harvester's badge (play-test 21: the sickle read as broken
 			# sticks, then as a question mark). A wicker basket heaped with what
-			# the fields give: carrots, a tomato and ears of wheat.
+			# the fields give: carrots, a tomato and ears of corn.
 			var wicker := Color("c98a4b")
 			var wicker_d := Color("9a6331")
 			var hv: Array = [
@@ -1752,11 +1784,11 @@ static func parts(id: String) -> Array:
 				# a tomato in front
 				K.sph(0.17, v(0.14, 0.56, 0.24), Color("e53935")),
 				K.sph(0.05, v(0.14, 0.72, 0.24), Color("2e7d32")),
-				# wheat ears standing up at the back right
-				K.cyl(0.015, 0.015, 0.55, v(0.22, 0.72, -0.1), Color("d9b44a"), v(0, 0, -12), 6),
-				K.cyl(0.015, 0.015, 0.5, v(0.3, 0.68, -0.02), Color("d9b44a"), v(0, 0, -24), 6),
-				K.sph(0.06, v(0.17, 1.0, -0.1), Color("f2c94c"), v(0.8, 2.2, 0.8)),
-				K.sph(0.06, v(0.42, 0.92, -0.02), Color("f2c94c"), v(0.8, 2.2, 0.8)),
+				# two cobs of corn standing up at the back right, in their husks
+				K.cap(0.085, 0.42, v(0.2, 0.74, -0.1), Color("f2c94c"), v(0, 0, -12)),
+				K.cap(0.08, 0.4, v(0.36, 0.68, -0.02), Color("f2c94c"), v(0, 0, -28)),
+				K.sph(0.1, v(0.17, 0.6, -0.1), Color("7ccf4a"), v(1.0, 1.5, 1.0), v(0, 0, -12)),
+				K.sph(0.095, v(0.29, 0.56, -0.02), Color("7ccf4a"), v(1.0, 1.5, 1.0), v(0, 0, -28)),
 			]
 			return hv
 		"up_scythe":
@@ -1840,8 +1872,8 @@ static func parts(id: String) -> Array:
 
 ## Play-test 4: a paper seed packet, the crop's colour on the front and a
 ## little picture of it. Lies flat in a stack, so it is thin.
-const SEED_COLOURS := {"carrot": Color("f28c28"), "wheat": Color("e9c46a"), "tomato": Color("e23b32"),
-	"pumpkin": Color("e8862a"), "strawberry": Color("e8506a")}
+const SEED_COLOURS := {"carrot": Color("f28c28"), "corn": Color("e9c46a"), "tomato": Color("e23b32"),
+	"potato": Color("c9a26b"), "kale": Color("5d9f6c")}
 
 
 ## The granite hut under thatch of the hut icons (seen from the front right).
@@ -1914,19 +1946,18 @@ static func seed_emblem(crop: String, at: Vector3, k: float) -> Array:
 			var root := K.cyl(0.032 * k, 0.0, 0.09 * k, at + v(0, -0.012 * k, 0), Models.ORANGE, v(0, 0, 0), 6)
 			root["s"] = v(1, 1, 0.3)          # (flat against the label)
 			return [root, K.box(v(0.05 * k, 0.022 * k, 0.012), at + v(0, 0.044 * k, 0), Models.GREEN_L)]
-		"wheat":
-			var out: Array = []
-			for x: float in [-0.035, 0.0, 0.035]:
-				out.append(K.box(v(0.02 * k, 0.1 * k, 0.012), at + v(x * k, 0, 0), Models.GOLD_D, v(0, 0, -x * 500.0)))
-			return out
-		"pumpkin":
-			return [K.sph(0.045 * k, at, Models.ORANGE, v(1.25, 0.95, 0.3)),
-				K.box(v(0.016 * k, 0.03 * k, 0.012), at + v(0, 0.05 * k, 0), Models.GREEN_L)]
+		"corn":
+			var cob := K.cyl(0.024 * k, 0.034 * k, 0.1 * k, at + v(0, 0.012 * k, 0), Models.GOLD, v(0, 0, 0), 6)
+			cob["s"] = v(1, 1, 0.3)
+			return [cob, K.box(v(0.062 * k, 0.03 * k, 0.012), at + v(0, -0.045 * k, 0), Models.GREEN_L)]
+		"potato":
+			return [K.sph(0.046 * k, at, Models.SPUD, v(1.3, 0.92, 0.3)),
+				K.box(v(0.012 * k, 0.012 * k, 0.012), at + v(-0.02 * k, 0.012 * k, 0.004), Models.DARK),
+				K.box(v(0.012 * k, 0.012 * k, 0.012), at + v(0.024 * k, -0.01 * k, 0.004), Models.DARK)]
 		"tomato":
 			return [K.sph(0.043 * k, at, Models.RED, v(1.1, 1.0, 0.3)),
 				K.box(v(0.04 * k, 0.016 * k, 0.012), at + v(0, 0.045 * k, 0), Models.GREEN_L)]
-		"strawberry":
-			var berry := K.cyl(0.04 * k, 0.0, 0.085 * k, at + v(0, -0.01 * k, 0), Color("e0314f"), v(0, 0, 0), 6)
-			berry["s"] = v(1, 1, 0.3)
-			return [berry, K.box(v(0.06 * k, 0.02 * k, 0.012), at + v(0, 0.042 * k, 0), Models.GREEN_L)]
+		"kale":
+			return [K.sph(0.05 * k, at + v(0, 0.008 * k, 0), Models.KALE, v(1.0, 1.1, 0.3)),
+				K.box(v(0.014 * k, 0.09 * k, 0.012), at + v(0, -0.012 * k, 0.004), Models.KALE_STEM)]
 	return [K.sph(0.03 * k, at, Models.WHITE, v(1.0, 0.6, 0.3))]

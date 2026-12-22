@@ -23,6 +23,7 @@ var _slow: float = 0.0
 var _roof: MeshInstance3D
 var _roof_hidden: bool = false
 var _roof_tween: Tween
+var _land: String = ""
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _ready() -> void:
 	add_child(_scaffold)
 	EventBus.unlocked.connect(_on_unlocked)
 	EventBus.appearance_changed.connect(_refresh_cosmetics)
+	# Play-test 23: the stand is as wide as the farm's land.
+	if group == &"stand":
+		EventBus.pads_changed.connect(_on_land)
+	_land = _land_key()
 	_show(level(), false)
 	_refresh_cosmetics()
 
@@ -98,6 +103,28 @@ func _process(delta: float) -> void:
 	_scaffold.visible = is_building()
 
 
+## The scaffold of the stage being built next (the node stays, and whoever
+## holds it: only its mesh is built again).
+func _rebuild_scaffold() -> void:
+	(_scaffold as MeshInstance3D).mesh = MeshKit.build(_scaffold_parts(), "")
+
+
+func _land_key() -> String:
+	return "%s %s" % [Land.owns(WEST_LAND), Land.owns(EAST_LAND)]
+
+
+## A wing's field was bought (or a save loaded): the stand is drawn again.
+func _on_land() -> void:
+	var key := _land_key()
+	if key == _land:
+		return
+	_land = key
+	_rebuild_scaffold()
+	var lv := _shown_level
+	_shown_level = -1
+	_show(lv if lv >= 0 else level(), false)
+
+
 func _on_unlocked(id: StringName) -> void:
 	var u: UnlockData = GameState.unlocks.get(id)
 	if u == null or u.stage_group != group:
@@ -105,6 +132,7 @@ func _on_unlocked(id: StringName) -> void:
 	_show(level(), is_inside_tree())
 	if not is_inside_tree():
 		return
+	_rebuild_scaffold()
 	_scaffold.visible = false
 	Fx.confetti(global_position + Vector3(0, 2.0, 0))
 	AudioManager.play("fanfare", 1.0, -2.0)
@@ -225,7 +253,7 @@ static func cosmetic_parts(g: StringName) -> Array:
 	var has := func(id: String) -> bool: return GameState.flags.has("cosmetic_" + id)
 	if g == &"farmhouse":
 		# (Play-test 22: no welcome mat any more: it lay on the path in front of
-		# the house, on its own until the Jam Room's door stood behind it. Home
+		# the house, on its own until the Caldo Room's door stood behind it. Home
 		# Sweet Home gives hearts; a farm that earned the mat keeps its flag.)
 		if has.call("weather_vane"):
 			# On a granite post at the garden's edge (the roof fades when you go in).
@@ -273,7 +301,9 @@ func _scaffold_parts() -> Array:
 	var top := 3.0
 	var parts: Array = []
 	var pole := Color("b8894f")
-	for x: float in [HALL_W - 0.3, HALL_E + 0.3]:
+	# (round the stage being built: play-test 23)
+	var next := level() + 1
+	for x: float in [hall_w(next) - 0.3, hall_e(next) + 0.3]:
 		for z: float in [-half.y, half.y]:
 			parts.append(MeshKit.cyl(0.06, 0.06, top, Vector3(x, top * 0.5, z), pole, Vector3.ZERO, 6))
 		parts.append(MeshKit.box(Vector3(0.08, 0.08, half.y * 2.0), Vector3(x, top, 0), pole))
@@ -359,16 +389,45 @@ const GLASS_PANE := Color("b6dbe9")
 const GLINT := Color("eef8fc")
 
 
+## Play-test 23: the stand stands on the farm's own land ("perhaps you need
+## to make the store space small and then reposition the elements as it grows
+## bigger"). On the home plot alone it is 15.7 m wide; the field on each side
+## (WEST_LAND, EAST_LAND) gives it that wing, and the roofed hall (the Farm
+## Shop and the Country Store) is built on both.
+const SMALL_X := 7.85
+const WEST_LAND := &"curro"
+const EAST_LAND := &"cortina"
+
+
+## The hall's west and east walls at a stage (as built now).
+static func hall_w(lv: int) -> float:
+	return HALL_W if lv >= 2 or Land.owns(WEST_LAND) else -SMALL_X
+
+
+static func hall_e(lv: int) -> float:
+	return HALL_E if lv >= 2 or Land.owns(EAST_LAND) else SMALL_X
+
+
 ## The wall segments around the hall with the doors left open:
 ## [centre (x, z), length, along x?, high?, side] (north and west walls are high).
-static func wall_segments() -> Array:
+## At `lv` (0 and 1: the open stand and the Farm Stall, as wide as the farm's
+## land lets them be; the roofed hall is always whole).
+static func wall_segments(lv: int = 3) -> Array:
 	var out: Array = []
-	var sides := {"n": [HALL_N, HALL_W, HALL_E, true], "s": [HALL_S, HALL_W, HALL_E, true],
-		"w": [HALL_W, HALL_N, HALL_S, false], "e": [HALL_E, HALL_N, HALL_S, false]}
+	var w := hall_w(lv)
+	var e := hall_e(lv)
+	var sides := {"n": [HALL_N, w, e, true], "s": [HALL_S, w, e, true],
+		"w": [w, HALL_N, HALL_S, false], "e": [e, HALL_N, HALL_S, false]}
 	for side: String in sides:
 		var d: Array = sides[side]
 		var cuts: Array = []
 		for door: Array in DOORS:
+			# (a wing not built yet has no door: nor has the side wall that
+			# stands in its place, along the neighbour's fence)
+			if door[0] == "w" and w > HALL_W or door[0] == "e" and e < HALL_E:
+				continue
+			if d[3] and (float(door[1]) < w or float(door[2]) > e):
+				continue
 			if door[0] == side:
 				cuts.append([door[1], door[2]])
 		cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -406,15 +465,18 @@ static func stand_parts(lv: int) -> Array:
 	p.append(K.box(Vector3(sign_w * 0.72, 0.1, 0.12), Vector3(0, sign_y + 0.28, door_z), Models.RED if lv < 3 else Models.GOLD))
 	p.append(K.box(Vector3(sign_w * 0.5, 0.08, 0.12), Vector3(0, sign_y + 0.08, door_z), Models.GREEN_D if lv < 3 else Models.CREAM))
 	p.append(K.box(Vector3(4.4, 0.12, 0.14), Vector3(0, sign_y - 0.15, door_z), Models.WOOD))
+	# (play-test 23: as wide as the farm's land, see hall_w)
+	var west := hall_w(lv)
+	var east := hall_e(lv)
 	if lv == 0:
 		# A roadside table: crates by the ends of the first row.
-		for x: float in [-11.6, 11.6]:
+		for x: float in [west + 0.8, east - 0.8]:
 			p.append(K.box(Vector3(0.6, 0.45, 0.5), Vector3(x, 0.23, 0.0), Models.WOOD))
 			p.append(K.box(Vector3(0.5, 0.4, 0.45), Vector3(x * 0.98, 0.65, 0.0), Models.WOOD_L, Vector3(0, 14, 0)))
 		return p
 	# A floor, so the hall reads as inside.
 	var floor_col := [Models.WOOD_L, Color("d9b98a"), Color("e9dcc0"), Color("e9dcc0")][lv] as Color
-	p.append(K.box(Vector3(HALL_E - HALL_W, 0.03, HALL_S - HALL_N), Vector3((HALL_E + HALL_W) * 0.5, 0.015, (HALL_S + HALL_N) * 0.5), floor_col))
+	p.append(K.box(Vector3(east - west, 0.03, HALL_S - HALL_N), Vector3((east + west) * 0.5, 0.015, (HALL_S + HALL_N) * 0.5), floor_col))
 	if lv == 3:
 		# Chequered tiles along the aisles.
 		var tz := HALL_N + 0.6
@@ -426,7 +488,7 @@ static func stand_parts(lv: int) -> Array:
 				tx += 1.2
 			tz += 0.6
 			row += 1
-	var segs := wall_segments()
+	var segs := wall_segments(lv)
 	if lv == 1:
 		# Farm Stall: a low rail fence all round with posts, lanterns at the corners.
 		for seg: Array in segs:
@@ -439,7 +501,7 @@ static func stand_parts(lv: int) -> Array:
 				var t := -half + float(seg[1]) * i / n
 				var at := Vector3(c.x + t, 0.5, c.y) if seg[2] else Vector3(c.x, 0.5, c.y + t)
 				p.append(K.box(Vector3(0.14, 1.0, 0.14), at, Models.WOOD_D))
-		for cx: float in [HALL_W, HALL_E]:
+		for cx: float in [west, east]:
 			for cz: float in [HALL_N, HALL_S]:
 				p.append(K.box(Vector3(0.2, 1.8, 0.2), Vector3(cx, 0.9, cz), Models.WOOD_D))
 				p.append(K.box(Vector3(0.26, 0.3, 0.26), Vector3(cx, 1.95, cz), Color("ffe58a")))
@@ -595,7 +657,7 @@ func _set_roof_hidden(on: bool) -> void:
 func _add_stand_bodies(lv: int) -> void:
 	if lv < 1:
 		return
-	for seg: Array in wall_segments():
+	for seg: Array in wall_segments(lv):
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -612,7 +674,7 @@ func _add_stand_bodies(lv: int) -> void:
 ## style "farmhouse") that changes its own roof and upper floor. A stage adds
 ## its part of the garden in front of the house: this node stands on the
 ## house's wall, +z out into the garden; the door is at DOOR_X.
-## Play-test 7: the house is a square and its front door is the Jam Room's
+## Play-test 7: the house is a square and its front door is the Caldo Room's
 ## east door, onto the yard. The porch is a strip along the east wall: +x runs
 ## north along the wall (to 2.8 m, short of the Bakehouse's east door), -x
 ## south (to -5.2 m, the farm's wall); the yard opens out past z 3.4.

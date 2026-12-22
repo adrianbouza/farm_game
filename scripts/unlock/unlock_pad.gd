@@ -249,7 +249,9 @@ static func _prop(kind: String, at: Vector3, yaw: float) -> Array:
 func affordability() -> float:
 	if data == null or data.money_cost <= 0:
 		return 1.0
-	return clampf(float(data.money_cost - GameState.remaining_cost(data) + GameState.money) / data.money_cost, 0.0, 1.0)
+	# (play-test 23: against the price asked now: a parcel is cheaper by its marcos)
+	var price := maxi(1, GameState.money_price(data))
+	return clampf(float(price - GameState.remaining_cost(data) + GameState.money) / price, 0.0, 1.0)
 
 
 func _refresh_labels() -> void:
@@ -323,11 +325,13 @@ static func icon_for(d: UnlockData) -> Texture2D:
 			return art.call("pad_" + animal)
 	if id.begins_with("stand_"):
 		return art.call("up_sign")
+	if d.kind == &"land":
+		return art.call("pad_land")
 	if id.begins_with("farmhouse_"):
 		return art.call("restore_farmhouse")
 	var named := {"seed_hut": "pad_seed_shed", "helper_hut": "up_hut", "stone_mill": "pad_mill", "house_kitchen": "pad_kitchen",
 		"bakery": "pad_bakery", "loading_bay": "pad_pickup", "delivery_van": "pad_van", "gate_woodlot": "log", "gate_quarry": "stone",
-		"sauce_kitchen": "sauce", "house_bakehouse": "bread", "jam_cottage": "jam", "house_jam_room": "jam", "hay_baler": "hay",
+		"sauce_kitchen": "sauce", "house_bakehouse": "bread", "caldo_pot": "caldo", "house_caldo_room": "caldo", "hay_baler": "hay",
 		"dairy": "cheese", "loom": "cloth"}
 	if named.has(id):
 		var t: Texture2D = art.call(named[id])
@@ -402,7 +406,7 @@ func paid_fraction() -> float:
 	var paid := 0.0
 	if data.money_cost > 0:
 		parts += 1.0
-		paid += 1.0 - float(GameState.remaining_cost(data)) / data.money_cost
+		paid += 1.0 - float(GameState.remaining_cost(data)) / maxi(1, GameState.money_price(data))
 	if data.heart_cost > 0:
 		parts += 1.0
 		paid += 1.0 - float(GameState.remaining_hearts(data)) / data.heart_cost
@@ -485,7 +489,7 @@ func _drain_hearts(delta: float) -> void:
 func _info() -> Dictionary:
 	var rows: Array = []
 	if data.money_cost > 0:
-		rows.append(Tappable.bar("Price", data.money_cost - GameState.remaining_cost(data), data.money_cost, UiKit.item_icon(&"cash")))
+		rows.append(Tappable.bar("Price", GameState.money_price(data) - GameState.remaining_cost(data), GameState.money_price(data), UiKit.item_icon(&"cash")))
 	if data.heart_cost > 0:
 		rows.append(Tappable.bar("Hearts", data.heart_cost - GameState.remaining_hearts(data), data.heart_cost, UiKit.item_icon(&"heart")))
 	for key in data.material_costs:

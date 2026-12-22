@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 15
+const SAVE_VERSION := 17
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -93,7 +93,7 @@ const BASE_STATS := {
 	"bicycle": 0.0,
 	"mill_speed_mult": 1.0,
 	# Play-test 4: every workshop's own speed (its upgrade adds 25% a level).
-	"sauce_kitchen_speed_mult": 1.0, "bakery_speed_mult": 1.0, "jam_cottage_speed_mult": 1.0,
+	"sauce_kitchen_speed_mult": 1.0, "bakery_speed_mult": 1.0, "caldo_pot_speed_mult": 1.0,
 	"sawmill_speed_mult": 1.0, "kiln_speed_mult": 1.0, "well_speed_mult": 1.0, "hay_baler_speed_mult": 1.0,
 	"dairy_speed_mult": 1.0, "loom_speed_mult": 1.0,
 	# ---- v4

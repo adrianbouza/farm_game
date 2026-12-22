@@ -85,7 +85,7 @@ func _stone_farm() -> void:
 	t.check(before != null and before.is_visible_in_tree() and before.get_aabb().size.y > 1.0 and before.get_aabb().size.y < 2.6 and mill0 != null,
 		"before the Workers Hut and the Stone Mill are paid for, their ruins lie there, one corner standing (%.1f m)" % (before.get_aabb().size.y if before != null else 0.0))
 	t.check(not seed.is_standing() and seed.get_node_or_null("Before") != null, "the seed counter stands in the old seed store's ruin")
-	for id: StringName in [&"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"stone_mill"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"seed_hut", &"helper_hut", &"stone_mill"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)

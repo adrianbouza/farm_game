@@ -156,7 +156,7 @@ func _pads() -> void:
 	print("\n[play-test 18] roomier tiles; drop zones are a painted outline")
 	await t._fresh(1.0)
 	GameState.unlock(&"block_1")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	await t._sim(0.6)
 	t.check(PadTile.SIDE >= PadTile.CONTENT + 0.2 and PadTile.SIDE <= 2.0, "a tile is a little bigger than what is printed on it (%.2f m for %.2f)" % [PadTile.SIDE, PadTile.CONTENT])
 	var checked := 0
@@ -183,6 +183,14 @@ func _pads() -> void:
 		var cap_icon := tile.find_child("CaptionIcon", true, false) as Sprite3D
 		var cap_w := float(cap.text.length()) * 32.0 * cap.pixel_size + (line_h * 1.3 if cap_icon != null and cap_icon.visible else 0.0)
 		var bottom := cap_down + line_h * 0.36 + cap_w * 0.5
+		if tile.caption_lines() == 2:
+			# (play-test 24: what a pad waits for, on two lines: the label's
+			# place is the middle of the two, and each line has its own width)
+			var rows := cap.text.split("\n")
+			var pitch := PadTile.WRAP_PITCH * cap.pixel_size
+			bottom = maxf(cap_down - pitch * 0.5 + line_h * 0.36 + rows[0].length() * 16.0 * cap.pixel_size,
+				cap_down + pitch * 0.5 + line_h * 0.36 + rows[1].length() * 16.0 * cap.pixel_size)
+			cap_down -= pitch * 0.5
 		if top > half_diag - 0.08 or bottom > half_diag - 0.08 or icon_up - icon_h * 0.4 < -(cap_down - line_h * 0.4):
 			tight.append("%s: top %.2f, bottom %.2f of %.2f" % [tile.get_parent().get_parent().name, top, bottom, half_diag])
 	t.check(checked >= 3 and tight.is_empty(), "the icon and the price keep clear of the rim (%d tiles) %s" % [checked, tight])

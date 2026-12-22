@@ -29,24 +29,24 @@ func _set_upgrade(id: StringName, level: int) -> void:
 func _recipes() -> void:
 	print("\n[play-test 6] the Bakery's recipes are bought at the Bakery")
 	await t._fresh(1.0)
-	t.check(not GameState.unlocks.has(&"bakery_pie") and not GameState.unlocks.has(&"bakery_cake"), "no recipe pads any more")
-	var pie: UpgradeData = GameState.upgrade_defs.get(&"pie_recipe")
+	t.check(not GameState.unlocks.has(&"bakery_empanada") and not GameState.unlocks.has(&"bakery_cake"), "no recipe pads any more")
+	var empanada: UpgradeData = GameState.upgrade_defs.get(&"empanada_recipe")
 	var cake: UpgradeData = GameState.upgrade_defs.get(&"cake_recipe")
-	t.check(pie != null and cake != null and pie.tab == "Bakery" and cake.tab == "Bakery" and pie.max_level == 1 and cake.max_level == 1,
-		"the pie and cake recipes are one-level upgrades on the Bakery's tab")
-	t.check((GameState.unlocks[&"pie_shelf"] as UnlockData).requires_upgrade.has("pie_recipe")
+	t.check(empanada != null and cake != null and empanada.tab == "Bakery" and cake.tab == "Bakery" and empanada.max_level == 1 and cake.max_level == 1,
+		"the empanada and cake recipes are one-level upgrades on the Bakery's tab")
+	t.check((GameState.unlocks[&"empanada_shelf"] as UnlockData).requires_upgrade.has("empanada_recipe")
 		and (GameState.unlocks[&"cake_shelf"] as UnlockData).requires_upgrade.has("cake_recipe"), "each shelf waits for its recipe")
-	for id: StringName in [&"seeds_pumpkin", &"house_bakehouse", &"bakery"]:
+	for id: StringName in [&"seeds_potato", &"house_bakehouse", &"bakery"]:
 		GameState.unlock(id)
 	await t._sim(0.3)
 	var oven := t._node("World/Buildings/Bakery") as ProcessingBuilding
-	t.check(oven.recipe_active(0) and not oven.recipe_active(1) and not oven.recipe_active(2) and not (oven.outputs[&"pie"] as Node3D).visible,
+	t.check(oven.recipe_active(0) and not oven.recipe_active(1) and not oven.recipe_active(2) and not (oven.outputs[&"empanada"] as Node3D).visible,
 		"a new Bakery bakes bread only")
-	t.check(GameState.upgrade_available(pie) and not GameState.upgrade_available(cake), "the pie recipe is on sale; the cake waits for the hens and the cows")
-	_set_upgrade(&"pie_recipe", 1)
+	t.check(GameState.upgrade_available(empanada) and not GameState.upgrade_available(cake), "the empanada recipe is on sale; the cake waits for the hens and the cows")
+	_set_upgrade(&"empanada_recipe", 1)
 	await t._sim(0.2)
-	t.check(oven.recipe_active(1) and (oven.outputs[&"pie"] as Node3D).visible and (oven.trays[&"pumpkin"] as Node3D).visible,
-		"with the recipe learnt the pie's tray and table appear")
+	t.check(oven.recipe_active(1) and (oven.outputs[&"empanada"] as Node3D).visible and (oven.trays[&"potato"] as Node3D).visible,
+		"with the recipe learnt the empanada's tray and table appear")
 	GameState.unlock(&"chicken_pen")
 	GameState.unlock(&"cow_pen")
 	t.check(GameState.upgrade_available(cake), "with hens and cows the cake recipe is on sale")
@@ -170,11 +170,11 @@ func _farmhouse() -> void:
 	var pre := func(id: StringName) -> Array: return Array((GameState.unlocks[id] as UnlockData).prerequisites)
 	t.check(pre.call(&"sauce_kitchen").has(&"house_kitchen") and pre.call(&"bakery").has(&"house_bakehouse"),
 		"the Sauce Kitchen needs the Farmhouse Kitchen first, the Bakery the Bakehouse")
-	t.check(pre.call(&"house_kitchen").has(&"seeds_tomato") and pre.call(&"house_bakehouse").has(&"seeds_pumpkin"), "each wing comes with its crop")
+	t.check(pre.call(&"house_kitchen").has(&"seeds_tomato") and pre.call(&"house_bakehouse").has(&"seeds_potato"), "each wing comes with its crop")
 	# The wing's pad is its own ground.
 	var kpad := t._node("World/Pads/Pad_house_kitchen") as Node3D
 	t.check(kitchen.contains(kpad.global_position), "the Kitchen's pad lies where it will stand")
-	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"seeds_pumpkin", &"house_bakehouse"]:
+	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"seeds_potato", &"house_bakehouse"]:
 		GameState.unlock(id)
 	await t._sim(1.0)
 	t.check(kitchen.is_visible_in_tree() and bake.is_visible_in_tree(), "built, the wings rise")
@@ -217,14 +217,14 @@ func _rubble() -> void:
 func _migration() -> void:
 	print("\n[play-test 6] version 10 saves")
 	var data := {"version": 10, "money": 100, "hearts": 0,
-		"unlocked": ["block_2", "seeds_tomato", "sauce_kitchen", "seeds_pumpkin", "bakery", "bakery_pie"],
+		"unlocked": ["block_2", "seeds_tomato", "sauce_kitchen", "seeds_potato", "bakery", "bakery_empanada"],
 		"partial_payments": {"bakery_cake": 700},
 		"upgrades": {"bigger_hut": 4}, "goals_done": ["unlock_bakery_cake"], "flags": {}}
 	var out := SaveManager.migrate(data)
 	var owned: Array = out["unlocked"]
 	var ups: Dictionary = out["upgrades"]
 	t.check(int(out["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION >= 11, "a version 10 save becomes version 11 or later")
-	t.check(not owned.has("bakery_pie") and int(ups.get("pie_recipe", 0)) == 1 and not ups.has("cake_recipe"), "a learnt pie recipe becomes the Bakery's upgrade")
+	t.check(not owned.has("bakery_empanada") and int(ups.get("empanada_recipe", 0)) == 1 and not ups.has("cake_recipe"), "a learnt empanada recipe becomes the Bakery's upgrade")
 	t.check(int(out["money"]) == 800 and not (out["partial_payments"] as Dictionary).has("bakery_cake"), "what was paid on the cake pad is paid back")
 	t.check(owned.has("house_kitchen") and owned.has("house_bakehouse"), "a farm with the range and the oven has the wings they stand in")
 	t.check((out["goals_done"] as Array).has("upgrade_cake_recipe"), "the journal's cake goal keeps its tick")

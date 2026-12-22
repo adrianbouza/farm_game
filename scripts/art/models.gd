@@ -15,6 +15,18 @@ const GOLD_D := Color("d9a62e")
 const RED := Color("e23b32")
 const PUMPKIN := Color("f5a623")
 const PUMPKIN_D := Color("e08a12")
+## Play-test 24: corn, potatoes and kale ("berzas") grow here, as they do on
+## the neighbour's fields: a potato's skin, kale's blue-green, a clay pot.
+const SPUD := Color("c9a26b")
+const SPUD_D := Color("a9824f")
+const KALE := Color("4f8f5f")
+const KALE_L := Color("6aa873")
+const KALE_D := Color("3f7a52")
+const KALE_STEM := Color("c3d1a0")
+const CRUST := Color("e8bd77")
+const CRUST_D := Color("c98f4a")
+const CLAY := Color("b5653a")
+const CLAY_D := Color("8f4a28")
 const CREAM := Color("f4ecd8")
 const TAN := Color("d2a679")
 const GREY := Color("9a9a9a")
@@ -63,15 +75,16 @@ static func parts(id: String) -> Array:
 				K.sph(0.06, v(0.3, 0.13, 0.07), GREEN_L, v(1.5, 0.6, 0.6), v(0, -25, 0)),
 				K.sph(0.06, v(0.3, 0.13, -0.07), GREEN_L, v(1.5, 0.6, 0.6), v(0, 25, 0)),
 			]
-		"item_wheat":
+		"item_corn":
+			# A cob lying on its side, the husk peeled back from the kernels.
 			return [
-				K.cyl(0.035, 0.035, 0.5, v(-0.03, 0.045, -0.07), GOLD_D, v(0, 0, 90), 6),
-				K.cyl(0.035, 0.035, 0.5, v(-0.03, 0.045, 0.07), GOLD_D, v(0, 0, 90), 6),
-				K.cyl(0.035, 0.035, 0.5, v(-0.03, 0.11, 0), GOLD_D, v(0, 0, 90), 6),
-				K.sph(0.06, v(0.26, 0.05, -0.08), GOLD, v(2.0, 0.85, 0.85)),
-				K.sph(0.06, v(0.26, 0.05, 0.08), GOLD, v(2.0, 0.85, 0.85)),
-				K.sph(0.06, v(0.28, 0.12, 0), GOLD, v(2.0, 0.85, 0.85)),
-				K.box(v(0.07, 0.17, 0.24), v(-0.08, 0.08, 0), WOOD_D),
+				K.cap(0.085, 0.42, v(0.05, 0.09, 0), GOLD, v(0, 0, 90)),
+				K.cyl(0.088, 0.088, 0.022, v(0.02, 0.09, 0), GOLD_D, v(0, 0, 90), 10),
+				K.cyl(0.086, 0.086, 0.022, v(0.12, 0.09, 0), GOLD_D, v(0, 0, 90), 10),
+				K.sph(0.095, v(-0.14, 0.09, 0), GREEN_L, v(1.7, 0.95, 1.05)),
+				K.sph(0.07, v(-0.1, 0.14, 0.06), GREEN, v(2.3, 0.45, 0.8), v(0, -16, 10)),
+				K.sph(0.07, v(-0.1, 0.14, -0.06), GREEN, v(2.3, 0.45, 0.8), v(0, 16, 10)),
+				K.cyl(0.028, 0.034, 0.08, v(-0.31, 0.09, 0), GREEN_D, v(0, 0, 90), 6),
 			]
 		"item_tomato":
 			return [
@@ -79,21 +92,29 @@ static func parts(id: String) -> Array:
 				K.cyl(0.08, 0.08, 0.03, v(0, 0.295, 0), GREEN, v(0, 0, 0), 5),
 				K.cyl(0.015, 0.02, 0.07, v(0, 0.33, 0), GREEN_D, v(0, 0, 0), 5),
 			]
-		"item_pumpkin":
+		"item_potato":
+			# Three potatoes in a heap, earth still in their eyes.
 			return [
-				K.sph(0.25, v(0, 0.19, 0), PUMPKIN, v(1, 0.76, 1)),
-				K.sph(0.25, v(0, 0.19, 0), PUMPKIN_D, v(0.55, 0.79, 1.03)),
-				K.sph(0.25, v(0, 0.19, 0), PUMPKIN_D, v(1.03, 0.79, 0.55)),
-				K.cyl(0.03, 0.05, 0.1, v(0, 0.41, 0), GREEN_D, v(0, 0, 8), 6),
+				K.sph(0.15, v(-0.1, 0.11, 0.05), SPUD, v(1.25, 0.74, 0.95), v(0, 20, 0)),
+				K.sph(0.14, v(0.13, 0.1, -0.04), SPUD_D, v(1.2, 0.72, 0.9), v(0, -35, 0)),
+				K.sph(0.13, v(0.02, 0.25, 0.01), SPUD, v(1.2, 0.74, 0.92), v(0, 70, 8)),
+				K.sph_low(0.02, v(-0.14, 0.215, 0.08), DARK, v(1, 0.4, 1)),
+				K.sph_low(0.02, v(0.06, 0.342, 0.03), DARK, v(1, 0.4, 1)),
+				K.sph_low(0.018, v(-0.03, 0.335, -0.04), DARK, v(1, 0.4, 1)),
+				K.sph_low(0.018, v(0.18, 0.195, -0.02), DARK, v(1, 0.4, 1)),
 			]
-		"item_strawberry":
+		"item_kale":
+			# A bunch of kale ("berzas"): three big leaves fanned out, a pale rib
+			# down each, their stems tied.
 			return [
-				K.cyl(0.21, 0.16, 0.13, v(0, 0.065, 0), WOOD_L, v(0, 0, 0), 8),
-				K.sph(0.085, v(0.08, 0.17, 0.07), RED),
-				K.sph(0.085, v(-0.08, 0.17, 0.06), RED),
-				K.sph(0.085, v(0.0, 0.17, -0.09), RED),
-				K.sph(0.08, v(0.0, 0.24, 0.01), RED),
-				K.cyl(0.04, 0.04, 0.02, v(0, 0.32, 0.01), GREEN, v(0, 0, 0), 5),
+				K.cyl(0.05, 0.035, 0.2, v(-0.19, 0.07, 0), KALE_STEM, v(0, 0, 90), 6),
+				K.cyl(0.058, 0.058, 0.035, v(-0.15, 0.07, 0), STRAW, v(0, 0, 90), 6),
+				K.sph(0.13, v(0.05, 0.07, 0.13), KALE_D, v(1.5, 0.4, 0.8), v(0, -32, 0)),
+				K.sph(0.13, v(0.05, 0.07, -0.13), KALE, v(1.5, 0.4, 0.8), v(0, 32, 0)),
+				K.sph(0.14, v(0.1, 0.11, 0), KALE_L, v(1.6, 0.4, 0.85)),
+				K.box(v(0.3, 0.012, 0.022), v(0.07, 0.168, 0), KALE_STEM),
+				K.box(v(0.24, 0.012, 0.02), v(0.04, 0.124, 0.125), KALE_STEM, v(0, -32, 0)),
+				K.box(v(0.24, 0.012, 0.02), v(0.04, 0.124, -0.125), KALE_STEM, v(0, 32, 0)),
 			]
 		"item_flour":
 			return [
@@ -114,17 +135,24 @@ static func parts(id: String) -> Array:
 				K.box(v(0.03, 0.03, 0.15), v(0.0, 0.235, 0), Color("f0cf98"), v(0, 20, 0)),
 				K.box(v(0.03, 0.03, 0.15), v(0.1, 0.235, 0), Color("f0cf98"), v(0, 20, 0)),
 			]
-		"item_pie":
+		"item_empanada":
+			# A round empanada: a closed golden crust, crimped at the rim, pastry
+			# strips crossed on its lid.
 			return [
-				K.cyl(0.24, 0.19, 0.1, v(0, 0.05, 0), Color("e2b475"), v(0, 0, 0), 12),
-				K.cyl(0.19, 0.19, 0.03, v(0, 0.105, 0), PUMPKIN_D, v(0, 0, 0), 12),
-				K.sph(0.04, v(0, 0.13, 0), CREAM, v(1, 0.7, 1)),
+				K.cyl(0.23, 0.25, 0.07, v(0, 0.035, 0), CRUST_D, v(0, 0, 0), 12),
+				K.cyl(0.17, 0.235, 0.045, v(0, 0.092, 0), CRUST, v(0, 0, 0), 12),
+				K.box(v(0.26, 0.014, 0.032), v(0, 0.119, 0), CRUST_D, v(0, 45, 0)),
+				K.box(v(0.26, 0.014, 0.032), v(0, 0.123, 0), CRUST_D, v(0, -45, 0)),
+				K.sph(0.03, v(0, 0.13, 0), CRUST, v(1, 0.6, 1)),
 			]
-		"item_jam":
+		"item_caldo":
+			# Caldo in a clay pot ("cunca"): green broth, a piece of potato, kale.
 			return [
-				K.cyl(0.11, 0.11, 0.17, v(0, 0.085, 0), Color("c2255c"), v(0, 0, 0), 10),
-				K.cyl(0.13, 0.13, 0.05, v(0, 0.195, 0), WHITE, v(0, 0, 0), 10),
-				K.cyl(0.09, 0.09, 0.02, v(0, 0.23, 0), RED, v(0, 0, 0), 10),
+				K.cyl(0.125, 0.085, 0.15, v(0, 0.075, 0), CLAY, v(0, 0, 0), 10),
+				K.cyl(0.135, 0.135, 0.03, v(0, 0.16, 0), CLAY_D, v(0, 0, 0), 10),
+				K.cyl(0.112, 0.112, 0.02, v(0, 0.172, 0), Color("86b060"), v(0, 0, 0), 10),
+				K.sph_low(0.034, v(0.035, 0.185, 0.025), CREAM, v(1.2, 0.5, 1)),
+				K.sph_low(0.036, v(-0.04, 0.185, -0.02), KALE, v(1.3, 0.4, 1)),
 			]
 		"item_cash":
 			return [
@@ -146,20 +174,35 @@ static func parts(id: String) -> Array:
 				K.sph(0.08, v(-0.13, 0.35, -0.03), GREEN_L, v(0.7, 2.2, 0.7), v(0, 0, 28)),
 				K.sph(0.07, v(0.02, 0.33, 0.13), GREEN, v(0.7, 2.0, 0.7), v(28, 0, 0)),
 			]
-		"crop_wheat":
-			return [
-				K.cyl(0.02, 0.025, 0.6, v(0, 0.3, 0), GOLD_D, v(0, 0, 0), 5),
-				K.cyl(0.02, 0.025, 0.55, v(0.13, 0.27, 0.04), GOLD_D, v(0, 0, -12), 5),
-				K.cyl(0.02, 0.025, 0.55, v(-0.13, 0.27, -0.04), GOLD_D, v(0, 0, 12), 5),
-				K.sph(0.075, v(0, 0.72, 0), GOLD, v(0.85, 2.3, 0.85)),
-				K.sph(0.07, v(0.2, 0.64, 0.05), GOLD, v(0.85, 2.2, 0.85), v(0, 0, -14)),
-				K.sph(0.07, v(-0.2, 0.64, -0.05), GOLD, v(0.85, 2.2, 0.85), v(0, 0, 14)),
-				K.sph(0.06, v(0.1, 0.2, 0.1), GOLD_D, v(0.5, 2.0, 0.5), v(20, 0, -30)),
-			]
+		"crop_corn":
+			# Play-test 24: maize ("millo"): a tall stalk, long leaves arching out
+			# all round it, a tassel on top and two cobs showing their gold.
+			var cp: Array = [K.cyl(0.026, 0.04, 1.0, v(0, 0.5, 0), GREEN_D, v(0, 0, 0), 6)]
+			var li := 0
+			for leaf: Array in [[0.2, 200.0, 1.0], [0.38, 320.0, 0.95], [0.55, 80.0, 0.88], [0.72, 230.0, 0.75], [0.88, 350.0, 0.6]]:
+				var la := deg_to_rad(leaf[1])
+				var ld := v(cos(la), 0, sin(la))
+				var lk: float = leaf[2]
+				var lc := GREEN if li % 2 == 0 else GREEN_L
+				cp.append(K.sph_low(0.15 * lk, v(0, leaf[0] + 0.05 * lk, 0) + ld * 0.17 * lk, lc, v(1.5, 0.16, 0.42), v(0, -leaf[1], 24)))
+				cp.append(K.sph_low(0.12 * lk, v(0, leaf[0] + 0.05 * lk, 0) + ld * 0.42 * lk, lc, v(1.4, 0.15, 0.36), v(0, -leaf[1], -26)))
+				li += 1
+			cp.append(K.sph_low(0.045, v(0, 1.07, 0), STRAW, v(0.9, 2.4, 0.9)))
+			cp.append(K.sph_low(0.032, v(0.07, 1.04, 0.02), STRAW, v(0.8, 1.9, 0.8), v(0, 0, -30)))
+			cp.append(K.sph_low(0.032, v(-0.07, 1.04, -0.02), STRAW, v(0.8, 1.9, 0.8), v(0, 0, 30)))
+			# The cobs, on the camera side: kernels out of the husk, silk at the tip.
+			for cob: Array in [[0.1, 0.5, 0.1, -24.0], [-0.07, 0.7, 0.11, 20.0]]:
+				var cpos := v(cob[0], cob[1], cob[2])
+				var tilt: float = cob[3]
+				var up := v(-sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt)), 0)
+				cp.append(K.cap(0.062, 0.27, cpos, GOLD, v(0, 0, tilt)))
+				cp.append(K.sph_low(0.075, cpos - up * 0.08, GREEN_L, v(1.0, 1.5, 1.0), v(0, 0, tilt)))
+				cp.append(K.sph_low(0.026, cpos + up * 0.15, Color("a8743a"), v(1, 1.5, 1), v(0, 0, tilt)))
+			return cp
 		"crop_tomato":
 			# Play-test 3: a tall vine tied to a cane, leaves up the stem and
 			# round red tomatoes hanging in small trusses. Narrow and tall, so it
-			# never reads like the low, wide strawberry rosette.
+			# never reads like the low, wide kale rosette.
 			var tp: Array = [
 				K.cyl(0.022, 0.028, 1.12, v(0, 0.56, 0), WOOD_D, v(0, 0, 0), 6),
 				K.cyl(0.03, 0.03, 0.025, v(0, 0.98, 0), STRAW, v(0, 0, 0), 6),
@@ -184,47 +227,41 @@ static func parts(id: String) -> Array:
 				tp.append(K.sph_low(fr, fp, RED, v(1, 0.9, 1), v(0, 0, 0), 8))
 				tp.append(K.cyl(fr * 0.55, fr * 0.55, 0.012, fp + v(0, fr * 0.88, 0), GREEN_D, v(0, 0, 0), 5))
 			return tp
-		"crop_pumpkin":
-			return [
-				K.sph(0.33, v(0, 0.25, 0), PUMPKIN, v(1, 0.76, 1)),
-				K.sph(0.33, v(0, 0.25, 0), PUMPKIN_D, v(0.55, 0.79, 1.03)),
-				K.sph(0.33, v(0, 0.25, 0), PUMPKIN_D, v(1.03, 0.79, 0.55)),
-				K.cyl(0.035, 0.06, 0.13, v(0, 0.54, 0), GREEN_D, v(0, 0, 10), 6),
-				K.sph(0.15, v(0.32, 0.04, 0.22), GREEN, v(1, 0.2, 0.8)),
-			]
-		"crop_strawberry":
-			# Play-test 3: a low, wide rosette of three-part leaves, small
-			# heart-shaped berries (pointed tip down, green cap) lying at its edge
-			# and white flowers with yellow middles on top. Never taller than a hand.
-			var sp: Array = [K.sph(0.13, v(0, 0.06, 0), GREEN_D, v(1.4, 0.45, 1.4))]
+		"crop_potato":
+			# Play-test 24: a potato plant ("patacas"): a low dark bush, white
+			# flowers on top and potatoes showing in the earth at its foot.
+			var pp: Array = [K.sph_low(0.2, v(0, 0.22, 0), GREEN_D, v(1.2, 0.9, 1.2))]
 			for i in 6:
-				var a := deg_to_rad(i * 60.0 + 15.0)
-				var dir := v(cos(a), 0, sin(a))
-				var yaw := -rad_to_deg(a)
-				# A stalk and three round leaflets fanning out at its tip.
-				sp.append(K.cyl(0.012, 0.014, 0.2, dir * 0.1 + v(0, 0.1, 0), GREEN_D, v(0, yaw, -55.0), 4))
-				for k: float in [-1.0, 0.0, 1.0]:
-					var la := a + k * 0.5
-					var lp := dir * 0.2 + v(cos(la), 0, sin(la)) * 0.075 + v(0, 0.15 - absf(k) * 0.02, 0)
-					sp.append(K.sph_low(0.075, lp, GREEN if (i + int(k)) % 2 == 0 else GREEN_L, v(1.25, 0.32, 1.0), v(0, -rad_to_deg(la), 0)))
-			# Berries: a cone, wide at the cap, with a rounded top and a leafy green cap.
-			# On the camera side, resting on the leaves so they show.
-			for b: Array in [[0.27, 0.17, 0.17, 20.0], [0.08, 0.17, 0.31, -15.0], [0.31, 0.16, -0.06, 10.0], [-0.15, 0.16, 0.27, -25.0], [0.18, 0.2, 0.05, 5.0]]:
-				var bp := v(b[0], b[1], b[2])
-				var tilt: float = b[3]
-				sp.append(K.cyl(0.066, 0.014, 0.13, bp, RED, v(tilt, 0, tilt * 0.5), 7))
-				sp.append(K.sph_low(0.065, bp + v(0, 0.05, 0), RED, v(1, 0.55, 1), v(0, 0, 0), 8))
-				sp.append(K.cyl(0.045, 0.058, 0.016, bp + v(0, 0.083, 0), GREEN_D, v(tilt, 0, tilt * 0.5), 6))
-				sp.append(K.sph_low(0.009, bp + v(0.035, 0.01, 0.05), GOLD, v(1, 1, 1), v(0, 0, 0), 4))
-				sp.append(K.sph_low(0.009, bp + v(-0.025, -0.025, 0.045), GOLD, v(1, 1, 1), v(0, 0, 0), 4))
-			# Two white flowers with yellow middles.
-			for f: Array in [[-0.05, 0.22, 0.06], [0.14, 0.2, -0.16]]:
+				var pa := deg_to_rad(i * 60.0 + 10.0)
+				var pd := v(cos(pa), 0, sin(pa))
+				pp.append(K.sph_low(0.13, pd * 0.21 + v(0, 0.19 + (i % 2) * 0.07, 0), GREEN if i % 2 == 0 else GREEN_D, v(1.3, 0.55, 1.0), v(0, -rad_to_deg(pa), 18)))
+			pp.append(K.sph_low(0.12, v(0.02, 0.4, 0.02), GREEN, v(1.2, 0.6, 1.1)))
+			for f: Array in [[0.12, 0.44, 0.12], [-0.15, 0.38, 0.14], [0.0, 0.48, -0.08]]:
 				var fp := v(f[0], f[1], f[2])
-				for p in 5:
-					var pa := deg_to_rad(p * 72.0)
-					sp.append(K.sph_low(0.032, fp + v(cos(pa), 0, sin(pa)) * 0.035, WHITE, v(1, 0.35, 1)))
-				sp.append(K.sph_low(0.022, fp + v(0, 0.012, 0), GOLD, v(1, 0.6, 1)))
-			return sp
+				for petal in 5:
+					var ta := deg_to_rad(petal * 72.0)
+					pp.append(K.sph_low(0.034, fp + v(cos(ta), 0, sin(ta)) * 0.038, WHITE, v(1, 0.35, 1)))
+				pp.append(K.sph_low(0.024, fp + v(0, 0.012, 0), GOLD, v(1, 0.6, 1)))
+			# Potatoes at its foot, on the camera side.
+			for tb: Array in [[0.31, 0.05, 0.2, 0.095], [0.1, 0.045, 0.36, 0.085], [0.38, 0.04, -0.04, 0.075]]:
+				pp.append(K.sph_low(tb[3], v(tb[0], tb[1], tb[2]), SPUD if tb[3] > 0.08 else SPUD_D, v(1.25, 0.75, 0.95), v(0, tb[0] * 200.0, 0), 8))
+			return pp
+		"crop_kale":
+			# Play-test 24: kale ("berzas") on its tall bare stalk, as it stands by
+			# every Galician house: big leaves all round the top, the young ones
+			# upright in the middle.
+			var kp: Array = [K.cyl(0.035, 0.05, 0.62, v(0, 0.31, 0), KALE_STEM, v(0, 0, 0), 6)]
+			for i in 7:
+				var ka := deg_to_rad(i * 51.4 + 12.0)
+				var kd := v(cos(ka), 0, sin(ka))
+				var droop := 16.0 - (i % 2) * 30.0
+				kp.append(K.sph_low(0.2, v(0, 0.66 + (0.03 if i % 2 == 0 else -0.03), 0) + kd * 0.22, [KALE, KALE_L, KALE_D][i % 3] as Color, v(1.45, 0.2, 0.95), v(0, -rad_to_deg(ka), droop)))
+			for i in 4:
+				var ha := deg_to_rad(i * 90.0 + 40.0)
+				var hd := v(cos(ha), 0, sin(ha))
+				kp.append(K.sph_low(0.14, v(0, 0.8, 0) + hd * 0.09, KALE_L if i % 2 == 0 else KALE, v(1.0, 0.3, 0.8), v(0, -rad_to_deg(ha), 55)))
+			kp.append(K.sph_low(0.09, v(0, 0.88, 0), KALE_L, v(1, 1.1, 1)))
+			return kp
 		"crop_sprout_tomato":
 			# Play-test 3: a seedling already tied to its cane.
 			return [
@@ -234,13 +271,14 @@ static func parts(id: String) -> Array:
 				K.sph(0.06, v(-0.07, 0.15, 0.02), GREEN_L, v(1.5, 0.4, 0.8), v(0, 0, -25)),
 				K.sph(0.045, v(0.02, 0.22, 0.05), GREEN, v(1.2, 0.5, 1.2)),
 			]
-		"crop_sprout_strawberry":
-			# Play-test 3: a tiny flat rosette of round leaves, low on the soil.
+		"crop_sprout_kale":
+			# A tiny flat rosette of round leaves, low on the soil (play-test 3: the
+			# strawberries'; play-test 24: kale's).
 			var ss: Array = []
 			for i in 4:
 				var a := deg_to_rad(i * 90.0 + 30.0)
-				ss.append(K.sph_low(0.06, v(cos(a) * 0.08, 0.05, sin(a) * 0.08), GREEN_L if i % 2 == 0 else GREEN, v(1.2, 0.35, 1.0), v(0, -rad_to_deg(a), 0)))
-			ss.append(K.sph(0.03, v(0, 0.07, 0), GREEN_D))
+				ss.append(K.sph_low(0.06, v(cos(a) * 0.08, 0.05, sin(a) * 0.08), KALE_L if i % 2 == 0 else KALE, v(1.2, 0.35, 1.0), v(0, -rad_to_deg(a), 0)))
+			ss.append(K.sph(0.03, v(0, 0.07, 0), KALE_D))
 			return ss
 		# ------------------------------------------------------------ buildings
 		"mill":
@@ -293,7 +331,7 @@ static func parts(id: String) -> Array:
 				K.box(v(1.5, 0.08, 0.5), v(0, 0.36, 1.25), WOOD_L),
 				K.box(v(0.1, 0.9, 2.0), v(1.2, 0.5, 0), Color("c57a50")),
 			]
-		"jam":
+		"caldo":
 			return [
 				K.box(v(2.4, 1.5, 2.0), v(0, 0.75, 0), CREAM),
 				K.cyl(0.2, 2.05, 1.1, v(0, 2.05, 0), PINK, v(0, 45, 0), 4),

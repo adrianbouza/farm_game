@@ -13,6 +13,12 @@ extends Node3D
 ## The unlock that opens this section ("" = from the start).
 @export var requires: StringName = &""
 
+## Play-test 23: where this counter stands (in the world, facing south) until
+## `away_until` is unlocked: the carrot seed is sold at the back of the stand
+## while the Warehouse's field is still the neighbour's.
+@export var away: Vector3 = Vector3.ZERO
+@export var away_until: StringName = &""
+
 const MAT_SIZE := Vector2(1.5, 1.2)
 ## The mat's tile, as a share of the common tile's side (1.9 m): 1.6 m.
 const TILE_SCALE := 0.845
@@ -26,6 +32,7 @@ var _body: StaticBody3D
 var _tap: Tappable
 var _price_label: Label3D
 var _open: bool = false
+var _home: Transform3D
 ## Play-test 10: the border lights up (and fills with the farmer's basket) while
 ## the farmer stands on the mat; red when the farm cannot pay for a packet.
 var border: PadBorder
@@ -39,6 +46,7 @@ var _served: bool = false
 
 func _ready() -> void:
 	add_to_group("seed_stalls")
+	_home = transform
 	_counter = Node3D.new()
 	_counter.name = "Counter"
 	add_child(_counter)
@@ -128,8 +136,23 @@ static func crop_open(crop: StringName) -> bool:
 	return not GameState.unlocks.has(u) or GameState.is_unlocked(u)
 
 
+## True while the counter stands away from the Warehouse (see `away`).
+func is_away() -> bool:
+	return away_until != &"" and GameState.unlocks.has(away_until) and not GameState.is_unlocked(away_until)
+
+
+func _place() -> void:
+	if not is_inside_tree():
+		return
+	if is_away():
+		global_transform = Transform3D(Basis.IDENTITY, away)
+	elif not transform.is_equal_approx(_home):
+		transform = _home
+
+
 func _refresh(animate: bool = false) -> void:
 	var was := _open
+	_place()
 	_open = is_open()
 	_mat.visible = _open
 	_counter.visible = _open

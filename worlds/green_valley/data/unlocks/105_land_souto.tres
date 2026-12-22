@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"land_souto"
+display_name = "Souto Vello"
+kind = &"land"
+order = 105
+money_cost = 40
+material_costs = {}
+prerequisites = Array[StringName]([])
+target_node = NodePath("")
+heart_cost = 0
+track = &"land"
+description = "The old copse and the field stones: the first logs and stones."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

@@ -110,8 +110,8 @@ func _market_hall() -> void:
 		if u.kind != &"worker":
 			G.unlock(u.id)
 	await t._sim(0.5)
-	var back := [t._node("World/FarmStand/ShelfCarrot") as Shelf, t._node("World/FarmStand/ShelfPumpkin") as Shelf]
-	var sold0 := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0))
+	var back := [t._node("World/FarmStand/ShelfCarrot") as Shelf, t._node("World/FarmStand/ShelfPotato") as Shelf]
+	var sold0 := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0))
 	t._teleport(t._node("World/FarmStand/Checkout").call("serve_position"))
 	Engine.time_scale = 4.0
 	# Which shelf a customer wants is random: wait until five have bought from
@@ -123,10 +123,10 @@ func _market_hall() -> void:
 				s.push(s.item.id)
 		await t._sim(1.0)
 		took += 1
-		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0 >= 5:
+		if int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0)) - sold0 >= 5:
 			break
 	Engine.time_scale = 1.0
-	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("pumpkin", 0)) - sold0
+	var sold := int(G.sold_total.get("carrot", 0)) + int(G.sold_total.get("potato", 0)) - sold0
 	var till := t._node("World/FarmStand/Checkout") as Checkout
 	t.check(sold >= 5, "customers walk in through the door and buy from the back row (%d sold in %d s; %d customers, %d in the queue, the till %s)" % [
 		sold, took, t.get_tree().get_nodes_in_group("customers").size(), till.queue.size(), "attended" if till.is_attended() else "left alone"])
@@ -167,8 +167,8 @@ func _helper_levels() -> void:
 	t.check(is_equal_approx(h.speed, G.get_stat("helper_speed") * G.get_stat("helper_speed_mult") * 0.75), "level 2 walks faster (%.2f m/s)" % h.speed)
 	t.check(G.helper_level_cost("HarvesterCarrot1") > cost, "the next level costs more")
 	# Only this helper got better.
-	G.unlock(&"seeds_wheat")
-	G.unlock(&"wheat_shelf")
+	G.unlock(&"seeds_corn")
+	G.unlock(&"corn_shelf")
 	G.unlock(&"cashier")
 	await t._sim(0.5)
 	t.check(G.helper_level("Cashier") == 1, "other helpers keep their own level")
@@ -193,7 +193,7 @@ func _helper_levels() -> void:
 func _migration() -> void:
 	print("\n[play-test 2] v5 -> v6 save migration")
 	var v5 := {"version": 5, "money": 100, "hearts": 0, "farm_name": "Test", "busy_level": 2,
-		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "wheat_field_1", "wheat_shelf"],
+		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "corn_field_1", "corn_shelf"],
 		"upgrades": {"helper_boots": 3, "helper_bags": 1, "bigger_basket": 2}, "settings": {},
 		"saved_at_unix": int(Time.get_unix_time_from_system())}
 	var data := SaveManager.migrate(v5.duplicate(true))

@@ -29,7 +29,18 @@ const FURROW := Color("593922")
 const BANK := Color("c4b285")
 
 
+var _mesh: MeshInstance3D
+
+
 func _ready() -> void:
+	add_to_group("ground")
+	redraw()
+	_build_colliders()
+
+
+## Draws the ground (again, when the farm's land changes: play-test 23). The
+## farm's paths, farmland and beds stop at the neighbour's fence (Land.clip).
+func redraw() -> void:
 	var K := MeshKit
 	var col_ground := GameState.palette("ground", Config.COL_GRASS)
 	var col_ground_2 := GameState.palette("ground_2", Config.COL_GRASS_2)
@@ -46,13 +57,19 @@ func _ready() -> void:
 			if i % 2 == 0:
 				parts.append(_slab(Rect2(r.position.x + i * 4.0, r.position.y, minf(4.0, r.size.x - i * 4.0), r.size.y), 0.004, col_ground.lerp(col_ground_2, 0.22)))
 	for r in path_rects:
-		parts.append(_slab(r, 0.012, col_path))
+		for piece in Land.clip(r):
+			parts.append(_slab(piece, 0.012, col_path))
 	# Play-test 14: the farm's layers stand 8 mm apart (they were 2 mm): on a
 	# phone with a coarse depth buffer the farmland, beds and furrows fought,
 	# flickering in dark triangles.
 	if farmland_rect.has_area():
-		parts.append(_slab(farmland_rect, 0.02, FARMLAND))
+		for piece in Land.clip(farmland_rect):
+			parts.append(_slab(piece, 0.02, FARMLAND))
 	for r in bed_rects:
+		# (a bed the neighbour's fence runs through is the neighbour's still)
+		var mine := Land.clip(r)
+		if mine.size() != 1 or not mine[0].is_equal_approx(r):
+			continue
 		parts.append(_slab(r, 0.028, BED))
 		# Furrows across the bed and a low board edging around it (no collider: it is walked over).
 		var fz := r.position.y + 0.35
@@ -75,10 +92,16 @@ func _ready() -> void:
 	while x < road_rect.end.x - 1.0:
 		parts.append(_slab(Rect2(x, dash_z - 0.1, 1.4, 0.2), 0.02, col_path.lightened(0.25)))
 		x += 3.2
-	var mi := K.instance(parts, "", "flat")
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	if _mesh != null:
+		remove_child(_mesh)
+		_mesh.queue_free()
+	_mesh = K.instance(parts, "", "flat")
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mesh)
+	move_child(_mesh, 0)
 
+
+func _build_colliders() -> void:
 	# Floor collider (also the source geometry for the navigation mesh).
 	var floor_body := StaticBody3D.new()
 	var floor_shape := CollisionShape3D.new()

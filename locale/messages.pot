@@ -122,139 +122,155 @@ msgstr ""
 msgid "waiting %d%%, hauling %d%%"
 msgstr ""
 
-#: autoload/game_state.gd:959
+#: autoload/game_state.gd:976
 msgid "%s: full grown!"
 msgstr ""
 
-#: autoload/game_state.gd:585
+#: autoload/game_state.gd:602
 msgid "A free bed"
 msgstr ""
 
-#: autoload/goal_tracker.gd:108
+#: autoload/goal_tracker.gd:119
 msgid "%s: stage %d/%d"
 msgstr ""
 
-#: autoload/goal_tracker.gd:315
+#: autoload/goal_tracker.gd:331
 msgid "Bring what the sign asks for to the building site: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:582
+#: autoload/goal_tracker.gd:637
 msgid "Buy %s seeds: stand on their mat in the Warehouse"
 msgstr ""
 
-#: autoload/goal_tracker.gd:580
+#: autoload/goal_tracker.gd:635
 msgid "Buy carrot seeds: stand on their mat in the Warehouse"
 msgstr ""
 
-#: autoload/goal_tracker.gd:557
+#: autoload/goal_tracker.gd:422
+msgid "Buy this field first: %s"
+msgstr ""
+
+#: autoload/goal_tracker.gd:612
 msgid "Carry the cut grass to the green bin and stand on its pad"
 msgstr ""
 
-#: autoload/goal_tracker.gd:317
+#: autoload/goal_tracker.gd:333
 msgid "Carry what the order asks for to the vehicle's crates"
 msgstr ""
 
-#: autoload/goal_tracker.gd:262
+#: autoload/goal_tracker.gd:276
 msgid "Collect %s here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:601
+#: autoload/goal_tracker.gd:656
 msgid "Collect your money at the till"
 msgstr ""
 
-#: autoload/goal_tracker.gd:282
+#: autoload/goal_tracker.gd:298
 msgid "First build the Workers Hut: stand on its pad"
 msgstr ""
 
-#: autoload/goal_tracker.gd:656
+#: autoload/goal_tracker.gd:711
 msgid "Goal done! +%s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:266
+#: autoload/goal_tracker.gd:280
 msgid "Make %s here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:415
+#: autoload/goal_tracker.gd:470
 msgid "Pick up the %s here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:588
+#: autoload/goal_tracker.gd:643
 msgid "Pick up the scraps beside the green bin"
 msgstr ""
 
-#: autoload/goal_tracker.gd:605
+#: autoload/goal_tracker.gd:660
 msgid "Put the %s on its table in the market"
 msgstr ""
 
-#: autoload/goal_tracker.gd:434
+#: autoload/goal_tracker.gd:489
 msgid "Put the %s on the tray here"
 msgstr ""
 
-#: autoload/goal_tracker.gd:574
+#: autoload/goal_tracker.gd:369
+msgid "Stand by the marco to push it into the neighbour's field"
+msgstr ""
+
+#: autoload/goal_tracker.gd:629
 msgid "Stand in the composted block: one bag sows its four cells"
 msgstr ""
 
-#: autoload/goal_tracker.gd:585
+#: autoload/goal_tracker.gd:640
 msgid "Stand in the farm block to spread the scraps"
 msgstr ""
 
-#: autoload/goal_tracker.gd:568
+#: autoload/goal_tracker.gd:623
 msgid "Stand in your farm block to dig its wild ground"
 msgstr ""
 
-#: autoload/goal_tracker.gd:349
+#: autoload/goal_tracker.gd:385
 msgid "Stand next to a rock to mine stone"
 msgstr ""
 
-#: autoload/goal_tracker.gd:349
+#: autoload/goal_tracker.gd:385
 msgid "Stand next to a tree to chop logs"
 msgstr ""
 
-#: autoload/goal_tracker.gd:312
+#: autoload/goal_tracker.gd:328
 msgid "Stand on the marked pad to pay for: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:331
+#: autoload/goal_tracker.gd:347
 msgid "Stand on the pad by the door to pay for: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:332
+#: autoload/goal_tracker.gd:348
 msgid "Tap this building and buy: %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:346
+#: autoload/goal_tracker.gd:382
 msgid "Tap this shelf, then Bigger shelf"
 msgstr ""
 
-#: autoload/goal_tracker.gd:417
+#: autoload/goal_tracker.gd:366
+msgid "The marco can be pushed again in a moment"
+msgstr ""
+
+#: autoload/goal_tracker.gd:472
 msgid "The pile is full: pick up the %s"
 msgstr ""
 
-#: autoload/goal_tracker.gd:551
+#: autoload/goal_tracker.gd:606
 msgid "The tall grass is growing back. It will not take long"
 msgstr ""
 
-#: autoload/goal_tracker.gd:292
+#: autoload/goal_tracker.gd:308
 msgid "The Workers Hut is full: build a Bigger Hut"
 msgstr ""
 
-#: autoload/goal_tracker.gd:445
+#: autoload/goal_tracker.gd:500
 msgid "Wait here while the %s is made"
 msgstr ""
 
-#: autoload/goal_tracker.gd:552
+#: autoload/goal_tracker.gd:368
+msgid "Wait until the neighbour looks away, then push his marco"
+msgstr ""
+
+#: autoload/goal_tracker.gd:607
 msgid "Walk into the tall grass to cut it"
 msgstr ""
 
-#: autoload/goal_tracker.gd:608
+#: autoload/goal_tracker.gd:663
 msgid "Walk over the ripe crops to harvest them"
 msgstr ""
 
-#: autoload/goal_tracker.gd:614
+#: autoload/goal_tracker.gd:669
 msgid "Your crops are growing. Customers pay at the till once the market is stocked"
 msgstr ""
 
-#: autoload/goal_tracker.gd:518
+#: autoload/goal_tracker.gd:573
 msgid "Your first customer! Stand behind the till to serve them"
 msgstr ""
 
@@ -262,7 +278,7 @@ msgstr ""
 msgid "Harvest Haul"
 msgstr ""
 
-#: autoload/save_manager.gd:350
+#: autoload/save_manager.gd:358
 msgid "%d h %02d min"
 msgstr ""
 
@@ -462,6 +478,14 @@ msgstr ""
 msgid "Flour, an egg and milk. The best thing the Bakery makes."
 msgstr ""
 
+#: data/items/caldo.tres:10
+msgid "Caldo"
+msgstr ""
+
+#: data/items/caldo.tres:15
+msgid "Kale and potato broth, hot from the pot."
+msgstr ""
+
 #: data/items/carrot.tres:10
 msgid "Carrot"
 msgstr ""
@@ -486,6 +510,14 @@ msgstr ""
 msgid "Three wool woven on the Loom."
 msgstr ""
 
+#: data/items/corn.tres:10
+msgid "Corn"
+msgstr ""
+
+#: data/items/corn.tres:15
+msgid "Golden grain. Mill it into flour or feed it to the chickens."
+msgstr ""
+
 #: data/items/cut_grass.tres:10
 msgid "Cut Grass"
 msgstr ""
@@ -502,12 +534,20 @@ msgstr ""
 msgid "Laid by happy chickens."
 msgstr ""
 
+#: data/items/empanada.tres:15
+msgid "A potato empanada in its golden crust. Customers queue for it."
+msgstr ""
+
+#: data/items/empanada.tres:10
+msgid "Empanada"
+msgstr ""
+
 #: data/items/flour.tres:10
 msgid "Flour"
 msgstr ""
 
 #: data/items/flour.tres:15
-msgid "Ground wheat. Sold as it is or baked."
+msgid "Ground corn. Sold as it is or baked."
 msgstr ""
 
 #: data/items/hay.tres:10
@@ -518,12 +558,12 @@ msgstr ""
 msgid "Three cut grass pressed into a bale. Cows and sheep eat it."
 msgstr ""
 
-#: data/items/jam.tres:10
-msgid "Strawberry Jam"
+#: data/items/kale.tres:10
+msgid "Kale"
 msgstr ""
 
-#: data/items/jam.tres:15
-msgid "Strawberry jam, the pride of Berry Hill."
+#: data/items/kale.tres:15
+msgid "The best-selling raw crop. Boiled into caldo."
 msgstr ""
 
 #: data/items/log.tres:15
@@ -542,14 +582,6 @@ msgstr ""
 msgid "Milk"
 msgstr ""
 
-#: data/items/pie.tres:10
-msgid "Pumpkin Pie"
-msgstr ""
-
-#: data/items/pie.tres:15
-msgid "Pumpkin pie. Customers queue for it."
-msgstr ""
-
 #: data/items/plank.tres:15
 msgid "Building material for coops, barns and repairs."
 msgstr ""
@@ -558,12 +590,12 @@ msgstr ""
 msgid "Plank"
 msgstr ""
 
-#: data/items/pumpkin.tres:15
-msgid "Big, slow and valuable. Goes into pies."
+#: data/items/potato.tres:10
+msgid "Potato"
 msgstr ""
 
-#: data/items/pumpkin.tres:10
-msgid "Pumpkin"
+#: data/items/potato.tres:15
+msgid "Slow to grow and valuable. They go into empanadas."
 msgstr ""
 
 #: data/items/sauce.tres:15
@@ -586,20 +618,28 @@ msgstr ""
 msgid "Carrot Seeds"
 msgstr ""
 
-#: data/items/seed_pumpkin.tres:15
-msgid "A bag of pumpkin seeds. Stand in a composted block: one bag sows its four cells."
+#: data/items/seed_corn.tres:15
+msgid "A bag of corn seeds. Stand in a composted block: one bag sows its four cells."
 msgstr ""
 
-#: data/items/seed_pumpkin.tres:10
-msgid "Pumpkin Seeds"
+#: data/items/seed_corn.tres:10
+msgid "Corn Seeds"
 msgstr ""
 
-#: data/items/seed_strawberry.tres:15
-msgid "A bag of strawberry seeds. Stand in a composted block: one bag sows its four cells."
+#: data/items/seed_kale.tres:15
+msgid "A bag of kale seeds. Stand in a composted block: one bag sows its four cells."
 msgstr ""
 
-#: data/items/seed_strawberry.tres:10
-msgid "Strawberry Seeds"
+#: data/items/seed_kale.tres:10
+msgid "Kale Seeds"
+msgstr ""
+
+#: data/items/seed_potato.tres:15
+msgid "A bag of seed potatoes. Stand in a composted block: one bag sows its four cells."
+msgstr ""
+
+#: data/items/seed_potato.tres:10
+msgid "Seed Potatoes"
 msgstr ""
 
 #: data/items/seed_tomato.tres:15
@@ -610,28 +650,12 @@ msgstr ""
 msgid "Tomato Seeds"
 msgstr ""
 
-#: data/items/seed_wheat.tres:15
-msgid "A bag of wheat seeds. Stand in a composted block: one bag sows its four cells."
-msgstr ""
-
-#: data/items/seed_wheat.tres:10
-msgid "Wheat Seeds"
-msgstr ""
-
 #: data/items/stone.tres:15
 msgid "Mined in the Quarry. Used for foundations and bricks."
 msgstr ""
 
 #: data/items/stone.tres:10
 msgid "Stone"
-msgstr ""
-
-#: data/items/strawberry.tres:10
-msgid "Strawberry"
-msgstr ""
-
-#: data/items/strawberry.tres:15
-msgid "The best-selling raw crop. Makes jam."
 msgstr ""
 
 #: data/items/tomato.tres:15
@@ -652,14 +676,6 @@ msgstr ""
 
 #: data/items/water.tres:15
 msgid "Drawn from the Well. Animals need it. It cannot be sold."
-msgstr ""
-
-#: data/items/wheat.tres:15
-msgid "Golden grain. Mill it into flour or feed it to the chickens."
-msgstr ""
-
-#: data/items/wheat.tres:10
-msgid "Wheat"
 msgstr ""
 
 #: data/items/wool.tres:15
@@ -1058,8 +1074,12 @@ msgstr ""
 msgid "Barn"
 msgstr ""
 
+#: scenes/buildings/caldo_room.tscn:19
+msgid "The Farmhouse's caldo room, where the Caldo Pot stands on its stove. Its east door is the house's front door."
+msgstr ""
+
 #: scenes/buildings/farmhouse.tscn:19
-msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a jam room are built round it."
+msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
 msgstr ""
 
 #: scenes/buildings/farmhouse_kitchen.tscn:19
@@ -1084,10 +1104,6 @@ msgstr ""
 
 #: scenes/buildings/helper_hut.tscn:18
 msgid "Where the workers live: a bed for each of them. Workers are hired, trained and given more beds here."
-msgstr ""
-
-#: scenes/buildings/jam_room.tscn:19
-msgid "The Farmhouse's jam room, where the Jam Cottage's stove stands. Its east door is the house's front door."
 msgstr ""
 
 #: scenes/buildings/seed_hut.tscn:15
@@ -1238,6 +1254,74 @@ msgstr ""
 msgid "Zzz"
 msgstr ""
 
+#: scripts/ai/neighbour.gd:54
+msgid "Ai, que canseira."
+msgstr ""
+
+#: scripts/ai/neighbour.gd:51
+msgid "Arre demo! Outra vez?"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:53
+msgid "Así! No seu sitio."
+msgstr ""
+
+#: scripts/ai/neighbour.gd:54
+msgid "Bah..."
+msgstr ""
+
+#: scripts/ai/neighbour.gd:50
+msgid "Deixa o marco quedo!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:53
+msgid "E que non se mova!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:49
+msgid "Eh! O meu marco!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:50
+msgid "Hei de pór un can!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:49
+msgid "Iso é meu dende o meu avó!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:52
+msgid "Isto non estaba aquí..."
+msgstr ""
+
+#: scripts/ai/neighbour.gd:49
+msgid "Ladrón de leiras!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:51
+msgid "Outra vez ti?!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:49
+msgid "Que te vin, larpeiro!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:52
+msgid "Quen moveu isto?!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:54
+msgid "Será mellor ir sachar."
+msgstr ""
+
+#: scripts/ai/neighbour.gd:50
+msgid "Vou chamar ó alcalde!"
+msgstr ""
+
+#: scripts/ai/neighbour.gd:51
+msgid "Xa che dixen que non!"
+msgstr ""
+
 #: scripts/ai/player.gd:497
 msgid "Carrying"
 msgstr ""
@@ -1310,39 +1394,39 @@ msgstr ""
 msgid "Working (%s)"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:219
+#: scripts/components/disposal_bin.gd:247
 msgid "%d%% of the price"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:218
+#: scripts/components/disposal_bin.gd:246
 msgid "Accepts"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:226
+#: scripts/components/disposal_bin.gd:254
 msgid "Compost Bin"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:220
+#: scripts/components/disposal_bin.gd:248
 msgid "Dumped so far"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:218
+#: scripts/components/disposal_bin.gd:246
 msgid "everything"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:225
+#: scripts/components/disposal_bin.gd:253
 msgid "once you own pigs"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:219
+#: scripts/components/disposal_bin.gd:247
 msgid "Pays back"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:223
+#: scripts/components/disposal_bin.gd:251
 msgid "Scraps"
 msgstr ""
 
-#: scripts/components/disposal_bin.gd:227
+#: scripts/components/disposal_bin.gd:255
 msgid "Stand on the pad to dump your stack from the top. Step off to stop. Cut grass becomes scraps one for one, and only the grass is taken while you carry any; every %d other items become 1 Scraps."
 msgstr ""
 
@@ -1534,23 +1618,23 @@ msgstr ""
 msgid "Regrows in"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:246
+#: scripts/farm/seed_stall.gd:269
 msgid "%s Seeds"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:250
+#: scripts/farm/seed_stall.gd:273
 msgid "Bag"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:151
+#: scripts/farm/seed_stall.gd:174
 msgid "Free"
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:247
+#: scripts/farm/seed_stall.gd:270
 msgid "Not for sale yet: buy the %s seeds on the pad in front of this counter."
 msgstr ""
 
-#: scripts/farm/seed_stall.gd:249
+#: scripts/farm/seed_stall.gd:272
 msgid "Stand on the mat to buy a bag of seed. One bag sows a whole block of four cells."
 msgstr ""
 
@@ -1580,10 +1664,6 @@ msgstr ""
 
 #: scripts/market/checkout.gd:43
 msgid "Tips"
-msgstr ""
-
-#: scripts/market/market_mood.gd:52
-msgid "Busy day!"
 msgstr ""
 
 #: scripts/market/shelf.gd:75
@@ -1722,7 +1802,7 @@ msgstr ""
 msgid "Achievement: %s  (%s)"
 msgstr ""
 
-#: scripts/ui/hud.gd:858
+#: scripts/ui/hud.gd:859
 msgid "Build a hórreo first"
 msgstr ""
 
@@ -2182,35 +2262,35 @@ msgstr ""
 msgid "When finished"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:501
+#: scripts/unlock/unlock_pad.gd:505
 msgid "First"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:496
+#: scripts/unlock/unlock_pad.gd:500
 msgid "Needs"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:488
+#: scripts/unlock/unlock_pad.gd:492
 msgid "Price"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:505
+#: scripts/unlock/unlock_pad.gd:509
 msgid "Stand on the pad to pay (God mode supplies everything)"
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:505
+#: scripts/unlock/unlock_pad.gd:509
 msgid "Stand on the pad to pay. Walking across spends nothing."
 msgstr ""
 
-#: scripts/unlock/unlock_pad.gd:291
+#: scripts/unlock/unlock_pad.gd:293
 msgid "Unlock"
 msgstr ""
 
-#: scripts/unlock/upgrade_pad.gd:382
+#: scripts/unlock/upgrade_pad.gd:386
 msgid "Next"
 msgstr ""
 
-#: scripts/unlock/upgrade_pad.gd:383
+#: scripts/unlock/upgrade_pad.gd:387
 msgid "Stand on the pad to pay: it keeps what you give it. Materials come off your stack, then out of the hórreos."
 msgstr ""
 
@@ -2330,7 +2410,7 @@ msgstr ""
 msgid "Welcome gift"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1548
+#: scripts/world/interior_building.gd:1549
 msgid "%d of %d taken"
 msgstr ""
 
@@ -2346,19 +2426,31 @@ msgstr ""
 msgid "%s rebuilt: %s!"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1548
+#: scripts/world/interior_building.gd:1549
 msgid "Beds"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1553
+#: scripts/world/interior_building.gd:1554
 msgid "Bigger Hut %d"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1553
+#: scripts/world/interior_building.gd:1554
 msgid "Rebuilt bigger at"
 msgstr ""
 
-#: scripts/world/main.gd:312
+#: scripts/world/land.gd:608
+msgid "Marco moved! %s costs %s now"
+msgstr ""
+
+#: scripts/world/land.gd:636
+msgid "The neighbour put a marco back: %s"
+msgstr ""
+
+#: scripts/world/land.gd:627
+msgid "The neighbour saw you! A fine of %s"
+msgstr ""
+
+#: scripts/world/main.gd:329
 msgid "%s unlocked!"
 msgstr ""
 
@@ -2386,11 +2478,31 @@ msgstr ""
 msgid "Your helpers now carry whole jobs"
 msgstr ""
 
-#: scripts/world/stage_building.gd:112
+#: scripts/world/marco_spot.gd:148
+msgid "Field"
+msgstr ""
+
+#: scripts/world/marco_spot.gd:152
+msgid "Marco"
+msgstr ""
+
+#: scripts/world/marco_spot.gd:151
+msgid "Next push in"
+msgstr ""
+
+#: scripts/world/marco_spot.gd:149
+msgid "Pushed"
+msgstr ""
+
+#: scripts/world/marco_spot.gd:153
+msgid "The neighbour's boundary stone. Stand beside it to push it into his field: the strip is yours and the field is cheaper to buy. Push only while he looks away: if he sees you he fines you, and he keeps watch for a while."
+msgstr ""
+
+#: scripts/world/stage_building.gd:140
 msgid "%s built!"
 msgstr ""
 
-#: scripts/world/stage_building.gd:727
+#: scripts/world/stage_building.gd:789
 msgid "bronze star"
 msgstr ""
 
@@ -2406,23 +2518,23 @@ msgstr ""
 msgid "Farm Stall"
 msgstr ""
 
-#: scripts/world/stage_building.gd:727
+#: scripts/world/stage_building.gd:789
 msgid "gold star"
 msgstr ""
 
-#: scripts/world/stage_building.gd:125
+#: scripts/world/stage_building.gd:153
 msgid "Home sweet home!"
 msgstr ""
 
-#: scripts/world/stage_building.gd:704
+#: scripts/world/stage_building.gd:766
 msgid "Home. It grows as the farm does."
 msgstr ""
 
-#: scripts/world/stage_building.gd:62
+#: scripts/world/stage_building.gd:67
 msgid "Old Farmhouse"
 msgstr ""
 
-#: scripts/world/stage_building.gd:708
+#: scripts/world/stage_building.gd:770
 msgid "Restore the Farmhouse first"
 msgstr ""
 
@@ -2430,19 +2542,19 @@ msgstr ""
 msgid "Roadside Stand"
 msgstr ""
 
-#: scripts/world/stage_building.gd:736
+#: scripts/world/stage_building.gd:798
 msgid "Sell products to earn stars"
 msgstr ""
 
-#: scripts/world/stage_building.gd:727
+#: scripts/world/stage_building.gd:789
 msgid "silver star"
 msgstr ""
 
-#: scripts/world/stage_building.gd:736
+#: scripts/world/stage_building.gd:798
 msgid "Trophy wall"
 msgstr ""
 
-#: scripts/world/stage_building.gd:710
+#: scripts/world/stage_building.gd:772
 msgid "Wardrobe"
 msgstr ""
 
@@ -2543,7 +2655,7 @@ msgid "Use a Compost Bin"
 msgstr ""
 
 #: worlds/green_valley/data/achievements/05_golden_acres.tres:10
-msgid "Buy wheat seeds"
+msgid "Buy corn seeds"
 msgstr ""
 
 #: worlds/green_valley/data/achievements/05_golden_acres.tres:9
@@ -2835,7 +2947,7 @@ msgid "Chicken"
 msgstr ""
 
 #: worlds/green_valley/data/animals/chicken.tres:10
-msgid "Chickens eat wheat and lay eggs."
+msgid "Chickens eat corn and lay eggs."
 msgstr ""
 
 #: worlds/green_valley/data/animals/cow.tres:9
@@ -2890,12 +3002,12 @@ msgstr ""
 msgid "Harvest and deliver"
 msgstr ""
 
-#: worlds/green_valley/data/chains/01_wheat.tres:11
-msgid "Flour to the shelf"
+#: worlds/green_valley/data/chains/01_corn.tres:8
+msgid "Corn and flour"
 msgstr ""
 
-#: worlds/green_valley/data/chains/01_wheat.tres:8
-msgid "Wheat and flour"
+#: worlds/green_valley/data/chains/01_corn.tres:11
+msgid "Flour to the shelf"
 msgstr ""
 
 #: worlds/green_valley/data/chains/02_tomato.tres:11
@@ -2906,20 +3018,20 @@ msgstr ""
 msgid "Tomatoes and sauce"
 msgstr ""
 
-#: worlds/green_valley/data/chains/03_pumpkin.tres:11
+#: worlds/green_valley/data/chains/03_potato.tres:11
 msgid "Baking to the shelves"
 msgstr ""
 
-#: worlds/green_valley/data/chains/03_pumpkin.tres:8
-msgid "Pumpkins and the Bakery"
+#: worlds/green_valley/data/chains/03_potato.tres:8
+msgid "Potatoes and the Bakery"
 msgstr ""
 
-#: worlds/green_valley/data/chains/04_strawberry.tres:11
-msgid "Jam to the shelf"
+#: worlds/green_valley/data/chains/04_kale.tres:11
+msgid "Caldo to the shelf"
 msgstr ""
 
-#: worlds/green_valley/data/chains/04_strawberry.tres:8
-msgid "Strawberries and jam"
+#: worlds/green_valley/data/chains/04_kale.tres:8
+msgid "Kale and caldo"
 msgstr ""
 
 #: worlds/green_valley/data/chains/05_wood.tres:11
@@ -2970,20 +3082,20 @@ msgstr ""
 msgid "Carrots regrow quickly. Walk over ripe plants to harvest them."
 msgstr ""
 
-#: worlds/green_valley/data/crops/pumpkin.tres:15
-msgid "Pumpkins are slow to grow and worth the wait."
+#: worlds/green_valley/data/crops/corn.tres:15
+msgid "Corn feeds the Stone Mill and the chickens."
 msgstr ""
 
-#: worlds/green_valley/data/crops/strawberry.tres:15
-msgid "Strawberries are the most valuable crop."
+#: worlds/green_valley/data/crops/kale.tres:15
+msgid "Kale is the most valuable crop."
+msgstr ""
+
+#: worlds/green_valley/data/crops/potato.tres:15
+msgid "Potatoes are slow to grow and worth the wait."
 msgstr ""
 
 #: worlds/green_valley/data/crops/tomato.tres:15
 msgid "Tomatoes take a little longer and sell for more."
-msgstr ""
-
-#: worlds/green_valley/data/crops/wheat.tres:15
-msgid "Wheat feeds the Stone Mill and the chickens."
 msgstr ""
 
 #: worlds/green_valley/data/goals/00_unlock_block_1.tres:9
@@ -3022,267 +3134,311 @@ msgstr ""
 msgid "Buy Farm Block 2"
 msgstr ""
 
-#: worlds/green_valley/data/goals/09_unlock_seeds_wheat.tres:9
-msgid "Buy wheat seeds in the Warehouse"
+#: worlds/green_valley/data/goals/09_unlock_land_pendello.tres:9
+msgid "Buy the Warehouse's field: Leira do Pendello"
 msgstr ""
 
-#: worlds/green_valley/data/goals/10_unlock_wheat_shelf.tres:9
-msgid "Set up the wheat shelf"
+#: worlds/green_valley/data/goals/10_unlock_seeds_corn.tres:9
+msgid "Buy corn seeds in the Warehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/11_produce_log.tres:9
+#: worlds/green_valley/data/goals/11_unlock_corn_shelf.tres:9
+msgid "Set up the corn shelf"
+msgstr ""
+
+#: worlds/green_valley/data/goals/12_unlock_land_souto.tres:9
+msgid "Buy the old copse: Souto Vello"
+msgstr ""
+
+#: worlds/green_valley/data/goals/13_produce_log.tres:9
 msgid "Chop 3 logs in the Old Copse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/12_produce_stone.tres:9
+#: worlds/green_valley/data/goals/14_produce_stone.tres:9
 msgid "Break 3 stones from the Field Stones"
 msgstr ""
 
-#: worlds/green_valley/data/goals/13_unlock_seed_hut.tres:9
+#: worlds/green_valley/data/goals/15_unlock_seed_hut.tres:9
 msgid "Build the Warehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/14_unlock_helper_hut.tres:9
+#: worlds/green_valley/data/goals/16_unlock_land_chousa.tres:9
+msgid "Buy the Workers Hut's field: Chousa do Medio"
+msgstr ""
+
+#: worlds/green_valley/data/goals/17_counter_marcos_moved.tres:9
+msgid "Move a marco: push the neighbour's stone into his field"
+msgstr ""
+
+#: worlds/green_valley/data/goals/18_unlock_helper_hut.tres:9
 msgid "Build the Workers Hut"
 msgstr ""
 
-#: worlds/green_valley/data/goals/15_unlock_harvester_carrot_1.tres:9
+#: worlds/green_valley/data/goals/19_unlock_harvester_carrot_1.tres:9
 msgid "Hire a carrot harvester (Workers Hut)"
 msgstr ""
 
-#: worlds/green_valley/data/goals/16_unlock_cashier.tres:9
+#: worlds/green_valley/data/goals/20_unlock_land_cortina.tres:9
+msgid "Buy the field east of the stand: Cortiña de Abaixo"
+msgstr ""
+
+#: worlds/green_valley/data/goals/21_unlock_cashier.tres:9
 msgid "Hire a cashier (Workers Hut)"
 msgstr ""
 
-#: worlds/green_valley/data/goals/17_upgrade_stand_level.tres:9
+#: worlds/green_valley/data/goals/22_upgrade_stand_level.tres:9
 msgid "Raise the Farm Stand to level 3"
 msgstr ""
 
-#: worlds/green_valley/data/goals/18_counter_shelf_enlarged.tres:9
+#: worlds/green_valley/data/goals/23_counter_shelf_enlarged.tres:9
 msgid "Make a shelf bigger: tap it"
 msgstr ""
 
-#: worlds/green_valley/data/goals/20_unlock_stone_mill.tres:9
+#: worlds/green_valley/data/goals/25_unlock_land_veiga.tres:9
+msgid "Buy the mill's meadow: Veiga do Muíño"
+msgstr ""
+
+#: worlds/green_valley/data/goals/26_unlock_stone_mill.tres:9
 msgid "Build the Stone Mill"
 msgstr ""
 
-#: worlds/green_valley/data/goals/21_unlock_flour_shelf.tres:9
+#: worlds/green_valley/data/goals/27_unlock_flour_shelf.tres:9
 msgid "Set up the flour shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/22_unlock_seeds_tomato.tres:9
+#: worlds/green_valley/data/goals/28_unlock_seeds_tomato.tres:9
 msgid "Buy tomato seeds in the Warehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/23_unlock_tomato_shelf.tres:9
+#: worlds/green_valley/data/goals/29_unlock_tomato_shelf.tres:9
 msgid "Set up the tomato shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/24_unlock_house_kitchen.tres:9
+#: worlds/green_valley/data/goals/30_unlock_land_curro.tres:9
+msgid "Buy the yard west of the stand: Curro do Pozo"
+msgstr ""
+
+#: worlds/green_valley/data/goals/31_unlock_land_casa.tres:9
+msgid "Buy the old house: Casa Vella"
+msgstr ""
+
+#: worlds/green_valley/data/goals/32_unlock_house_kitchen.tres:9
 msgid "Build the Farmhouse Kitchen"
 msgstr ""
 
-#: worlds/green_valley/data/goals/25_unlock_sauce_kitchen.tres:9
+#: worlds/green_valley/data/goals/33_unlock_sauce_kitchen.tres:9
 msgid "Build the Sauce Kitchen"
 msgstr ""
 
-#: worlds/green_valley/data/goals/26_unlock_sauce_shelf.tres:9
+#: worlds/green_valley/data/goals/34_unlock_sauce_shelf.tres:9
 msgid "Set up the sauce shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/27_unlock_gardener_1.tres:9
+#: worlds/green_valley/data/goals/35_unlock_gardener_1.tres:9
 msgid "Hire a gardener (Workers Hut)"
 msgstr ""
 
-#: worlds/green_valley/data/goals/28_unlock_gate_woodlot.tres:9
+#: worlds/green_valley/data/goals/36_unlock_land_camino.tres:9
+msgid "Buy the track to the Woodlot: Camiño do Monte"
+msgstr ""
+
+#: worlds/green_valley/data/goals/37_unlock_gate_woodlot.tres:9
 msgid "Open the Woodlot"
 msgstr ""
 
-#: worlds/green_valley/data/goals/29_produce_log.tres:9
+#: worlds/green_valley/data/goals/38_produce_log.tres:9
 msgid "Chop logs"
 msgstr ""
 
-#: worlds/green_valley/data/goals/30_upgrade_seed_hut_build.tres:9
+#: worlds/green_valley/data/goals/39_upgrade_seed_hut_build.tres:9
 msgid "Mend the Warehouse: the pad by its door"
 msgstr ""
 
-#: worlds/green_valley/data/goals/31_restore_sawmill.tres:9
+#: worlds/green_valley/data/goals/40_restore_sawmill.tres:9
 msgid "Restore the Sawmill shack"
 msgstr ""
 
-#: worlds/green_valley/data/goals/32_produce_plank.tres:9
+#: worlds/green_valley/data/goals/41_produce_plank.tres:9
 msgid "Saw planks"
 msgstr ""
 
-#: worlds/green_valley/data/goals/33_unlock_loading_bay.tres:9
+#: worlds/green_valley/data/goals/42_unlock_land_eira.tres:9
+msgid "Buy the threshing yard: Eira dos Hórreos"
+msgstr ""
+
+#: worlds/green_valley/data/goals/43_unlock_loading_bay.tres:9
 msgid "Build the Loading Bay"
 msgstr ""
 
-#: worlds/green_valley/data/goals/34_order_pickup.tres:9
+#: worlds/green_valley/data/goals/44_order_pickup.tres:9
 msgid "Fill a pickup order"
 msgstr ""
 
-#: worlds/green_valley/data/goals/35_unlock_horreo_1.tres:9
+#: worlds/green_valley/data/goals/45_unlock_horreo_1.tres:9
 msgid "Build a hórreo"
 msgstr ""
 
-#: worlds/green_valley/data/goals/36_unlock_gate_quarry.tres:9
+#: worlds/green_valley/data/goals/46_unlock_gate_quarry.tres:9
 msgid "Open the Quarry"
 msgstr ""
 
-#: worlds/green_valley/data/goals/37_restore_kiln.tres:9
+#: worlds/green_valley/data/goals/47_restore_kiln.tres:9
 msgid "Restore the Brick Kiln"
 msgstr ""
 
-#: worlds/green_valley/data/goals/38_produce_brick.tres:9
+#: worlds/green_valley/data/goals/48_produce_brick.tres:9
 msgid "Fire bricks"
 msgstr ""
 
-#: worlds/green_valley/data/goals/39_unlock_seeds_pumpkin.tres:9
-msgid "Buy pumpkin seeds in the Warehouse"
+#: worlds/green_valley/data/goals/49_unlock_land_leira.tres:9
+msgid "Buy the long field: Leira Longa"
 msgstr ""
 
-#: worlds/green_valley/data/goals/40_unlock_pumpkin_shelf.tres:9
-msgid "Set up the pumpkin shelf"
+#: worlds/green_valley/data/goals/50_unlock_seeds_potato.tres:9
+msgid "Buy seed potatoes in the Warehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/41_upgrade_stand_level.tres:9
+#: worlds/green_valley/data/goals/51_unlock_potato_shelf.tres:9
+msgid "Set up the potato shelf"
+msgstr ""
+
+#: worlds/green_valley/data/goals/52_upgrade_stand_level.tres:9
 msgid "Raise the Farm Stand to level 5"
 msgstr ""
 
-#: worlds/green_valley/data/goals/42_unlock_stand_shop.tres:9
+#: worlds/green_valley/data/goals/53_unlock_stand_shop.tres:9
 msgid "Build the Farm Shop"
 msgstr ""
 
-#: worlds/green_valley/data/goals/43_unlock_house_bakehouse.tres:9
+#: worlds/green_valley/data/goals/54_unlock_house_bakehouse.tres:9
 msgid "Build the Bakehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/44_unlock_bakery.tres:9
+#: worlds/green_valley/data/goals/55_unlock_bakery.tres:9
 msgid "Build the Bakery"
 msgstr ""
 
-#: worlds/green_valley/data/goals/45_unlock_bread_shelf.tres:9
+#: worlds/green_valley/data/goals/56_unlock_bread_shelf.tres:9
 msgid "Set up the bread shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/46_upgrade_pie_recipe.tres:9
-msgid "Learn the pie recipe"
+#: worlds/green_valley/data/goals/57_upgrade_empanada_recipe.tres:9
+msgid "Learn the empanada recipe"
 msgstr ""
 
-#: worlds/green_valley/data/goals/47_unlock_pie_shelf.tres:9
-msgid "Set up the pie shelf"
+#: worlds/green_valley/data/goals/58_unlock_empanada_shelf.tres:9
+msgid "Set up the empanada shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/48_unlock_seeds_strawberry.tres:9
-msgid "Buy strawberry seeds in the Warehouse"
+#: worlds/green_valley/data/goals/59_unlock_seeds_kale.tres:9
+msgid "Buy kale seeds in the Warehouse"
 msgstr ""
 
-#: worlds/green_valley/data/goals/49_unlock_strawberry_shelf.tres:9
-msgid "Set up the strawberry shelf"
+#: worlds/green_valley/data/goals/60_unlock_kale_shelf.tres:9
+msgid "Set up the kale shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/51_unlock_house_jam_room.tres:9
-msgid "Build the Jam Room"
+#: worlds/green_valley/data/goals/62_unlock_house_caldo_room.tres:9
+msgid "Build the Caldo Room"
 msgstr ""
 
-#: worlds/green_valley/data/goals/52_unlock_jam_cottage.tres:9
-msgid "Build the Jam Cottage"
+#: worlds/green_valley/data/goals/63_unlock_caldo_pot.tres:9
+msgid "Build the Caldo Pot"
 msgstr ""
 
-#: worlds/green_valley/data/goals/53_unlock_jam_shelf.tres:9
-msgid "Set up the jam shelf"
+#: worlds/green_valley/data/goals/64_unlock_caldo_shelf.tres:9
+msgid "Set up the caldo shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/55_unlock_chicken_pen.tres:9
+#: worlds/green_valley/data/goals/66_unlock_chicken_pen.tres:9
 msgid "Build the Chicken Coop"
 msgstr ""
 
-#: worlds/green_valley/data/goals/56_upgrade_stand_level.tres:9
+#: worlds/green_valley/data/goals/67_upgrade_stand_level.tres:9
 msgid "Raise the Farm Stand to level 7"
 msgstr ""
 
-#: worlds/green_valley/data/goals/58_unlock_egg_shelf.tres:9
+#: worlds/green_valley/data/goals/69_unlock_egg_shelf.tres:9
 msgid "Set up the egg shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/59_produce_egg.tres:9
+#: worlds/green_valley/data/goals/70_produce_egg.tres:9
 msgid "Collect eggs"
 msgstr ""
 
-#: worlds/green_valley/data/goals/60_unlock_hay_baler.tres:9
+#: worlds/green_valley/data/goals/71_unlock_hay_baler.tres:9
 msgid "Build the Hay Baler"
 msgstr ""
 
-#: worlds/green_valley/data/goals/61_unlock_cow_pen.tres:9
+#: worlds/green_valley/data/goals/72_unlock_cow_pen.tres:9
 msgid "Build the Cow Barn"
 msgstr ""
 
-#: worlds/green_valley/data/goals/62_unlock_milk_shelf.tres:9
+#: worlds/green_valley/data/goals/73_unlock_milk_shelf.tres:9
 msgid "Set up the milk shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/63_produce_milk.tres:9
+#: worlds/green_valley/data/goals/74_produce_milk.tres:9
 msgid "Collect milk"
 msgstr ""
 
-#: worlds/green_valley/data/goals/64_unlock_dairy.tres:9
+#: worlds/green_valley/data/goals/75_unlock_dairy.tres:9
 msgid "Build the Dairy"
 msgstr ""
 
-#: worlds/green_valley/data/goals/65_unlock_cheese_shelf.tres:9
+#: worlds/green_valley/data/goals/76_unlock_cheese_shelf.tres:9
 msgid "Set up the cheese shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/66_unlock_delivery_van.tres:9
+#: worlds/green_valley/data/goals/77_unlock_delivery_van.tres:9
 msgid "Build the Delivery Van"
 msgstr ""
 
-#: worlds/green_valley/data/goals/67_order_van.tres:9
+#: worlds/green_valley/data/goals/78_order_van.tres:9
 msgid "Fill delivery van orders"
 msgstr ""
 
-#: worlds/green_valley/data/goals/68_restore_river_bridge.tres:9
+#: worlds/green_valley/data/goals/79_restore_river_bridge.tres:9
 msgid "Rebuild the Old Footbridge"
 msgstr ""
 
-#: worlds/green_valley/data/goals/69_unlock_pig_pen.tres:9
+#: worlds/green_valley/data/goals/80_unlock_pig_pen.tres:9
 msgid "Build the Pig Sty"
 msgstr ""
 
-#: worlds/green_valley/data/goals/70_unlock_truffle_shelf.tres:9
+#: worlds/green_valley/data/goals/81_unlock_truffle_shelf.tres:9
 msgid "Set up the truffle shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/71_produce_truffle.tres:9
+#: worlds/green_valley/data/goals/82_produce_truffle.tres:9
 msgid "Find truffles"
 msgstr ""
 
-#: worlds/green_valley/data/goals/72_unlock_sheep_pen.tres:9
+#: worlds/green_valley/data/goals/83_unlock_sheep_pen.tres:9
 msgid "Build the Sheep Fold"
 msgstr ""
 
-#: worlds/green_valley/data/goals/73_unlock_wool_shelf.tres:9
+#: worlds/green_valley/data/goals/84_unlock_wool_shelf.tres:9
 msgid "Set up the wool shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/74_unlock_loom.tres:9
+#: worlds/green_valley/data/goals/85_unlock_loom.tres:9
 msgid "Build the Loom"
 msgstr ""
 
-#: worlds/green_valley/data/goals/75_produce_cloth.tres:9
+#: worlds/green_valley/data/goals/86_produce_cloth.tres:9
 msgid "Weave cloth"
 msgstr ""
 
-#: worlds/green_valley/data/goals/76_unlock_cloth_shelf.tres:9
+#: worlds/green_valley/data/goals/87_unlock_cloth_shelf.tres:9
 msgid "Set up the cloth shelf"
 msgstr ""
 
-#: worlds/green_valley/data/goals/78_upgrade_cake_recipe.tres:9
+#: worlds/green_valley/data/goals/89_upgrade_cake_recipe.tres:9
 msgid "Learn the cake recipe"
 msgstr ""
 
-#: worlds/green_valley/data/goals/79_unlock_cake_shelf.tres:9
+#: worlds/green_valley/data/goals/90_unlock_cake_shelf.tres:9
 msgid "Set up the cake shelf"
 msgstr ""
 
@@ -3298,6 +3454,10 @@ msgstr ""
 msgid "Bakes a cake from flour, an egg and milk."
 msgstr ""
 
+#: worlds/green_valley/data/recipes/caldo.tres:15
+msgid "Boils kale into caldo."
+msgstr ""
+
 #: worlds/green_valley/data/recipes/carton.tres:15
 msgid "Packs six eggs into a carton."
 msgstr ""
@@ -3310,20 +3470,16 @@ msgstr ""
 msgid "Weaves wool into cloth."
 msgstr ""
 
+#: worlds/green_valley/data/recipes/empanada.tres:15
+msgid "Bakes potato empanadas."
+msgstr ""
+
 #: worlds/green_valley/data/recipes/flour.tres:15
-msgid "Grinds wheat into flour."
+msgid "Grinds corn into flour."
 msgstr ""
 
 #: worlds/green_valley/data/recipes/hay.tres:15
 msgid "Presses cut grass into hay bales for cows and sheep."
-msgstr ""
-
-#: worlds/green_valley/data/recipes/jam.tres:15
-msgid "Boils strawberries into jam."
-msgstr ""
-
-#: worlds/green_valley/data/recipes/pie.tres:15
-msgid "Bakes pumpkin pie."
 msgstr ""
 
 #: worlds/green_valley/data/recipes/plank.tres:15
@@ -3478,12 +3634,12 @@ msgstr ""
 msgid "Farm Block 3"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/04_seeds_wheat.tres:17
-msgid "Wheat seeds in the Warehouse. The Stone Mill grinds wheat into flour."
+#: worlds/green_valley/data/unlocks/04_seeds_corn.tres:17
+msgid "Corn seeds in the Warehouse. The Stone Mill grinds corn into flour."
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/05_wheat_shelf.tres:8
-msgid "Wheat Shelf"
+#: worlds/green_valley/data/unlocks/05_corn_shelf.tres:8
+msgid "Corn Shelf"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/06_seed_hut.tres:17
@@ -3518,16 +3674,96 @@ msgstr ""
 msgid "A Galician granary for one kind of item, up to 80. Push items in at the east side, pull them out at the west side."
 msgstr ""
 
+#: worlds/green_valley/data/unlocks/104_land_pendello.tres:8
+msgid "Leira do Pendello"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/104_land_pendello.tres:17
+msgid "The neighbour's field with the old warehouse on it, where the seeds are kept."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/105_land_souto.tres:8
+msgid "Souto Vello"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/105_land_souto.tres:17
+msgid "The old copse and the field stones: the first logs and stones."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/106_land_chousa.tres:8
+msgid "Chousa do Medio"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/106_land_chousa.tres:17
+msgid "The field where the Workers Hut stood."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/107_land_cortina.tres:8
+msgid "Cortiña de Abaixo"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/107_land_cortina.tres:17
+msgid "The field east of the stand: room for the stand to grow, and the kale beds."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/108_land_veiga.tres:17
+msgid "The meadow by the river, with the old mill and the footbridge."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/108_land_veiga.tres:8
+msgid "Veiga do Muíño"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/109_land_curro.tres:8
+msgid "Curro do Pozo"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/109_land_curro.tres:17
+msgid "The yard west of the stand, with the well: room for the stand to grow, on the way to the old house."
+msgstr ""
+
 #: worlds/green_valley/data/unlocks/10_stone_mill.tres:8
 msgid "Stone Mill"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/110_land_casa.tres:8
+msgid "Casa Vella"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/110_land_casa.tres:17
+msgid "The old house and its garden."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/111_land_eira.tres:8
+msgid "Eira dos Hórreos"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/111_land_eira.tres:17
+msgid "The threshing yard: hórreos to keep the harvest, and the loading bay."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/112_land_camino.tres:8
+msgid "Camiño do Monte"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/112_land_camino.tres:17
+msgid "The track to the Woodlot, past the old barn."
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/113_land_leira.tres:8
+msgid "Leira Longa"
+msgstr ""
+
+#: worlds/green_valley/data/unlocks/113_land_leira.tres:17
+msgid "The long field west of yours: the potato beds."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/11_flour_shelf.tres:8
 msgid "Flour Shelf"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/12_harvester_wheat_1.tres:8
-msgid "Wheat Harvester"
+#: worlds/green_valley/data/unlocks/12_harvester_corn_1.tres:8
+msgid "Corn Harvester"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/13_carrier_flour_shelf.tres:17
@@ -3586,12 +3822,12 @@ msgstr ""
 msgid "Farm Block 6"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/25_seeds_pumpkin.tres:17
-msgid "Pumpkin seeds in the Warehouse. Pumpkins go into the Bakery's pies."
+#: worlds/green_valley/data/unlocks/25_seeds_potato.tres:17
+msgid "Seed potatoes in the Warehouse. Potatoes go into the Bakery's empanadas."
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/26_pumpkin_shelf.tres:8
-msgid "Pumpkin Shelf"
+#: worlds/green_valley/data/unlocks/26_potato_shelf.tres:8
+msgid "Potato Shelf"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/27_house_bakehouse.tres:8
@@ -3610,12 +3846,12 @@ msgstr ""
 msgid "Bread Shelf"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/30_pie_shelf.tres:8
-msgid "Pie Shelf"
+#: worlds/green_valley/data/unlocks/30_empanada_shelf.tres:8
+msgid "Empanada Shelf"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/31_harvester_pumpkin_1.tres:8
-msgid "Pumpkin Harvester"
+#: worlds/green_valley/data/unlocks/31_harvester_potato_1.tres:8
+msgid "Potato Harvester"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/32_carrier_bread_shelf.tres:8
@@ -3626,8 +3862,8 @@ msgstr ""
 msgid "Farm Block 7"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/34_seeds_strawberry.tres:17
-msgid "Strawberry seeds in the Warehouse. The Jam Cottage turns them into jam."
+#: worlds/green_valley/data/unlocks/34_seeds_kale.tres:17
+msgid "Kale seeds in the Warehouse. The Caldo Pot boils kale into caldo."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/36_block_8.tres:8
@@ -3642,32 +3878,32 @@ msgstr ""
 msgid "Farm Block 10"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/39_strawberry_shelf.tres:8
-msgid "Strawberry Shelf"
+#: worlds/green_valley/data/unlocks/39_kale_shelf.tres:8
+msgid "Kale Shelf"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/40_house_jam_room.tres:8
-msgid "Jam Room"
+#: worlds/green_valley/data/unlocks/40_house_caldo_room.tres:8
+msgid "Caldo Room"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/40_house_jam_room.tres:17
-msgid "The last corner of the Farmhouse, where the garden was: a stone room for the Jam Cottage's stove. The house is a square now."
+#: worlds/green_valley/data/unlocks/40_house_caldo_room.tres:17
+msgid "The last corner of the Farmhouse, where the garden was: a stone room for the Caldo Pot and its stove. The house is a square now."
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/41_jam_cottage.tres:8
-msgid "Jam Cottage"
+#: worlds/green_valley/data/unlocks/41_caldo_pot.tres:8
+msgid "Caldo Pot"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/42_jam_shelf.tres:8
-msgid "Jam Shelf"
+#: worlds/green_valley/data/unlocks/42_caldo_shelf.tres:8
+msgid "Caldo Shelf"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/43_harvester_strawberry_1.tres:8
-msgid "Strawberry Harvester"
+#: worlds/green_valley/data/unlocks/43_harvester_kale_1.tres:8
+msgid "Kale Harvester"
 msgstr ""
 
-#: worlds/green_valley/data/unlocks/44_carrier_jam_shelf.tres:8
-msgid "Runner: Jam Cottage"
+#: worlds/green_valley/data/unlocks/44_carrier_caldo_shelf.tres:8
+msgid "Runner: Caldo Pot"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/45_stand_stall.tres:17
@@ -3763,7 +3999,7 @@ msgid "Chicken Coop"
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/61_chicken_pen.tres:17
-msgid "Three chickens. Give them wheat and water, collect eggs."
+msgid "Three chickens. Give them corn and water, collect eggs."
 msgstr ""
 
 #: worlds/green_valley/data/unlocks/62_egg_shelf.tres:8
@@ -3994,12 +4230,32 @@ msgstr ""
 msgid "Flour, an egg and milk make a cake. Needs the Chicken Coop and the Cow Barn."
 msgstr ""
 
+#: worlds/green_valley/data/upgrades/caldo_pot_speed.tres:10
+msgid "Faster Caldo Pot"
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/caldo_pot_speed.tres:22
+msgid "Oil the machines and train the hands: the Caldo Pot works faster."
+msgstr ""
+
 #: worlds/green_valley/data/upgrades/dairy_speed.tres:10
 msgid "Faster Dairy"
 msgstr ""
 
 #: worlds/green_valley/data/upgrades/dairy_speed.tres:22
 msgid "Oil the machines and train the hands: the Dairy works faster."
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/empanada_recipe.tres:22
+msgid "A potato and a sack of flour make an empanada. Customers queue for it."
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/empanada_recipe.tres:19
+msgid "Bake empanadas"
+msgstr ""
+
+#: worlds/green_valley/data/upgrades/empanada_recipe.tres:10
+msgid "Empanada Recipe"
 msgstr ""
 
 #: worlds/green_valley/data/upgrades/fertiliser.tres:22
@@ -4058,14 +4314,6 @@ msgstr ""
 msgid "Longer granaries: every hórreo holds 20 more."
 msgstr ""
 
-#: worlds/green_valley/data/upgrades/jam_cottage_speed.tres:10
-msgid "Faster Jam Cottage"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/jam_cottage_speed.tres:22
-msgid "Oil the machines and train the hands: the Jam Cottage works faster."
-msgstr ""
-
 #: worlds/green_valley/data/upgrades/kiln_speed.tres:10
 msgid "Faster Brick Kiln"
 msgstr ""
@@ -4092,18 +4340,6 @@ msgstr ""
 
 #: worlds/green_valley/data/upgrades/night_shift.tres:19
 msgid "Offline cap {from} to {to} h"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/pie_recipe.tres:22
-msgid "A pumpkin and a sack of flour make a pie. Customers queue for it."
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/pie_recipe.tres:19
-msgid "Bake pumpkin pie"
-msgstr ""
-
-#: worlds/green_valley/data/upgrades/pie_recipe.tres:10
-msgid "Pumpkin Pie Recipe"
 msgstr ""
 
 #: worlds/green_valley/data/upgrades/piggy_bank.tres:19
@@ -4326,23 +4562,23 @@ msgstr ""
 msgid "The grocer's van takes a mixed load."
 msgstr ""
 
-#: worlds/green_valley/map.tscn:464
+#: worlds/green_valley/map.tscn:472
 msgid "Barnyard"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:727
+#: worlds/green_valley/map.tscn:738
 msgid "Field Stones"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:720
+#: worlds/green_valley/map.tscn:731
 msgid "Old Copse"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:476
+#: worlds/green_valley/map.tscn:485
 msgid "Sheep Meadow"
 msgstr ""
 
-#: worlds/green_valley/world.tres:332
+#: worlds/green_valley/world.tres:353
 msgid "Rolling fields, an old barn and a river: the farm where it all starts."
 msgstr ""
 

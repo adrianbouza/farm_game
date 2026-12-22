@@ -14,15 +14,15 @@ const MIN_DISPLAY_GAP := 1.2
 const MIN_ROW_GAP := 3.0
 const OUTPUTS := {
 	"World/Buildings/StoneMill/Out_flour": "pallet", "World/Buildings/SauceKitchen/Out_sauce": "table",
-	"World/Buildings/Bakery/Out_bread": "table", "World/Buildings/Bakery/Out_cake": "table", "World/Buildings/JamCottage/Out_jam": "table",
+	"World/Buildings/Bakery/Out_bread": "table", "World/Buildings/Bakery/Out_cake": "table", "World/Buildings/CaldoPot/Out_caldo": "table",
 	"World/Buildings/Sawmill/Out_plank": "pallet", "World/Buildings/Kiln/Out_brick": "pallet", "World/Buildings/HayBaler/Out_hay": "pallet",
 	"World/Buildings/Dairy/Out_cheese": "table", "World/Buildings/Loom/Out_cloth": "basket",
 	"World/Pens/ChickenPen/Product": "crate", "World/Pens/CowPen/Product": "cooler", "World/Pens/PigPen/Product": "crate",
 	"World/Pens/SheepPen/Product": "basket", "World/Bins/BinFarmEast/Scraps": "crate",
 }
 const DISPLAYS := {
-	"carrot": "crates", "tomato": "crates", "pumpkin": "crates", "strawberry": "punnets", "wheat": "sacks", "flour": "sacks",
-	"bread": "bread_rack", "pie": "bakery_table", "cake": "bakery_table", "sauce": "dresser", "jam": "dresser",
+	"carrot": "crates", "tomato": "crates", "potato": "crates", "kale": "punnets", "corn": "sacks", "flour": "sacks",
+	"bread": "bread_rack", "empanada": "bakery_table", "cake": "bakery_table", "sauce": "dresser", "caldo": "dresser",
 	"truffle": "deli_case", "egg": "chill", "milk": "chill", "cheese": "chill", "wool": "fabric_table", "cloth": "fabric_table",
 }
 
@@ -72,7 +72,7 @@ func _farmland() -> void:
 	t.check(open and t.get_tree().get_nodes_in_group("fields").filter(func(f: Node3D) -> bool: return f.is_visible_in_tree()).size() == 1,
 		"only Farm Block 1 is open at the start, with no gates in the farmland")
 	# Play-test 5: tall grass grows behind the plots, either side of the Old Windmill;
-	# the Jam Cottage keeps its place there.
+	# the Caldo Pot keeps its place there.
 	var wind := t._node("World/Sites/SiteWindmill") as Node3D
 	var grass := t._node("World/Gather/TallGrass") as GatherArea
 	var west := 0
@@ -87,8 +87,8 @@ func _farmland() -> void:
 			east += 1
 	# Play-test 6: the Seed Hut stands on the western patch; the eastern one stays.
 	t.check(behind and west == 0 and east > 15, "tall grass grows behind the farmland, east of the Cruceiro (%d tufts)" % east)
-	# Play-test 7: the Jam Cottage's stove stands in the Farmhouse's Jam Room.
-	t.check((t._node("World/Buildings/JamRoom") as InteriorBuilding).contains((t._node("World/Buildings/JamCottage") as Node3D).global_position), "the Jam Cottage stands in the Farmhouse's Jam Room")
+	# Play-test 7: the Caldo Pot's stove stands in the Farmhouse's Caldo Room.
+	t.check((t._node("World/Buildings/CaldoRoom") as InteriorBuilding).contains((t._node("World/Buildings/CaldoPot") as Node3D).global_position), "the Caldo Pot stands in the Farmhouse's Caldo Room")
 
 
 func _farmhouse() -> void:

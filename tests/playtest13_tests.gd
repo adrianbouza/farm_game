@@ -166,7 +166,7 @@ func _workers_hut() -> void:
 	await t._fresh(1.0)
 	var G := GameState
 	var order: Array = []
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"block_3", &"wheat_shelf"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"block_3", &"corn_shelf"]:
 		if G.visible_pad_ids().has(&"helper_hut"):
 			break
 		G.unlock(id)
@@ -191,7 +191,7 @@ func _money_first() -> void:
 	print("\n[play-test 13] a building takes money, wood and stone (play-test 20); its upgrades take materials too")
 	var G := GameState
 	var bad: Array = []
-	var ids: Array = [&"seed_hut", &"helper_hut", &"stone_mill", &"house_kitchen", &"house_bakehouse", &"house_jam_room", &"loading_bay"]
+	var ids: Array = [&"seed_hut", &"helper_hut", &"stone_mill", &"house_kitchen", &"house_bakehouse", &"house_caldo_room", &"loading_bay"]
 	for k in range(1, 10):
 		ids.append(StringName("horreo_%d" % k))
 	for id: StringName in ids:
@@ -203,7 +203,7 @@ func _money_first() -> void:
 	t.check(bad.is_empty(), "the first build of every building and hórreo takes money, wood and stone (%s)" % ", ".join(bad))
 	bad.clear()
 	for id: StringName in [&"fertiliser", &"hardy_seeds", &"seed_deals", &"golden_crops", &"bigger_hut", &"team_spirit", &"stone_mill_speed",
-			&"sauce_kitchen_speed", &"horreo_capacity", &"better_deals", &"big_troughs", &"pie_recipe", &"cake_recipe"]:
+			&"sauce_kitchen_speed", &"horreo_capacity", &"better_deals", &"big_troughs", &"empanada_recipe", &"cake_recipe"]:
 		var up := G.upgrade_defs.get(id) as UpgradeData
 		if up == null or (G.upgrade_materials(up, 0).is_empty() or G.upgrade_cost(up, 0) <= 0):
 			bad.append(id)
@@ -224,7 +224,7 @@ func _huts_rebuilt() -> void:
 	print("\n[play-test 13] a ruin first, rebuilt by its upgrades")
 	await t._fresh(1.0)
 	var G := GameState
-	for id: StringName in [&"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"stone_mill", &"gate_woodlot", &"horreo_1"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"seed_hut", &"helper_hut", &"stone_mill", &"gate_woodlot", &"horreo_1"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.5)
@@ -278,7 +278,7 @@ func _farmhouse_early() -> void:
 	var s0: Dictionary = r.stages[0] if r != null else {}
 	t.check(int(s0.get("money", 0)) > 0 and (s0.get("materials", {}) as Dictionary).has("log"), "the first stage asks for money and a few logs and stones")
 	await t._fresh(1.0)
-	for id: StringName in [&"block_2", &"seeds_wheat", &"helper_hut", &"gate_woodlot", &"gate_quarry"]:
+	for id: StringName in [&"block_2", &"seeds_corn", &"helper_hut", &"gate_woodlot", &"gate_quarry"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.5)

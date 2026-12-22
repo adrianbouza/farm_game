@@ -33,9 +33,9 @@ func _farmhouse() -> void:
 	await t._sim(0.5)
 	t.check(house.is_standing(), "restored, the cottage stands")
 	var porch: UnlockData = GameState.unlocks.get(&"farmhouse_porch")
-	t.check(porch != null and porch.prerequisites.has(&"house_jam_room"), "the porch (at the Jam Room's door) waits for the house to be whole")
-	var jam: UnlockData = GameState.unlocks.get(&"house_jam_room")
-	t.check(jam != null and jam.prerequisites.has(&"restore_farmhouse"), "the Jam Room waits for the works on its ground to be done")
+	t.check(porch != null and porch.prerequisites.has(&"house_caldo_room"), "the porch (at the Caldo Room's door) waits for the house to be whole")
+	var caldo: UnlockData = GameState.unlocks.get(&"house_caldo_room")
+	t.check(caldo != null and caldo.prerequisites.has(&"restore_farmhouse"), "the Caldo Room waits for the works on its ground to be done")
 	await t._fresh(1.0)
 	GameState.unlock(&"house_kitchen")
 	await t._sim(0.5)
@@ -62,7 +62,7 @@ func _pads() -> void:
 	print("\n[play-test 16] every pad is the same tile")
 	await t._fresh(1.0)
 	GameState.unlock(&"block_1")
-	GameState.unlock(&"seeds_wheat")
+	GameState.unlock(&"seeds_corn")
 	await t._sim(0.5)
 	var sizes := {}
 	for tile: PadTile in t.get_tree().root.find_children("Tile", "PadTile", true, false):

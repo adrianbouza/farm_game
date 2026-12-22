@@ -20,21 +20,32 @@ const FIGHT := 0.00004
 const MIN_AREA := 0.03
 ## How many faces the last scan looked at (0: the meshes could not be read).
 static var last_count: int = 0
-const STATES := [[], ["--open"], ["--open", "--stage=1"], ["--open", "--stage=2"], ["--open", "--stage=99"]]
+## (play-test 23: "--small" is a farm on its home plot, the neighbour's fields
+## round it; "--small --land=a,b" one that has bought those parcels and moved
+## every marco it can; the others own the whole map, as they were written)
+const STATES := [[], ["--small"], ["--small", "--land=pendello,souto,cortina"], ["--open"], ["--open", "--stage=1"], ["--open", "--stage=2"], ["--open", "--stage=99"]]
 
 
 func _ready() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var states: Array = STATES
-	if args.has("--open") or args.any(func(a: String) -> bool: return a.begins_with("--stage=")):
+	if args.has("--open") or args.has("--small") or args.any(func(a: String) -> bool: return a.begins_with("--stage=")):
 		states = [Array(args)]
 	var failed := 0
 	for state: Array in states:
 		GameState.load_world()
 		SaveManager.current_slot = 1
 		SaveManager.delete_slot(1)
+		GameState.land_all = not state.has("--small")
 		GameState.reset_state()
 		GameState.flags["coach_done"] = true
+		for a: String in state:
+			if a.begins_with("--land="):
+				for id: String in a.trim_prefix("--land=").split(","):
+					GameState.unlock(StringName("land_" + id))
+				for u in GameState.unlock_order:
+					if u.kind == &"land" and not GameState.is_unlocked(u.id):
+						GameState.marcos[String(u.id).trim_prefix("land_")] = 2
 		if state.has("--open"):
 			for u in GameState.unlock_order:
 				GameState.unlock(u.id)
@@ -67,6 +78,9 @@ static func scan(root: Node) -> Array:
 	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		# (play-test 23: a character's shadow twin is never drawn, it only casts)
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		_collect(mi, tris)
 	last_count = tris.size()

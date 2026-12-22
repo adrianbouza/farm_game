@@ -4,7 +4,7 @@ extends Node3D
 ## GameState.unlock() fires and keeps the navigation mesh up to date.
 
 ## Nodes that exist only once an unlock id is owned (a restoration, a zone...):
-## NodePath (relative to this node) -> unlock id. Used for everything that is
+## NodePath (relative to this node) -> unlock id (or several, "a,b"). Used for everything that is
 ## not the single target of an UnlockData.
 @export var gated: Dictionary = {}
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 		if gnode == null:
 			push_warning("Gated node is missing: %s" % path)
 			continue
-		var on := GameState.is_unlocked(StringName(gated[path]))
+		var on := _gate_open(String(gated[path]))
 		_gate_state[path] = on
 		set_node_active(gnode, on, false)
 	EventBus.unlocked.connect(_on_unlocked)
@@ -249,6 +249,14 @@ func set_node_active(node: Node, on: bool, animate: bool) -> void:
 		n3.scale = Vector3.ONE * 0.01
 		var tw := n3.create_tween()
 		tw.tween_property(n3, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		# Play-test 24: the paths are laid again when it has its full size.
+		# What a finished restoration brings (the Kiln's compost bin) popped
+		# in after the one bake of that moment, so the walkable ground was
+		# cut round a bin of half its size: it ran 0.3 m from the bin's
+		# faces, nearer than the farmer's own width, and a walker steered
+		# round its corner stood against it for the rest of a bot's run.
+		# (An unlock's own pad already baked twice, below.)
+		tw.finished.connect(rebake_navigation)
 		Fx.dust(n3.global_position + Vector3(0, 0.3, 0))
 		Fx.confetti(n3.global_position + Vector3(0, 0.6, 0))
 
@@ -270,6 +278,15 @@ func _set_collision(node: Node, on: bool) -> void:
 		_set_collision(child, on)
 
 
+## Play-test 23: a gated node can wait for several unlocks ("a,b": its own
+## and the parcel it stands on).
+func _gate_open(ids: String) -> bool:
+	for one in ids.split(","):
+		if not GameState.is_unlocked(StringName(one)):
+			return false
+	return true
+
+
 func _on_unlocked(id: StringName) -> void:
 	# Anything gated on this id (or granted together with it) appears now.
 	# (Play-test 20: what a finished restoration puts in the place of its
@@ -278,7 +295,7 @@ func _on_unlocked(id: StringName) -> void:
 	if built_already:
 		BuildLapse.enabled = false
 	for path in gated:
-		var on := GameState.is_unlocked(StringName(gated[path]))
+		var on := _gate_open(String(gated[path]))
 		if on and not _gate_state.get(path, false):
 			_gate_state[path] = true
 			var gnode := get_node_or_null(path)

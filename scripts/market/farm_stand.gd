@@ -17,7 +17,7 @@ const CUSTOMER_SCENE := preload("res://scenes/customers/customer.tscn")
 @onready var checkout: Checkout = $Checkout
 @onready var cash_pad: CashPad = $CashPad
 
-## v5 (4.4): the "Busy day!" sign and the music follow the Busy level.
+## v5 (4.4): the music follows the Busy level.
 var mood: MarketMood
 
 ## v5 (2.5): arrivals are steered so that customers ask for a little less than

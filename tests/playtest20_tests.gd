@@ -81,7 +81,7 @@ func _deposits() -> void:
 	print("\n[play-test 20] every upgrade keeps what it is given")
 	await t._fresh(1.0)
 	var G := GameState
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)
@@ -181,7 +181,7 @@ func _lapse() -> void:
 	t.check(BuildLapse.step_count(4) <= 6 and BuildLapse.step_count(400) == BuildLapse.MAX_STEPS, "a small thing goes up in a few courses, a big one in %d" % BuildLapse.MAX_STEPS)
 	await t._fresh(1.0)
 	var G := GameState
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.5)
@@ -329,7 +329,7 @@ func _wood_and_stone() -> void:
 	await t._sim(3.0)
 	t.check(player.stack.count(&"stone") >= 3, "standing by a field stone breaks stone (%d)" % player.stack.count(&"stone"))
 	# The Seed Hut is paid with them: money and the logs and stones just gathered.
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.5)

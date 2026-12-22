@@ -34,7 +34,7 @@ func _buy(id: StringName, levels: int = 1) -> void:
 func _beds() -> void:
 	print("\n[play-test 19] only the Workers Hut has beds")
 	await t._fresh(1.0)
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut"]:
 		GameState.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.6)
@@ -63,10 +63,10 @@ func _bags() -> void:
 	for i in f.cell_count():
 		f.dig(i)
 	t.check(Field.BAG_CELLS == 4 and f.count_state(Field.DUG) == 4, "a block has four cells, all dug")
-	t.check(SeedStall.seed_price(&"carrot") == 8 and SeedStall.seed_price(&"wheat") == 12, "a bag costs what four one-cell packets did ($%d carrots, $%d wheat)" % [SeedStall.seed_price(&"carrot"), SeedStall.seed_price(&"wheat")])
+	t.check(SeedStall.seed_price(&"carrot") == 8 and SeedStall.seed_price(&"corn") == 12, "a bag costs what four one-cell packets did ($%d carrots, $%d corn)" % [SeedStall.seed_price(&"carrot"), SeedStall.seed_price(&"corn")])
 	f.compost(0)
 	f.compost(1)
-	t.check(not f.wants_bag(&"wheat") and f.wants_bag(&"carrot") and f.sow(&"wheat") == -1, "a block takes a bag of its own crop only")
+	t.check(not f.wants_bag(&"corn") and f.wants_bag(&"carrot") and f.sow(&"corn") == -1, "a block takes a bag of its own crop only")
 	player.stack.clear()
 	player.stack.push(&"seed_carrot")
 	player.stack.push(&"seed_carrot")
@@ -128,7 +128,7 @@ func _pads() -> void:
 			shown += 1
 	t.check(shown == 0, "no upgrade pad during the first steps (%d)" % shown)
 	G.flags["coach_done"] = true
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(1.2)
@@ -193,7 +193,7 @@ func _stages() -> void:
 	await t._fresh(1.0)
 	var G := GameState
 	G.flags["coach_done"] = true
-	for id: StringName in [&"block_1", &"block_2", &"seeds_wheat", &"seed_hut", &"helper_hut", &"block_3"]:
+	for id: StringName in [&"block_1", &"block_2", &"seeds_corn", &"seed_hut", &"helper_hut", &"block_3"]:
 		G.unlock(id)
 	EventBus.pads_changed.emit()
 	await t._sim(0.8)

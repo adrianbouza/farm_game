@@ -40,7 +40,7 @@ func _start_buildings() -> void:
 	await t._lapse_end()
 	t.check(house.is_standing() and (house.get_node("Shell") as Node3D).visible and not house.get_node("Before").visible
 		and (house.get("_body") as StaticBody3D).collision_layer != 0, "the Farmhouse is built with its Kitchen")
-	# (play-test 12: the wheat seeds no longer raise it: it is built on its own
+	# (play-test 12: the corn seeds no longer raise it: it is built on its own
 	# pad, from logs and stone; see playtest12_tests.gd)
 	GameState.unlock(&"seed_hut")
 	await t._sim(1.0)
@@ -75,33 +75,33 @@ func _farmland_gaps() -> void:
 func _house() -> void:
 	print("\n[play-test 10] the Farmhouse: two storeys at the back, one at the front under a lean-to, no galería")
 	await t._fresh(1.0)
-	for id: StringName in [&"house_kitchen", &"house_bakehouse", &"house_jam_room", &"farmhouse_porch", &"farmhouse_kitchen", &"farmhouse_grand"]:
+	for id: StringName in [&"house_kitchen", &"house_bakehouse", &"house_caldo_room", &"farmhouse_porch", &"farmhouse_kitchen", &"farmhouse_grand"]:
 		GameState.unlocked[String(id)] = true
 	GameState.complete_restoration(&"farmhouse")
-	EventBus.unlocked.emit(&"house_jam_room")
+	EventBus.unlocked.emit(&"house_caldo_room")
 	await t._sim(0.5)
 	var back := _ib("Bakehouse")
 	var kitchen := _ib("FarmhouseKitchen")
-	var jam := _ib("JamRoom")
+	var caldo := _ib("CaldoRoom")
 	t.check(int(back.call("_house_state")) >= 4, "the house is restored and fully grown (state %d)" % int(back.call("_house_state")))
 	var back_roof := (back.get("_roof") as MeshInstance3D).get_aabb()
-	var jam_roof := (jam.get("_roof") as MeshInstance3D).get_aabb()
+	var caldo_roof := (caldo.get("_roof") as MeshInstance3D).get_aabb()
 	var kit_roof := (kitchen.get("_roof") as MeshInstance3D).get_aabb()
 	var sz := back.size.y * 0.5 + InteriorBuilding.WALL
 	# (the eaves hang 0.46 m out; the galería stood 1 m out)
 	t.check(back_roof.end.z <= sz + 0.6, "no glazed galería stands out of the Bakehouse's south face (to z %.2f, wall %.2f)" % [back_roof.end.z, sz])
 	t.check(back_roof.end.y > back.back_height + InteriorBuilding.UPPER + 1.0, "the back range has its upper floor (roof up to %.1f m)" % back_roof.end.y)
-	t.check(jam_roof.end.y < InteriorBuilding.LEAN_HIGH + 0.45 and jam_roof.end.y < back.back_height + InteriorBuilding.UPPER,
-		"the Jam Room's roof is one low plane, no ridge (up to %.2f m)" % jam_roof.end.y)
-	var north_y := _roof_y(jam, -0.3, -jam.size.y * 0.5 + 0.2)
-	var south_y := _roof_y(jam, -0.3, jam.size.y * 0.5 + 0.1)
+	t.check(caldo_roof.end.y < InteriorBuilding.LEAN_HIGH + 0.45 and caldo_roof.end.y < back.back_height + InteriorBuilding.UPPER,
+		"the Caldo Room's roof is one low plane, no ridge (up to %.2f m)" % caldo_roof.end.y)
+	var north_y := _roof_y(caldo, -0.3, -caldo.size.y * 0.5 + 0.2)
+	var south_y := _roof_y(caldo, -0.3, caldo.size.y * 0.5 + 0.1)
 	t.check(north_y > south_y + 0.4, "it falls towards the road (%.2f m at the back, %.2f m over the south wall)" % [north_y, south_y])
 	# (play-test 22: the sheets have ribs and a lap line, 5 cm proud: a probe may land on one)
-	t.check(absf(_roof_y(kitchen, 1.5, 0.0) - _roof_y(jam, -0.3, 0.0)) < 0.06, "the Kitchen's roof is in the same plane")
+	t.check(absf(_roof_y(kitchen, 1.5, 0.0) - _roof_y(caldo, -0.3, 0.0)) < 0.06, "the Kitchen's roof is in the same plane")
 	var past := kitchen.size.x * 0.5 + InteriorBuilding.WALL + 0.15
 	t.check(_roof_y(kitchen, past, 0.0) == -INF and kit_roof.end.x < past,
-		"the Kitchen's roof stops at its east wall, where the Jam Room's carries on (no overlap to flicker)")
-	t.check(kitchen.back_height < back.back_height and not kitchen.upper_floor and not jam.upper_floor, "the front wings are one storey, lower than the back range")
+		"the Kitchen's roof stops at its east wall, where the Caldo Room's carries on (no overlap to flicker)")
+	t.check(kitchen.back_height < back.back_height and not kitchen.upper_floor and not caldo.upper_floor, "the front wings are one storey, lower than the back range")
 
 
 ## The roof's height at local (x, z), cast down onto the roof mesh's faces (-INF: no roof there).

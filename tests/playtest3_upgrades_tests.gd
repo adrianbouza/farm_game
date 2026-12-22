@@ -161,7 +161,7 @@ func _card_opens() -> void:
 func _hiring() -> void:
 	print("\n[play-test 21] workers are hired on a pad beside their work; the hut trains them")
 	await t._fresh(3.0)
-	for id in [&"block_2", &"seeds_wheat", &"helper_hut"]:
+	for id in [&"block_2", &"seeds_corn", &"helper_hut"]:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	GameState.money = 0     # goal rewards
@@ -211,10 +211,10 @@ func _hiring() -> void:
 func _hut_room() -> void:
 	print("\n[play-test 3] the hut has room for a few workers; a Bigger Hut makes more")
 	await t._fresh(4.0)
-	for id in [&"block_2", &"seeds_wheat", &"wheat_shelf", &"helper_hut", &"stone_mill", &"flour_shelf"]:
+	for id in [&"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"stone_mill", &"flour_shelf"]:
 		GameState.unlock(id)
 	GameState.add_money(100000)
-	for id in [&"harvester_carrot_1", &"cashier", &"harvester_wheat_1"]:
+	for id in [&"harvester_carrot_1", &"cashier", &"harvester_corn_1"]:
 		GameState.hire_worker(id)
 	await t._sim(0.3)
 	var next: UnlockData = GameState.unlocks[&"carrier_flour_shelf"]
@@ -268,8 +268,8 @@ func _hut_room() -> void:
 func _migration() -> void:
 	print("\n[play-test 3] v6 -> v7 save migration")
 	var v6 := {"version": 6, "money": 100, "hearts": 2, "farm_name": "Test", "busy_level": 2,
-		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "wheat_field_1", "wheat_shelf",
-			"stone_mill", "flour_shelf", "harvester_wheat_1", "carrier_flour_shelf", "gate_red_rows"],
+		"unlocked": ["start", "gate_golden_acres", "helper_hut", "harvester_carrot_1", "cashier", "corn_field_1", "corn_shelf",
+			"stone_mill", "flour_shelf", "harvester_corn_1", "carrier_flour_shelf", "gate_red_rows"],
 		"upgrades": {"bigger_basket": 2, "stand_level": 3, "team_spirit": 1},
 		"helper_levels": {"HarvesterCarrot1": 3}, "partial_payments": {"harvester_tomato_1": 50},
 		"settings": {}, "saved_at_unix": int(Time.get_unix_time_from_system())}
@@ -278,7 +278,7 @@ func _migration() -> void:
 	var ups: Dictionary = data["upgrades"]
 	t.check(int(ups.get("bigger_basket", 0)) == 2 and int(ups.get("stand_level", 0)) == 3 and int(ups.get("team_spirit", 0)) == 1,
 		"every upgrade level is kept")
-	t.check((data["unlocked"] as Array).size() == 13 and (data["unlocked"] as Array).has("block_1") and int(data["money"]) == 100 and int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == 3,
+	t.check((data["unlocked"] as Array).filter(func(id: Variant) -> bool: return not String(id).begins_with("land_")).size() == 13 and (data["unlocked"] as Array).has("block_1") and int(data["money"]) == 100 and int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == 3,
 		"every worker, unlock, helper level and the money are kept")
 	t.check(int(ups.get("bigger_hut", 0)) == 1, "four workers: the hut starts one level bigger, free (%d)" % int(ups.get("bigger_hut", 0)))
 	t.check(int((data["partial_payments"] as Dictionary).get("harvester_tomato_1", 0)) == 50, "money paid into a worker's pad still counts")

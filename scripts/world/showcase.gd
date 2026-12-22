@@ -8,7 +8,7 @@ extends Node3D
 ## paths cross in the middle; each field has its own fence with a gate on the
 ## path; the farmhouse, barn and windmill stand to the north-east, the hut to
 ## the south-west, the animals in their own pen to the south-east (it used to
-## stand on the pumpkin field, its fence cutting across the crops); grass
+## stand on the potato field, its fence cutting across the crops); grass
 ## reaches past every edge the camera sees.
 ## Play-test 21: the farmhouse in the middle, the hórreo beside it, cows in a
 ## meadow and three small fields, all within a few metres of the point the

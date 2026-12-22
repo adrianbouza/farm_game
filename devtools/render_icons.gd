@@ -2,8 +2,8 @@ extends Node
 ## Dev tool: renders every item / upgrade model to art/icons/<id>.png.
 ## Run (needs a window, not --headless):
 ##   godot --path . res://devtools/render_icons.tscn
-## With "-- --app-icon" it paints the 1024 px app icon (opaque, as the App
-## Store requires) to art/app_icon_1024.png instead, and a 128 px copy to
+## With "-- --app-icon" it makes the 1024 px app icon (opaque, as the App
+## Store requires) from art/app_icon_source.png instead, and a 128 px copy at
 ## art/app_icon_128.png: the project's own icon (the window's and the web
 ## page's), the only one that travels inside the game's data.
 
@@ -19,7 +19,7 @@ func _ready() -> void:
 	for id in GameState.items:
 		jobs[String(id)] = "item_" + String(id)
 	for m in ["up_basket", "up_shoes", "up_hands", "up_boots", "up_bags", "up_coffee", "up_fertiliser", "up_sign", "up_labels", "up_night",
-			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut", "icon_workers", "up_fence"]:
+			"up_scythe", "up_tools", "wheelbarrow", "bicycle", "up_golden", "trough_feed", "up_pump", "up_deals", "up_piggy", "up_hut", "icon_workers", "up_fence", "pad_land", "pad_marco"]:
 		jobs[m] = m
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
@@ -91,77 +91,108 @@ func _render(model_id: String, path: String) -> void:
 	vp.queue_free()
 
 
-## The app icon: the red barn with a pile of carrots on a grassy hill under
-## a blue sky. Square and opaque; iOS rounds the corners itself.
+## The app icon is the user's own picture (play-test 24: a hórreo on its
+## stone legs, seedlings and a watering can; "use this as the app icon"),
+## kept as art/app_icon_source.png: a rounded green tile on white paper. The
+## App Store wants a square, opaque picture and rounds it itself, so the
+## tile is cut out of the paper, its rounded corners are filled with its own
+## green, and it is saved at 1024 px and at 128 px. (Until then the icon was
+## painted here from the `app_icon_barn` model: a red barn on a hill.)
+const ICON_SOURCE := "res://art/app_icon_source.png"
+
+
 func _app_icon(path: String) -> void:
-	var vp := SubViewport.new()
-	vp.size = Vector2i(1024, 1024)
-	vp.transparent_bg = false
-	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_8X
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(vp)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("5fb8ec")
-	sky_mat.sky_horizon_color = Color("cdeefc")
-	sky_mat.ground_horizon_color = Color("cdeefc")
-	sky_mat.ground_bottom_color = Color("6fb043")
-	sky_mat.sun_angle_max = 0.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.BLACK
-	env.ambient_light_energy = 0.0
-	var we := WorldEnvironment.new()
-	we.environment = env
-	vp.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 0.3
-	vp.add_child(sun)
-	# Grassy hill.
-	var hill := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 9.0
-	sphere.height = 18.0
-	sphere.radial_segments = 64
-	sphere.rings = 32
-	hill.mesh = sphere
-	var grass := StandardMaterial3D.new()
-	grass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	grass.albedo_color = Color("7cc04a")
-	hill.material_override = grass
-	hill.position = Vector3(0, -9.0, 0)
-	vp.add_child(hill)
-	# (play-test 22: the Old Barn is concrete blocks now; the icon keeps the red barn)
-	var barn := MeshKit.instance(Models.parts("app_icon_barn"), "model_app_icon_barn")
-	vp.add_child(barn)
-	var aabb := barn.mesh.get_aabb()
-	barn.position = Vector3(-aabb.get_center().x, -aabb.position.y, -aabb.get_center().z)
-	var w := aabb.size.x
-	for i in 3:
-		var carrot := MeshKit.instance(Models.parts("item_carrot"), "model_item_carrot")
-		carrot.scale = Vector3.ONE * 2.6
-		carrot.position = Vector3(-0.2 + i * 0.75, 0.02 + (0.28 if i == 1 else 0.0), aabb.size.z * 0.78 + absf(i - 1) * 0.2)
-		carrot.rotation_degrees = Vector3(0, 70.0 + i * 20.0, 0)
-		vp.add_child(carrot)
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.basis = Basis(Vector3.UP, deg_to_rad(35.0)) * Basis(Vector3.RIGHT, deg_to_rad(-24.0))
-	cam.size = w * 1.75
-	vp.add_child(cam)
-	cam.position = Vector3(0.35, aabb.size.y * 0.5, aabb.size.z * 0.2) + cam.basis.z * 20.0
-	cam.make_current()
-	for i in 4:
-		await RenderingServer.frame_post_draw
-	var img := vp.get_texture().get_image()
-	img.convert(Image.FORMAT_RGB8)
-	img.save_png(path)
-	var small := img.duplicate() as Image
+	var img := Image.load_from_file(ProjectSettings.globalize_path(ICON_SOURCE))
+	if img == null:
+		push_error("no picture at " + ICON_SOURCE)
+		return
+	img.convert(Image.FORMAT_RGBA8)
+	var icon := icon_from(img)
+	icon.save_png(path)
+	var small := icon.duplicate() as Image
 	small.resize(128, 128, Image.INTERPOLATE_LANCZOS)
 	small.save_png(path.replace("_1024", "_128"))
 	print("app icon saved: ", path)
-	vp.queue_free()
+
+
+static func _paper(c: Color) -> bool:
+	return c.a < 0.5 or (c.r > 0.9 and c.g > 0.9 and c.b > 0.9)
+
+
+## The picture's tile, square to its corners, 1024 px and opaque.
+static func icon_from(img: Image) -> Image:
+	var w := img.get_width()
+	var h := img.get_height()
+	# The tile: the first and last pixels that are not paper, along the middle.
+	var x0 := 0
+	while x0 < w - 1 and _paper(img.get_pixel(x0, h / 2)):
+		x0 += 1
+	var x1 := w - 1
+	while x1 > 0 and _paper(img.get_pixel(x1, h / 2)):
+		x1 -= 1
+	var y0 := 0
+	while y0 < h - 1 and _paper(img.get_pixel(w / 2, y0)):
+		y0 += 1
+	var y1 := h - 1
+	while y1 > 0 and _paper(img.get_pixel(w / 2, y1)):
+		y1 -= 1
+	var inset := 3      # (the tile's soft edge)
+	var side := mini(x1 - x0, y1 - y0) + 1 - inset * 2
+	var cx := (x0 + x1) / 2
+	var cy := (y0 + y1) / 2
+	var tile := img.get_region(Rect2i(cx - side / 2, cy - side / 2, side, side))
+	# Its ground colour, from the plain strip under its top edge.
+	var sum := Vector3.ZERO
+	var n := 0
+	for x in range(int(side * 0.3), int(side * 0.7), 4):
+		for y in range(6, 18, 3):
+			var c := tile.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b)
+			n += 1
+	var ground := Color(sum.x / n, sum.y / n, sum.z / n)
+	# The corners are rounded on paper: square them with the ground colour
+	# (the phone rounds the icon itself). Paper and its soft edge are bluer
+	# than the ground, nothing else in a corner is.
+	var reach := 0
+	while reach < side / 2 and tile.get_pixel(reach, 1).b > ground.b + 0.05:
+		reach += 1
+	reach += 24
+	for corner: Vector2i in [Vector2i(0, 0), Vector2i(side - reach, 0), Vector2i(0, side - reach), Vector2i(side - reach, side - reach)]:
+		# What is paper here, or the soft edge between paper and tile...
+		var paper := {}
+		for y in reach:
+			for x in reach:
+				var px := tile.get_pixel(corner.x + x, corner.y + y)
+				if px.a < 0.99 or px.b > ground.b + 0.03:
+					paper[Vector2i(x, y)] = true
+		# ... and three pixels round it, so no pale line is left.
+		var paint := {}
+		for at: Vector2i in paper:
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					var q := at + Vector2i(dx, dy)
+					if q.x >= 0 and q.y >= 0 and q.x < reach and q.y < reach:
+						paint[q] = true
+		# The tile's own green beside this corner.
+		var local := Vector3.ZERO
+		var count := 0
+		for y in reach:
+			for x in reach:
+				if not paint.has(Vector2i(x, y)):
+					var c := tile.get_pixel(corner.x + x, corner.y + y)
+					if absf(c.r - ground.r) + absf(c.g - ground.g) + absf(c.b - ground.b) < 0.12:
+						local += Vector3(c.r, c.g, c.b)
+						count += 1
+		var green := Color(local.x / count, local.y / count, local.z / count) if count > 0 else ground
+		for at: Vector2i in paint:
+			tile.set_pixel(corner.x + at.x, corner.y + at.y, green)
+	# The straight edges: a line of paper may be left along them.
+	for k in side:
+		for d in 3:
+			for at: Vector2i in [Vector2i(k, d), Vector2i(k, side - 1 - d), Vector2i(d, k), Vector2i(side - 1 - d, k)]:
+				var px := tile.get_pixel(at.x, at.y)
+				if px.a < 0.99 or px.b > ground.b + 0.03:
+					tile.set_pixel(at.x, at.y, ground)
+	tile.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+	tile.convert(Image.FORMAT_RGB8)       # opaque, as the App Store requires
+	return tile

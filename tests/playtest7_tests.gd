@@ -1,6 +1,6 @@
 extends RefCounted
 ## Play-test 7: the Farmhouse is a square of four workshop rooms (the Loom in
-## the old cottage, the new Jam Room with the Jam Cottage's stove, the porch at
+## the old cottage, the new Caldo Room with the Caldo Pot's stove, the porch at
 ## its front door), Compost Bins always take trash and stand in corners, seed
 ## counters appear when bought, the guide can be turned off, the Barn keeps
 ## the animals' products while their troughs stand in the yard, the Hay Baler
@@ -33,58 +33,58 @@ func _farmhouse() -> void:
 	var cottage := t._node("World/Buildings/Farmhouse") as InteriorBuilding
 	var kitchen := t._node("World/Buildings/FarmhouseKitchen") as InteriorBuilding
 	var bake := t._node("World/Buildings/Bakehouse") as InteriorBuilding
-	var jam := t._node("World/Buildings/JamRoom") as InteriorBuilding
+	var caldo := t._node("World/Buildings/CaldoRoom") as InteriorBuilding
 	var big: Array = cottage.call("_furniture_boxes").filter(func(b: Array) -> bool: return float(b[2]) * float(b[3]) > 3.0)
 	t.check(cottage.room == "loom" and big.is_empty(), "the old cottage has no bed any more: it is the Loom's room")
-	t.check(jam != null and not jam.is_visible_in_tree() and jam.wall_off == "nw" and jam.style == "farmhouse" and jam.link == &"farmhouse",
-		"the Jam Room waits for its pad: the house's stone, no north or west wall of its own")
+	t.check(caldo != null and not caldo.is_visible_in_tree() and caldo.wall_off == "nw" and caldo.style == "farmhouse" and caldo.link == &"farmhouse",
+		"the Caldo Room waits for its pad: the house's stone, no north or west wall of its own")
 	var pre := func(id: StringName) -> Array: return Array((GameState.unlocks[id] as UnlockData).prerequisites)
 	var cost := func(id: StringName) -> int: return int((GameState.unlocks[id] as UnlockData).money_cost)
-	t.check(pre.call(&"jam_cottage").has(&"house_jam_room") and pre.call(&"house_jam_room").has(&"seeds_strawberry"),
-		"the Jam Cottage needs the Jam Room first, which comes with the strawberries")
-	var plan_ok: bool = cost.call(&"house_jam_room") > 0 and cost.call(&"house_jam_room") < 10 * cost.call(&"jam_cottage")
-	t.check(plan_ok, "the pacing plan prices the room like the Kitchen and the Bakehouse ($%d, then $%d for the stove)" % [cost.call(&"house_jam_room"), cost.call(&"jam_cottage")])
+	t.check(pre.call(&"caldo_pot").has(&"house_caldo_room") and pre.call(&"house_caldo_room").has(&"seeds_kale"),
+		"the Caldo Pot needs the Caldo Room first, which comes with the kale")
+	var plan_ok: bool = cost.call(&"house_caldo_room") > 0 and cost.call(&"house_caldo_room") < 10 * cost.call(&"caldo_pot")
+	t.check(plan_ok, "the pacing plan prices the room like the Kitchen and the Bakehouse ($%d, then $%d for the stove)" % [cost.call(&"house_caldo_room"), cost.call(&"caldo_pot")])
 	# Built, the four rooms fill a square.
-	var jpad := t._node("World/Pads/Pad_house_jam_room") as Node3D
-	t.check(jpad != null and jam.contains(jpad.global_position), "the Jam Room's pad lies where it will stand (the old garden)")
-	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"bakery",
-			&"seeds_strawberry", &"house_jam_room", &"jam_cottage", &"sheep_pen", &"loom"]:
+	var jpad := t._node("World/Pads/Pad_house_caldo_room") as Node3D
+	t.check(jpad != null and caldo.contains(jpad.global_position), "the Caldo Room's pad lies where it will stand (the old garden)")
+	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_potato", &"house_bakehouse", &"bakery",
+			&"seeds_kale", &"house_caldo_room", &"caldo_pot", &"sheep_pen", &"loom"]:
 		GameState.unlock(id)
-	# (play-test 16: the Jam Room waits for the Farmhouse's works, on its ground)
+	# (play-test 16: the Caldo Room waits for the Farmhouse's works, on its ground)
 	GameState.complete_restoration(&"farmhouse")
 	await t._sim(1.2)
-	t.check(jam.is_visible_in_tree(), "built, the Jam Room rises")
+	t.check(caldo.is_visible_in_tree(), "built, the Caldo Room rises")
 	var rect := func(ib: InteriorBuilding) -> Rect2:
 		return Rect2(ib.global_position.x - ib.size.x * 0.5, ib.global_position.z - ib.size.y * 0.5, ib.size.x, ib.size.y)
 	var c: Rect2 = rect.call(cottage)
 	var k: Rect2 = rect.call(kitchen)
 	var b: Rect2 = rect.call(bake)
-	var j: Rect2 = rect.call(jam)
+	var j: Rect2 = rect.call(caldo)
 	var square := absf(j.position.x - b.position.x) < 0.05 and absf(j.end.x - b.end.x) < 0.05 and absf(j.position.y - k.position.y) < 0.05 \
 		and absf(j.end.y - k.end.y) < 0.05 and absf(k.position.x - c.position.x) < 0.05 and j.position.y > b.end.y - 0.01
-	t.check(square, "the Jam Room fills the corner between the Kitchen and the Bakehouse: the house is a square")
+	t.check(square, "the Caldo Room fills the corner between the Kitchen and the Bakehouse: the house is a square")
 	var loom := t._node("World/Buildings/Loom") as ProcessingBuilding
-	var stove := t._node("World/Buildings/JamCottage") as ProcessingBuilding
+	var stove := t._node("World/Buildings/CaldoPot") as ProcessingBuilding
 	t.check(loom.is_visible_in_tree() and cottage.contains(loom.global_position) and cottage.contains(loom.trays[&"wool"].global_position)
 		and cottage.contains(loom.outputs[&"cloth"].global_position), "the Loom, its wool and its cloth stand in the old cottage")
-	t.check(stove.is_visible_in_tree() and jam.contains(stove.global_position) and jam.contains(stove.trays[&"strawberry"].global_position)
-		and jam.contains(stove.outputs[&"jam"].global_position), "the Jam Cottage's stove, its strawberries and its jam stand in the Jam Room")
-	var rooms := {"loom": cottage, "kitchen": kitchen, "bakehouse": bake, "jam": jam}
-	var workshops := {"loom": "Loom", "kitchen": "SauceKitchen", "bakehouse": "Bakery", "jam": "JamCottage"}
+	t.check(stove.is_visible_in_tree() and caldo.contains(stove.global_position) and caldo.contains(stove.trays[&"kale"].global_position)
+		and caldo.contains(stove.outputs[&"caldo"].global_position), "the Caldo Pot's stove, its kale and its caldo stand in the Caldo Room")
+	var rooms := {"loom": cottage, "kitchen": kitchen, "bakehouse": bake, "caldo": caldo}
+	var workshops := {"loom": "Loom", "kitchen": "SauceKitchen", "bakehouse": "Bakery", "caldo": "CaldoPot"}
 	var all_four := true
 	for r: String in rooms:
 		all_four = all_four and (rooms[r] as InteriorBuilding).contains((t._node("World/Buildings/" + String(workshops[r])) as Node3D).global_position)
-	t.check(all_four, "every room has a workshop: Loom, Sauce Kitchen, Bakery, Jam Cottage")
+	t.check(all_four, "every room has a workshop: Loom, Sauce Kitchen, Bakery, Caldo Pot")
 	# The doors: the Kitchen's and the Bakehouse's garden doors open into the
-	# Jam Room, whose east door is the front door onto the yard.
+	# Caldo Room, whose east door is the front door onto the yard.
 	var kdoor := kitchen.to_global(Vector3(kitchen.size.x * 0.5 + 0.6, 0, kitchen.east_door_z))
 	var bdoor := bake.to_global(Vector3(bake.door_x, 0, bake.size.y * 0.5 + 0.6))
-	t.check(jam.contains(kdoor) and jam.contains(bdoor), "the Kitchen's and the Bakehouse's garden doors open into the Jam Room")
-	var front := jam.to_global(Vector3(jam.size.x * 0.5 + 1.0, 0, jam.east_door_z))
+	t.check(caldo.contains(kdoor) and caldo.contains(bdoor), "the Kitchen's and the Bakehouse's garden doors open into the Caldo Room")
+	var front := caldo.to_global(Vector3(caldo.size.x * 0.5 + 1.0, 0, caldo.east_door_z))
 	var porch := t._node("World/FarmhouseStages") as Node3D
-	t.check(porch.global_position.distance_to(jam.to_global(Vector3(jam.size.x * 0.5 + 0.3, 0, jam.east_door_z))) < 0.2,
-		"the porch stands at the front door, the Jam Room's east door")
-	for ib: InteriorBuilding in [cottage, kitchen, bake, jam]:
+	t.check(porch.global_position.distance_to(caldo.to_global(Vector3(caldo.size.x * 0.5 + 0.3, 0, caldo.east_door_z))) < 0.2,
+		"the porch stands at the front door, the Caldo Room's east door")
+	for ib: InteriorBuilding in [cottage, kitchen, bake, caldo]:
 		if ib.contains(front):
 			t.check(false, "the front door opens onto the yard, not into a room")
 	# Walk in through the front door to the stove's mat.
@@ -94,10 +94,10 @@ func _farmhouse() -> void:
 		length += path[i - 1].distance_to(path[i])
 	t.check(path.size() > 1 and length < 14.0 and path[path.size() - 1].distance_to(stove.to_global(Vector3(0, 0, 2.0))) < 0.6,
 		"from the front door a short walk reaches the stove (%.1f m)" % length)
-	# One house: inside the Jam Room every roof fades.
-	t._teleport(jam.to_global(Vector3(3.0, 0, 1.6)))
+	# One house: inside the Caldo Room every roof fades.
+	t._teleport(caldo.to_global(Vector3(3.0, 0, 1.6)))
 	await t._sim(0.8)
-	t.check(jam.roof_hidden() and cottage.roof_hidden() and kitchen.roof_hidden() and bake.roof_hidden(), "inside the Jam Room the whole house opens up")
+	t.check(caldo.roof_hidden() and cottage.roof_hidden() and kitchen.roof_hidden() and bake.roof_hidden(), "inside the Caldo Room the whole house opens up")
 	t._teleport(Vector3(0, 0, 14))
 	await t._sim(0.8)
 	# The porch's garden and table stay out of the house and the yard's ways.
@@ -107,7 +107,7 @@ func _farmhouse() -> void:
 	await t._sim(0.6)
 	var inside := 0
 	for body: Node in porch.find_children("*", "StaticBody3D", true, false):
-		for ib: InteriorBuilding in [cottage, kitchen, bake, jam]:
+		for ib: InteriorBuilding in [cottage, kitchen, bake, caldo]:
 			if ib.contains((body as Node3D).global_position):
 				inside += 1
 	t.check(inside == 0 and porch.find_children("*", "StaticBody3D", true, false).size() >= 3, "the porch's garden, table and herb patch stand outside the house")
@@ -118,14 +118,14 @@ func _farmhouse() -> void:
 func _tap_inside() -> void:
 	print("\n[play-test 7] inside the Farmhouse, a tap on a machine opens the machine")
 	await t._fresh(1.0)
-	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_pumpkin", &"house_bakehouse", &"bakery",
-			&"seeds_strawberry", &"house_jam_room", &"jam_cottage", &"sheep_pen", &"loom"]:
+	for id: StringName in [&"seeds_tomato", &"house_kitchen", &"sauce_kitchen", &"seeds_potato", &"house_bakehouse", &"bakery",
+			&"seeds_kale", &"house_caldo_room", &"caldo_pot", &"sheep_pen", &"loom"]:
 		GameState.unlock(id)
 	GameState.complete_restoration(&"farmhouse")
 	await t._sim(1.2)
 	var hud := _hud()
 	var cam := t.get_viewport().get_camera_3d()
-	for pair: Array in [["Loom", "Farmhouse"], ["SauceKitchen", "FarmhouseKitchen"], ["Bakery", "Bakehouse"], ["JamCottage", "JamRoom"]]:
+	for pair: Array in [["Loom", "Farmhouse"], ["SauceKitchen", "FarmhouseKitchen"], ["Bakery", "Bakehouse"], ["CaldoPot", "CaldoRoom"]]:
 		var m := t._node("World/Buildings/" + String(pair[0])) as ProcessingBuilding
 		var room := t._node("World/Buildings/" + String(pair[1])) as InteriorBuilding
 		t._teleport(m.to_global(Vector3(0, 0, 2.2)))
@@ -154,8 +154,10 @@ func _bins() -> void:
 	t.check(not bins_node.has_node("BinSawmill") and not bins_node.has_node("BinBarnWest"), "the Sawmill's bin and the Barn's second bin are gone")
 	for site: String in ["World/Sites/SiteWindmill", "World/Sites/SiteSawmill"]:
 		var at := (t._node(site) as Node3D).global_position
+		# (play-test 23: the home plot's bin, taken away when the farmland's
+		# stands, is north of the cruceiro on a farm that owns no field yet)
 		var near := t.get_tree().get_nodes_in_group("bins").filter(func(b: Node) -> bool:
-			return Vector2((b as Node3D).global_position.x - at.x, (b as Node3D).global_position.z - at.z).length() < 6.0)
+			return (b as DisposalBin).until == &"" and Vector2((b as Node3D).global_position.x - at.x, (b as Node3D).global_position.z - at.z).length() < 6.0)
 		t.check(near.is_empty(), "no bin next to %s" % site.get_file())
 	var bin := t._node("World/Bins/BinFarmEast") as DisposalBin
 	# (play-test 11: by the east fence, its pad and its scraps either side of it)
@@ -263,11 +265,11 @@ func _art() -> void:
 
 func _migration() -> void:
 	print("\n[play-test 7] version 11 saves")
-	var data := {"version": 11, "money": 100, "hearts": 0, "unlocked": ["block_2", "seeds_strawberry", "jam_cottage"], "flags": {}}
+	var data := {"version": 11, "money": 100, "hearts": 0, "unlocked": ["block_2", "seeds_kale", "caldo_pot"], "flags": {}}
 	var out := SaveManager.migrate(data)
 	t.check(int(out["version"]) == Config.SAVE_VERSION and Config.SAVE_VERSION >= 12, "a version 11 save becomes version 12")
-	t.check((out["unlocked"] as Array).has("house_jam_room"), "a farm with the Jam Cottage has the Jam Room it now stands in")
-	var part := SaveManager.migrate({"version": 11, "money": 0, "unlocked": ["seeds_strawberry"], "partial_payments": {"jam_cottage": 9000}, "flags": {}})
-	t.check((part["unlocked"] as Array).has("house_jam_room"), "a farm that had started paying for it gets the room too")
-	var none := SaveManager.migrate({"version": 11, "money": 0, "unlocked": ["seeds_strawberry"], "flags": {}})
-	t.check(not (none["unlocked"] as Array).has("house_jam_room"), "a farm without it builds the room itself")
+	t.check((out["unlocked"] as Array).has("house_caldo_room"), "a farm with the Caldo Pot has the Caldo Room it now stands in")
+	var part := SaveManager.migrate({"version": 11, "money": 0, "unlocked": ["seeds_kale"], "partial_payments": {"caldo_pot": 9000}, "flags": {}})
+	t.check((part["unlocked"] as Array).has("house_caldo_room"), "a farm that had started paying for it gets the room too")
+	var none := SaveManager.migrate({"version": 11, "money": 0, "unlocked": ["seeds_kale"], "flags": {}})
+	t.check(not (none["unlocked"] as Array).has("house_caldo_room"), "a farm without it builds the room itself")

@@ -1426,7 +1426,8 @@ Tests: `tests/playtest22_tests.gd` (run alone with `-- --test --p22`).
   (`InteriorBuilding._on_house_unlock`, a `BuildLapse`; the old roof was swapped for the
   new one in a blink). From a ruin the whole house goes up in one time-lapse, as before.
 - **No bunting.** The two tall posts and the cord of paper flags across the market hall on
-  a busy day are gone (`MarketMood`). The "Busy day!" sign and the faster music stay.
+  a busy day are gone (`MarketMood`). The faster music stays. (The "Busy day!" sign post
+  went in play-test 23.)
 - **A hiring pad shows a person.** The tile of a pad that hires a worker shows the farmhand
   (`UnlockPad.tile_icon_for`, `art/icons/pad_worker.png`), whatever the job; it showed the
   job's thing (a watering can, a crate, a sack) and read as one more thing to buy. The
@@ -1542,6 +1543,231 @@ Tests: `tests/playtest22_tests.gd` (run alone with `-- --test --p22`).
   was a tall counter with trays of paper packets). What the farmer carries off is a tied
   burlap sack (`ModelsV2._seed_sack`, 0.34 m in a stack; a flat packet before), and the
   five seed icons are painted from it (`devtools/render_icons.tscn -- --only=seed_carrot,...`).
+
+### Play-test 23: a small farm, parcels and "mover marcos"
+
+Tests: `tests/playtest23_tests.gd` (run alone with `-- --test --p23`).
+
+"I want to limit the map at the beginning, right now it is too big. You should buy new
+parcels to amplify the land": the map is the same one, cut into the home plot and ten
+parcels (`LAND` in `tools/gen_project.py`; node `World/Land`, `scripts/world/land.gd`).
+
+- **The home plot, "A Sementeira".** A new farm owns a strip 16 m wide: the Farm Stand,
+  the carrot, wheat and tomato columns of the farmland (six beds), the tall grass, a
+  compost bin and the carrot seed, sold from a counter at the back of the stand until
+  the Warehouse's field is bought (`SeedStall.away`, `away_until`). That is under a
+  quarter of the map. The bin (`BinHome`, on the grass along the lane, west of the tall
+  grass) is taken away when the field with the farmland's own bin is bought, and its
+  scraps go there (`DisposalBin.until`, `BIN_UNTIL`): a farm with its fields has the bins
+  it had. The camera stops 3 m past the farm's own boundary
+  (`Land.view_rect`, `CameraRig._update_bounds`).
+- **Everything else is the neighbour's.** His meadow lies behind a stake-and-wire fence
+  with a granite marco at each corner (`ModelsV2.marco`): solid, baked out of the
+  navigation mesh, with plots of kale, maize and potatoes on it (`LAND_PLOTS`) and the
+  neighbour himself walking them with his hoe (`scripts/ai/neighbour.gd`). The farm's
+  paths, bed outlines and lanes stop at the fence (`Ground.redraw` clips them with
+  `Land.clip`); trees, rocks and ruins on his land stay in sight. The road is walked only
+  in front of land the farm owns (`Land.road_limits`).
+- **Parcels are bought on a pad** (unlock kind `land`, a track of its own, icon
+  `pad_land`), which lies on the farm's side of the fence at the end of a lane. Each
+  waits for the parcel before it:
+
+  | parcel | price | after | what stands on it |
+  |---|---|---|---|
+  | Leira do Pendello | $20 | home | the Warehouse (seeds) |
+  | Souto Vello | $40 | home | the Old Copse and the Field Stones |
+  | Chousa do Medio | $60 | Souto Vello | the Workers Hut |
+  | Cortiña de Abaixo | $75 | home | the stand's east wing, the strawberry beds |
+  | Veiga do Muíño | $90 | Chousa do Medio | the Stone Mill, the footbridge |
+  | Curro do Pozo | $120 | home | the stand's west wing, the well |
+  | Casa Vella | $160 | Curro do Pozo | the Farmhouse and its garden |
+  | Eira dos Hórreos | $250 | Cortiña de Abaixo | the hórreos, the Loading Bay |
+  | Camiño do Monte | $30 | Leira do Pendello | the track to the Woodlot |
+  | Leira Longa | $400 | Leira do Pendello | the pumpkin beds |
+
+  A parcel costs about 20 to 25 seconds of the income of the moment it is first needed
+  on the plan (`pacing_plan.PLAN`), a little more than the pads round it; the ten cost
+  $1,245 together. **No other price changed**: the plan is solved without the land
+  (`_solve_prices` in the generator takes the parcels and their ids out first), so
+  `tools/pacing_prices.json` keeps its key. (Solved with them the first time, the
+  solver re-priced the whole game.)
+
+  Every unlock, restoration, bin and gate on a parcel waits for it (the generator adds
+  `land_<id>` to its prerequisites; a `GATED` node may now wait for several ids,
+  `Main._gate_open`). The zones behind gates (Barnyard, Woodlot, Quarry, Sheep Meadow)
+  are not parcels. The field names are Galician and are not translated.
+- **The stand is as wide as the farm's land.** On the home plot the Farm Stand and the
+  Farm Stall are 15.7 m wide (`StageBuilding.SMALL_X`), with no side doors. The field to
+  the east and the yard to the west each give it a wing (`hall_w`, `hall_e`,
+  `wall_segments(lv)`); a shelf in a wing waits for that wing's parcel, and the roofed
+  Farm Shop waits for both. Shelves and tills keep their places. The stand's Upgrades pad
+  lies in the east wing: an upgrade pad on a field that is still the neighbour's is not
+  shown (`UpgradePad.wanted`; the till is tapped, or the Upgrades menu opened).
+- **Mover marcos.** Where a field for sale touches the farm, a marco with a small tile
+  stands on the line (`scripts/world/marco_spot.gd`). Standing beside it for 2.5 s pushes
+  it into the neighbour's field: the strip behind it is the farm's (fence, paths and
+  navigation follow), and the field costs 10% less to buy (`Land.price`), up to three
+  pushes a field. A push is free; the next one waits 90 s (`GameState.marco_wait`).
+  Leira do Pendello and Casa Vella have no marco: a building stands on their line. The
+  stand's two are on its frontage, south of the stall's rails. A pad's ring, its card and
+  the Farm Journal's bar count against the price asked now (`GameState.money_price`).
+- **It is hide and seek with the neighbour** ("the moving marco mechanic should be fun
+  like a play and catch game"; `scripts/ai/neighbour.gd`). He sees what is in front of
+  him, in the wedge drawn on the ground at his feet: 10 m and 100 degrees wide at his
+  work, and whatever is within 2.2 m of him. A push he looks at grows a "?" over his
+  head; after 0.6 s of looking he is sure (`Land.noticed`, called by the marco for every
+  frame of the push) and the farmer is caught, before the stone has moved. Behind his
+  back, or stopped in time, the push goes through.
+  - *Caught*: a comic speech bubble over him, red and shaking, with one of ten things an
+    angry neighbour says ("Eh! O meu marco!", "Ladrón de leiras!", "Hei de pór un can!";
+    `scripts/ui/speech_bubble.gd`; Galician like the fields' names, in every language),
+    he jumps up and down, the farm pays 15% of the field's price ($5 at least), and he
+    runs to his marco and puts it back a step if it had been moved before
+    ("Así! No seu sitio."). The next push waits 30 s.
+  - *Alert* ("the neighbour should be alert after he catches you the first time"): for
+    two minutes (a minute more for each catch in that time, four at most) his wedge is
+    red, 13 m long and 150 degrees wide, he is sure after 0.35 s, he walks half as fast
+    again, and he goes up and down between the marco he caught the farmer at and the
+    nearest of his field's points, looking from side to side at each end. The chance is
+    while he walks away. *Then he relaxes* ("Bah...") and goes back to his hoe.
+  - At his work, each time he comes to a field with a moved marco he has one chance in
+    four of seeing it ("Quen moveu isto?!"): he walks to it, puts it back a step and is
+    alert for a minute.
+- **The neighbour walks** ("he becomes small and disappears. That should not happen").
+  From one field to another he goes on foot: across his own land where his fields join
+  (the navigation mesh; his plots are solid, so his way goes round his crops), and where
+  the farm lies between two of them he hops his fence and takes the road past the stand
+  (`Neighbour._route`, `_frontage`). A field sold under his feet he leaves at once, over
+  the nearest fence (`_escape`); when the last one is sold he goes off down the road.
+  A way of his never crosses the farm's land (`_own`).
+- **Stone behind his fence.** The field stones lie in Souto Vello. Asked for stone before
+  that field is bought, the guide says "Buy this field first: Souto Vello" and points at
+  its pad (`GoalTracker._field_with`); `gather_place` leaves out rocks and trees on land
+  that is not the farm's. A bot that bought the track to the Woodlot first had set out for
+  them round the valley and stood at the end of the road for 53 minutes
+  (`pacing_bot._reachable` asks `Land.is_owned_at` now).
+- **The dark flash** ("a big triangle that darkens the scenery"): for a few frames
+  the sun's shadow covered most of the picture. It came from a customer's head: a
+  character's parts wear a material of their own (its palette), and with that
+  material in the shadow pass the renderer now and then drew the head's shadow as
+  one giant triangle. A character's coloured parts cast no shadow any more; the
+  head and the body each have a twin that is never drawn and only casts, in one
+  plain material for everybody (`MeshKit.shade_material()`). The bot in a window,
+  four game minutes: about 50 flashes before, none after (two runs); the
+  character's picture is the same.
+- **After the neighbour's rework** the bots ran again on the small farm, 55 minutes each:
+  no dead-lock and no stall. Focused: 136 purchases, 48 goals, Leira Longa at 54:58;
+  a second focused run of 45 minutes had it at 42:53 (45:40 before the rework), so the
+  mid-game differs from run to run by ten minutes or so. Casual: 123 purchases, 52 goals,
+  pumpkin seeds at 51:37.
+- **Goals.** A goal for each parcel sits just before the first goal that needs it, and
+  one, "Move a marco", after the third parcel (met at once on a farm that owns every
+  field). The pacing bot buys the parcels like any pad and pushes a marco when the
+  journal asks, while the neighbour is out of sight; `--whole-map` plays a farm that
+  owns every parcel from the start, to compare.
+- **A parcel comes with the way to its door.** Both bots stood inside the new Warehouse
+  for the rest of their first runs: with its field bought and the long field south of it
+  not, the neighbour's fence ran 1.7 m from the Warehouse's door, too narrow for the
+  navigation mesh. Leira do Pendello now takes the lane in front of the Warehouse, and
+  Leira Longa begins at the farmland's edge. `_walked_to` in the tests buys the parcels
+  one by one, builds everything the land owned so far allows, and walks from the stand
+  to every pad shown, every marco, every bin and the inside of every building that
+  stands (190 places).
+- **What buying the land does to the pace** (one 55-minute bot run each, so within the
+  usual spread between runs; no dead-lock and no stall in any):
+
+  | | focused, small start | focused, whole map | casual, small start | casual, whole map |
+  |---|---|---|---|---|
+  | First helper | 3:24 | 3:40 | 5:41 | 4:39 |
+  | Stone Mill | 5:49 | 4:21 | 8:17 | 5:16 |
+  | Tomato seeds | 6:05 | 5:16 | 8:40 | 6:16 |
+  | Woodlot | 2:28 | 0:52 | 4:26 | 1:14 |
+  | Pumpkin seeds | 45:47 | 42:25 | not in 55 min | 49:51 |
+  | Purchases | 130 | 138 | 108 | 121 |
+  | Journal goals done | 55 of 92 | 62 of 92 | 47 of 92 | 52 of 92 |
+
+  The early game comes one to three minutes later, which is nearer the plan's own
+  moments (first helper at 5:00, the mill at 6:30, tomatoes at 10:40); the pumpkins come
+  three minutes later or more. Nothing was re-tuned for it. The guide leads to the nearest marco and says to wait while the neighbour
+  watches (`GoalTracker._step_marco`).
+- **Saves.** Version 16 keeps the pushes and the wait (`marcos`, `marco_wait`); a farm
+  saved before owns every parcel (`SaveManager._migrate_v16`), so nothing it has built is
+  fenced off. The other tests, the world checks and the flicker check run on a farm that
+  owns the whole map (`GameState.land_all`). The flicker check also looks at a farm on
+  its home plot and at one with three parcels and every marco moved (`--small`,
+  `--small --land=pendello,souto,cortina`): nothing of the neighbour's meadow, plots or
+  fence fights with the ground.
+
+### Play-test 24: corn, potatoes and kale
+
+Tests: `tests/playtest24_tests.gd` (run alone with `-- --test --p24`).
+
+"I want to change the following products to more Galician-like products: wheat -> corn,
+pumpkin -> patatas, strawberry -> berza". The farm now grows what the neighbour's fields
+already did. Prices, growing times, recipes and the order of the unlocks are the same:
+only what the things are has changed.
+
+| Before | Now | Id | Spanish |
+| --- | --- | --- | --- |
+| Wheat | Corn | `corn` | Maíz |
+| Pumpkin | Potato | `potato` | Patata |
+| Strawberry | Kale | `kale` | Berza |
+| Pumpkin Pie | Empanada | `empanada` | Empanada |
+| Strawberry Jam | Caldo | `caldo` | Caldo gallego |
+| Jam Cottage | Caldo Pot | `caldo_pot` | Pote del caldo |
+| Jam Room | Caldo Room | `house_caldo_room` | Sala del caldo |
+
+- **Ids too, not only names.** Items, crops, seeds (`seed_corn`...), unlocks (`seeds_corn`,
+  `corn_shelf`, `harvester_potato_1`, `caldo_shelf`...), upgrades (`empanada_recipe`,
+  `caldo_pot_speed`), nodes (`HarvesterCorn1`, `CaldoPot`), scenes, data files and icons
+  are all renamed, so the code says what the game shows. **The sections above are history
+  and keep the old words**: read "wheat" there as corn, and so on down the table.
+- **The pie and the jam went with their crops** (my choice: the request named the three
+  crops only). A pumpkin pie without pumpkins had to become something: an **empanada**,
+  potato and flour, baked in the Bakery. Jam cannot be made of kale: the stove of the old
+  Jam Room boils kale into **caldo**. Flour is ground corn; the chickens eat corn; "Carrot
+  Bread" is as it was.
+- **Looks** (`Models`): corn is a tall stalk with arching leaves, a tassel and two cobs; a
+  potato plant is a low bush with white flowers and potatoes showing in the earth; kale
+  stands on its bare stalk, as by every Galician house. On the shelf: a cob in its husk, a
+  heap of three potatoes, a tied bunch of kale leaves, a closed golden empanada, a clay
+  pot of green caldo. The seed sacks' labels, the harvester's badge (cobs in the basket)
+  and the Caldo Room (clay pots, a bowl of kale, chourizos under the hood) follow. The
+  eight icons were painted again (`devtools/render_icons.tscn -- --only=corn,potato,...`).
+- **Saves are version 17.** `SaveManager._migrate_v17` renames every old id and node name
+  all through an older save, in keys and in values (purchases, upgrades, what shelves,
+  workshops and hórreos hold, what grows in each bed, goals met, sales counted), before
+  the older steps run, which now speak the new names. The farm's name, the farmer's looks
+  and the settings are left as typed. The first time an older slot is loaded, the file as
+  it was is copied to `slots/slot_N.before_v17.json` (deleted with the farm).
+- **The app icon is a hórreo** ("use this as the app icon", with the picture): see
+  "Mobile details" under Exporting. The loading picture still shows the red barn.
+- **Paths round what a restoration brings** (found by the casual pacing bot, which stood
+  against the Kiln's compost bin from the minute the Kiln was restored to the end of its
+  run). A finished restoration's bin pops in from a tiny scale, and the walkable ground was
+  cut once, at that moment, round a bin of half its size: it ran 0.3 m from the bin's faces,
+  nearer than the farmer's own width, and 6 of 387 walks away from around the bin wedged
+  the walker on its corner. The paths are laid again when a new thing has its full size
+  (`Main.set_node_active`); 0 of 387 now.
+- **No board over the Warehouse's door** ("remove the board of the ceiling. also it has
+  some flickering while moving", with a picture of the Warehouse at stage 2). A cream board
+  with three squares in the seeds' colours hung over the door, on the wall under the old
+  roof; the roofs of play-test 22 come down in front of that wall, so it stood through the
+  sheets. It is gone at every stage. (Panning the camera over the roof a pixel a frame, and
+  at walking speed, no flat surface of the roof changes from frame to frame, with the board
+  or without: the flicker was not reproduced in a measurement.)
+- **What a pad waits for is printed large** ("this pad is completely wrong. the text is too
+  small", with a picture of the woodcutter's pad waiting for a bed: "Cabaña más grande 1" in
+  one line of letters 9 cm high, a third of a price's). A caption of several words and ten
+  letters or more goes on two lines, cut at the space nearest its middle, as large as both
+  fit the tile seen corner-on (27 cm in Spanish, 33 cm in English; 18 cm or more is checked
+  in the six languages), and the picture over it is
+  smaller to make room (`PadTile.wrapped`, `set_caption`). Prices and single words are
+  printed as before.
+- **Translations**: 64 texts in the five languages (Maíz, Patata, Berza; Mais, Kartoffel,
+  Grünkohl; Maïs, Pomme de terre, Chou; Mais, Patata, Cavolo; Milho, Batata, Couve). In
+  Italian the caldo is "Zuppa di cavolo" ("caldo" means hot there).
+
 
 ## v5: platform fixes (M24.5)
 
@@ -2150,7 +2376,8 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest19_tests.gd`), `-- --test --p20` only the play-test 20 ones
 (`tests/playtest20_tests.gd`), `-- --test --p21` only the play-test 21 ones
 (`tests/playtest21_tests.gd`), `-- --test --p22` only the play-test 22 ones
-(`tests/playtest22_tests.gd`), `-- --test --review` only the ones of the review of
+(`tests/playtest22_tests.gd`), `-- --test --p23` only the play-test 23 ones
+(`tests/playtest23_tests.gd`), `-- --test --review` only the ones of the review of
 December 2026 (`tests/review_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.
@@ -2229,9 +2456,12 @@ godot --headless --path . --export-release "iOS" build/ios/HarvestHaul.xcodeproj
 git checkout export_presets.cfg   # drop the team ID again
 ```
 
-**Mobile details.** The app icon is `art/app_icon_1024.png` (opaque, painted by
+**Mobile details.** The app icon is `art/app_icon_1024.png` (opaque, made by
 `devtools/render_icons.tscn -- --app-icon`, which also saves the 128 px `art/app_icon_128.png`,
-the project's own icon); the launch screen is the leaf-green boot splash
+the project's own icon). Since play-test 24 it is made from a picture, `art/app_icon_source.png`
+(a hórreo on its stone legs; to change the icon, replace that file and run the tool again):
+the tool cuts the green tile out of its white paper and fills its rounded corners with its
+own green, since the phone rounds the icon itself. The launch screen is the leaf-green boot splash
 with the wooden logo. Menus, cards, the farmer editor and the HUD keep clear of notches and
 the home indicator (`UiKit.safe_margins`), and the name fields move above the on-screen
 keyboard (`UiKit.keyboard_height`). The status bar and home indicator are hidden, sound

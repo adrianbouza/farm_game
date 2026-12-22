@@ -24,6 +24,13 @@ var hearts: int = 0
 ## v5 (Section 4): the hidden Busy level of this farm, 1 (gentle) to 5 (hectic).
 var busy_level: int = 2
 var partial_hearts: Dictionary = {}      # unlock id -> hearts already paid
+## Play-test 23 ("mover marcos"): parcel id -> how many times its boundary
+## stone was pushed into it, and the seconds until the next push (Land).
+var marcos: Dictionary = {}
+var marco_wait: float = 0.0
+## Tests: a new farm owns every parcel (what they were written for); the
+## tests of the land itself turn it off.
+var land_all: bool = false
 var restoration: Dictionary = {}         # id -> {"stage", "money", "hearts", "mats": {item: n}}
 var pens: Dictionary = {}                # pen id -> {"buckets": [...], "heart_t": seconds}
 var orders: Dictionary = {}              # vehicle id -> {"state", "t", "items", "loaded"}
@@ -188,6 +195,8 @@ func reset_state() -> void:
 	hearts = 0
 	happiness = 0
 	partial_hearts = {}
+	marcos = {}
+	marco_wait = 0.0
 	restoration = {}
 	pens = {}
 	orders = {}
@@ -212,7 +221,7 @@ func reset_state() -> void:
 	_stat_cache.clear()
 	_containers.clear()
 	for u in unlock_order:
-		if u.kind == &"preplaced":
+		if u.kind == &"preplaced" or (u.kind == &"land" and land_all):
 			unlocked[String(u.id)] = true
 
 
@@ -435,7 +444,15 @@ func is_unlocked(id: StringName) -> bool:
 
 
 func remaining_cost(u: UnlockData) -> int:
-	return maxi(0, u.money_cost - int(partial_payments.get(String(u.id), 0)))
+	return maxi(0, money_price(u) - int(partial_payments.get(String(u.id), 0)))
+
+
+## What an unlock costs in money: a parcel is cheaper by every strip of it
+## already taken by moving its marco (play-test 23).
+func money_price(u: UnlockData) -> int:
+	if u.kind == &"land":
+		return Land.price(u)
+	return u.money_cost
 
 
 ## Moves up to `amount` dollars from the wallet into an unlock pad.
