@@ -462,12 +462,6 @@ static func parts(id: String) -> Array:
 				K.box(v(0.87, 0.1, 0.87), v(0, 0.05, 0), WOOD_D),
 				K.box(v(0.1, 0.9, 0.84), v(0.37, 0.4, 0), WOOD_L, v(48, 0, 0)),
 			]
-		"sign":
-			return [
-				K.box(v(0.1, 0.9, 0.1), v(0, 0.45, 0), WOOD_D),
-				K.box(v(1.0, 0.66, 0.08), v(0, 1.1, 0), WOOD_L),
-				K.box(v(0.86, 0.52, 0.1), v(0, 1.1, 0), Color("2f3a36")),
-			]
 		"hat":
 			return [
 				K.cyl(0.43, 0.45, 0.04, v(0, 1.6, 0), STRAW, v(0, 0, 0), 12),

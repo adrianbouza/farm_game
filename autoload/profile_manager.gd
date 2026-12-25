@@ -11,6 +11,13 @@ const GRAPHICS_LEVELS := ["low", "medium", "high"]
 ## Volume settings: shown and stored as whole numbers from 0 to 100.
 const VOLUME_KEYS := ["music_volume", "sfx_volume"]
 const VOLUME_STEP := 5
+## Play-test 24: "a setting to make the camera closer or more far away". How
+## much of the farm the camera shows, as a share of the usual view: 70 is
+## closer (things are larger), 130 further away. Stored as a whole number.
+const CAMERA_KEY := "camera_distance"
+const CAMERA_NEAR := 70
+const CAMERA_FAR := 130
+const CAMERA_STEP := 10
 const DEFAULT_SETTINGS := {
 	# Play-test 13: no "joystick" side (it always floats) and no "pace" (the
 	# farm's busyness always adapts); old profiles' values are read past.
@@ -21,6 +28,7 @@ const DEFAULT_SETTINGS := {
 	# Play-test 7: the guide's line at the bottom and the tip cards. Each has a
 	# button that turns them off; Settings turns them back on.
 	"guide": true,
+	"camera_distance": 100,
 }
 
 var settings: Dictionary = {}
@@ -81,6 +89,9 @@ func load_profile() -> void:
 			if VOLUME_KEYS.has(k):
 				if (st as Dictionary).has(k):
 					settings[k] = valid_volume(st[k], int(DEFAULT_SETTINGS[k]))
+			elif k == CAMERA_KEY:
+				if (st as Dictionary).has(k):
+					settings[k] = valid_camera(st[k])
 			elif (st as Dictionary).has(k) and typeof(st[k]) == typeof(DEFAULT_SETTINGS[k]) or (typeof(DEFAULT_SETTINGS[k]) == TYPE_INT and typeof((st as Dictionary).get(k)) == TYPE_FLOAT):
 				settings[k] = int(st[k]) if typeof(DEFAULT_SETTINGS[k]) == TYPE_INT else st[k]
 	last_slot = clampi(int(data.get("last_slot", 0)), 0, Config.SLOT_COUNT)
@@ -117,6 +128,22 @@ static func valid_volume(value: Variant, fallback: int) -> int:
 	return n
 
 
+## A stored camera distance is valid if it is one of the slider's steps (70,
+## 80 ... 130). Anything else is the usual view, 100.
+static func valid_camera(value: Variant) -> int:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return 100
+	var f := float(value)
+	if is_nan(f) or is_inf(f) or f < CAMERA_NEAR or f > CAMERA_FAR or not is_equal_approx(f, roundf(f)) or int(roundf(f)) % CAMERA_STEP != 0:
+		return 100
+	return int(roundf(f))
+
+
+## The camera's view as a multiple of the usual one (0.7 to 1.3).
+func camera_distance() -> float:
+	return valid_camera(get_setting(CAMERA_KEY)) / 100.0
+
+
 func get_setting(key: String) -> Variant:
 	return settings.get(key, DEFAULT_SETTINGS.get(key))
 
@@ -124,6 +151,8 @@ func get_setting(key: String) -> Variant:
 func set_setting(key: String, value: Variant) -> void:
 	if VOLUME_KEYS.has(key):
 		value = clampi(int(value), 0, 100)
+	if key == CAMERA_KEY:
+		value = clampi(int(value), CAMERA_NEAR, CAMERA_FAR)
 	if settings.get(key) == value:
 		return
 	settings[key] = value

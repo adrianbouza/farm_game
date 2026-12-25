@@ -97,7 +97,8 @@ func _screens() -> void:
 	var barn := img.get_pixel(int(520 * k), int(650 * k))
 	t.check(roof.r > 0.6 and roof.g < 0.55 and roof.b < 0.4 and slat.r > slat.b * 1.5 and slat.r < 0.75,
 		"the loading picture has a hórreo right of the path: a tiled roof over slats (%s, %s)" % [roof.to_html(false), slat.to_html(false)])
-	t.check(barn.r > 0.7 and barn.g < 0.45, "beside the red barn (%s)" % barn.to_html(false))
+	# (play-test 24: the picture's barn is of concrete blocks, as in the game)
+	t.check(absf(barn.r - barn.b) < 0.12 and barn.r > 0.55 and barn.g > 0.55, "beside the barn of grey blocks (%s)" % barn.to_html(false))
 
 
 func _arms() -> void:

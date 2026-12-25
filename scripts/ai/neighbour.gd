@@ -426,7 +426,8 @@ func _go_home() -> void:
 	var west := INF
 	for id: StringName in land.parcels:
 		west = minf(west, land.bounds_of(id).position.x)
-	way.append([Vector3(west - 40.0, 0, road), false])
+	# (as far as the widest view reaches, with the camera set far away too)
+	way.append([Vector3(west - maxf(40.0, SpawnPlanner.worst_extent(Vector3(-1, 0, 0)) + Config.SPAWN_MARGIN + 2.0), 0, road), false])
 	_go(way)
 
 

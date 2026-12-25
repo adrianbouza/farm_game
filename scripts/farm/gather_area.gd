@@ -8,14 +8,12 @@ extends Node3D
 @export var area_name: String = "Woodlot"
 ## Node positions in local X/Z.
 @export var points: PackedVector2Array = PackedVector2Array()
-## Where the area's signpost stands (local).
 ## v5: the unlock that opens this area ("" = always open).
 @export var gate_id: StringName = &""
 ## False: too small to feed vehicle orders (play-test 20: the copse and the
 ## field stones give the first logs and stones for building; a pickup does
 ## not ask for them).
 @export var feeds_orders: bool = true
-@export var sign_position: Vector3 = Vector3.ZERO
 
 
 var _nodes: Array = []      # {pos, left, regrow, timer, full, stump, shake}
@@ -56,7 +54,7 @@ func _ready() -> void:
 				if m is GeometryInstance3D:
 					(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_nodes.append({"pos": pos, "left": node_data.yield_count, "regrow": 0.0, "timer": 0.0, "full": full, "stump": stump, "shake": 0.0})
-	_build_sign()
+	_build_taps()
 
 
 func has_worker() -> bool:
@@ -66,15 +64,18 @@ func has_worker() -> bool:
 	return false
 
 
-## v5: no crate. A signpost names the area and opens its info card.
-func _build_sign() -> void:
-	var post := MeshKit.model("sign")
-	post.position = sign_position
-	add_child(post)
-	var holder := Node3D.new()
-	holder.position = sign_position
-	add_child(holder)
-	Tappable.attach(holder, Vector3(1.4, 1.6, 1.4), _info)
+## Play-test 24, "remove the post signs": a slate board on a post stood by
+## every area (the tall grass, the field stones, the copse, the Woodlot and
+## the Quarry) to open its info card. The card opens on a tap of any of its
+## trees, stones or tufts now, and nothing stands beside them.
+func _build_taps() -> void:
+	var size := Vector3(1.1, 1.2, 1.1) if not node_data.solid else Vector3(1.3, 2.2, 1.3)
+	for i in points.size():
+		var holder := Node3D.new()
+		holder.name = "Tap%d" % i
+		holder.position = Vector3(points[i].x, 0, points[i].y)
+		add_child(holder)
+		Tappable.attach(holder, size, _info)
 
 
 func item_id() -> StringName:

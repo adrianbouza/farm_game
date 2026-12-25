@@ -5340,3 +5340,6 @@ msgstr "Die Caldo-Stube des Bauernhauses, wo der Caldo-Topf auf seinem Herd steh
 
 msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
 msgstr "Das Zuhause: ein altes Steinhäuschen mit Herdfeuer, wo der Webstuhl stehen wird. Rundherum werden eine Küche, ein Backhaus und eine Caldo-Stube gebaut."
+
+msgid "Camera distance"
+msgstr "Kameraabstand"

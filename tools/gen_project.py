@@ -1093,20 +1093,20 @@ SOFT_NODES = {"grass"}
 # a tree hides what stands behind it)
 COPSE_TREES = [(12.8, -13.8), (15.2, -13.4), (13.9, -11.5)]
 FIELD_STONES = [(13.0, -8.7), (15.5, -9.4), (16.9, -7.9)]
-# node, area name, node id, points, signpost
+# node, area name, node id, points
+# (Play-test 24: no slate board on a post beside an area any more; a tap on
+# its trees, stones or tufts opens its card.)
 GATHER = [
     # Play-test 7: 1.5 m further east, for the bin in the south-west corner.
-    ("Woodlot", "Woodlot", "tree", [(x, z) for z in (-26.0, -23.4, -20.8) for x in (-37.5, -34.0, -30.5, -27.0)], (-25.0, -18.4)),
-    ("Quarry", "Quarry", "rock", [(x, z) for z in (-25.6, -22.0) for x in (1.0, 4.3, 7.6, 10.9)], (QUARRY_GATE_X - 2.3, -18.4)),
-    ("TallGrass", "Tall Grass", "grass", GRASS_POINTS, (GRASS_PATCHES[0][0] + GRASS_PATCHES[0][2] - 0.5, GRASS_PATCHES[0][1] + GRASS_PATCHES[0][3] + 0.3)),
+    ("Woodlot", "Woodlot", "tree", [(x, z) for z in (-26.0, -23.4, -20.8) for x in (-37.5, -34.0, -30.5, -27.0)]),
+    ("Quarry", "Quarry", "rock", [(x, z) for z in (-25.6, -22.0) for x in (1.0, 4.3, 7.6, 10.9)]),
+    ("TallGrass", "Tall Grass", "grass", GRASS_POINTS),
     # Play-test 20: every building takes wood and stone, the first huts too,
     # so a few trees and a few field stones are on the farm from the start
     # (in the green east of the tall grass). The Woodlot and the Quarry are
     # where the real loads come from.
-    # (play-test 22: the Copse's sign clear of the bin's scraps; the stones'
-    # clear of the kale harvester's hiring pad, which it stood on)
-    ("Copse", "Old Copse", "tree", COPSE_TREES, (15.6, -10.9)),
-    ("FieldStones", "Field Stones", "rock", FIELD_STONES, (16.5, -6.9)),
+    ("Copse", "Old Copse", "tree", COPSE_TREES),
+    ("FieldStones", "Field Stones", "rock", FIELD_STONES),
 ]
 # Too small to feed vehicle orders (the first logs and stones, for building).
 SMALL_GATHER = {"Copse", "FieldStones"}
@@ -1178,7 +1178,8 @@ BAYS = [
     ("PickupBay", "pickup", 19.5, ROAD_N + 1.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "133.0"}),
     ("VanBay", "van", 25.5, ROAD_N + 1.3, 180, 2.9, 1.7, "BayCashPad", {"drive_distance": "127.0"}),
     # On the river, sailing in from the sea (south) and back; the slots are on the west quay.
-    ("ShipBay", "cargo_ship", 44.0, HARBOUR_N + 9.3, 90, -4.3, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "106.0"}),
+    # (108, not 106: both ends stay 10 m out of sight with the camera set to its farthest, 130%)
+    ("ShipBay", "cargo_ship", 44.0, HARBOUR_N + 9.3, 90, -4.3, 2.2, "ShipCashPad", {"return_same_way": "true", "drive_distance": "108.0"}),
 ]
 BAY_POS = {b[0]: b for b in BAYS}
 CASH_PADS = [("BayCashPad", 22.5, 19.4, "loading_bay"), ("ShipCashPad", 34.0, HARBOUR_N + 11.4, "cargo_ship")]
@@ -1807,7 +1808,7 @@ DECOR_V2 = [
 ]
 DECOR = [
     ("flower_pot", STAND[0] + 12.4, L1[1] + 0.6, 0, 1.0), ("flower_pot", STAND[0] + 2.8, STAND[1] + 6.9, 0, 1.0),
-    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("sign", STAND[0] + 6.4, STAND[1] + 7.6, 0, 1.0), ("barrel", STAND[0] + 10.6, STAND[1] + 7.2, 10, 1.0),
+    ("flower_pot", STAND[0] - 2.8, STAND[1] + 6.9, 0, 1.0), ("barrel", STAND[0] + 10.6, STAND[1] + 7.2, 10, 1.0),
 ]
 
 # ============================================================ writers
@@ -2592,11 +2593,10 @@ def gen_main():
 
     node("Gather", "World", ntype="Node3D")
     gather_scene = res("gather_area", "PackedScene", "scenes/farm/gather_area.tscn")
-    for (name, title, nid, points, signpost) in GATHER:
+    for (name, title, nid, points) in GATHER:
         node(name, "World/Gather", inst=gather_scene, props={
             "node_data": res("rn_" + nid, "Resource", "worlds/green_valley/data/resource_nodes/%s.tres" % nid), "area_name": '"%s"' % title,
-            "points": "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(x)), num(float(z))) for x, z in points),
-            "sign_position": vec3(signpost[0], 0, signpost[1])} | (
+            "points": "PackedVector2Array(%s)" % ", ".join("%s, %s" % (num(float(x)), num(float(z))) for x, z in points)} | (
             {"gate_id": '&"%s"' % GATHER_GATES[name]} if name in GATHER_GATES else {}) | (
             {"feeds_orders": "false"} if name in SMALL_GATHER else {}))
 

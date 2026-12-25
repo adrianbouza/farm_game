@@ -5340,3 +5340,6 @@ msgstr "A sala do caldo da casa da fazenda, onde a Panela do caldo fica sobre o 
 
 msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
 msgstr "O lar: uma velha casinha de pedra com lareira, onde ficará o tear. Ao redor se constroem uma cozinha, um forno e uma sala do caldo."
+
+msgid "Camera distance"
+msgstr "Distância da câmera"

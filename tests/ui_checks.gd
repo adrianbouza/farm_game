@@ -1419,12 +1419,11 @@ func _loading() -> void:
 	var boot := FileAccess.get_file_as_string("res://boot.gd")
 	check(boot.find("SceneRouter.cover_boot()") != -1 and boot.find("SceneRouter.cover_boot()") < boot.find("go_home"), "the boot scene puts it up before its first frame")
 
-	# The farmer runs on the spot with a small stack of carrots.
+	# The farmer runs on the spot, with empty hands (play-test 24: no carrots).
 	screen.show_now(true, AppearanceData.preset(1).to_dict())
 	var farmer: CharacterPortrait = screen.get("_farmer")
-	var carrots := farmer.rig.get_node_or_null("Carrots")
-	check(farmer.run_ratio > 0.5 and farmer.carry == CharacterRig.Carry.STACK and carrots != null and carrots.get_child_count() >= 2 and carrots.get_child_count() <= 5,
-		"loading screen: the farmer runs on the spot carrying a small stack of carrots")
+	check(farmer.run_ratio > 0.5 and farmer.carry == CharacterRig.Carry.NONE and farmer.rig.get_node_or_null("Carrots") == null,
+		"loading screen: the farmer runs on the spot, carrying nothing")
 	var leg := farmer.rig.leg_l.rotation
 	await _frames(6)
 	check(not farmer.rig.leg_l.rotation.is_equal_approx(leg), "loading screen: the farmer is moving")

@@ -391,7 +391,7 @@ func _draw() -> void:
 
 ## The farm's own ornaments (the stand's flower pots, its barrel) wait for the
 ## ground they stand on; trees, bushes and hay bales are the neighbour's too.
-const FARM_DECOR := ["flower_pot", "barrel", "sign"]
+const FARM_DECOR := ["flower_pot", "barrel"]
 
 func _sort_decor() -> void:
 	var decor := get_node_or_null("../Decor")
