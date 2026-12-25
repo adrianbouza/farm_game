@@ -56,6 +56,7 @@ var _governor: float = 1.0
 var _spawn_timer: float = 0.0
 var _points: Array[Vector3] = []
 var _points_for: Rect2 = Rect2()
+var _points_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -144,8 +145,11 @@ func _camera_bounds() -> Rect2:
 ## Hidden points on the road, recomputed when the farm (camera bounds) grows.
 func spawn_points() -> Array[Vector3]:
 	var b := _camera_bounds()
-	if _points.is_empty() or b != _points_for:
+	# (play-test 24: and when the camera is set further away)
+	var zoom := ProfileManager.camera_distance()
+	if _points.is_empty() or b != _points_for or zoom != _points_zoom:
 		_points_for = b
+		_points_zoom = zoom
 		var from := minf(road_ends[0].x, road_ends[1].x)
 		var to := maxf(road_ends[0].x, road_ends[1].x)
 		_points = SpawnPlanner.road_points(b, road_ends[0].z, from, to)

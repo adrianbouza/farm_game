@@ -947,6 +947,20 @@ func _check_spawns(label: String) -> void:
 		var d := SpawnPlanner.worst_distance_outside(p, bounds)
 		_add(d >= Config.SPAWN_MARGIN - 0.01, "%s: customer point x=%.0f is %.1f m out of sight (>= %.0f)" % [label, p.x, d, Config.SPAWN_MARGIN])
 	_add(stand.spawn_points().size() >= 1, "%s: customers have a hidden point to appear at (camera bounds %s)" % [label, bounds])
+	# Play-test 24: and with the camera set as far away as it goes (unsaved).
+	var was: Variant = ProfileManager.settings.get(ProfileManager.CAMERA_KEY, 100)
+	ProfileManager.settings[ProfileManager.CAMERA_KEY] = ProfileManager.CAMERA_FAR
+	var far_ok := stand.spawn_points().size() >= 1
+	var least := INF
+	for p: Vector3 in stand.spawn_points():
+		least = minf(least, SpawnPlanner.worst_distance_outside(p, bounds))
+	for bay: Node3D in tree.get_nodes_in_group("vehicle_bays"):
+		for side: float in [-1.0, 1.0]:
+			var end := bay.global_position + bay.global_basis.orthonormalized() * Vector3(side * float(bay.get("drive_distance")), 0, 0)
+			least = minf(least, SpawnPlanner.worst_distance_outside(end, bounds))
+	far_ok = far_ok and least >= Config.SPAWN_MARGIN - 0.01
+	_add(far_ok, "%s: customers and vehicles still appear out of sight with the camera at its farthest (%d%%: the nearest is %.1f m out)" % [label, ProfileManager.CAMERA_FAR, least])
+	ProfileManager.settings[ProfileManager.CAMERA_KEY] = was
 	for bay: Node3D in tree.get_nodes_in_group("vehicle_bays"):
 		for side: float in [-1.0, 1.0]:
 			# Unscaled: a bay that has just appeared is still popping in (main.gd's

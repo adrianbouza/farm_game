@@ -5340,3 +5340,6 @@ msgstr "La salle du caldo de la maison de la ferme, où la Marmite à caldo trô
 
 msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
 msgstr "La maison : une vieille chaumière en pierre avec un âtre, où se tiendra le métier à tisser. Une cuisine, un fournil et une salle du caldo se construisent autour."
+
+msgid "Camera distance"
+msgstr "Distance de la caméra"

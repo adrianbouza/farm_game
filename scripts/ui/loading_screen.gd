@@ -5,9 +5,9 @@ extends CanvasLayer
 ## is ever shown:
 ##   - the farm illustration that is also the engine's boot splash
 ##     (ui/theme/loading_bg.png, painted by devtools/build_loading_bg.gd);
-##   - the game logo, the farmer running on the spot with a small stack of
-##     carrots, a wooden progress bar and, when asked for, a tip that changes
-##     every 4 s;
+##   - the game logo, the farmer running on the spot (with empty hands: the
+##     stack of carrots went in play-test 24), a wooden progress bar and, when
+##     asked for, a tip that changes every 4 s;
 ##   - the bar shows real progress: load_scene() loads on a background thread
 ##     and reads ResourceLoader's own progress. Where threads do not exist
 ##     (a single-threaded Web export) it loads the scene's files one by one
@@ -33,7 +33,6 @@ const TIPS: Array[String] = [
 	"Restore the old buildings to bring the farm back to life.",
 ]
 const BAR_SIZE := Vector2(420, 34)
-const CARROTS := 3
 
 ## Tests turn this on to take the path used where threads do not exist.
 static var force_no_threads: bool = false
@@ -118,10 +117,11 @@ func _ready() -> void:
 	_farmer.set_framing("full")
 	_farmer.set_yaw(0.95)
 	_farmer.run_ratio = 1.0
-	_farmer.carry = CharacterRig.Carry.STACK
+	# Play-test 24: "the guy running in the loading screen should run without
+	# carrots": nothing on his back, and his arms swing.
+	_farmer.carry = CharacterRig.Carry.NONE
 	_farmer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(_farmer)
-	_add_carrots()
 	_tip_panel = UiKit.panel("NotePanel")
 	_tip_panel.name = "Tip"
 	_tip_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -140,24 +140,6 @@ func _ready() -> void:
 	_layout()
 	_farmer.set_live(false)
 	set_process(false)
-
-
-## A small stack of carrots on the farmer's back, as in the farm.
-func _add_carrots() -> void:
-	var scene_path := "res://scenes/items/item_carrot.tscn"
-	if not ResourceLoader.exists(scene_path):
-		return
-	var packed := load(scene_path) as PackedScene
-	var holder := Node3D.new()
-	holder.name = "Carrots"
-	holder.position = Vector3(0, 0.62, -0.44)      # where Player keeps its stack
-	_farmer.rig.add_child(holder)
-	var data: ItemData = GameState.items.get(&"carrot")
-	var step := data.stack_height if data != null else 0.2
-	for i in CARROTS:
-		var item := packed.instantiate() as Node3D
-		item.position = Vector3(0, step * i, 0)
-		holder.add_child(item)
 
 
 func _layout() -> void:

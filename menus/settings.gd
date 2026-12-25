@@ -13,6 +13,7 @@ const HUD := "hud"
 
 var page: String = MAIN
 var _values: Dictionary = {}      # key -> Label showing the value
+var _units: Dictionary = {}       # key -> what follows the number ("%")
 var _choices: Dictionary = {}     # key -> {value: Button}
 var _toggles: Dictionary = {}     # key -> Button
 var _language_name: Label
@@ -50,6 +51,7 @@ func _build() -> void:
 		content.remove_child(c)
 		c.queue_free()
 	_values.clear()
+	_units.clear()
 	_choices.clear()
 	_toggles.clear()
 	_language_name = null
@@ -68,6 +70,8 @@ func _build() -> void:
 		_slider("music_volume", "Music volume")
 		_slider("sfx_volume", "Sound effects volume")
 		_toggle("vibration", "Vibration")
+		# Play-test 24: how much of the farm the camera shows (100% is the usual view).
+		_slider(ProfileManager.CAMERA_KEY, "Camera distance", ProfileManager.CAMERA_NEAR, ProfileManager.CAMERA_FAR, ProfileManager.CAMERA_STEP, "%")
 		_choice("graphics", "Graphics quality", [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]])
 		_language()
 		var hud := UiKit.button("HUD", "", Vector2(0, 56), 22)
@@ -86,7 +90,9 @@ func _build() -> void:
 func _row(text: String, stacked: bool = false) -> BoxContainer:
 	var row := BoxContainer.new()
 	row.vertical = stacked
-	row.add_theme_constant_override("separation", 4 if stacked else 12)
+	# (2 under a stacked row's name, 4 before play-test 24: with the camera's
+	# row the card still fits an upright phone without scrolling)
+	row.add_theme_constant_override("separation", 2 if stacked else 12)
 	var l := UiKit.label(text, 20, "NumberLabel")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.clip_text = true
@@ -95,30 +101,34 @@ func _row(text: String, stacked: bool = false) -> BoxContainer:
 	return row
 
 
-## Volume slider: shows and stores 0 to 100.
-func _slider(key: String, text: String) -> void:
+## A slider that shows and stores whole numbers: a volume (0 to 100), or the
+## camera's distance (70% to 130%).
+func _slider(key: String, text: String, from: int = 0, to: int = 100, step: int = 5, unit: String = "") -> void:
 	var row := _row(text, true)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 12)
 	row.add_child(line)
 	var s := HSlider.new()
 	s.name = "Slider_" + key
-	s.min_value = 0
-	s.max_value = 100
-	s.step = 5
+	s.min_value = from
+	s.max_value = to
+	s.step = step
 	s.custom_minimum_size = Vector2(160, UiScale.MIN_TAP)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.focus_mode = Control.FOCUS_NONE
 	s.value = int(ProfileManager.get_setting(key))
 	line.add_child(s)
 	var v := UiKit.label("", 22, "NumberLabel")
-	v.custom_minimum_size = Vector2(46, 0)
+	v.custom_minimum_size = Vector2(46 if unit == "" else 66, 0)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# (a number: nothing to translate)
+	v.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	line.add_child(v)
 	_values[key] = v
+	_units[key] = unit
 	s.value_changed.connect(func(value: float) -> void:
 		ProfileManager.set_setting(key, int(value))
-		v.text = str(int(value)))
+		v.text = str(int(value)) + unit)
 	s.drag_ended.connect(func(_changed: bool) -> void:
 		if key == "sfx_volume":
 			AudioManager.play("pop"))
@@ -208,7 +218,7 @@ func _choice(key: String, text: String, options: Array) -> void:
 
 func _refresh() -> void:
 	for key in _values:
-		(_values[key] as Label).text = str(int(ProfileManager.get_setting(key)))
+		(_values[key] as Label).text = str(int(ProfileManager.get_setting(key))) + String(_units.get(key, ""))
 	for key in _toggles:
 		var on: bool = GameState.is_god_mode() if key == "god_mode" else bool(ProfileManager.get_setting(key))
 		var b: Button = _toggles[key]

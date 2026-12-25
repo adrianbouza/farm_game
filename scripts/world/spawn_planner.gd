@@ -21,8 +21,10 @@ static func camera_size(aspect: float, zoom_steps: int) -> float:
 
 ## The widest the camera ever gets on that screen (every zone open, plus the
 ## pull-back of a level-up moment).
+## Play-test 24: and the "Camera distance" setting, when the player has the
+## camera further away than usual (characters still appear out of sight).
 static func max_camera_size(aspect: float) -> float:
-	return camera_size(aspect, Config.CAMERA_MAX_ZOOM_STEPS) * (1.0 + Config.CAMERA_PULLBACK)
+	return camera_size(aspect, Config.CAMERA_MAX_ZOOM_STEPS) * (1.0 + Config.CAMERA_PULLBACK) * maxf(1.0, ProfileManager.camera_distance())
 
 
 ## Ground directions of the screen's right and up axes.

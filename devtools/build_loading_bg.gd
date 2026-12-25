@@ -26,8 +26,17 @@ const SOIL := Color("b9824a")
 const SOIL_DARK := Color("9a6a3a")
 const PATH := Color("f6c77e")
 const INK := Color("4a2e1a")
-const BARN := Color("d9503c")
-const BARN_DARK := Color("b83b29")
+## Play-test 24: the barn of the game as it is now, concrete blocks under
+## uralita with a galvanised sliding door (ModelsV2's colours).
+const BLOCK := Color("c6beb3")
+const BLOCK_DARK := Color("9c9489")
+const BLOCK_LIGHT := Color("ddd8ce")
+const URALITA := Color("bcbeb6")
+const URALITA_DARK := Color("9fa299")
+const GALV := Color("969c9c")
+const GALV_DARK := Color("7f8686")
+const GALV_LIGHT := Color("c3c8c8")
+const GALV_TRACK := Color("6b7275")
 const ROOF := Color("7a4a2e")
 const PAPER := Color("fff6e3")
 const LEAF := Color("6baf3c")
@@ -81,7 +90,7 @@ func _paint(c: CanvasItem) -> void:
 	for t: Array in [[250, 0.9], [395, 1.15], [1175, 0.95], [1310, 1.25], [1450, 0.9], [90, 1.1]]:
 		var x := float(t[0])
 		_tree(c, Vector2(x, _hill_y(x, HORIZON - 50.0, 50.0, 0.0061, 2.1) + 14.0), t[1])
-	_barn(c, Vector2(600, HORIZON - 36.0))
+	_barn(c, Vector2(585, HORIZON - 36.0))
 	_cruceiro(c, Vector2(815, HORIZON - 40.0))
 	# The near ground.
 	_hill(c, HORIZON + 26.0, 22.0, 0.0035, 4.0, GROUND)
@@ -140,25 +149,66 @@ func _tree(c: CanvasItem, foot: Vector2, k: float) -> void:
 	c.draw_circle(foot + Vector2(18, -92) * k, 30 * k, LEAF)
 
 
+## The barn, seen from its long side: a wall of unrendered concrete blocks in
+## running bond between concrete pillars, a low roof of uralita with its ribs
+## down the slope, and the galvanised door hanging from its track, slid a
+## little way open. (Until play-test 24 this was a red barn of boards.)
 func _barn(c: CanvasItem, foot: Vector2) -> void:
-	var w := 250.0
-	var h := 150.0
-	c.draw_rect(Rect2(foot + Vector2(-w * 0.5, -h), Vector2(w, h)), BARN)
-	c.draw_rect(Rect2(foot + Vector2(-w * 0.5, -h), Vector2(w, 16)), BARN_DARK)
-	# Gambrel roof.
-	var roof := PackedVector2Array([foot + Vector2(-w * 0.5 - 18, -h + 6), foot + Vector2(-w * 0.36, -h - 62), foot + Vector2(0, -h - 104),
-		foot + Vector2(w * 0.36, -h - 62), foot + Vector2(w * 0.5 + 18, -h + 6)])
-	c.draw_colored_polygon(roof, ROOF)
-	var face := PackedVector2Array([foot + Vector2(-w * 0.5 + 10, -h + 6), foot + Vector2(-w * 0.32, -h - 46), foot + Vector2(0, -h - 82),
-		foot + Vector2(w * 0.32, -h - 46), foot + Vector2(w * 0.5 - 10, -h + 6)])
-	c.draw_colored_polygon(face, BARN)
-	c.draw_circle(foot + Vector2(0, -h - 30), 20, PAPER)
-	# Door with a white cross.
-	var door := Rect2(foot + Vector2(-46, -96), Vector2(92, 96))
-	c.draw_rect(door, BARN_DARK)
-	c.draw_rect(door, PAPER, false, 7.0)
-	c.draw_line(door.position, door.end, PAPER, 7.0, true)
-	c.draw_line(Vector2(door.end.x, door.position.y), Vector2(door.position.x, door.end.y), PAPER, 7.0, true)
+	var w := 300.0
+	var h := 122.0
+	var left := foot.x - w * 0.5
+	var top := foot.y - h
+	c.draw_rect(Rect2(left, top, w, h), BLOCK)
+	# Blocks: seven courses, each joint over the middle of the block below.
+	var courses := 7
+	var course := h / courses
+	var length := course * 2.1
+	for i in courses:
+		var y := top + course * i
+		if i > 0:
+			c.draw_line(Vector2(left, y), Vector2(left + w, y), BLOCK_DARK, 2.5, true)
+		var x := left + (length * 0.5 if i % 2 == 1 else length)
+		while x < left + w - 4.0:
+			c.draw_line(Vector2(x, y), Vector2(x, y + course), BLOCK_DARK, 2.5, true)
+			x += length
+	# Damp at the foot of the wall, concrete pillars and the beam under the roof.
+	c.draw_rect(Rect2(left, foot.y - 9.0, w, 9.0), BLOCK_DARK)
+	for u: float in [0.0, 1.0]:
+		c.draw_rect(Rect2(left + (w - 18.0) * u, top, 18.0, h), BLOCK_LIGHT)
+	c.draw_rect(Rect2(left, top, w, 12.0), BLOCK_LIGHT)
+	c.draw_rect(Rect2(left, top + 12.0, w, 5.0), Color(BLOCK_DARK, 0.6))
+	# A small window in each half of the wall.
+	for x: float in [left + 32.0, left + w - 70.0]:
+		c.draw_rect(Rect2(x - 4.0, top + 34.0, 46.0, 34.0), BLOCK_LIGHT)
+		c.draw_rect(Rect2(x, top + 38.0, 38.0, 26.0), INK.lightened(0.18))
+		c.draw_line(Vector2(x + 19.0, top + 38.0), Vector2(x + 19.0, top + 64.0), BLOCK_LIGHT, 3.0, true)
+	# The doorway and its sliding door of ribbed galvanised sheet.
+	var door := Rect2(foot.x - 58.0, foot.y - 92.0, 92.0, 92.0)
+	c.draw_rect(door, INK.lightened(0.12))
+	var leaf := Rect2(door.position + Vector2(26.0, 0), door.size)
+	c.draw_rect(leaf, GALV)
+	var rib := leaf.position.x + 9.0
+	while rib < leaf.end.x - 4.0:
+		c.draw_line(Vector2(rib, leaf.position.y + 4.0), Vector2(rib, leaf.end.y - 4.0), GALV_DARK, 3.0, true)
+		rib += 9.0
+	c.draw_rect(leaf.grow(-2.5), GALV_LIGHT, false, 5.0)
+	c.draw_line(Vector2(leaf.position.x, leaf.get_center().y), Vector2(leaf.end.x, leaf.get_center().y), GALV_LIGHT, 5.0, true)
+	c.draw_line(Vector2(door.position.x - 10.0, door.position.y - 5.0), Vector2(leaf.end.x + 10.0, door.position.y - 5.0), GALV_TRACK, 7.0, true)
+	for x: float in [leaf.position.x + 14.0, leaf.end.x - 14.0]:
+		c.draw_circle(Vector2(x, door.position.y - 5.0), 5.0, GALV_LIGHT)
+	# The roof: one slope of uralita, ribs from the ridge to the eave, the
+	# line where two rows of sheets overlap, a ridge cap and the eave's edge.
+	var eave := top + 6.0
+	var ridge := top - 66.0
+	var roof := PackedVector2Array([Vector2(left - 18.0, eave), Vector2(left - 4.0, ridge), Vector2(left + w + 4.0, ridge), Vector2(left + w + 18.0, eave)])
+	c.draw_colored_polygon(roof, URALITA)
+	var ribs := 30
+	for i in range(1, ribs):
+		var t := float(i) / ribs
+		c.draw_line(roof[1].lerp(roof[2], t), roof[0].lerp(roof[3], t), URALITA_DARK, 2.5, true)
+	c.draw_line(roof[1].lerp(roof[0], 0.52), roof[2].lerp(roof[3], 0.52), URALITA_DARK, 4.0, true)
+	c.draw_line(roof[1], roof[2], URALITA.lightened(0.25), 9.0, true)
+	c.draw_line(roof[0] + Vector2(0, 2), roof[3] + Vector2(0, 2), URALITA_DARK, 6.0, true)
 
 
 ## A Galician hórreo seen from its long side: three granite legs under their

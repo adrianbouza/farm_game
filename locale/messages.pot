@@ -274,7 +274,7 @@ msgstr ""
 msgid "Your first customer! Stand behind the till to serve them"
 msgstr ""
 
-#: autoload/profile_manager.gd:38
+#: autoload/profile_manager.gd:46
 msgid "Harvest Haul"
 msgstr ""
 
@@ -1002,63 +1002,67 @@ msgstr ""
 msgid "This farm and all its progress will be gone for good. Hold the button for 1 second to delete it."
 msgstr ""
 
-#: menus/settings.gd:71
+#: menus/settings.gd:75
 msgid "Auto"
 msgstr ""
 
-#: menus/settings.gd:80
+#: menus/settings.gd:74
+msgid "Camera distance"
+msgstr ""
+
+#: menus/settings.gd:84
 msgid "God mode (test)"
 msgstr ""
 
-#: menus/settings.gd:71
+#: menus/settings.gd:75
 msgid "Graphics quality"
 msgstr ""
 
-#: menus/settings.gd:63
+#: menus/settings.gd:65
 msgid "Guide and tips"
 msgstr ""
 
-#: menus/settings.gd:71
+#: menus/settings.gd:75
 msgid "High"
 msgstr ""
 
-#: menus/settings.gd:145
+#: menus/settings.gd:155
 msgid "Language"
 msgstr ""
 
-#: menus/settings.gd:71
+#: menus/settings.gd:75
 msgid "Low"
 msgstr ""
 
-#: menus/settings.gd:71
+#: menus/settings.gd:75
 msgid "Medium"
 msgstr ""
 
-#: menus/settings.gd:68
+#: menus/settings.gd:70
 msgid "Music volume"
 msgstr ""
 
-#: menus/settings.gd:215
+#: menus/settings.gd:225
 msgid "Off"
 msgstr ""
 
-#: menus/settings.gd:215
+#: menus/settings.gd:225
 msgid "On"
 msgstr ""
 
-#: menus/settings.gd:61
+#: menus/settings.gd:63
 msgid "Pad labels"
 msgstr ""
 
-#: menus/settings.gd:64
+#: menus/settings.gd:66
 msgid "Show FPS"
 msgstr ""
 
-#: menus/settings.gd:69
+#: menus/settings.gd:71
 msgid "Sound effects volume"
 msgstr ""
 
-#: menus/settings.gd:70
+#: menus/settings.gd:72
 msgid "Vibration"
 msgstr ""
 
@@ -1594,27 +1598,27 @@ msgstr ""
 msgid "To dig"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:282
+#: scripts/farm/gather_area.gd:283
 msgid "%d %s each"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:282
+#: scripts/farm/gather_area.gd:283
 msgid "Gives"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:287
+#: scripts/farm/gather_area.gd:288
 msgid "Nothing needs grass now: the farmer leaves it standing."
 msgstr ""
 
-#: scripts/farm/gather_area.gd:283
+#: scripts/farm/gather_area.gd:284
 msgid "One every"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:285
+#: scripts/farm/gather_area.gd:286
 msgid "Ready now"
 msgstr ""
 
-#: scripts/farm/gather_area.gd:284
+#: scripts/farm/gather_area.gd:285
 msgid "Regrows in"
 msgstr ""
 
@@ -2410,7 +2414,7 @@ msgstr ""
 msgid "Welcome gift"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1549
+#: scripts/world/interior_building.gd:1548
 msgid "%d of %d taken"
 msgstr ""
 
@@ -2426,15 +2430,15 @@ msgstr ""
 msgid "%s rebuilt: %s!"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1549
+#: scripts/world/interior_building.gd:1548
 msgid "Beds"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1554
+#: scripts/world/interior_building.gd:1553
 msgid "Bigger Hut %d"
 msgstr ""
 
-#: scripts/world/interior_building.gd:1554
+#: scripts/world/interior_building.gd:1553
 msgid "Rebuilt bigger at"
 msgstr ""
 
@@ -4562,19 +4566,19 @@ msgstr ""
 msgid "The grocer's van takes a mixed load."
 msgstr ""
 
-#: worlds/green_valley/map.tscn:472
+#: worlds/green_valley/map.tscn:468
 msgid "Barnyard"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:738
+#: worlds/green_valley/map.tscn:730
 msgid "Field Stones"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:731
+#: worlds/green_valley/map.tscn:724
 msgid "Old Copse"
 msgstr ""
 
-#: worlds/green_valley/map.tscn:485
+#: worlds/green_valley/map.tscn:481
 msgid "Sheep Meadow"
 msgstr ""
 

@@ -5340,3 +5340,6 @@ msgstr "La stanza della zuppa della casa colonica, dove la Pentola della zuppa s
 
 msgid "Home: an old stone cottage with a hearth, where the Loom will stand. A kitchen, a bakehouse and a caldo room are built round it."
 msgstr "Casa: una vecchia casetta di pietra con il focolare, dove starà il telaio. Intorno si costruiscono una cucina, una casa del forno e una stanza della zuppa."
+
+msgid "Camera distance"
+msgstr "Distanza della camera"

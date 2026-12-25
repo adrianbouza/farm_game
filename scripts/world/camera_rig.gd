@@ -83,6 +83,8 @@ func aspect() -> float:
 func _desired_size() -> float:
 	# Portrait keeps a minimum width in view by zooming out (see SpawnPlanner).
 	var size := SpawnPlanner.camera_size(aspect(), unlocked_zone_count())
+	# Play-test 24: the player's own setting, closer or further away.
+	size *= ProfileManager.camera_distance()
 	if _pullback > 0.0:
 		size *= 1.0 + Config.CAMERA_PULLBACK
 	return size

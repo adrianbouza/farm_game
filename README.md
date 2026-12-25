@@ -1741,7 +1741,7 @@ only what the things are has changed.
   and the settings are left as typed. The first time an older slot is loaded, the file as
   it was is copied to `slots/slot_N.before_v17.json` (deleted with the farm).
 - **The app icon is a hórreo** ("use this as the app icon", with the picture): see
-  "Mobile details" under Exporting. The loading picture still shows the red barn.
+  "Mobile details" under Exporting. The loading picture showed the red barn until the bullet "The picture's barn" below.
 - **Paths round what a restoration brings** (found by the casual pacing bot, which stood
   against the Kiln's compost bin from the minute the Kiln was restored to the end of its
   run). A finished restoration's bin pops in from a tiny scale, and the walkable ground was
@@ -1764,9 +1764,34 @@ only what the things are has changed.
   in the six languages), and the picture over it is
   smaller to make room (`PadTile.wrapped`, `set_caption`). Prices and single words are
   printed as before.
+- **No slate boards on posts** ("remove the post signs", with a picture of the tall grass,
+  the field stones and the copse, a board beside each). A board stood by each of the five
+  gather areas to open its info card, and one more in front of the stand as an ornament.
+  They are gone, and so is the model; an area's card opens on a tap of any of its trees,
+  stones or tufts (`GatherArea._build_taps`). The boards with a crop's picture by the beds
+  and the pens' signs are other things, and stay.
 - **Translations**: 64 texts in the five languages (Maíz, Patata, Berza; Mais, Kartoffel,
   Grünkohl; Maïs, Pomme de terre, Chou; Mais, Patata, Cavolo; Milho, Batata, Couve). In
   Italian the caldo is "Zuppa di cavolo" ("caldo" means hot there).
+- **A setting for the camera's distance** ("I want a setting to make the camera closer or
+  more far away"). Settings has a "Camera distance" slider between Vibration and Graphics
+  quality: 70% to 130% of the usual view in steps of 10 (`ProfileManager.CAMERA_KEY`,
+  stored in the profile, so it holds for every farm). 100% is the view as it was; lower is
+  closer, higher shows more of the farm. `CameraRig._desired_size()` multiplies its size by
+  it and glides there, so the change is seen behind the card while the slider moves.
+  `SpawnPlanner.max_camera_size` counts a setting above 100%, so customers and vehicles
+  still appear out of sight (at 130% customers appear some 10 m further down the road), and
+  the neighbour walks home as far as that view reaches. A stored value that is no step of
+  the slider reads as 100%. A stacked row's name stands 2 units over its control (4 before), so the
+  card still fits an upright phone without scrolling.
+- **The picture's barn** ("The main picture with the barn should use the new style of the
+  barn"). The loading picture, also the boot splash (`devtools/build_loading_bg.gd`,
+  `_barn`), shows the barn of the game: concrete blocks in running bond between concrete
+  pillars, a low uralita roof with its ribs down the slope, and the galvanised sliding
+  door on its track, a little way open. The red barn of boards is gone from it.
+- **The loading runner carries nothing** ("the guy running in the loading screen should
+  run without carrots"): `LoadingScreen` no longer puts a stack on the farmer's back, and
+  his arms swing (`CharacterRig.Carry.NONE`).
 
 
 ## v5: platform fixes (M24.5)
@@ -1792,7 +1817,7 @@ come in a later milestone; new texts are plain English in the scripts for now.
   splash, loading screen and home screen follow each other with no blank frame. The same
   screen is up in the frame Continue, a slot or Start farming is tapped, before the save
   file is read: illustration, logo, a wooden bar, the slot's farmer running on the spot with
-  three carrots, and a tip that changes every 4 s (`LoadingScreen.TIPS`, the one list). The
+  empty hands (three carrots until play-test 24), and a tip that changes every 4 s (`LoadingScreen.TIPS`, the one list). The
   farm is loaded on a background thread (`ResourceLoader.load_threaded_request`) and the
   bar shows the loader's own progress up to 85%; the rest is the farm being built (92%) and
   its first three frames drawn under the screen (100%), which is also what compiles its

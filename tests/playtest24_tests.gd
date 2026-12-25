@@ -21,6 +21,9 @@ func run(runner: Node) -> void:
 	await _new_bin_paths()
 	_warehouse_board()
 	await _waiting_pad()
+	_no_sign_posts()
+	await _camera_setting()
+	_loading_picture()
 
 
 ## An old word in an id: alone, or between underscores.
@@ -352,3 +355,160 @@ func _waiting_pad() -> void:
 		"a price is on one line as before, and the picture is larger over it (%s; %.2f m, %.2f m over two lines)" % [tile.caption_text(), icon.pixel_size * icon.texture.get_height(), small_icon])
 	pad.call("_refresh_tile")
 	t.check(tile.caption_lines() == 2 and absf(icon.pixel_size * icon.texture.get_height() - small_icon) < 0.01, "and back: two lines under the smaller picture")
+
+
+## "remove the post signs" (a picture of the tall grass, the field stones and
+## the copse, a slate board on a post beside each). No area has one, nor the
+## stand's front; an area's card opens on a tap of its trees, stones or tufts.
+func _no_sign_posts() -> void:
+	print("-- play-test 24: no slate boards on posts by the grass, the stones and the trees")
+	var areas := t.get_tree().get_nodes_in_group("gather_areas")
+	var slate := Color("2f3a36")
+	var boards := 0
+	var taps_ok := 0
+	var cards_ok := 0
+	for a: GatherArea in areas:
+		for m: Node in a.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (m as MeshInstance3D).mesh
+			if mesh == null:
+				continue
+			# A board is a mesh with the slate's colour in it.
+			for si in mesh.get_surface_count():
+				var cols: Variant = mesh.surface_get_arrays(si)[Mesh.ARRAY_COLOR]
+				if cols is PackedColorArray:
+					for c: Color in cols:
+						if absf(c.r - slate.r) + absf(c.g - slate.g) + absf(c.b - slate.b) < 0.02:
+							boards += 1
+							break
+		var taps := a.find_children("Tappable", "Tappable", true, false)
+		if taps.size() == a.points.size() and a.points.size() > 0:
+			taps_ok += 1
+		var card: Dictionary = (taps[0] as Tappable).provider.call() if not taps.is_empty() else {}
+		if String(card.get("title", "")) == a.area_name:
+			cards_ok += 1
+	t.check(areas.size() == 5 and boards == 0, "none of the %d areas has a slate board (%d)" % [areas.size(), boards])
+	t.check(taps_ok == areas.size() and cards_ok == areas.size(), "every tree, stone and tuft opens its area's card (%d and %d of %d areas)" % [taps_ok, cards_ok, areas.size()])
+	t.check(not Models.has("sign") and not ("sign_position" in areas[0]), "the sign is no model any more, and an area has no place for one")
+	var decor: Node = t._node("World/Decor")
+	var signs := 0
+	if decor != null:
+		for c in decor.get_children():
+			if String(c.get("model_id")) == "sign":
+				signs += 1
+	t.check(decor != null and signs == 0, "and none stands in front of the stand")
+
+
+## "I want a setting to make the camera closer or more far away." Settings
+## has a "Camera distance" slider, 70% to 130% of the usual view; the camera
+## glides to it, and characters still appear out of sight at the farthest.
+func _camera_setting() -> void:
+	print("-- play-test 24: a setting for the camera's distance")
+	var key := ProfileManager.CAMERA_KEY
+	var PM := ProfileManager
+	t.check(int(PM.DEFAULT_SETTINGS[key]) == 100 and PM.CAMERA_NEAR == 70 and PM.CAMERA_FAR == 130, "the usual view is 100%; the setting goes from 70% to 130%")
+	var junk_ok := true
+	for v: Variant in [75, 60, 140, 1.3, 0.7, true, "far", null, -100, 105.5]:
+		junk_ok = junk_ok and PM.valid_camera(v) == 100
+	t.check(junk_ok and PM.valid_camera(70) == 70 and PM.valid_camera(130.0) == 130 and PM.valid_camera(90) == 90, "a stored value that is no step of the slider is read as 100%")
+	var rig := t._node("CameraRig") as CameraRig
+	var stand := t.get_tree().get_first_node_in_group("farm_stand") as FarmStand
+	if rig == null or stand == null:
+		t.check(false, "the camera and the stand are there")
+		return
+	PM.set_setting(key, 100)
+	rig.set("_pullback", 0.0)
+	var usual: float = rig.call("_desired_size")
+	var reach_usual := 0.0
+	for p: Vector3 in stand.spawn_points():
+		reach_usual = maxf(reach_usual, absf(p.x - stand.global_position.x))
+	PM.set_setting(key, 130)
+	var far: float = rig.call("_desired_size")
+	t.check(absf(far - usual * 1.3) < 0.01, "at 130%% the camera shows 1.3 times as much (%.1f m high, %.1f m usually)" % [far, usual])
+	var was_scale := Engine.time_scale
+	Engine.time_scale = 1.0
+	# (counted in frames: a loaded machine's frames are worth less than their
+	# wall-clock time, and 2.6 s by the clock left it 0.3 m short in a full run)
+	var started := rig.camera.size
+	var frames := 0
+	while absf(rig.camera.size - far) >= 0.05 and frames < 900:
+		await t.get_tree().process_frame
+		frames += 1
+	Engine.time_scale = was_scale
+	t.check(absf(rig.camera.size - far) < 0.05 and frames > 3 and absf(started - far) > 1.0,
+		"it glides there by itself (from %.1f m to %.2f m in %d frames)" % [started, rig.camera.size, frames])
+	var hidden := true
+	var reach_far := 0.0
+	for p: Vector3 in stand.spawn_points():
+		hidden = hidden and SpawnPlanner.worst_distance_outside(p, rig.bounds()) >= Config.SPAWN_MARGIN - 0.01
+		reach_far = maxf(reach_far, absf(p.x - stand.global_position.x))
+	t.check(hidden and stand.spawn_points().size() >= 1 and reach_far > reach_usual + 1.0,
+		"customers still appear out of sight: further down the road (%.0f m from the stand, %.0f m usually)" % [reach_far, reach_usual])
+	PM.set_setting(key, 70)
+	var near: float = rig.call("_desired_size")
+	var back := 0.0
+	for p: Vector3 in stand.spawn_points():
+		back = maxf(back, absf(p.x - stand.global_position.x))
+	t.check(absf(near - usual * 0.7) < 0.01 and absf(back - reach_usual) < 0.01, "at 70%% it shows 0.7 times as much (%.1f m), and customers appear where they usually do" % near)
+	PM.set_setting(key, 500)
+	t.check(int(PM.get_setting(key)) == 130, "a value past the end is clamped (%d)" % int(PM.get_setting(key)))
+	# Kept in the profile, and read back.
+	PM.set_setting(key, 120)
+	PM.load_profile()
+	t.check(int(PM.get_setting(key)) == 120 and is_equal_approx(PM.camera_distance(), 1.2), "the profile keeps it (%d%%)" % int(PM.get_setting(key)))
+	# The slider in Settings.
+	var card: FitPanel = (load("res://menus/settings.tscn") as PackedScene).instantiate()
+	t.add_child(card)
+	await t.get_tree().process_frame
+	await t.get_tree().process_frame
+	var slider := card.find_child("Slider_" + key, true, false) as Range
+	t.check(slider != null and slider.min_value == 70.0 and slider.max_value == 130.0 and slider.step == 10.0 and int(slider.value) == 120,
+		"Settings has a \"Camera distance\" slider from 70 to 130, at the stored value")
+	if slider != null:
+		slider.value = 80
+		var shown := ""
+		for l: Node in slider.get_parent().get_children():
+			if l is Label:
+				shown = (l as Label).text
+		t.check(int(PM.get_setting(key)) == 80 and shown == "80%" and absf(float(rig.call("_desired_size")) - usual * 0.8) < 0.01, "moving it changes the camera at once, and it reads %s" % shown)
+	card.queue_free()
+	PM.set_setting(key, 100)
+
+
+## "The main picture with the barn should use the new style of the barn. also
+## the guy running in the loading screen should run without carrots."
+func _loading_picture() -> void:
+	print("-- play-test 24: the picture's barn is of blocks, and the runner carries nothing")
+	var tex := load(LoadingScreen.BACKGROUND) as Texture2D
+	var img := tex.get_image() if tex != null else null
+	if img == null:
+		t.check(false, "the loading picture is there")
+		return
+	if img.is_compressed():
+		img.decompress()
+	var k := img.get_width() / 1536.0
+	var red := 0
+	var block := 0
+	var roof := 0
+	var door := 0
+	# The barn stands between x 420 and 760, y 520 and 730 of the 1536 picture.
+	for y in range(int(520 * k), int(730 * k)):
+		for x in range(int(420 * k), int(760 * k)):
+			var c := img.get_pixel(x, y)
+			if _near(c, Color("d9503c")) or _near(c, Color("b83b29")):
+				red += 1
+			elif _near(c, Color("c6beb3")):
+				block += 1
+			elif _near(c, Color("bcbeb6")):
+				roof += 1
+			elif _near(c, Color("969c9c")):
+				door += 1
+	t.check(red == 0 and block > 6000 * k * k and roof > 6000 * k * k and door > 1500 * k * k,
+		"the picture's barn: no red boards (%d), block wall (%d), uralita roof (%d), galvanised door (%d pixels)" % [red, block, roof, door])
+	var screen := SceneRouter.loading_screen()
+	var farmer: CharacterPortrait = screen.get("_farmer") if screen != null else null
+	t.check(farmer != null and farmer.carry == CharacterRig.Carry.NONE and farmer.rig.get_node_or_null("Carrots") == null and farmer.run_ratio > 0.5,
+		"the loading screen's farmer runs with nothing on his back")
+
+
+func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.02 and absf(a.g - b.g) < 0.02 and absf(a.b - b.b) < 0.02
