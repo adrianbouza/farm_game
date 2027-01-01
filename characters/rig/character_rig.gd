@@ -61,6 +61,10 @@ var _action: StringName = &""
 var _action_t: float = 0.0
 var _action_loop: bool = false
 var _sleep: float = 0.0
+## Play-test 25: sitting down awake (a worker resting by the hut): the
+## sleeper's seat, with the head up and the hat where it belongs.
+var _sitting: bool = false
+var _nod: float = 0.0
 var _sleeping: bool = false
 var _look_timer: float = 2.0
 var _look_yaw: float = 0.0
@@ -362,6 +366,14 @@ func is_playing(action: StringName) -> bool:
 	return _action == action
 
 
+func set_sitting(sitting: bool) -> void:
+	_sitting = sitting
+
+
+func is_sitting() -> bool:
+	return _sitting and not _sleeping
+
+
 func set_sleeping(sleeping: bool) -> void:
 	_sleeping = sleeping
 	if sleeping:
@@ -378,7 +390,8 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 	_flash_time = maxf(0.0, _flash_time - delta)
 	_carry_blend = move_toward(_carry_blend, 1.0 if carry == Carry.STACK else 0.0, delta * 7.0)
 	_front_blend = move_toward(_front_blend, 1.0 if carry == Carry.FRONT else 0.0, delta * 7.0)
-	_sleep = move_toward(_sleep, 1.0 if _sleeping else 0.0, delta * 3.5)
+	_sleep = move_toward(_sleep, 1.0 if _sleeping or _sitting else 0.0, delta * 3.5)
+	_nod = move_toward(_nod, 1.0 if _sleeping else 0.0, delta * 3.5)
 	var idle := 1.0 - minf(ratio * 3.0, 1.0)
 	var run := smoothstep(0.35, 0.9, ratio)       # 0 = walking, 1 = running
 
@@ -668,9 +681,9 @@ func animate(delta: float, ratio: float, carry: Carry = Carry.NONE) -> void:
 	var want_yaw := _look_yaw * idle * (1.0 - _sleep) if _action == &"" else 0.0
 	want_yaw -= twist * 0.7          # the head keeps looking ahead
 	head.rotation.y = lerp_angle(head.rotation.y, want_yaw, minf(1.0, delta * 5.0))
-	head.rotation.x = lerpf(-lean * 0.6 - head_tilt, 0.42, _sleep)
-	hat_node.position = Vector3(0, -0.1, 0.07) * _sleep
-	hat_node.rotation.x = 0.5 * _sleep
+	head.rotation.x = lerpf(-lean * 0.6 - head_tilt, 0.42, minf(_sleep, _nod))
+	hat_node.position = Vector3(0, -0.1, 0.07) * minf(_sleep, _nod)
+	hat_node.rotation.x = 0.5 * minf(_sleep, _nod)
 	_update_face()
 
 

@@ -130,7 +130,7 @@ func _coach() -> void:
 	await t._sim(1.0)
 	var step := GoalTracker.coach_step()
 	var area := t._node("World/Gather/TallGrass") as GatherArea
-	t.check(String(step["key"]) == "Walk into the tall grass to cut it" and step["pos"] != null
+	t.check(String(step["key"]) == "Stand in the tall grass to cut it" and step["pos"] != null
 		and (step["pos"] as Vector3).distance_to(area.nearest_ready(player.global_position)) < 0.1, "a new farm is sent to the tall grass")
 	t.check(coach.showing() != "" and coach.visible, "the guide's line is on screen (asked for)")
 	var beacon := (t._main as Node).get_node_or_null("CoachBeacon") as Node3D
@@ -152,7 +152,7 @@ func _coach() -> void:
 	GameState.goals_done["counter_dug_3"] = true
 	var i := _first(f, Field.WILD)
 	f.dig(i)
-	t.check(_step() == "Walk into the tall grass to cut it", "a dug cell and no scraps anywhere: back to the grass")
+	t.check(_step() == "Stand in the tall grass to cut it", "a dug cell and no scraps anywhere: back to the grass")
 	bin.scraps.push(&"scraps")
 	t.check(_step() == "Pick up the scraps beside the green bin", "scraps at a bin: pick them up")
 	player.stack.push(&"scraps")
@@ -177,7 +177,7 @@ func _coach() -> void:
 	GameState.money = 0
 	GameState.cash_pad_value = 0
 	f.ripen_now(i)
-	t.check(_step() == "Walk over the ripe crops to harvest them", "no money for the next thing: harvest")
+	t.check(_step() == "Stand by the ripe crops to harvest them", "no money for the next thing: harvest")
 	player.stack.push(&"carrot")
 	step = GoalTracker.coach_step()
 	t.check(String(step["key"]) == "Put the %s on its table in the market" and String(step["arg"]) == "Carrot", "carrying carrots: to their table")

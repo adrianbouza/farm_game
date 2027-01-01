@@ -659,7 +659,7 @@ func _menus(size: Vector2i) -> void:
 	var world_words := false
 	for l in filled.find_children("*", "Label", true, false):
 		world_words = world_words or (l as Label).text.to_lower().contains("world")
-	check(has_all and not world_words and (filled.find_child("Progress", true, false) as Label).text.begins_with("Green Valley "),
+	check(has_all and not world_words and (filled.find_child("Progress", true, false) as Label).text.begins_with("Valverde "),
 		"%s save slots: a card shows farm name, portrait, money, hearts, play time and progress, and no world" % tag)
 	var confirm: FitPanel = slots.call("ask_delete", 2)
 	await _panel(confirm, "%s menu: delete farm dialog" % tag)
@@ -837,7 +837,7 @@ func _audio() -> void:
 	check(stream != null and stream.loop and absf(stream.get_length() - 115.56) < 0.3, "music is a two-minute OGG Vorbis file that loops (%.1f s)" % (stream.get_length() if stream != null else 0.0))
 	var world := GameState.world_data
 	check(world != null and world.music != null and world.music.resource_path == AudioManager.MUSIC_PATH and not ResourceLoader.exists("res://audio/music.wav"),
-		"Green Valley points at music.ogg; the old WAV is gone")
+		"Valverde points at music.ogg; the old WAV is gone")
 	check(player != null and player.bus == "Music" and player.process_mode == Node.PROCESS_MODE_ALWAYS and player.get_parent() == AudioManager
 		and AudioManager.process_mode == Node.PROCESS_MODE_ALWAYS, "one music player in AudioManager, on the Music bus, running while paused")
 	var players := 0
@@ -1142,7 +1142,7 @@ func _phones_every_language() -> void:
 		await _load_main()
 		GameState.add_money(123456)
 		# Play-test 3: a Workers Hut with workers to hire and a team to train.
-		for id in [&"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"harvester_carrot_1"]:
+		for id in [&"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"field_hand_1"]:
 			GameState.unlock(id)
 		await _wait(0.3)
 		for l: Array in Loc.LANGUAGES:

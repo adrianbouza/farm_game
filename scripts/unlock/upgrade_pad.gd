@@ -28,8 +28,14 @@ const RED := Color("b0554f")
 ## own: a hut and a plus, a shed, tools, a sack of fertiliser...): a house and
 ## an arrow up where a building is upgraded, a farmhand where workers are
 ## hired and trained.
+## Play-test 26 (the user: "the upgrade of the market should be a building
+## with an up arrow as well like the rest of the buildings. The machines fields
+## etc should be inside another upgrades pad"): three. The house and the arrow
+## only where the building itself grows (a pad that pays); crossed tools where
+## a panel of improvements opens (the fields', the animals', a machine's...).
 const BUILDING_ICON := preload("res://art/icons/pad_upgrade.png")
 const WORKER_ICON := preload("res://art/icons/pad_worker.png")
+const IMPROVE_ICON := preload("res://art/icons/up_tools.png")
 
 var data: UpgradeData
 var border: PadBorder
@@ -85,7 +91,9 @@ func station() -> UpgradeStation:
 
 func pad_icon() -> Texture2D:
 	var st := station()
-	return WORKER_ICON if not pays() and st != null and st.hires else BUILDING_ICON
+	if pays():
+		return BUILDING_ICON
+	return WORKER_ICON if st != null and st.hires else IMPROVE_ICON
 
 
 func _build() -> void:
@@ -148,7 +156,9 @@ func wanted() -> bool:
 		return false
 	if not pays():
 		return true
-	return GameState.upgrade_available(data) and level() < data.max_level
+	# (play-test 26: a level that waits for the building's next stage gives the
+	# spot to that stage's pad: the Farm Stand's level and its stages share one)
+	return GameState.upgrade_available(data) and level() < data.max_level and not GameState.upgrade_capped(data)
 
 
 func is_shown() -> bool:

@@ -966,65 +966,45 @@ script = ExtResource("farm_director")
 
 [node name="Helpers" type="Node3D" parent="World"]
 
-[node name="HarvesterCarrot1" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="FieldHand1" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0, 5.4)
 job = 0
 source_path = NodePath("../../../World/Fields")
-item_id = &"carrot"
 
 [node name="Cashier" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 8)
 job = 2
 source_path = NodePath("../../../World/FarmStand/Checkout")
 
-[node name="HarvesterCorn1" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="FieldHand2" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 5.4)
 job = 0
 source_path = NodePath("../../../World/Fields")
-item_id = &"corn"
 
 [node name="RunnerStoneMill" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.6, 0, -12.2)
 job = 1
 source_path = NodePath("../../../World/Buildings/StoneMill")
 
-[node name="Gardener1" parent="World/Helpers" instance=ExtResource("helper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 5.4)
-job = 7
-source_path = NodePath("../../../World/Fields")
-
-[node name="HarvesterTomato1" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="FieldHand3" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0, 5.4)
 job = 0
 source_path = NodePath("../../../World/Fields")
-item_id = &"tomato"
 
 [node name="RunnerSauceKitchen" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.8, 0, 15.1)
 job = 1
 source_path = NodePath("../../../World/Buildings/SauceKitchen")
 
-[node name="HarvesterPotato1" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="FieldHand4" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, 5.4)
 job = 0
 source_path = NodePath("../../../World/Fields")
-item_id = &"potato"
 
 [node name="RunnerBakery" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.9, 0, 12.8)
 job = 1
 source_path = NodePath("../../../World/Buildings/Bakery")
-
-[node name="Gardener2" parent="World/Helpers" instance=ExtResource("helper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 5.4)
-job = 7
-source_path = NodePath("../../../World/Fields")
-
-[node name="HarvesterKale1" parent="World/Helpers" instance=ExtResource("helper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 0, 5.4)
-job = 0
-source_path = NodePath("../../../World/Fields")
-item_id = &"kale"
 
 [node name="RunnerCaldoPot" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0, 18.4)
@@ -1036,19 +1016,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 0, -11.2)
 job = 4
 source_path = NodePath("../../../World/Gather/TallGrass")
 
-[node name="Lumberjack" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="Labourer1" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 0, -26.6)
-job = 4
-source_path = NodePath("../../../World/Gather/Woodlot")
-
-[node name="Builder" parent="World/Helpers" instance=ExtResource("helper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.85, 0, -12.8)
 job = 5
 
-[node name="QuarryWorker" parent="World/Helpers" instance=ExtResource("helper")]
+[node name="Labourer2" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, -20.7)
-job = 4
-source_path = NodePath("../../../World/Gather/Quarry")
+job = 5
 
 [node name="Loader" parent="World/Helpers" instance=ExtResource("helper")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.4, 0, 21)
@@ -1123,9 +1097,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.6, 0, -7.8)
 unlock_id = &"helper_hut"
 footprint = Vector2(5.6, 5)
 
-[node name="Pad_harvester_carrot_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_field_hand_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0, -7.3)
-unlock_id = &"harvester_carrot_1"
+unlock_id = &"field_hand_1"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_cashier" parent="World/Pads" instance=ExtResource("unlock_pad")]
@@ -1143,9 +1117,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0, 12.5)
 unlock_id = &"flour_shelf"
 footprint = Vector2(2, 1.2)
 
-[node name="Pad_harvester_corn_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_field_hand_2" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, -7.3)
-unlock_id = &"harvester_corn_1"
+unlock_id = &"field_hand_2"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_carrier_flour_shelf" parent="World/Pads" instance=ExtResource("unlock_pad")]
@@ -1163,11 +1137,6 @@ tile_scale = 0.845
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0, 2.4)
 unlock_id = &"block_4"
 footprint = Vector2(3, 3)
-
-[node name="Pad_gardener_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.95, 0, -2.5)
-unlock_id = &"gardener_1"
-footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_tomato_shelf" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.3, 0, 12.5)
@@ -1189,9 +1158,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.7, 0, 15.9)
 unlock_id = &"sauce_shelf"
 footprint = Vector2(2, 1.2)
 
-[node name="Pad_harvester_tomato_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_field_hand_3" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, -7.3)
-unlock_id = &"harvester_tomato_1"
+unlock_id = &"field_hand_3"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_carrier_sauce_shelf" parent="World/Pads" instance=ExtResource("unlock_pad")]
@@ -1240,9 +1209,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 7)
 unlock_id = &"empanada_shelf"
 footprint = Vector2(2, 1.2)
 
-[node name="Pad_harvester_potato_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_field_hand_4" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.95, 0, -2.5)
-unlock_id = &"harvester_potato_1"
+unlock_id = &"field_hand_4"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_carrier_bread_shelf" parent="World/Pads" instance=ExtResource("unlock_pad")]
@@ -1260,11 +1229,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 0, -8.95)
 unlock_id = &"seeds_kale"
 footprint = Vector2(1.1, 1.4)
 tile_scale = 0.845
-
-[node name="Pad_gardener_2" parent="World/Pads" instance=ExtResource("unlock_pad")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.95, 0, -2.5)
-unlock_id = &"gardener_2"
-footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_block_8" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 0, 2.4)
@@ -1301,28 +1265,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, 0, 15.9)
 unlock_id = &"caldo_shelf"
 footprint = Vector2(2, 1.2)
 
-[node name="Pad_harvester_kale_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.75, 0, -7.3)
-unlock_id = &"harvester_kale_1"
-footprint = Vector2(1.7, 1.7)
-
 [node name="Pad_carrier_caldo_shelf" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0, 18.4)
 unlock_id = &"carrier_caldo_shelf"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_stand_stall" parent="World/Pads" instance=ExtResource("build_site")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 20.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, 20.2)
 unlock_id = &"stand_stall"
 footprint = Vector2(2.2, 2.2)
 
 [node name="Pad_stand_shop" parent="World/Pads" instance=ExtResource("build_site")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 20.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, 20.2)
 unlock_id = &"stand_shop"
 footprint = Vector2(2.2, 2.2)
 
 [node name="Pad_stand_store" parent="World/Pads" instance=ExtResource("build_site")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 20.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, 20.2)
 unlock_id = &"stand_store"
 footprint = Vector2(2.2, 2.2)
 
@@ -1366,9 +1325,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -17.75)
 unlock_id = &"gate_quarry"
 footprint = Vector2(2.6, 2.6)
 
-[node name="Pad_lumberjack" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_labourer_1" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 0, -26.6)
-unlock_id = &"lumberjack"
+unlock_id = &"labourer_1"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_delivery_van" parent="World/Pads" instance=ExtResource("build_site")]
@@ -1376,14 +1335,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 20.4)
 unlock_id = &"delivery_van"
 footprint = Vector2(3.4, 2.2)
 
-[node name="Pad_builder" parent="World/Pads" instance=ExtResource("unlock_pad")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.85, 0, -12.8)
-unlock_id = &"builder"
-footprint = Vector2(1.7, 1.7)
-
-[node name="Pad_quarry_worker" parent="World/Pads" instance=ExtResource("unlock_pad")]
+[node name="Pad_labourer_2" parent="World/Pads" instance=ExtResource("unlock_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, -20.7)
-unlock_id = &"quarry_worker"
+unlock_id = &"labourer_2"
 footprint = Vector2(1.7, 1.7)
 
 [node name="Pad_loader" parent="World/Pads" instance=ExtResource("unlock_pad")]
@@ -1812,11 +1766,15 @@ station_path = NodePath("../../../World/Stations/Farmhouse")
 [node name="UpgradePad_Mill" parent="World/Pads" instance=ExtResource("upgrade_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.35, 0, -2.85)
 station_path = NodePath("../../../World/Stations/StoneMillUpgrades")
-upgrade_id = &"stone_mill_speed"
 
 [node name="UpgradePad_Stand" parent="World/Pads" instance=ExtResource("upgrade_pad")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.7, 0, 15.3)
 station_path = NodePath("../../../World/Stations/Counter")
+
+[node name="UpgradePad_StandBuild" parent="World/Pads" instance=ExtResource("upgrade_pad")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, 20.2)
+station_path = NodePath("../../../World/Stations/Counter")
+upgrade_id = &"stand_level"
 
 [node name="Player" parent="." instance=ExtResource("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 10.8)

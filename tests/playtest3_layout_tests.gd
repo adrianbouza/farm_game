@@ -229,8 +229,9 @@ func _roof() -> void:
 	await t._fresh(1.0)
 	var G := GameState
 	G.add_money(1 << 30)
-	for i in 7:
-		G.buy_upgrade(&"stand_level")
+	# (play-test 26: the level goes as far as the stand's stage lets it; set here)
+	G.upgrades["stand_level"] = 7
+	G.invalidate_stats()
 	for id: StringName in [&"stand_stall", &"stand_shop"]:
 		G.unlock(id)
 	await t._sim(1.8)      # the walls drop in piece by piece, then the roof

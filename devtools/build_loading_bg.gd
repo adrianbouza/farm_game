@@ -91,7 +91,9 @@ func _paint(c: CanvasItem) -> void:
 		var x := float(t[0])
 		_tree(c, Vector2(x, _hill_y(x, HORIZON - 50.0, 50.0, 0.0061, 2.1) + 14.0), t[1])
 	_barn(c, Vector2(585, HORIZON - 36.0))
-	_cruceiro(c, Vector2(815, HORIZON - 40.0))
+	# (play-test 26, the user: "remove the cross from the hórreo in the loading
+	# screen as well as the cruceiro": an oak stands on the hill in its place)
+	_tree(c, Vector2(815, HORIZON - 38.0), 1.5)
 	# The near ground.
 	_hill(c, HORIZON + 26.0, 22.0, 0.0035, 4.0, GROUND)
 	# A path from the barn towards the viewer.
@@ -213,7 +215,7 @@ func _barn(c: CanvasItem, foot: Vector2) -> void:
 
 ## A Galician hórreo seen from its long side: three granite legs under their
 ## rat stones, a granite sole, slats between granite posts, a tiled roof, the
-## cross on one gable and the finial on the other. `k` scales it (1 = 200 wide).
+## finial on each gable. `k` scales it (1 = 200 wide).
 func _horreo(c: CanvasItem, foot: Vector2, k: float) -> void:
 	var w := 200.0 * k
 	var leg_h := 46.0 * k
@@ -253,14 +255,11 @@ func _horreo(c: CanvasItem, foot: Vector2, k: float) -> void:
 		c.draw_line(Vector2(left - 16 * k + 14 * k * (1.0 - t), lerpf(ridge, eave, t)), Vector2(left + w + 16 * k - 14 * k * (1.0 - t), lerpf(ridge, eave, t)), TILE_DARK, 3.0 * k, true)
 	c.draw_line(roof[1], roof[2], TILE_DARK, 7.0 * k, true)
 	c.draw_line(roof[0] + Vector2(0, 2 * k), roof[3] + Vector2(0, 2 * k), TILE_DARK, 5.0 * k, true)
-	# The cross and the finial.
-	var cross := Vector2(left + 2 * k, ridge)
-	c.draw_rect(Rect2(cross + Vector2(-4, -40) * k, Vector2(8, 40) * k), GRANITE)
-	c.draw_rect(Rect2(cross + Vector2(-13, -31) * k, Vector2(26, 8) * k), GRANITE)
-	var fin := Vector2(left + w - 2 * k, ridge)
-	c.draw_rect(Rect2(fin + Vector2(-7, -9) * k, Vector2(14, 9) * k), GRANITE)
-	c.draw_colored_polygon(PackedVector2Array([fin + Vector2(-7, -9) * k, fin + Vector2(0, -36) * k, fin + Vector2(7, -9) * k]), GRANITE)
-	c.draw_circle(fin + Vector2(0, -38) * k, 4.5 * k, GRANITE)
+	# A finial on each gable (play-test 26: the cross on the left one is gone).
+	for fin: Vector2 in [Vector2(left + 2 * k, ridge), Vector2(left + w - 2 * k, ridge)]:
+		c.draw_rect(Rect2(fin + Vector2(-7, -9) * k, Vector2(14, 9) * k), GRANITE)
+		c.draw_colored_polygon(PackedVector2Array([fin + Vector2(-7, -9) * k, fin + Vector2(0, -36) * k, fin + Vector2(7, -9) * k]), GRANITE)
+		c.draw_circle(fin + Vector2(0, -38) * k, 4.5 * k, GRANITE)
 
 
 func _oval(at: Vector2, half: Vector2) -> PackedVector2Array:
@@ -269,27 +268,6 @@ func _oval(at: Vector2, half: Vector2) -> PackedVector2Array:
 		var a := TAU * i / 20.0
 		pts.append(at + Vector2(cos(a) * half.x, sin(a) * half.y))
 	return pts
-
-
-## Play-test 22: a cruceiro on the hill, where the windmill was: three granite
-## steps, a slender shaft, its capital and the cross.
-func _cruceiro(c: CanvasItem, foot: Vector2) -> void:
-	for i in 3:
-		var half := 62.0 - i * 16.0
-		var y := -i * 16.0
-		c.draw_rect(Rect2(foot + Vector2(-half, y - 16.0), Vector2(half * 2.0, 16.0)), GRANITE if i % 2 == 0 else GRANITE.lightened(0.12))
-		c.draw_rect(Rect2(foot + Vector2(-half, y - 4.0), Vector2(half * 2.0, 4.0)), GRANITE_DARK)
-	c.draw_rect(Rect2(foot + Vector2(-17, -74), Vector2(34, 26)), GRANITE)
-	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-10, -74), foot + Vector2(-7, -178), foot + Vector2(7, -178), foot + Vector2(10, -74)]), GRANITE.lightened(0.1))
-	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(3, -74), foot + Vector2(3, -178), foot + Vector2(7, -178), foot + Vector2(10, -74)]), GRANITE_DARK)
-	c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-8, -178), foot + Vector2(-19, -196), foot + Vector2(19, -196), foot + Vector2(8, -178)]), GRANITE)
-	c.draw_rect(Rect2(foot + Vector2(-21, -202), Vector2(42, 6)), GRANITE_DARK)
-	c.draw_rect(Rect2(foot + Vector2(-7, -272), Vector2(14, 70)), GRANITE.lightened(0.1))
-	c.draw_rect(Rect2(foot + Vector2(-32, -254), Vector2(64, 14)), GRANITE.lightened(0.1))
-	c.draw_rect(Rect2(foot + Vector2(3, -272), Vector2(4, 70)), GRANITE_DARK)
-	c.draw_rect(Rect2(foot + Vector2(-32, -243), Vector2(64, 3)), GRANITE_DARK)
-	for at: Vector2 in [Vector2(-40, -8), Vector2(22, -22), Vector2(-12, -40)]:
-		c.draw_circle(foot + at, 5.0, Color("d6c25a"))
 
 
 func _field(c: CanvasItem, r: Rect2, lean: float) -> void:

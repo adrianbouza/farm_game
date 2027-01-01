@@ -302,7 +302,10 @@ func _wood_and_stone() -> void:
 	t.check(bad.is_empty(), "every restoration takes wood and stone (%s)" % ", ".join(bad))
 	bad = []
 	for u: UpgradeData in G.upgrade_order:
-		if not u.building:
+		# (play-test 26: the Farm Stand's level is paid on its building pad, in
+		# turn with its stages; the wood and the stone are in the stages, the
+		# Stall, the Shop and the Store, as before)
+		if not u.building or u.id == &"stand_level":
 			continue
 		for lvl in u.max_level:
 			var mats := G.upgrade_materials(u, lvl)

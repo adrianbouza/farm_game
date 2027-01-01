@@ -3,8 +3,10 @@ extends Node3D
 ## v5 (Section 9): stimulation on the move. Every trip passes something worth
 ## doing or grabbing, and none of it can be lost or missed with a penalty.
 ##
-##   9.1 pass-through: walking within 1.5 m of a shelf, tray, trough or order
-##       slot hands over up to 3 matching items without stopping.
+##   9.1 pass-through: gone (play-test 26). Walking past a shelf handed over
+##       three items without stopping; the user: "you should not interact with
+##       something while running. you have to stop." The farmer hands over,
+##       takes, picks and gathers standing (Player.is_still).
 ##   9.2 pickups: coin trails along the lanes, wild berry bushes beside long
 ##       paths (a few coins each; play-test 22: no longer crops in the
 ##       backpack), now and then a lost young animal of a kind the farm keeps (the
@@ -16,10 +18,6 @@ extends Node3D
 ##
 ## Pickups never block a path, never expire and never count as needs.
 
-# ---- 9.1
-const PASS_RANGE_M := 1.5
-const PASS_MAX_ITEMS := 3
-const PASS_MIN_SPEED := 1.5
 # ---- 9.2
 const COINS_PER_TRAIL := Vector2i(5, 10)
 const COIN_SPACING_M := 1.2
@@ -44,9 +42,7 @@ const PATH_SPEED := 1.2
 const CRUISE := 1.1
 
 var coins_total: int = 0
-var passed_total: int = 0
 
-var _passed: Dictionary = {}       # TransferZone -> items handed over on this pass
 var _trails: Array = []            # each: Array of coin nodes
 var _trail_in: float = 6.0
 var _jingle: int = 0
@@ -116,42 +112,6 @@ func is_open(pos: Vector3) -> bool:
 func speed_mult() -> float:
 	var p := GameState.player()
 	return (PATH_SPEED if p != null and on_path(p.global_position) else 1.0) * CRUISE
-
-
-# ---------------------------------------------------------------- 9.1 pass-through
-func _tick_pass(player: Node3D) -> void:
-	var stack: ItemStack = player.get("stack")
-	var speed := (player.get("velocity") as Vector3).length()
-	for z in get_tree().get_nodes_in_group("transfer_zones"):
-		var zone := z as TransferZone
-		if zone == null or zone.container == null or not zone.is_inside_tree() or not zone.is_visible_in_tree():
-			continue
-		var flat := zone.global_position - player.global_position
-		flat.y = 0.0
-		if flat.length() > PASS_RANGE_M + maxf(zone.size.x, zone.size.z) * 0.5:
-			_passed.erase(zone)
-			continue
-		if not zone.pass_through or zone.mode != TransferZone.Mode.GIVE or zone.monitoring == false:
-			continue
-		if speed < PASS_MIN_SPEED or stack == null or stack.total() == 0:
-			continue
-		# Standing inside the zone is the zone's own business (it empties everything).
-		if zone.overlaps_body(player):
-			continue
-		var given := int(_passed.get(zone, 0))
-		while given < PASS_MAX_ITEMS:
-			var id := stack.pop_matching(zone.container.has_space_for)
-			if id == &"":
-				break
-			zone.container.push(id, stack.last_pop_position, false)
-			given += 1
-			passed_total += 1
-			GameState.bump("pass_items")
-			# A short whoosh and a small coin pop.
-			AudioManager.play("step", 1.7, -5.0)
-			AudioManager.play("pop", 1.6, -9.0)
-			Fx.sparkle(zone.global_position + Vector3(0, 1.0, 0))
-		_passed[zone] = given
 
 
 # ---------------------------------------------------------------- 9.2 coin trails
@@ -447,9 +407,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	if not Config.calm_extras:
-		_tick_pass(player)
 		return
-	_tick_pass(player)
 	_tick_coins(delta, player)
 	_tick_bushes(delta, player)
 	_tick_lost(delta, player)

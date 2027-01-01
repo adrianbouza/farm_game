@@ -98,6 +98,10 @@ func _stand_buttons() -> Array:
 
 
 func player_present() -> bool:
+	# (play-test 26: serving is standing behind the counter, not running past it)
+	for b in _zone.get_overlapping_bodies():
+		if b is Player and not (b as Player).is_still():
+			return false
 	return _zone.has_overlapping_bodies()
 
 

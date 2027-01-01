@@ -79,6 +79,8 @@ var _trace_changes: bool = false
 var _on_mat_since: float = 0.0
 var _off_mat_until: float = 0.0
 var _last_doing: String = ""
+var _did: Dictionary = {}          # what the farmer is doing -> seconds, this minute
+var _did_log: Array = []           # one line per minute, for the summary
 var _why: String = ""
 
 
@@ -212,7 +214,8 @@ func _candidates(affordable_only: bool) -> Array:
 		# A bigger Workers Hut only when a worker is waiting for room.
 		if u.id == &"bigger_hut" and (GameState.hut_has_room() or GameState.open_jobs().is_empty()):
 			continue
-		if level < u.max_level and _upgrade_open(u):
+		# (play-test 25: a building's own stage is paid on its pad only, never from a panel)
+		if level < u.max_level and not u.building and _upgrade_open(u):
 			out.append({"kind": "upgrade", "node": u, "left": GameState.upgrade_remaining_cost(u), "mats": {}, "pos": null, "id": String(u.id)})
 		elif level < u.max_level and GameState.upgrade_open(u) and (u.building or _journal_upgrade() == u.id):
 			# Play-test 20: a building's own stage (and the level the Farm
@@ -236,11 +239,25 @@ func _candidates(affordable_only: bool) -> Array:
 	for h: Helper in get_tree().get_nodes_in_group("helpers"):
 		if h.is_visible_in_tree() and h.level() < Config.HELPER_LEVEL_MAX:
 			out.append({"kind": "upgrade", "node": h, "left": GameState.helper_level_cost(String(h.name)), "mats": {}, "pos": null, "id": "train_" + String(h.name)})
+	# Play-test 25: a shelf's next size is a tap on its card, like training
+	# (Wide Shelves, which the bot bought for every shelf at once, is gone).
+	# One size at a time: the shelf that has sold the most among the smallest.
+	var grow: Shelf = null
+	for sh: Shelf in get_tree().get_nodes_in_group("shelves"):
+		if not sh.is_visible_in_tree() or sh.size_level() >= Shelf.SIZE_MAX:
+			continue
+		if grow == null or sh.size_level() < grow.size_level() or (sh.size_level() == grow.size_level()
+				and int(GameState.sold_total.get(String(sh.item.id), 0)) > int(GameState.sold_total.get(String(grow.item.id), 0))):
+			grow = sh
+	if grow != null:
+		out.append({"kind": "upgrade", "node": grow, "left": grow.size_cost(), "mats": {}, "pos": null, "id": "shelf_" + String(grow.item.id)})
 	if not affordable_only:
 		return out
 	return out.filter(func(c: Dictionary) -> bool:
 		if int(c["left"]) > GameState.money:
 			return false
+		if c["kind"] == "upgrade" and c["node"] is Shelf:
+			return (c["node"] as Shelf).can_enlarge()
 		if c["kind"] == "upgrade":
 			return GameState.can_upgrade_helper(String((c["node"] as Helper).name)) if c["node"] is Helper else GameState.can_buy_upgrade(c["node"])
 		if c["kind"] == "hire":
@@ -849,6 +866,9 @@ func _buy_now(c: Dictionary) -> void:
 		_extras_spent += int(c["left"])
 	if c["node"] is Helper:
 		(c["node"] as Helper).train()
+	elif c["node"] is Shelf:
+		if (c["node"] as Shelf).enlarge():
+			_bought("shelf", String((c["node"] as Shelf).item.id), (c["node"] as Shelf).size_level())
 	elif c["node"] is UnlockData:
 		GameState.hire_worker((c["node"] as UnlockData).id)
 	else:
@@ -1196,6 +1216,18 @@ func _physics_process(delta: float) -> void:
 			_last_doing = _doing
 		if _trace_deep and time_s > 12.0 and time_s < 14.0:
 			print("      plan %.2f: %s -> %s  player (%.2f, %.2f) vel %.1f" % [time_s, _doing, _target, player.global_position.x, player.global_position.z, player.velocity.length()])
+	# What the farmer did, minute by minute (kept for the summary: when a run
+	# stalls on a machine nobody is watching, this says what it was at).
+	_did[_doing] = float(_did.get(_doing, 0.0)) + delta
+	if int(time_s / 60.0) != int((time_s - delta) / 60.0):
+		var labels: Array = _did.keys()
+		labels.sort_custom(func(a: String, b: String) -> bool: return float(_did[a]) > float(_did[b]))
+		var parts: Array = []
+		for k in mini(labels.size(), 4):
+			parts.append("%s %.0f s" % [labels[k], float(_did[labels[k]])])
+		_did_log.append("  minute %2d: %s | $%d, carrying %s, at (%.0f, %.0f)" % [int(time_s / 60.0), ", ".join(parts), GameState.money, player.stack.get_counts(),
+			player.global_position.x, player.global_position.z])
+		_did.clear()
 	if _trace and int(time_s / 5.0) != int((time_s - delta) / 5.0):
 		print("%s  [%s] <%s> at (%.1f, %.1f) stack %d  $%d  pad $%d  customers %d  %s" % [_clock(time_s), _doing, _why, player.global_position.x, player.global_position.z,
 			player.stack.total(), GameState.money, GameState.cash_pad_value, stand.customer_count(), player.stack.get_counts()])
@@ -1477,6 +1509,9 @@ func _finish() -> void:
 		lines.append("  minute %2d: $%d  ($%.2f/s)" % [i + 1, per_minute[i], per_minute[i] / 60.0])
 		curve.append("(%d, %.2f)" % [i * 60 + 30, per_minute[i] / 60.0])
 	lines.append("INCOME = [" + ", ".join(curve) + "]")
+	lines.append("")
+	lines.append("what the farmer did, minute by minute (the four longest things, money and load at the end of it):")
+	lines.append_array(_did_log)
 	for l: String in lines:
 		print(l)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"labourer_1"
+display_name = "Labourer"
+kind = &"worker"
+order = 53
+money_cost = 240
+material_costs = {}
+prerequisites = Array[StringName]([&"restore_sawmill", &"helper_hut"])
+target_node = NodePath("World/Helpers/Labourer1")
+heart_cost = 0
+track = &"v2"
+description = "Carries materials to the building site you are working on. The rest of the time cuts wood in the Woodlot and breaks stone in the Quarry for whatever wants them: a building site, the Sawmill, the Kiln, or a hórreo."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

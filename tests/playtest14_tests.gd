@@ -137,7 +137,7 @@ func _farmer_card() -> void:
 			bar = row["bar"]
 	counts.sort()
 	t.check(counts == [1, 2] and bar.size() == 2 and int(bar[0]) == 3, "what they carry (%s, %s)" % [counts, bar])
-	t.check(AppearanceData.farmer_name(AppearanceData.preset(1).to_dict()) == "Maya" and AppearanceData.farmer_name({"name": "Rosa"}) == "Rosa", "a ready-made farmer keeps their name")
+	t.check(AppearanceData.farmer_name(AppearanceData.preset(1).to_dict()) == "Uxía" and AppearanceData.farmer_name({"name": "Rosa"}) == "Rosa", "a ready-made farmer keeps their name")
 	var portrait := card.find_children("*", "CharacterPortrait", true, false)
 	t.check(not portrait.is_empty() and (portrait[0] as Control).visible, "the card shows the farmer")
 	card.close()

@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 job_id = &"gardener"
-display_name = "Gardener"
+display_name = "Mower"
 hat = "straw_wide"
 hat_color = Color(0.851, 0.698, 0.4157, 1)
 top = "overalls"

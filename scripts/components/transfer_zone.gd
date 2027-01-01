@@ -11,8 +11,6 @@ var size: Vector3 = Vector3(2.0, 2.0, 2.0)
 var show_marker: bool = true
 ## While true nothing is given; cleared when the zone is empty (used after "Take").
 var hold: bool = false
-## v5 (9.1): the farmer hands over up to 3 items just by walking past (Travel).
-var pass_through: bool = true
 ## Play-test 4: TAKE zones can cap what a stack holds of an item (a bin gives
 ## only the scraps the fields can use). Called with the stack, returns the cap.
 var take_limit: Callable
@@ -70,6 +68,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if hold:
 		return
+	# Play-test 26: the farmer hands over and takes standing, not on the run.
+	if user is Player and not (user as Player).is_still():
+		_timer = 0.0
+		_streak = 0
+		container.player_taking = false
+		_show_need(&"")
+		return
 	var stack: ItemStack = user.get("stack")
 	# v4: the farmer goes first. While they stand here taking, helpers wait.
 	container.player_taking = mode != Mode.GIVE and user.is_in_group("player") and not stack.is_full()
@@ -85,9 +90,6 @@ func _physics_process(delta: float) -> void:
 		var k := speed_up(_streak)
 		if mode != Mode.TAKE and _timer >= drop * k and _give(stack):
 			_timer -= drop * k
-			# v5 (9.1): handed over without stopping.
-			if user is Player and (user as Player).velocity.length() >= Travel.PASS_MIN_SPEED:
-				GameState.bump("pass_items")
 			_streak += 1
 			moved = true
 			continue

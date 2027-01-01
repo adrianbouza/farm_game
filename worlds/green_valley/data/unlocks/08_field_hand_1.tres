@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnlockData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unlock_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"field_hand_1"
+display_name = "Field Hand"
+kind = &"worker"
+order = 8
+money_cost = 30
+material_costs = {}
+prerequisites = Array[StringName]([&"seeds_corn", &"helper_hut"])
+target_node = NodePath("World/Helpers/FieldHand1")
+heart_cost = 0
+track = &"main"
+description = "Works every farm block, whatever grows on it: picks what is ripe and carries it to its shelf, a workshop or a hórreo; then digs the worn-out ground, composts it with scraps and sows the same crop again, paying for the seed."
+stat_effects = {}
+requires_upgrade = {}
+stage_group = &""

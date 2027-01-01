@@ -46,10 +46,9 @@ func _ready() -> void:
 	shape.position.y = 1.2
 	body.add_child(shape)
 	add_child(body)
-	# East side: walk on to store what you carry. Walking past hands over nothing.
+	# East side: stand on it to store what you carry.
 	push_zone = TransferZone.create(self, TransferZone.Mode.GIVE, PAD_SIZE)
 	push_zone.name = "PushPad"
-	push_zone.pass_through = false
 	push_zone.position = Vector3(PAD_OFFSET, 0, 0)
 	add_child(push_zone)
 	# West side: walk on to fill your stack from the hórreo.

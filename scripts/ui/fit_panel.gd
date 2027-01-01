@@ -94,6 +94,8 @@ var _back_action: Callable = Callable()
 var _tween: Tween
 var _open: bool = false
 var _place_queued: bool = false
+var _grow_seen: float = -1.0
+var _growing: bool = false
 ## What the last fit was worked out for: screen size, safe margins, keyboard.
 var _fitted: Array = []
 var _limits: Rect2 = Rect2()
@@ -344,7 +346,7 @@ func _notification(what: int) -> void:
 		_place_queued = true          # texts changed length
 	# Internal process, so subclasses with their own _process keep this.
 	if what == NOTIFICATION_INTERNAL_PROCESS and _open:
-		if _place_queued or _fit_key() != _fitted or not _covers_screen():
+		if _place_queued or _fit_key() != _fitted or not _covers_screen() or _wants_room():
 			_place()
 
 
@@ -366,6 +368,21 @@ func _fit_key() -> Array:
 
 func _covers_screen() -> bool:
 	return global_position.is_equal_approx(Vector2.ZERO) and size.is_equal_approx(get_viewport_rect().size)
+
+
+## Play-test 25: the content grew after the last fit without a word (a row's
+## text wrapped onto a second line once the row had its width, on a card
+## whose rows change while it is open) and the card has room to grow: fit
+## again, once for each height the content asks for.
+func _wants_room() -> bool:
+	if card == null or _limits.size.y <= 0.0:
+		return false
+	var need := _natural_size().y
+	if need <= card.size.y + 0.5 or card.size.y >= _limits.size.y - 0.5 or is_equal_approx(need, _grow_seen):
+		return false
+	_grow_seen = need
+	_growing = true
+	return true
 
 
 ## Asks for a new fit on the next frame (never more than one per frame, so a
@@ -402,6 +419,10 @@ func _place() -> void:
 	if not is_inside_tree() or _stage == null:
 		return
 	_place_queued = false
+	# (a fit asked for by anything else starts the count again: see _wants_room)
+	if not _growing:
+		_grow_seen = -1.0
+	_growing = false
 	_fitted = _fit_key()
 	if not _covers_screen():
 		global_position = Vector2.ZERO

@@ -48,6 +48,8 @@ func run(runner: Node) -> void:
 	await preload("res://tests/playtest22_tests.gd").new().run(t)
 	await preload("res://tests/playtest23_tests.gd").new().run(t)
 	await preload("res://tests/playtest24_tests.gd").new().run(t)
+	await preload("res://tests/playtest25_tests.gd").new().run(t)
+	await preload("res://tests/playtest26_tests.gd").new().run(t)
 
 
 func _field(n: String) -> Field:
@@ -160,8 +162,8 @@ func _start_state() -> void:
 func _whole_jobs() -> void:
 	print("\n[v5] helpers carry whole jobs (2.3)")
 	await t._fresh(8.0)
-	t._unlock_until(&"harvester_carrot_1")
-	GameState.unlock(&"harvester_carrot_1")
+	t._unlock_until(&"field_hand_1")
+	GameState.unlock(&"field_hand_1")
 	await t._sim(1.0)
 	t._teleport(Vector3(-30, 0, 14))
 	var shelf := _shelf("carrot")
@@ -171,7 +173,7 @@ func _whole_jobs() -> void:
 	t.check(shelf.total() + sold > 0, "the Carrot Harvester stocks the carrot shelf by itself (%d on the shelf, %d sold)" % [shelf.total(), sold])
 	t.check(int(GameState.produced_total.get("carrot", 0)) >= before, "and keeps harvesting")
 	# With the shelf full and nowhere else to go, the harvester waits instead of piling up crops.
-	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
+	var h := t._node("World/Helpers/FieldHand1") as Helper
 	t.check(h.stack.total() <= h.stack.get_capacity(), "a harvester never carries more than its bag")
 	# A Runner takes workshop output to its shelf.
 	t._unlock_until(&"carrier_flour_shelf")
@@ -244,7 +246,7 @@ func _migration() -> void:
 	SaveManager.apply_save(data, false)
 	t.check(not GameState.is_unlocked(&"harvester_carrot_2") and not GameState.is_unlocked(&"carrier_carrot_shelf") and not GameState.is_unlocked(&"carrier_corn_mill"),
 		"field carriers and the second harvester are gone")
-	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"harvester_carrot_1"), "the first harvester stays and the workshop carrier is now a Runner")
+	t.check(GameState.is_unlocked(&"carrier_flour_shelf") and GameState.is_unlocked(&"field_hand_1"), "the first harvester stays and the workshop carrier is now a Runner")
 	Engine.time_scale = 1.0
 	await t._load_main()
 	# (play-test 14: four big cells of two items each)
@@ -509,8 +511,8 @@ func _chains() -> void:
 	var banners: Array = []
 	var on_banner := func(text: String) -> void: banners.append(text)
 	EventBus.banner.connect(on_banner)
-	t._unlock_until(&"harvester_carrot_1")
-	GameState.unlock(&"harvester_carrot_1")
+	t._unlock_until(&"field_hand_1")
+	GameState.unlock(&"field_hand_1")
 	await t._sim(0.5)
 	# (Play-test 22: the gold flag that was planted beside a mature chain is gone.)
 	t.check(chains.is_mature(carrot) and chains.find_children("GoldFlag*", "", true, false).is_empty(), "hiring the Carrot Harvester covers the chain's only step: mature (and no flag is planted)")
@@ -519,9 +521,9 @@ func _chains() -> void:
 		if b.begins_with("Chain complete!"):
 			said = true
 	t.check(said, "a short \"Chain complete!\" celebration plays")
-	t.check(chains.exists(corn) and corn.step_count() == 2 and chains.covered_steps(corn) == 0 and not chains.is_mature(corn), "the corn chain has 2 steps and none covered yet")
+	t.check(chains.exists(corn) and corn.step_count() == 2 and chains.covered_steps(corn) == 1 and not chains.is_mature(corn), "the corn chain has 2 steps: the field hand covers the first (play-test 25: it works every crop)")
 	GameState.unlock(&"stone_mill")
-	GameState.unlock(&"harvester_corn_1")
+	GameState.unlock(&"field_hand_2")
 	await t._sim(0.3)
 	t.check(chains.covered_steps(corn) == 1 and not chains.is_mature(corn), "the Corn Harvester covers 1 of 2")
 	GameState.unlock(&"flour_shelf")
@@ -610,15 +612,21 @@ func _stages() -> void:
 	G.unlock(&"gate_woodlot")       # play-test 12: the Farm Stall is built of logs from the Woodlot
 	await t._sim(0.3)
 	t.check(G.shelves_owned() == 2 and not G.prerequisites_met(G.unlocks[&"flour_shelf"]), "with 2 shelves the Roadside Stand is full: the Flour Shelf pad waits")
-	# The next stage is in sight before it can be paid: shown locked, saying what it needs.
+	# Play-test 26: until the stand's level is there, the spot is the level's
+	# pad (the Stall's pad waited on it, locked, saying "Stand Level 3").
 	var locked_pad := t._node("World/Pads/Pad_stand_stall") as UnlockPad
-	t.check(locked_pad.is_visible_in_tree() and locked_pad.is_locked() and G.waiting_for(stall) == "Stand Level 3",
-		"the Farm Stall pad shows, locked, saying it needs Stand Level 3 (%s)" % G.waiting_for(stall))
+	var level_pad := t._node("World/Pads/UpgradePad_StandBuild") as UpgradePad
+	EventBus.pads_changed.emit()
+	await t._sim(0.8)
+	t.check(not locked_pad.is_shown() and G.waiting_for(stall) == "" and level_pad.is_shown()
+		and level_pad.global_position.distance_to(locked_pad.global_position) < 0.1,
+		"the Farm Stall's spot is the Stand Level's pad until level 3 (level pad %s, stall pad %s)" % [level_pad.is_shown(), locked_pad.is_shown()])
 	G.money = 1000
 	t._teleport(locked_pad.global_position)
 	await t._sim(1.5)
-	t.check(G.money >= 1000 and G.remaining_cost(stall) == stall.money_cost, "a locked pad takes no money (%d paid in)" % (stall.money_cost - G.remaining_cost(stall)))
+	t.check(G.remaining_cost(stall) == stall.money_cost, "standing there pays nothing into the Stall yet (%d paid in)" % (stall.money_cost - G.remaining_cost(stall)))
 	t._teleport(Vector3(0, 0, 7))
+	await t._sim(0.2)
 	G.money = 0
 	G.upgrades["stand_level"] = 3
 	G.invalidate_stats()
@@ -734,7 +742,7 @@ func _achievements() -> void:
 	await t._fresh(1.0)
 	var A := Achievements
 	var G := GameState
-	t.check(A.list.size() == 36, "36 achievements are defined in data (%d)" % A.list.size())
+	t.check(A.list.size() == 35, "35 achievements are defined in data (%d)" % A.list.size())
 	var groups: Array = A.groups()
 	t.check(groups == ["First steps", "Growing", "Market", "Animals", "Builders", "Automation", "Orders", "On the move"], "in 8 groups (%s)" % str(groups))
 	var kinds_ok := true
@@ -759,8 +767,8 @@ func _achievements() -> void:
 	t.check(A.is_earned(&"first_harvest") and toasts.size() == 1 and G.money >= money0 + Achievements.CASH_REWARD_MIN and A.earned_at(&"first_harvest") > 0,
 		"harvesting the first carrot earns First Harvest: a toast and a cash reward, with the date")
 	var hearts0 := G.hearts
-	t._unlock_until(&"harvester_carrot_1")
-	G.unlock(&"harvester_carrot_1")
+	t._unlock_until(&"field_hand_1")
+	G.unlock(&"field_hand_1")
 	A.check()
 	t.check(A.is_earned(&"helping_hands") and G.hearts == hearts0 + 1, "Helping Hands pays 1 heart")
 	t.check(A.is_earned(&"golden_acres") and A.is_earned(&"hands_off") == ChainTracker.instance().is_mature(ChainTracker.instance().chain(&"carrot")),
@@ -785,7 +793,7 @@ func _achievements() -> void:
 	var badge: WoodBadge = hud.call("journal_badge")
 	badge.pressed.emit()
 	await t._sim(0.6)
-	t.check(journal.is_open() and journal.header_text() == "Green Valley %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
+	t.check(journal.is_open() and journal.header_text() == "Valverde %d%%" % A.percent(), "the Farm Journal header shows \"%s\"" % journal.header_text())
 	# (play-test 17: the Journal opens on What next; Progress is its second page)
 	journal.show_page(JournalPanel.PROGRESS)
 	await t._sim(0.3)
@@ -804,9 +812,9 @@ func _achievements() -> void:
 	var earned_row: Dictionary = arows[0]
 	var grey: Control = journal.find_child("Ach_truffle_hunter", true, false)
 	var colour: Control = journal.find_child("Ach_first_harvest", true, false)
-	t.check(arows.size() == 36 and bool(earned_row["earned"]) and String(earned_row["text"]).begins_with("Earned ")
+	t.check(arows.size() == 35 and bool(earned_row["earned"]) and String(earned_row["text"]).begins_with("Earned ")
 		and grey != null and grey.modulate.a < 1.0 and colour != null and is_equal_approx(colour.modulate.a, 1.0),
-		"the Achievements page lists all 36: earned in colour with the date, the rest greyed")
+		"the Achievements page lists all 35: earned in colour with the date, the rest greyed")
 	var bar_row: Dictionary = arows.filter(func(r: Dictionary) -> bool: return r["id"] == &"truffle_hunter")[0]
 	t.check(bar_row.has("bar") and String(bar_row["text"]) == "Collect 100 truffles", "unearned ones show their condition and a progress bar where it is countable")
 	journal.close()
@@ -814,8 +822,8 @@ func _achievements() -> void:
 	# Save card and pause menu.
 	var snapshot := SaveManager.build_save()
 	t.check(int(snapshot["progress"]["percent"]) == A.percent(), "the save keeps the percentage for the slot card")
-	t.check(load("res://menus/save_slots.gd").progress_text({"percent": 63, "complete": false}) == "Green Valley 63%" and load("res://menus/save_slots.gd").progress_text({"percent": 100, "complete": true}).contains("100%"),
-		"the slot card reads \"Green Valley 63%\"")
+	t.check(load("res://menus/save_slots.gd").progress_text({"percent": 63, "complete": false}) == "Valverde 63%" and load("res://menus/save_slots.gd").progress_text({"percent": 100, "complete": true}).contains("100%"),
+		"the slot card reads \"Valverde 63%\"")
 	# Milestones and 100%.
 	var banners: Array = []
 	var on_banner := func(text: String) -> void: banners.append(text)
@@ -912,19 +920,20 @@ func _finale() -> void:
 	stand.set_process(true)
 
 
-## Section 9: pass-through actions, path pickups and momentum.
+## Section 9: path pickups and paths (the pass-through went in play-test 26).
 func _travel() -> void:
 	print("\n[v5] stimulation on the move (9)")
 	await t._fresh(1.0)
 	var G := GameState
 	var travel := Travel.instance()
 	var player := G.player() as Player
-	t.check(travel != null, "the Travel node runs pass-through, pickups and momentum")
-	t.check(is_equal_approx(Travel.PASS_RANGE_M, 1.5) and Travel.PASS_MAX_ITEMS == 3, "pass-through: within 1.5 m, up to 3 items")
-	# ---- 9.1 walking past the carrot shelf hands over 3 carrots, no more.
+	t.check(travel != null and not travel.has_method("_tick_pass"), "the Travel node runs the pickups and the paths; nothing is handed over on the run")
+	# ---- 9.1 (play-test 26: "you should not interact with something while
+	# running. you have to stop."): running through a shelf's zone hands over
+	# nothing; standing in it hands over everything.
 	var shelf := _shelf("carrot")
 	shelf.clear()
-	G.upgrades["wide_shelves"] = 2
+	G.shelf_levels["carrot"] = 2      # (18 places; play-test 25: its own sizes, Wide Shelves is gone)
 	G.invalidate_stats()
 	for i in 8:
 		player.stack.push(&"carrot")
@@ -933,25 +942,49 @@ func _travel() -> void:
 		if z.container == shelf:
 			zone = z
 	var side := zone.global_transform.basis.x.normalized()
-	var out := zone.global_transform.basis.z.normalized() * (zone.size.z * 0.5 + 0.9)
-	var from := zone.global_position + out - side * 3.0
+	var from := zone.global_position - side * 3.0
 	t._teleport(from)
 	await t._sim(0.1)
-	player.auto_move = zone.global_position + out + side * 3.5
-	var pass0 := int(G.counters.get("pass_items", 0))
+	player.auto_move = zone.global_position + side * 3.5
 	var guard := 0
-	while guard < 200 and player.global_position.distance_to(zone.global_position + out + side * 3.5) > 0.5:
+	var crossed := false
+	while guard < 300 and player.global_position.distance_to(zone.global_position + side * 3.5) > 0.5:
+		guard += 1
+		crossed = crossed or zone.overlaps_body(player)
+		await t.get_tree().physics_frame
+	player.auto_move = null
+	t.check(crossed and shelf.total() == 0 and player.stack.count(&"carrot") == 8, "running through a shelf's zone hands over nothing (crossed %s, shelf %d, hands %d)" % [crossed, shelf.total(), player.stack.count(&"carrot")])
+	t._teleport(zone.global_position)
+	await t._sim(1.5)
+	t.check(player.stack.count(&"carrot") == 0 or shelf.total() >= shelf.get_capacity(), "standing still in the zone hands over everything")
+	# The same in a block: ripe carrots stay in the ground while the farmer runs through.
+	player.stack.clear()
+	var block := _field("Block1")
+	for i in block.cell_count():
+		if block.cell_state(i) == Field.WILD:
+			block.dig(i)
+		if block.cell_state(i) == Field.DUG:
+			block.compost(i)
+		if block.cell_state(i) == Field.FED:
+			block.plant(i, &"carrot")
+		block.ripen_now(i)
+	t._teleport(Vector3(0, 0, 7))
+	await t._sim(0.3)
+	t.check(block.has_ripe(), "a block of ripe carrots")
+	var centre := block.global_position
+	t._teleport(centre + Vector3(-4.0, 0, 0))
+	await t._sim(0.1)
+	player.auto_move = centre + Vector3(4.0, 0, 0)
+	guard = 0
+	while guard < 300 and player.global_position.distance_to(centre + Vector3(4.0, 0, 0)) > 0.5:
 		guard += 1
 		await t.get_tree().physics_frame
 	player.auto_move = null
-	t.check(shelf.total() == 3 and player.stack.count(&"carrot") == 5, "walking past a shelf hands over 3 matching items without stopping (shelf %d, hands %d)" % [shelf.total(), player.stack.count(&"carrot")])
-	t.check(int(G.counters.get("pass_items", 0)) == pass0 + 3, "they count for Pass It On")
-	# Standing in the zone still empties everything.
-	t._teleport(zone.global_position)
+	t.check(player.stack.total() == 0, "running through a ripe block picks nothing (%d in hand)" % player.stack.total())
+	t._teleport(centre)
 	await t._sim(1.5)
-	t.check(player.stack.count(&"carrot") == 0 or shelf.total() >= shelf.get_capacity(), "standing still in the zone still hands over everything")
-	var shed_zone: TransferZone = (t._node("World/Storage/Horreo1") as Horreo).push_zone
-	t.check(not shed_zone.pass_through, "walking past a hórreo hands over nothing")
+	t.check(player.stack.count(&"carrot") > 0, "standing in it picks (%d carrots)" % player.stack.count(&"carrot"))
+	player.stack.clear()
 	# ---- 9.3 paths (play-test 3: no momentum boost and no flow meter)
 	t.check(not travel.has_method("momentum_mult") and not travel.has_method("cash_mult"), "no momentum: walking longer does not make the farmer faster")
 	var path: Rect2 = travel.path_rects()[1]
@@ -1059,12 +1092,12 @@ func _languages() -> void:
 	# The matcher: exact texts, templates, parts translated on their own, English when unknown.
 	var pt := PatternTranslation.new()
 	pt.setup({"Old Barn": "Granero viejo", "%s restored!": "¡%s restaurado!", "%d hearts": "%d corazones", "1 heart": "1 corazón",
-		"Capacity {from} to {to}": "Capacidad de {from} a {to}", "Green Valley %d%%! A gift of %s": "¡Green Valley al %d%%! Un regalo de %s"})
+		"Capacity {from} to {to}": "Capacidad de {from} a {to}", "Valverde %d%%! A gift of %s": "¡Valverde al %d%%! Un regalo de %s"})
 	t.check(String(pt._get_message(&"Old Barn", &"")) == "Granero viejo", "an exact text is translated")
 	t.check(String(pt._get_message(&"Old Barn restored!", &"")) == "¡Granero viejo restaurado!", "a finished sentence is matched to its template and its parts are translated too")
 	t.check(String(pt._get_message(&"3 hearts", &"")) == "3 corazones" and String(pt._get_message(&"1 heart", &"")) == "1 corazón", "counts use their singular and plural forms")
 	t.check(String(pt._get_message(&"Capacity 6 to 12", &"")) == "Capacidad de 6 a 12", "upgrade texts with {from} and {to} are matched")
-	t.check(String(pt._get_message(&"Green Valley 50%! A gift of $100", &"")) == "¡Green Valley al 50%! Un regalo de $100", "percent signs and money survive")
+	t.check(String(pt._get_message(&"Valverde 50%! A gift of $100", &"")) == "¡Valverde al 50%! Un regalo de $100", "percent signs and money survive")
 	t.check(String(pt._get_message(&"Something never translated", &"")) == "" and pt.missing.has("Something never translated"),
 		"an unknown text falls back to English (never a key) and is listed as missing")
 	# Switching at once, with no restart.

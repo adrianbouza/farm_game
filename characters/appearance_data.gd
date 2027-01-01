@@ -29,12 +29,12 @@ const NAMES := {
 
 ## Ready-made farmers (the first one is the default look).
 const PRESETS := [
-	{"name": "Robin", "body": "round", "skin": 1, "face": 0, "hair": "short", "hair_color": 2, "hat": "straw", "hat_color": 2, "top": "overalls", "top_color": 5, "bottom": "jeans", "bottom_color": 6, "boots": "work", "boots_color": 0, "extra": "none"},
-	{"name": "Maya", "body": "slim", "skin": 5, "face": 1, "hair": "bun", "hair_color": 0, "hat": "none", "hat_color": 0, "top": "apron_dress", "top_color": 8, "bottom": "skirt", "bottom_color": 7, "boots": "rubber", "boots_color": 2, "extra": "none"},
-	{"name": "Otto", "body": "sturdy", "skin": 2, "face": 2, "hair": "buzz", "hair_color": 1, "hat": "cap", "hat_color": 0, "top": "flannel", "top_color": 0, "bottom": "work_trousers", "bottom_color": 10, "boots": "work", "boots_color": 1, "extra": "none"},
-	{"name": "Ines", "body": "round", "skin": 3, "face": 3, "hair": "curly", "hair_color": 5, "hat": "bandana", "hat_color": 3, "top": "tshirt", "top_color": 2, "bottom": "shorts", "bottom_color": 4, "boots": "sneakers", "boots_color": 5, "extra": "freckles"},
-	{"name": "Kofi", "body": "slim", "skin": 7, "face": 4, "hair": "short", "hair_color": 0, "hat": "beanie", "hat_color": 1, "top": "hoodie", "top_color": 4, "bottom": "jeans", "bottom_color": 11, "boots": "sneakers", "boots_color": 3, "extra": "glasses"},
-	{"name": "Greta", "body": "sturdy", "skin": 0, "face": 5, "hair": "long", "hair_color": 4, "hat": "sun_hat", "hat_color": 9, "top": "tshirt", "top_color": 3, "bottom": "skirt", "bottom_color": 0, "boots": "rubber", "boots_color": 4, "extra": "scarf"},
+	{"name": "Maruxa", "body": "round", "skin": 1, "face": 0, "hair": "short", "hair_color": 2, "hat": "straw", "hat_color": 2, "top": "overalls", "top_color": 5, "bottom": "jeans", "bottom_color": 6, "boots": "work", "boots_color": 0, "extra": "none"},
+	{"name": "Uxía", "body": "slim", "skin": 5, "face": 1, "hair": "bun", "hair_color": 0, "hat": "none", "hat_color": 0, "top": "apron_dress", "top_color": 8, "bottom": "skirt", "bottom_color": 7, "boots": "rubber", "boots_color": 2, "extra": "none"},
+	{"name": "Xoán", "body": "sturdy", "skin": 2, "face": 2, "hair": "buzz", "hair_color": 1, "hat": "cap", "hat_color": 0, "top": "flannel", "top_color": 0, "bottom": "work_trousers", "bottom_color": 10, "boots": "work", "boots_color": 1, "extra": "none"},
+	{"name": "Sabela", "body": "round", "skin": 3, "face": 3, "hair": "curly", "hair_color": 5, "hat": "bandana", "hat_color": 3, "top": "tshirt", "top_color": 2, "bottom": "shorts", "bottom_color": 4, "boots": "sneakers", "boots_color": 5, "extra": "freckles"},
+	{"name": "Brais", "body": "slim", "skin": 7, "face": 4, "hair": "short", "hair_color": 0, "hat": "beanie", "hat_color": 1, "top": "hoodie", "top_color": 4, "bottom": "jeans", "bottom_color": 11, "boots": "sneakers", "boots_color": 3, "extra": "glasses"},
+	{"name": "Antía", "body": "sturdy", "skin": 0, "face": 5, "hair": "long", "hair_color": 4, "hat": "sun_hat", "hat_color": 9, "top": "tshirt", "top_color": 3, "bottom": "skirt", "bottom_color": 0, "boots": "rubber", "boots_color": 4, "extra": "scarf"},
 ]
 
 @export var body: String = "round"

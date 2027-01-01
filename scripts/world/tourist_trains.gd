@@ -1,6 +1,6 @@
 class_name TouristTrains
 extends Node
-## v5 (8.1): the Train Station is Green Valley's finale. Finishing it plays a
+## v5 (8.1): the Train Station is Valverde's finale. Finishing it plays a
 ## "Grand Opening" scene; from then on a tourist train stops every few minutes
 ## and 4 to 8 visitors with big baskets walk to the store. They are ordinary
 ## customers, so they count toward the customer cap. There are no train orders.
@@ -83,7 +83,7 @@ func play_finale() -> void:
 		return
 	finale_playing = true
 	GameState.flags["finale_done"] = true
-	EventBus.banner.emit("Grand Opening! Green Valley welcomes its visitors.")
+	EventBus.banner.emit("Grand Opening! Valverde welcomes its visitors.")
 	EventBus.camera_focus.emit(platform(), true)
 	AudioManager.play("fanfare", 0.9, 0.0)
 	AudioManager.haptic(60)
@@ -96,7 +96,7 @@ func play_finale() -> void:
 		tw.tween_interval(FINALE_S / 6.0)
 	tw.tween_callback(func() -> void:
 		finale_playing = false
-		EventBus.banner.emit("Tourist trains will now stop at the farm. Thank you for restoring Green Valley!"))
+		EventBus.banner.emit("Tourist trains will now stop at the farm. Thank you for restoring Valverde!"))
 
 
 func _process(delta: float) -> void:

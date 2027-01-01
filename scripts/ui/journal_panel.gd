@@ -1,7 +1,7 @@
 class_name JournalPanel
 extends FitPanel
 ## v5 (8.5): the Farm Journal. Its header shows the completion percentage
-## ("Green Valley 63%"); the Progress page has one bar per part with its own
+## ("Valverde 63%"); the Progress page has one bar per part with its own
 ## count and a list of what is still missing, each with a Go button; the
 ## Achievements page lists every achievement in its group: earned ones in
 ## colour with the date, the others greyed with their condition and a
@@ -365,7 +365,7 @@ func _build_progress() -> void:
 		_list.add_child(r)
 	var missing := Achievements.missing()
 	if missing.is_empty():
-		_list.add_child(UiKit.wrapped("Everything in Green Valley is done. Thank you for playing!", 18, "", true))
+		_list.add_child(UiKit.wrapped("Everything in Valverde is done. Thank you for playing!", 18, "", true))
 		return
 	_list.add_child(UiKit.header("Still to do", 22))
 	for m: Dictionary in missing:

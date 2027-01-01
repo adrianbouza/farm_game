@@ -28,7 +28,7 @@ var fake_safe_margins: Variant = null
 var fake_keyboard_height: float = -1.0
 
 # ---------------------------------------------------------------- save
-const SAVE_VERSION := 17
+const SAVE_VERSION := 18
 const SLOT_COUNT := 5
 const THUMBNAIL_SIZE := Vector2i(320, 180)
 const THUMBNAIL_INTERVAL := 60.0     # real seconds between autosave thumbnails
@@ -114,6 +114,9 @@ const BASE_STATS := {
 	"seed_price_mult": 1.0,
 	# ---- play-test 19: the level the Seed Hut's upgrades can reach (its stages add 3 each)
 	"seed_hut_cap": 3.0,
+	# Play-test 26: how far the Farm Stand's level goes before its next
+	# building stage (the Stall lifts it to 5, the Shop to 7, the Store to 8).
+	"stand_cap": 3.0,
 	# ---- play-test 5: items of the one kind a hórreo holds (Bigger Hórreos adds 20 a level)
 	"horreo_capacity": 80.0,
 }

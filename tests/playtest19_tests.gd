@@ -104,11 +104,12 @@ func _pads() -> void:
 		stations[String(p.station().name)] = true
 		if p.pays():
 			outside += 1
-			# (play-test 22: the Stone Mill has one too, for its millstones)
-			t.check(p.data.building or p.upgrade_id == &"stone_mill_speed", "the pad outside the %s pays the building's own upgrade (%s)" % [p.station().title, p.upgrade_id])
+			# (play-test 26: the Stone Mill's opens its panel; only buildings' own upgrades are paid on a pad)
+			t.check(p.data.building, "the pad outside the %s pays the building's own upgrade (%s)" % [p.station().title, p.upgrade_id])
 		else:
 			inside += 1
-	t.check(inside == 5 and outside == 3, "five pads inside buildings, three outside: the huts' own stages and the Stone Mill's (%d, %d)" % [inside, outside])
+	# (play-test 26: the Stone Mill's pad opens its panel; the Farm Stand's level has the third pad outside)
+	t.check(inside == 6 and outside == 3, "six pads that open a panel, three outside: the huts' own stages and the Farm Stand's level (%d, %d)" % [inside, outside])
 	var with_inside := ["Farmhouse", "WorkersHut", "SeedHut", "OldBarn", "Counter", "StoneMillUpgrades"]
 	var extra := []
 	for s: UpgradeStation in t.get_tree().get_nodes_in_group(UpgradeStation.GROUP):
@@ -245,7 +246,9 @@ func _stages() -> void:
 	await t._sim(0.3)
 	var rows: Node = panel.get("_rows")
 	var first := rows.get_child(0) if rows.get_child_count() > 0 else null
-	t.check(first != null and String(first.name) == "Packet_seed_hut_build", "the Seed Hut's panel starts with the hut's own stage (%s)" % (first.name if first != null else &"-"))
+	# (play-test 25: the hut's own stage is on its pad outside and not in the list)
+	t.check(first != null and rows.get_node_or_null("Packet_seed_hut_build") == null and rows.get_node_or_null("Packet_fertiliser") != null,
+		"the Seed Hut's panel lists what it sells, not the hut's own stage (first row %s)" % (first.name if first != null else &"-"))
 	panel.close()
 	await t._sim(0.2)
 	G.unlock(&"gate_woodlot")
@@ -254,7 +257,8 @@ func _stages() -> void:
 	hud.call("open_station", _pad("UpgradePad_Stand").station())
 	await t._sim(0.3)
 	rows = panel.get("_rows")
-	t.check(rows.get_node_or_null("Stage_stand_stall") != null, "the Farm Stand's panel shows its next stage, with a Go button to its pad")
+	# (play-test 25: no card that only points to the stage's pad outside)
+	t.check(rows.get_node_or_null("Stage_stand_stall") == null and rows.get_child_count() >= 2, "the Farm Stand's panel has no card for its next stage (%d rows)" % rows.get_child_count())
 	panel.close()
 	await t._sim(0.2)
 
@@ -276,17 +280,17 @@ func _shelves() -> void:
 	var cost := shelf.size_cost()
 	t.check(shelf.enlarge() and shelf.get_capacity() == 12 and G.money == 5000 - cost, "bought, it holds 6 more (%d) for $%d" % [shelf.get_capacity(), cost])
 	t.check(shelf.get_node_or_null("Boards") != null, "and shows a new board along its front")
-	_buy(&"wide_shelves")
-	t.check(shelf.get_capacity() == 18, "Wide Shelves still adds to every shelf (%d)" % shelf.get_capacity())
-	shelf.enlarge()
-	shelf.enlarge()
-	t.check(shelf.size_level() == Shelf.SIZE_MAX and not shelf.enlarge() and shelf.get_capacity() == 30, "three sizes, then it is full grown (%d)" % shelf.get_capacity())
-	t.check(int(G.shelf_levels.get("carrot", 0)) == 3, "the size is saved with the farm")
+	# (play-test 25: six sizes, and no Wide Shelves beside them)
+	G.money = 100000
+	for i in Shelf.SIZE_MAX - 1:
+		shelf.enlarge()
+	t.check(shelf.size_level() == Shelf.SIZE_MAX and Shelf.SIZE_MAX == 6 and not shelf.enlarge() and shelf.get_capacity() == 42, "six sizes, then it is full grown (%d)" % shelf.get_capacity())
+	t.check(int(G.shelf_levels.get("carrot", 0)) == 6, "the size is saved with the farm")
 	var data := SaveManager.build_save()
-	t.check(int((data.get("shelf_levels", {}) as Dictionary).get("carrot", 0)) == 3, "and written to the save file")
+	t.check(int((data.get("shelf_levels", {}) as Dictionary).get("carrot", 0)) == 6, "and written to the save file")
 	G.shelf_levels = {}
 	SaveManager.apply_save(data, false)
-	t.check(int(G.shelf_levels.get("carrot", 0)) == 3, "and read back from it")
+	t.check(int(G.shelf_levels.get("carrot", 0)) == 6, "and read back from it")
 
 
 func _progress() -> void:
@@ -298,6 +302,15 @@ func _progress() -> void:
 	var ok := true
 	for u in G.upgrade_order:
 		if u.cap_stat == "":
+			continue
+		# (play-test 26: the Farm Stand's level is held back by the stand's
+		# stages, which are built on the same pad: they lift it to its top)
+		if u.cap_stat == "stand_cap":
+			var top := int(Config.BASE_STATS.get("stand_cap", 0))
+			for s in G.unlock_order:
+				top += int(s.stat_effects.get("stand_cap", 0))
+			if top < u.max_level:
+				ok = false
 			continue
 		var b := G.cap_upgrade(u)
 		if b == null or b.tab != u.tab or int(Config.BASE_STATS.get(u.cap_stat, 0)) + b.max_level * int(b.effect_per_level) < u.max_level:

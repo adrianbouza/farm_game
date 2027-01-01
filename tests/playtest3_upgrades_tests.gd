@@ -63,7 +63,7 @@ func _no_menu() -> void:
 		if pad.data != null and pad.data.kind == &"worker":
 			worker_pads += 1
 	var workers := GameState.unlock_order.filter(func(u: UnlockData) -> bool: return u.kind == &"worker").size()
-	t.check(worker_pads == workers and t._main.get_node_or_null("World/Pads/Pad_harvester_carrot_1") != null,
+	t.check(worker_pads == workers and t._main.get_node_or_null("World/Pads/Pad_field_hand_1") != null,
 		"every worker is hired on a pad on the map (%d pads, %d workers)" % [worker_pads, workers])
 	# Every upgrade is sold at exactly one building.
 	var sold := {}
@@ -165,11 +165,11 @@ func _hiring() -> void:
 		GameState.unlock(id)
 	await t._sim(0.6)
 	GameState.money = 0     # goal rewards
-	var pad := t._node("World/Pads/Pad_harvester_carrot_1") as UnlockPad
+	var pad := t._node("World/Pads/Pad_field_hand_1") as UnlockPad
 	var hut := _station("WorkersHut")
 	t.check(hut.is_open() and not hut.panel_tabs().has("Hire") and hut.panel_tabs().has("Team"),
 		"the hut's panel has the Team and its own upgrades, no Hire tab (%s)" % str(hut.panel_tabs()))
-	var u: UnlockData = GameState.unlocks[&"harvester_carrot_1"]
+	var u: UnlockData = GameState.unlocks[&"field_hand_1"]
 	var carrots := t._node("World/Fields/Block1") as Node3D
 	t.check(pad != null and pad.is_shown() and not pad.is_locked() and pad.global_position.distance_to(carrots.global_position) < 12.0,
 		"the carrot harvester's pad stands by the carrot column (%.1f m from block 1)" % (pad.global_position.distance_to(carrots.global_position) if pad != null and carrots != null else -1.0))
@@ -214,7 +214,7 @@ func _hut_room() -> void:
 	for id in [&"block_2", &"seeds_corn", &"corn_shelf", &"helper_hut", &"stone_mill", &"flour_shelf"]:
 		GameState.unlock(id)
 	GameState.add_money(100000)
-	for id in [&"harvester_carrot_1", &"cashier", &"harvester_corn_1"]:
+	for id in [&"field_hand_1", &"cashier", &"field_hand_2"]:
 		GameState.hire_worker(id)
 	await t._sim(0.3)
 	var next: UnlockData = GameState.unlocks[&"carrier_flour_shelf"]
@@ -278,10 +278,10 @@ func _migration() -> void:
 	var ups: Dictionary = data["upgrades"]
 	t.check(int(ups.get("bigger_basket", 0)) == 2 and int(ups.get("stand_level", 0)) == 3 and int(ups.get("team_spirit", 0)) == 1,
 		"every upgrade level is kept")
-	t.check((data["unlocked"] as Array).filter(func(id: Variant) -> bool: return not String(id).begins_with("land_")).size() == 13 and (data["unlocked"] as Array).has("block_1") and int(data["money"]) == 100 and int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == 3,
+	t.check((data["unlocked"] as Array).filter(func(id: Variant) -> bool: return not String(id).begins_with("land_")).size() == 13 and (data["unlocked"] as Array).has("block_1") and (data["unlocked"] as Array).has("field_hand_2") and int(data["money"]) == 150 and int((data["helper_levels"] as Dictionary).get("FieldHand1", 0)) == 3,
 		"every worker, unlock, helper level and the money are kept")
 	t.check(int(ups.get("bigger_hut", 0)) == 1, "four workers: the hut starts one level bigger, free (%d)" % int(ups.get("bigger_hut", 0)))
-	t.check(int((data["partial_payments"] as Dictionary).get("harvester_tomato_1", 0)) == 50, "money paid into a worker's pad still counts")
+	t.check(not (data["partial_payments"] as Dictionary).has("harvester_tomato_1"), "money paid into the pad of a worker that is gone came back (play-test 25: $50)")
 	var few := SaveManager.migrate({"version": 6, "money": 0, "unlocked": ["start", "helper_hut", "cashier"], "upgrades": {}, "settings": {}})
 	t.check(int((few["upgrades"] as Dictionary).get("bigger_hut", 0)) == 0, "a farm with room to spare keeps the first hut")
 	var all_workers: Array = ["start"]

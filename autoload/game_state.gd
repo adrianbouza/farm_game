@@ -93,7 +93,7 @@ func _ready() -> void:
 	EventBus.customer_left.connect(customer_mood)
 
 
-## Loads the data tables of the game's one world, Green Valley (crops,
+## Loads the data tables of the game's one world, Valverde (crops,
 ## recipes, unlock sequence...), and resets the saved state. v5: there is no
 ## other world to choose; the content just lives in its own folder.
 func load_world() -> bool:
@@ -608,8 +608,9 @@ func waiting_for(u: UnlockData) -> String:
 		return tr(next.display_name) if next != null else ""
 	if u == null or is_unlocked(u.id) or u.requires_upgrade.is_empty():
 		return ""
-	# A stand stage shows once the stand is out of shelf room, when it is what holds the farm back.
-	if u.stage_group == &"stand" and shelves_owned() < int(get_stat("shelf_slots")):
+	# Play-test 26: a stand stage never waits in sight for a Stand Level: the
+	# level is paid on the same spot, and its pad is there until then.
+	if u.stage_group == &"stand":
 		return ""
 	for p in u.prerequisites:
 		if not is_unlocked(p):

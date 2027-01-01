@@ -550,6 +550,12 @@ func _rect_text(r: Rect2) -> String:
 ## site's pad go when they are paid: what appears with that (or after it)
 ## never meets them.
 func _tiles_meet(a: Array, b: Array) -> bool:
+	# Play-test 26: the Farm Stand's level and its stages are paid on one spot,
+	# in turn (the level's pad goes while the level waits for a stage; the
+	# stage's pad comes only then: tests/playtest26_tests.gd).
+	var names := String(a[0]) + " " + String(b[0])
+	if names.contains("UpgradePad_StandBuild") and names.contains("Pad_stand_"):
+		return false
 	if a[2] == "fixed" and b[2] == "fixed":
 		return true
 	for pair: Array in [[a, b], [b, a]]:
@@ -1007,6 +1013,10 @@ func _check_upgrade_pad_lines() -> void:
 	for n: Node in _main.find_children("UpgradePad_*", "", true, false):
 		var pad := n as UpgradePad
 		if pad == null or pad.pays():
+			continue
+		# (play-test 26: a machine has no inside; the Stone Mill's pad, which
+		# opens its panel, lies on the grass beside it: tests/playtest22_tests.gd)
+		if pad.station() != null and pad.station().building() is ProcessingBuilding:
 			continue
 		var at := Vector2(pad.global_position.x, pad.global_position.z)
 		var own := Rect2(at - PadTile.STANDARD * 0.5, PadTile.STANDARD)

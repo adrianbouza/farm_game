@@ -10,7 +10,7 @@ extends Translation
 
 const MAX_CACHE := 6000
 const MAX_DEPTH := 3
-const PLACEHOLDER := "%s|%d|%\\.\\df|\\{[a-z_%]+\\}"
+const PLACEHOLDER := "%s|%d|%\\.\\df|\\{[a-z_%0-9]+\\}"
 
 var exact: Dictionary = {}
 var patterns: Array = []          # [RegEx, translated template, literal length]

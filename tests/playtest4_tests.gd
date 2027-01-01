@@ -43,7 +43,7 @@ func _worker_faces() -> void:
 	await t._fresh(1.0)
 	GameState.money = 100000
 	GameState.unlock(&"helper_hut")
-	GameState.unlock(&"harvester_carrot_1")
+	GameState.unlock(&"field_hand_1")
 	for id: StringName in [&"block_2", &"seeds_corn", &"corn_shelf"]:
 		GameState.unlock(id)
 	await t._sim(0.3)
