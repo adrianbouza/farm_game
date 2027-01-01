@@ -325,11 +325,11 @@ func _reach(m: int) -> void:
 	if m < 100:
 		var gift := maxi(100, int(round(GameState.recent_income_per_second() * MILESTONE_GIFT_S)))
 		GameState.add_money(gift)
-		EventBus.banner.emit("Green Valley %d%%! A gift of %s" % [m, GameState.format_money(gift)])
+		EventBus.banner.emit("Valverde %d%%! A gift of %s" % [m, GameState.format_money(gift)])
 	else:
 		GameState.flags["cosmetic_golden_straw"] = true
 		EventBus.appearance_changed.emit()
-		EventBus.banner.emit("Green Valley 100%! Everything is done.")
+		EventBus.banner.emit("Valverde 100%! Everything is done.")
 	AudioManager.play("fanfare", 1.0, -3.0)
 	var player := GameState.player()
 	if player != null:

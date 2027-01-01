@@ -245,7 +245,7 @@ func _menus() -> void:
 func _jobs() -> void:
 	var player: Player = _main.get_node("Player")
 	player.global_position = Vector3(0, 0, 9.5)
-	var jobs := ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader"]
+	var jobs := ["harvester", "carrier", "cashier", "feeder", "labourer", "gardener", "loader"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var holder := Node3D.new()
@@ -386,7 +386,7 @@ func _stations() -> void:
 	hut.open_panel()
 	await _wait(1.0)
 	await _shot("s02_hut_hire")
-	GameState.hire_worker(&"harvester_carrot_1")
+	GameState.hire_worker(&"field_hand_1")
 	await _wait(0.4)
 	await _shot("s03_hired_walks_out")
 	var panel: FitPanel = hud.call("upgrade_panel")

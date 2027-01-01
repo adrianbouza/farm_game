@@ -36,12 +36,12 @@ msgid "Farm Stand and Farmhouse"
 msgstr "Étal et maison de la ferme"
 
 #: autoload/achievements.gd:331
-msgid "Green Valley %d%%! A gift of %s"
-msgstr "Green Valley %d%% ! Un cadeau de %s"
+msgid "Valverde %d%%! A gift of %s"
+msgstr "Valverde %d%% ! Un cadeau de %s"
 
 #: autoload/achievements.gd:335
-msgid "Green Valley 100%! Everything is done."
-msgstr "Green Valley 100% ! Tout est terminé."
+msgid "Valverde 100%! Everything is done."
+msgstr "Valverde 100% ! Tout est terminé."
 
 #: autoload/achievements.gd:18
 msgid "Mature chains"
@@ -136,8 +136,8 @@ msgid "%d h %02d min"
 msgstr "%d h %02d min"
 
 #: autoload/save_manager.gd:8
-msgid "My Farm"
-msgstr "Ma ferme"
+msgid "A Miña Leira"
+msgstr "A Miña Leira"
 
 #: characters/appearance_data.gd:24
 msgid "Apron dress"
@@ -184,32 +184,32 @@ msgid "Glasses"
 msgstr "Lunettes"
 
 #: characters/appearance_data.gd:37
-msgid "Greta"
-msgstr "Greta"
+msgid "Antía"
+msgstr "Antía"
 
 #: characters/appearance_data.gd:24
 msgid "Hoodie"
 msgstr "Sweat à capuche"
 
 #: characters/appearance_data.gd:35
-msgid "Ines"
-msgstr "Ines"
+msgid "Sabela"
+msgstr "Sabela"
 
 #: characters/appearance_data.gd:25
 msgid "Jeans"
 msgstr "Jean"
 
 #: characters/appearance_data.gd:36
-msgid "Kofi"
-msgstr "Kofi"
+msgid "Brais"
+msgstr "Brais"
 
 #: characters/appearance_data.gd:22
 msgid "Long"
 msgstr "Longs"
 
 #: characters/appearance_data.gd:33
-msgid "Maya"
-msgstr "Maya"
+msgid "Uxía"
+msgstr "Uxía"
 
 #: characters/appearance_data.gd:27
 msgid "Neck scarf"
@@ -220,8 +220,8 @@ msgid "None"
 msgstr "Aucun"
 
 #: characters/appearance_data.gd:34
-msgid "Otto"
-msgstr "Otto"
+msgid "Xoán"
+msgstr "Xoán"
 
 #: characters/appearance_data.gd:24
 msgid "Overalls"
@@ -232,8 +232,8 @@ msgid "Ponytail"
 msgstr "Queue de cheval"
 
 #: characters/appearance_data.gd:32
-msgid "Robin"
-msgstr "Robin"
+msgid "Maruxa"
+msgstr "Maruxa"
 
 #: characters/appearance_data.gd:21
 msgid "Round"
@@ -784,8 +784,8 @@ msgid "Delete forever"
 msgstr "Supprimer pour toujours"
 
 #: menus/save_slots.gd:297
-msgid "Green Valley"
-msgstr "Green Valley"
+msgid "Valverde"
+msgstr "Valverde"
 
 #: menus/save_slots.gd:240
 msgid "Keep it"
@@ -1388,8 +1388,8 @@ msgid "Achievements"
 msgstr "Succès"
 
 #: scripts/ui/journal_panel.gd:125
-msgid "Everything in Green Valley is done. Thank you for playing!"
-msgstr "Tout est terminé à Green Valley. Merci d'avoir joué !"
+msgid "Everything in Valverde is done. Thank you for playing!"
+msgstr "Tout est terminé à Valverde. Merci d'avoir joué !"
 
 #: scripts/ui/journal_panel.gd:47
 msgid "Farm"
@@ -1772,12 +1772,12 @@ msgid "Big basket"
 msgstr "Gros panier"
 
 #: scripts/world/tourist_trains.gd:76
-msgid "Grand Opening! Green Valley welcomes its visitors."
-msgstr "Grande ouverture ! Green Valley accueille ses visiteurs."
+msgid "Grand Opening! Valverde welcomes its visitors."
+msgstr "Grande ouverture ! Valverde accueille ses visiteurs."
 
 #: scripts/world/tourist_trains.gd:89
-msgid "Tourist trains will now stop at the farm. Thank you for restoring Green Valley!"
-msgstr "Les trains de touristes s'arrêtent désormais à la ferme. Merci d'avoir restauré Green Valley !"
+msgid "Tourist trains will now stop at the farm. Thank you for restoring Valverde!"
+msgstr "Les trains de touristes s'arrêtent désormais à la ferme. Merci d'avoir restauré Valverde !"
 
 #: scripts/world/travel.gd:199
 msgid "Flow!"
@@ -2284,8 +2284,8 @@ msgid "Slides jars of sauce straight onto their shelf: this chain needs no runne
 msgstr "Glisse les bocaux de sauce droit sur leur étagère : cette chaîne n'a pas besoin de coursier."
 
 #: worlds/green_valley/data/crops/carrot.tres:15
-msgid "Carrots regrow quickly. Walk over ripe plants to harvest them."
-msgstr "Les carottes repoussent vite. Marche sur les plants mûrs pour les récolter."
+msgid "Carrots regrow quickly. Stand by ripe plants to harvest them."
+msgstr "Les carottes repoussent vite. Arrête-toi près des plants mûrs pour les récolter."
 
 #: worlds/green_valley/data/crops/pumpkin.tres:15
 msgid "Pumpkins are slow to grow and worth the wait."
@@ -4014,11 +4014,11 @@ msgstr "Trois herbes coupées pressées en une botte. Les vaches et les moutons 
 msgid "Walk in: every animal has a stall. Tap the Barn for its upgrades."
 msgstr "Entrez : chaque animal a sa stalle. Touchez la grange pour ses améliorations."
 
-msgid "Walk into the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
-msgstr "Entrez dans l'herbe haute pour la couper. Un composteur change l'herbe coupée en épluchures ; la botteleuse la presse en foin."
+msgid "Stand in the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
+msgstr "Arrêtez-vous dans l'herbe haute pour la couper. Un composteur change l'herbe coupée en épluchures ; la botteleuse la presse en foin."
 
-msgid "Walk into the tall grass to cut it"
-msgstr "Entrez dans l'herbe haute pour la couper"
+msgid "Stand in the tall grass to cut it"
+msgstr "Arrêtez-vous dans l'herbe haute pour la couper"
 
 msgid "Walk over the dark, composted cells to plant your seeds"
 msgstr "Passez sur les cases sombres et compostées pour planter vos graines"
@@ -4026,8 +4026,8 @@ msgstr "Passez sur les cases sombres et compostées pour planter vos graines"
 msgid "Walk over the dug cells to spread the scraps"
 msgstr "Passez sur les cases bêchées pour répandre les épluchures"
 
-msgid "Walk over the ripe crops to harvest them"
-msgstr "Passez sur les cultures mûres pour les récolter"
+msgid "Stand by the ripe crops to harvest them"
+msgstr "Arrêtez-vous près des cultures mûres pour les récolter"
 
 msgid "Walk over the wild ground of your farm block to dig it"
 msgstr "Passez sur le sol sauvage de votre parcelle pour le bêcher"
@@ -5343,3 +5343,171 @@ msgstr "La maison : une vieille chaumière en pierre avec un âtre, où se tiend
 
 msgid "Camera distance"
 msgstr "Distance de la caméra"
+
+msgid "Locked"
+msgstr "Verrouillé"
+
+msgid "Needs stage %s of the %s: the pad by its door."
+msgstr "Il faut l'étape %s : %s. Elle se paie sur la plaque près de sa porte."
+
+msgid "The hut is full. Build a Bigger Hut on the pad by its door."
+msgstr "La cabane est pleine. Construisez une Cabane agrandie sur la plaque près de sa porte."
+
+msgid "Field hand"
+msgstr "Ouvrier agricole"
+
+msgid "Field Hand"
+msgstr "Ouvrier agricole"
+
+msgid "Labourer"
+msgstr "Manœuvre"
+
+msgid "Woodlot, Quarry and building sites"
+msgstr "Bois, carrière et chantiers"
+
+msgid "Asleep: walk up to wake them"
+msgstr "Endormi : approche-toi pour le réveiller"
+
+msgid "On the way to work"
+msgstr "En route vers le travail"
+
+msgid "Serving at the checkout"
+msgstr "Tient la caisse"
+
+msgid "Walking to the checkout"
+msgstr "Va à la caisse"
+
+msgid "Looking for work"
+msgstr "Cherche quoi faire"
+
+msgid "Fetching scraps for the dug ground"
+msgstr "Va chercher des épluchures pour la terre bêchée"
+
+msgid "Sowing %s"
+msgstr "Sème : %s"
+
+msgid "Composting the dug ground"
+msgstr "Amende la terre bêchée"
+
+msgid "Digging the worn-out ground"
+msgstr "Bêche la terre épuisée"
+
+msgid "Picking %s"
+msgstr "Récolte : %s"
+
+msgid "Cutting wood"
+msgstr "Coupe du bois"
+
+msgid "Breaking stone"
+msgstr "Casse de la pierre"
+
+msgid "Cutting grass"
+msgstr "Fauche l'herbe"
+
+msgid "Fetching %s"
+msgstr "Va chercher : %s"
+
+msgid "Carrying %s to %s"
+msgstr "Porte %s vers : %s"
+
+msgid "its shelf"
+msgstr "son étagère"
+
+msgid "the animals"
+msgstr "les animaux"
+
+msgid "the building site"
+msgstr "le chantier"
+
+msgid "the hórreo"
+msgstr "le hórreo"
+
+msgid "the compost bin"
+msgstr "le composteur"
+
+msgid "the vehicle"
+msgstr "le véhicule"
+
+msgid "where it is wanted"
+msgstr "là où il en faut"
+
+msgid "No scraps to compost the dug ground"
+msgstr "Pas d'épluchures pour amender la terre bêchée"
+
+msgid "Nowhere to put the %s: its shelf and the hórreos are full"
+msgstr "Pas de place pour : %s. Son étagère et les hórreos sont pleins"
+
+msgid "%s seeds are not sold yet"
+msgstr "Pas encore de graines en vente pour : %s"
+
+msgid "No money for %s seeds"
+msgstr "Pas d'argent pour les graines : %s"
+
+msgid "Waiting for the %s to ripen"
+msgstr "Attend que ce soit mûr : %s"
+
+msgid "Another field hand has the ground in hand"
+msgstr "Un autre ouvrier s'occupe déjà de la terre"
+
+msgid "Nothing is planted: sow a block and the field hand keeps it going"
+msgstr "Rien n'est semé : sème une parcelle et l'ouvrier l'entretient"
+
+msgid "Nowhere to put the %s: everything that takes it is full"
+msgstr "Pas de place pour : %s. Tout ce qui en prend est plein"
+
+msgid "Waiting for the trees to grow back"
+msgstr "Attend que les arbres repoussent"
+
+msgid "Waiting for the rocks to come back"
+msgstr "Attend qu'il y ait de nouveau de la pierre"
+
+msgid "The Woodlot and the Quarry are not open"
+msgstr "Le bois et la carrière ne sont pas ouverts"
+
+msgid "Waiting for the %s to grow back"
+msgstr "Attend que ça repousse : %s"
+
+msgid "Waiting for the %s to make something"
+msgstr "Attend une production de : %s"
+
+msgid "The animals have what they need"
+msgstr "Les animaux ont ce qu'il leur faut"
+
+msgid "No vehicle is waiting to be loaded"
+msgstr "Aucun véhicule n'attend son chargement"
+
+msgid "Picks what is ripe -> shelf, workshop or storage; digs, composts and sows the worn-out ground"
+msgstr "Récolte ce qui est mûr -> étagère, atelier ou réserve ; bêche, amende et sème la terre épuisée"
+
+msgid "Materials -> building site; wood and stone -> building site, workshop or storage"
+msgstr "Matériaux -> chantier ; bois et pierre -> chantier, atelier ou réserve"
+
+msgid "Job"
+msgstr "Tâche"
+
+msgid "Now"
+msgstr "En ce moment"
+
+msgid "Pick, deliver and sow again"
+msgstr "Récolter, livrer et ressemer"
+
+msgid "Hire a field hand (the pad by the carrots)"
+msgstr "Engagez un ouvrier agricole (la plaque près des carottes)"
+
+msgid "Hire a second field hand"
+msgstr "Engagez un deuxième ouvrier agricole"
+
+msgid "Works every farm block, whatever grows on it: picks what is ripe and carries it to its shelf, a workshop or a hórreo; then digs the worn-out ground, composts it with scraps and sows the same crop again, paying for the seed."
+msgstr "Travaille toutes les parcelles, quoi qu'il y pousse : récolte ce qui est mûr et le porte à son étagère, à un atelier ou à un hórreo ; puis bêche la terre épuisée, l'amende avec des épluchures et ressème la même culture, en payant les graines."
+
+msgid "Carries materials to the building site you are working on. The rest of the time cuts wood in the Woodlot and breaks stone in the Quarry for whatever wants them: a building site, the Sawmill, the Kiln, or a hórreo."
+msgstr "Porte les matériaux au chantier où tu travailles. Le reste du temps, coupe du bois dans le bois et casse de la pierre à la carrière pour ce qui en demande : un chantier, la Scierie, le Four ou un hórreo."
+
+msgid "Every block: picks, delivers, digs and sows"
+msgstr "Chaque parcelle : récolte, livre, bêche et sème"
+
+msgid "Wood, stone and the building sites"
+msgstr "Bois, pierre et les chantiers"
+
+msgid "%d items at %s m/s"
+msgstr "%d objets à %s m/s"

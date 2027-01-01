@@ -105,7 +105,7 @@ func _old_save() -> void:
 	t.check(found == "", "no old name is left in it (%s)" % found)
 	var have: Array = data.get("unlocked", [])
 	var all_known := ""
-	for id in ["seeds_corn", "corn_shelf", "harvester_corn_1", "seeds_potato", "potato_shelf", "empanada_shelf", "harvester_potato_1",
+	for id in ["seeds_corn", "corn_shelf", "field_hand_1", "seeds_potato", "potato_shelf", "empanada_shelf", "field_hand_2",
 			"seeds_kale", "kale_shelf", "house_caldo_room", "caldo_pot", "caldo_shelf", "carrier_caldo_shelf"]:
 		if not have.has(id) or not GameState.unlocks.has(StringName(id)):
 			all_known += id + " "
@@ -123,11 +123,11 @@ func _old_save() -> void:
 	t.check(String(block.get("crop", "")) == "corn" and String(((block.get("cells", []) as Array)[1] as Dictionary).get("crop", "")) == "potato",
 		"what grew in a bed still grows there (%s)" % str(block))
 	t.check((data.get("goals_done", []) as Array).has("unlock_seeds_corn") and int((data.get("sold_total", {}) as Dictionary).get("empanada", 0)) == 5
-		and int((data.get("produced_total", {}) as Dictionary).get("kale", 0)) == 12 and int((data.get("partial_payments", {}) as Dictionary).get("harvester_kale_1", 0)) == 300,
-		"goals met, sales counted and money paid in are kept")
+		and int((data.get("produced_total", {}) as Dictionary).get("kale", 0)) == 12 and not (data.get("partial_payments", {}) as Dictionary).has("harvester_kale_1") and not (data.get("partial_payments", {}) as Dictionary).has("harvester_strawberry_1"),
+		"goals met and sales counted are kept (the $300 paid in for a kale harvester came back: play-test 25)")
 	t.check(String(data.get("farm_name", "")) == "Strawberry Jam Farm" and String((data.get("player_appearance", {}) as Dictionary).get("hat", "")) == "pie"
 		and String((data.get("settings", {}) as Dictionary).get("note", "")) == "wheat", "the farm's name, the farmer's looks and the settings are left as they were typed")
-	t.check(int(data.get("money", 0)) == 777 and text != "", "the money is the same")
+	t.check(int(data.get("money", 0)) == 777 + 300 and text != "", "the money is the same, and the $300 paid in on the pad of a worker that is gone is back with it")
 	# A save of today goes through untouched.
 	var now := SaveManager.migrate({"version": Config.SAVE_VERSION, "unlocked": ["seeds_corn"], "sold_total": {"pie": 1}})
 	t.check(int((now.get("sold_total", {}) as Dictionary).get("pie", 0)) == 1, "a save of today is not renamed again")
@@ -298,13 +298,13 @@ func _waiting_pad() -> void:
 	# A farm with every bed of the Workers Hut taken, and the Sawmill at work.
 	await t._fresh(1.0)
 	for u in GameState.unlock_order:
-		if String(u.id) != "lumberjack":
+		if String(u.id) != "labourer_1" and String(u.id) != "labourer_2":
 			GameState.unlock(u.id)
 	for r in GameState.restoration_order:
 		GameState.complete_restoration(r.id)
 	await t._sim(1.5)
-	var pad := t._node("World/Pads/Pad_lumberjack") as UnlockPad
-	t.check(pad != null and pad.is_shown() and pad.is_locked(), "the woodcutter's pad is shown, waiting for a bed")
+	var pad := t._node("World/Pads/Pad_labourer_1") as UnlockPad
+	t.check(pad != null and pad.is_shown() and pad.is_locked(), "the labourer's pad is shown, waiting for a bed")
 	if pad == null or pad.tile == null:
 		return
 	var tile := pad.tile

@@ -33,7 +33,7 @@ func _ready() -> void:
 	Loc.set_language("en", false)          # the checks read English texts
 	await get_tree().process_frame
 	var only := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--only="))
-	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--review") and not OS.get_cmdline_user_args().has("--p21") and not OS.get_cmdline_user_args().has("--p23") and not OS.get_cmdline_user_args().has("--p24") and not OS.get_cmdline_user_args().has("--p22") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
+	if not OS.get_cmdline_user_args().has("--v4") and not OS.get_cmdline_user_args().has("--v5") and not OS.get_cmdline_user_args().has("--review") and not OS.get_cmdline_user_args().has("--p21") and not OS.get_cmdline_user_args().has("--p23") and not OS.get_cmdline_user_args().has("--p24") and not OS.get_cmdline_user_args().has("--p25") and not OS.get_cmdline_user_args().has("--p26") and not OS.get_cmdline_user_args().has("--p22") and not OS.get_cmdline_user_args().has("--p4") and not OS.get_cmdline_user_args().has("--p5") and not OS.get_cmdline_user_args().has("--p6") and not OS.get_cmdline_user_args().has("--p7") and not OS.get_cmdline_user_args().has("--p8") and not OS.get_cmdline_user_args().has("--p9") and not OS.get_cmdline_user_args().has("--p10") and not OS.get_cmdline_user_args().has("--p11") and not OS.get_cmdline_user_args().has("--p12") and not OS.get_cmdline_user_args().has("--p13") and not OS.get_cmdline_user_args().has("--p14") and not OS.get_cmdline_user_args().has("--p15") and not OS.get_cmdline_user_args().has("--p16") and not OS.get_cmdline_user_args().has("--p17") and not OS.get_cmdline_user_args().has("--p18") and not OS.get_cmdline_user_args().has("--p19") and not OS.get_cmdline_user_args().has("--p20") and not only:
 		await _test_v3_front_end()
 		await _test_slot_card_taps()
 		await _test_mobile_layout()
@@ -68,6 +68,22 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--p21"):
 		# Quick run of the play-test 21 tests only.
 		await preload("res://tests/playtest21_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p26"):
+		# Quick run of the play-test 26 tests only.
+		await preload("res://tests/playtest26_tests.gd").new().run(self)
+		Engine.time_scale = 1.0
+		_wipe_saves()
+		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--p25"):
+		# Quick run of the play-test 25 tests only.
+		await preload("res://tests/playtest25_tests.gd").new().run(self)
 		Engine.time_scale = 1.0
 		_wipe_saves()
 		print("\n==== %d passed, %d failed ====" % [_passed, _failed])
@@ -412,7 +428,7 @@ func _test_v3_front_end() -> void:
 	check(_slot_files() == ["slot_2.json"], "slot file written by Start farming")
 	var sum := SaveManager.summary(2)
 	check(String(sum["farm_name"]).length() == Config.FARM_NAME_MAX, "farm name cut to %d characters" % Config.FARM_NAME_MAX)
-	check(int(sum["money"]) == GameState.starting_money() and not sum.has("world_id") and GameState.world_data.id == &"green_valley", "new farm starts with the v1 starting state in Green Valley")
+	check(int(sum["money"]) == GameState.starting_money() and not sum.has("world_id") and GameState.world_data.id == &"green_valley", "new farm starts with the v1 starting state in Valverde")
 	check(AppearanceData.from_dict(sum["appearance"]).equals(AppearanceData.preset(2)), "chosen look saved as player_appearance")
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.slot_path(2)))
 	check(int(raw["version"]) == Config.SAVE_VERSION and raw.has("play_time_s") and raw.has("created_at") and raw.has("last_played_at"), "slot file has the v3 fields")
@@ -465,7 +481,7 @@ func _test_v3_front_end() -> void:
 		if ResourceLoader.exists("res://worlds/%s/world.tres" % folder):
 			world_folders.append(folder)
 	check(world_folders == ["green_valley"] and GameState.world_data != null and GameState.world_data.id == &"green_valley"
-		and GameState.world_data.resource_path == GameState.WORLD_PATH, "Green Valley is the whole game: one world file, loaded at start")
+		and GameState.world_data.resource_path == GameState.WORLD_PATH, "Valverde is the whole game: one world file, loaded at start")
 	check(not ResourceLoader.exists("res://menus/world_select.tscn") and not ResourceLoader.exists("res://menus/world_select.gd")
 		and not ResourceLoader.exists("res://autoload/world_registry.gd") and get_tree().root.get_node_or_null("WorldRegistry") == null
 		and not ProjectSettings.has_setting("autoload/WorldRegistry"), "no world select screen and no world registry exist")
@@ -520,8 +536,8 @@ func _test_v3_front_end() -> void:
 	SaveManager.migrate_legacy()
 	var moved := SaveManager.summary(1)
 	# v4: the "Field 2" purchase no longer exists, so its $40 comes back.
-	check(not moved.is_empty() and int(moved["money"]) == 4321 + 40 and String(moved["farm_name"]) == "My Farm" and not moved.has("world_id")
-		and int(moved["play_time_s"]) == 0, "v2 save appears in slot 1 as My Farm in Green Valley")
+	check(not moved.is_empty() and int(moved["money"]) == 4321 + 40 and String(moved["farm_name"]) == "A Miña Leira" and not moved.has("world_id")
+		and int(moved["play_time_s"]) == 0, "v2 save appears in slot 1 as My Farm in Valverde")
 	check(AppearanceData.from_dict(moved["appearance"]).equals(AppearanceData.preset(0)), "migrated farm gets preset 1 as its farmer")
 	check(not FileAccess.file_exists(SaveManager.legacy_path()) and FileAccess.file_exists(Config.save_dir + "save_v2_backup.json"), "old file renamed to save_v2_backup.json")
 	check(int(ProfileManager.get_setting("music_volume")) == 0 and not bool(ProfileManager.get_setting("vibration")), "v2 settings moved to the profile")
@@ -612,7 +628,7 @@ func _test_v3_characters() -> void:
 		and AppearanceData.count("hat") == 6 and AppearanceData.count("top") == 5 and AppearanceData.count("bottom") == 4 and AppearanceData.count("boots") == 3
 		and AppearanceData.count("extra") == 4, "every slot has the options from the spec")
 	var seen := {}
-	var jobs := [&"harvester", &"carrier", &"cashier", &"feeder", &"lumberjack", &"quarry_worker", &"builder", &"loader"]
+	var jobs := [&"harvester", &"carrier", &"cashier", &"feeder", &"labourer", &"loader"]
 	var complete := true
 	for job: StringName in jobs:
 		var o := Helper.outfit_for(job)
@@ -623,7 +639,7 @@ func _test_v3_characters() -> void:
 	check(seen.size() == jobs.size(), "no two jobs share hat and top")
 	var rig := CharacterRig.new()
 	add_child(rig)
-	rig.apply(look, Helper.outfit_for(&"lumberjack"))
+	rig.apply(look, Helper.outfit_for(&"labourer"))
 	var parts_ok := true
 	for part in ["body", "head", "hat_node", "arm_l", "arm_r", "leg_l", "leg_r"]:
 		parts_ok = parts_ok and rig.get(part) is Node3D
@@ -809,7 +825,7 @@ func _unit_tests() -> void:
 	check(GameState.format_money(1200000) == "$1.2M", "format $1.2M")
 	check(GameState.format_money(3400000000) == "$3.4B", "format $3.4B")
 	check(GameState.unlock_order.size() >= 20, "unlock table loaded (%d entries)" % GameState.unlock_order.size())
-	check(GameState.upgrade_order.size() == 36, "36 upgrades loaded (play-test 22 adds Wooden Fences; play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes; play-test 19 the Seed Hut's stages) (%d)" % GameState.upgrade_order.size())
+	check(GameState.upgrade_order.size() == 35, "35 upgrades loaded (play-test 25 takes Wide Shelves away; play-test 22 adds Wooden Fences; play-test 4 adds a Faster ... upgrade per workshop, Hardy Seeds, Seed Deals and the Bicycle; play-test 6 the Bakery's two recipes; play-test 19 the Seed Hut's stages) (%d)" % GameState.upgrade_order.size())
 	check(GameState.restoration_order.size() == 8 and GameState.vehicles.size() == 3 and GameState.animals.size() == 4,
 		"8 restoration projects (the Harbour is back, the Warehouse became hórreos), 3 vehicles and 4 animals loaded")
 
@@ -831,6 +847,12 @@ func _unit_tests() -> void:
 		var cap := GameState.cap_upgrade(u)
 		if cap != null:
 			GameState.upgrades[String(cap.id)] = cap.max_level
+		# (play-test 26: the Farm Stand's level waits for the stand's stages,
+		# which are unlocks: tested in playtest26)
+		if u.cap_stat == "stand_cap":
+			for stage_id: String in ["stand_stall", "stand_shop", "stand_store"]:
+				GameState.unlocked[stage_id] = true
+			GameState.invalidate_stats()
 		if not u.material_costs.is_empty():
 			# Needs materials as well as money (covered in the storage test).
 			if GameState.buy_upgrade(u.id):
@@ -1068,7 +1090,7 @@ func _test_full_sequence_and_helpers() -> void:
 		await _sim(3.0)
 	check(GameState.all_unlocked(), "all %d unlocks completed one by one" % steps)
 	var helpers := get_tree().get_nodes_in_group("helpers")
-	check(helpers.size() == 23, "23 helpers hired (%d): v5 helpers carry whole jobs, play-test 4 adds two gardeners" % helpers.size())
+	check(helpers.size() == 19, "19 helpers hired (%d): play-test 25 makes field hands of the harvesters and gardeners, labourers of the yard workers" % helpers.size())
 	check(GameState.restoration_order.all(func(r: RestorationData) -> bool: return GameState.restoration_done(r.id)), "all 8 restoration projects completed")
 	var hidden: Array = []
 	for path in _main.gated:
@@ -1095,8 +1117,10 @@ func _test_full_sequence_and_helpers() -> void:
 		for i in 30:
 			(_node("World/Storage/Horreo%d" % (k + 1)) as Horreo).push(id)
 	GameState.add_money(123456)
+	# (play-test 25: every shelf at its third size; Wide Shelves is gone)
+	for s3: Shelf in get_tree().get_nodes_in_group("shelves"):
+		GameState.shelf_levels[String(s3.item.id)] = 3
 	for i in 3:
-		GameState.buy_upgrade(&"wide_shelves")
 		GameState.buy_upgrade(&"bigger_sign")
 	# A farm this far along has spent on its helpers too.
 	GameState.add_money(2000000)
@@ -1136,7 +1160,7 @@ func _test_full_sequence_and_helpers() -> void:
 		# Play-test 3: the Dairy's runner has the same wait when the cows got no hay
 		# (the Dairy made no cheese at all): that is the hay supply, not the runner.
 		var no_cheese := h.name == &"RunnerDairy" and int(GameState.produced_total.get("cheese", 0)) == 0
-		if h.loops_done == 0 and h.job != Helper.Job.BUILDER and h.name != &"RunnerLoom" and not no_cheese:
+		if h.loops_done == 0 and h.job != Helper.Job.LABOURER and h.name != &"RunnerLoom" and not no_cheese:
 			idle.append(h.name)
 		by_job[h.job] += h.loops_done
 	check(by_job[3] > 0 and by_job[4] > 0 and by_job[6] > 0, "v2 helpers worked unattended: feeders (%d loops), gatherers (%d), loader (%d)" % [by_job[3], by_job[4], by_job[6]])
@@ -1509,7 +1533,7 @@ func _test_v2_gather_and_restore() -> void:
 	GameState.unlock(&"seeds_corn")
 	GameState.unlock(&"gate_quarry")
 	GameState.unlock(&"horreo_1")
-	GameState.unlock(&"builder")
+	GameState.unlock(&"labourer_1")
 	var bridge: RestorationSite = _node("World/Sites/SiteRiverBridge")
 	bridge.finish_stage()
 	var kiln: RestorationSite = _node("World/Sites/SiteKiln")
@@ -1522,7 +1546,7 @@ func _test_v2_gather_and_restore() -> void:
 	await _sim(200.0)      # v5: storage is a long walk from the kiln
 	Engine.time_scale = 1.0
 	var hauled := int(kiln.state()["mats"].get("stone", 0))
-	check(hauled >= 8 or kiln.stage() >= 2, "the builder hauled stone to the kiln site (%d delivered, stage %d)" % [hauled, kiln.stage() + 1])
+	check(hauled >= 8 or kiln.stage() >= 2, "the labourer hauled stone to the kiln site (%d delivered, stage %d)" % [hauled, kiln.stage() + 1])
 
 
 func _test_v2_animals() -> void:

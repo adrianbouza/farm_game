@@ -12,13 +12,16 @@ extends PileContainer
 @export var wall_unit: bool = false
 
 ## Play-test 19: a shelf is made bigger on its own, from its card (a tap: a
-## shelf has no pad). Every level holds SIZE_STEP more of its product, on top
-## of what Wide Shelves gives every shelf, and shows as one more board along
-## its front. The price follows what the product sells for.
-const SIZE_MAX := 3
+## shelf has no pad). Every size holds SIZE_STEP more of its product and shows
+## as one more board along its front. The price follows what the product
+## sells for.
+## Play-test 25: this is the only way a shelf grows ("whats the purpose of
+## this if each shelve is upgraded independently?": Wide Shelves, which added
+## to every shelf at once, is gone). Six sizes, 6 to 42, the first ones cheap.
+const SIZE_MAX := 6
 const SIZE_STEP := 6
-const SIZE_PRICE := [10.0, 30.0, 80.0]     # times the product's price ...
-const SIZE_FLOOR := [30, 100, 300]          # ... and never less than this
+const SIZE_PRICE := [8.0, 16.0, 32.0, 64.0, 130.0, 260.0]     # times the product's price ...
+const SIZE_FLOOR := [20, 40, 80, 160, 320, 640]               # ... and never less than this
 const STAR_NAMES := ["bronze", "silver", "gold"]
 const STAR_COLORS := [Color("c8803c"), Color("cfd4da"), Color("ffd24a")]
 
@@ -131,8 +134,11 @@ func _refresh_boards() -> void:
 		return
 	var parts: Array = []
 	var z := 0.5 if not wall_unit else 0.52
+	# (play-test 25: up to six boards in the height three had)
+	var step := 0.13 if lvl <= 3 else 0.26 / (lvl - 1)
+	var thick := 0.07 if lvl <= 3 else minf(0.07, step * 0.8)
 	for i in lvl:
-		parts.append(MeshKit.box(Vector3(1.86, 0.07, 0.05), Vector3(0, 0.2 + i * 0.13, z), Models.WOOD_L if i % 2 == 0 else Models.WOOD))
+		parts.append(MeshKit.box(Vector3(1.86, thick, 0.05), Vector3(0, 0.2 + i * step, z), Models.WOOD_L if i % 2 == 0 else Models.WOOD))
 	_boards = MeshKit.instance(parts, "shelf_boards_%d_%s" % [lvl, wall_unit])
 	_boards.name = "Boards"
 	_boards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

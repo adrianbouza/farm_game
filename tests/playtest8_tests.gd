@@ -264,7 +264,7 @@ func _backpacks() -> void:
 	var shelf_y := 0.585 + 0.025
 	t.check(pack != null and absf(player.stack.position.y - shelf_y) < 0.05 and absf(player.stack.position.z + 0.44) < 0.05, "the stack sits on its shelf, not in the air")
 	GameState.unlock(&"helper_hut")
-	GameState.unlock(&"harvester_carrot_1")
+	GameState.unlock(&"field_hand_1")
 	await t._sim(1.0)
 	var with_pack := 0
 	for h: Node in t.get_tree().get_nodes_in_group("helpers"):

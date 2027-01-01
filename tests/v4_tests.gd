@@ -173,12 +173,16 @@ func _customers() -> void:
 	t.check(GameState.money == before + 7, "and it does")
 	GoalTracker.set_process(true)
 	# Stand level: more shelf room and bigger carriers.
-	for i in 8:
-		GameState.buy_upgrade(&"stand_level")
+	# (play-test 26: three levels, then the stand's stages let it go on)
+	for id: StringName in [&"", &"stand_stall", &"stand_shop", &"stand_store"]:
+		if id != &"":
+			GameState.unlock(id)
+		for i in 3:
+			GameState.buy_upgrade(&"stand_level")
 	t.check(stand.stand_level() >= 8 and CarrierData.mix(carriers, stand.stand_level()).size() == 5, "Stand Level 8 brings every carrier")
-	for i in 6:
-		GameState.buy_upgrade(&"wide_shelves")
-	t.check(is_equal_approx(GameState.get_stat("shelf_capacity"), 42.0), "Wide Shelves: +6 per level, from 6 up to 42 (v5)")
+	# (play-test 25: a shelf grows from its own card; Wide Shelves is gone)
+	t.check(not GameState.upgrade_defs.has(&"wide_shelves") and is_equal_approx(GameState.get_stat("shelf_capacity"), 6.0) and 6 + Shelf.SIZE_MAX * Shelf.SIZE_STEP == 42,
+		"a shelf holds 6, and its own six sizes take it to 42")
 	# (play-test 13: an upgrade sold at a building takes materials too)
 	var mats := GameState.upgrade_materials(GameState.upgrade_defs[&"team_spirit"] as UpgradeData, 0)
 	for k in mats:

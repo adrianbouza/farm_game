@@ -1,6 +1,6 @@
 class_name WorldData
 extends Resource
-## The data tables of the farm. v5: the game is one world, Green Valley, read
+## The data tables of the farm. v5: the game is one world, Valverde, read
 ## from res://worlds/green_valley/world.tres (GameState.WORLD_PATH); nothing
 ## offers another one.
 

@@ -83,10 +83,12 @@ func _physics_process(_delta: float) -> void:
 			if b is Player:
 				player = b
 		var on := player != null
-		# Act once per visit: stepping on the spot, not standing on it.
-		if on and not _inside[id]:
+		# Act once per visit (play-test 26: once the farmer has stopped on it).
+		if on and not _inside[id] and player.is_still():
 			_use(id, player)
-		_inside[id] = on
+			_inside[id] = true
+		elif not on:
+			_inside[id] = false
 
 
 func _use(id: StringName, player: Player) -> void:

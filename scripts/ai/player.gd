@@ -260,6 +260,14 @@ func is_moving() -> bool:
 	return velocity.length() > 0.3
 
 
+## Play-test 26 (the user: "you should not interact with something while
+## running. you have to stop."): the farmer picks, tends, gathers, hands over
+## and takes only while standing (the rule the pads always had). Running past
+## a shelf or through a block does nothing.
+func is_still() -> bool:
+	return PadLoader.is_still(self)
+
+
 func _physics_process(delta: float) -> void:
 	var input := _input_vector()
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, deg_to_rad(Config.CAMERA_YAW_DEG))
@@ -298,17 +306,18 @@ func _physics_process(delta: float) -> void:
 	model.animate(delta, velocity.length() / speed, carry)
 	_tick_marker(delta)
 
-	# Automatic harvesting at the pick-up interval.
+	# Automatic harvesting at the pick-up interval (play-test 26: standing).
 	var interval: float = GameState.get_stat("pickup_interval")
+	var still := is_still()
 	_pickup_timer += delta
 	var guard := 0
-	while _pickup_timer >= interval and guard < 16:
+	while still and _pickup_timer >= interval and guard < 16:
 		guard += 1
 		if not _try_harvest():
 			break
 		_pickup_timer -= interval
 	_pickup_timer = minf(_pickup_timer, interval)
-	_tend(delta)
+	_tend(delta, still)
 
 	_pitch_idle += delta
 	if _pitch_idle > Config.PICKUP_PITCH_RESET:
@@ -375,12 +384,12 @@ var _tending: StringName = &""
 ## sown from a seed bag (play-test 19: one bag sows the block's four cells).
 ## Each cell takes a moment (Config.DIG_TIME, SPREAD_TIME, SOW_TIME). The
 ## farmer went from cell to cell before, standing on each.
-func _tend(delta: float) -> void:
+func _tend(delta: float, still: bool = true) -> void:
 	_tend_cool -= delta
 	_wrong_seed_cool -= delta
 	var f := Field.block_under(get_tree(), global_position)
 	var doing: StringName = &""
-	if f != null:
+	if f != null and still:
 		doing = _tend_block(f, delta)
 	if doing == &"" and _tending != &"":
 		model.stop_action()

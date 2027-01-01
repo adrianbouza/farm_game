@@ -328,9 +328,9 @@ func _free_card(c: FitPanel) -> void:
 		c.queue_free()
 
 
-## v5 (8.5): "Green Valley 63%" (older saves show it after they are played once).
+## v5 (8.5): "Valverde 63%" (older saves show it after they are played once).
 static func progress_text(s: Dictionary) -> String:
 	var pct := int(s.get("percent", -1))
 	if pct < 0:
-		return "Green Valley"
-	return "Green Valley %d%%%s" % [pct, "  ★" if bool(s.get("complete", false)) else ""]
+		return "Valverde"
+	return "Valverde %d%%%s" % [pct, "  ★" if bool(s.get("complete", false)) else ""]

@@ -1793,6 +1793,121 @@ only what the things are has changed.
   run without carrots"): `LoadingScreen` no longer puts a stack on the farmer's back, and
   his arms swing (`CharacterRig.Carry.NONE`).
 
+### Play-test 25: one kind of upgrade per place, workers that say what they do
+
+Tests: `tests/playtest25_tests.gd` (run alone with `-- --test --p25`).
+
+"The upgrade system is confusing, there is a upgrade building and an upgrade other things
+in the same building. Also in the market there is an upgrade that points to another
+upgrade pad."
+
+- **A pad builds, a panel improves.** A building's own stage (the Warehouse's, the Workers
+  Hut's Bigger Hut, the Farm Stand's and the Farmhouse's) is paid on its pad outside and
+  nowhere else. A building's panel lists only what it sells (`UpgradeStation.sold()`): the
+  stage row is gone from the Warehouse and the hut, and so is the "next stage ... Go" card
+  that sent you from the Farm Stand's panel to another pad.
+- **A level that waits for a stage says so.** Fertiliser, Hardy Seeds, Seed Deals and
+  Golden Crops stop at the Warehouse's stage: their row reads "Needs stage 2 of the
+  Warehouse: the pad by its door." and its button "Locked".
+- **One way to grow a shelf** ("whats the purpose of this if each shelve is upgraded
+  independently?"). Wide Shelves is gone. A shelf grows from its own card, six sizes of 6
+  (6 to 42; `Shelf.SIZE_PRICE`, with the same sales floors as before for the first three).
+  A farm saved with Wide Shelves gets its levels as sizes of every shelf; sizes that do
+  not fit are paid back (`SaveManager._migrate_v18`, save version 18).
+
+"The workers system is confusing aswell. Epecially for farming. We dont know easily what a
+worker is doing. And why is he almost always waiting. There are workers that make little
+sense, like the constructor. And others have a little duty that gets complete too fast
+and become idle. Like the lumberjack."
+
+- **Field hands** (four, `field_hand_1` to `4`; they were five harvesters, one for each
+  crop, and two gardeners). A field hand works every block, whatever grows on it: picks
+  what is ripe and carries it to its shelf, a workshop or a hórreo, and between harvests
+  digs the worn-out ground, composts it with scraps and sows the same crop again, paying
+  for the seed. It never picks more than the place it goes to can take, so a load it
+  cannot put down does not keep it from the other crops; two of them do not run to the
+  same block (`Helper._tick_field_hand`, `_ripe_pick`).
+- **Labourers** (two, `labourer_1` with the Sawmill and `labourer_2` with the Kiln; they
+  were the lumberjack, the quarry worker and the builder). A building site that waits for
+  materials comes first; the rest of the time a labourer cuts wood in the Woodlot and
+  breaks stone in the Quarry for whatever wants them: a site, then the Sawmill and the
+  Kiln, then the hórreos (`Helper._tick_labourer`, `_pick_gather`). The Mower is the one
+  gatherer left.
+- **What it is doing.** Every worker's card opens with "Now": "Picking Carrot", "Carrying
+  Corn to its shelf", "Digging the worn-out ground", "Waiting for the Corn to ripen",
+  "Nowhere to put the Carrot: its shelf and the hórreos are full", "No scraps to compost
+  the dug ground" (`Helper.status_text()`). The card's rows are Now, Level, Job and
+  Carries (load and pace together), so it shows whole on a phone held sideways.
+- **Why it waits.** A worker that stands still for a second and a half has a bubble over
+  its head: a picture of what it waits for or cannot put down, and a mark. Three dots on
+  blue: it is on its way (a crop ripening, a tree growing back, a workshop at work). A
+  white block on orange: no room for it (a full shelf). A red "!": it cannot go on until
+  the farmer does something (no scraps, no money for seed, nothing planted, the Woodlot
+  shut) (`Helper.Wait`, `_tick_bubble`).
+- **Nothing to do: off to the hut.** A worker with a red "!" waits eight seconds by its
+  work and then walks to the Workers Hut and sits down against its south wall, awake
+  (`Helper.rest_spot`, `CharacterRig.set_sitting`); it gets up the moment there is work.
+  One that waits for something on its way, or for room on a shelf, stays by its work.
+- **Old farms** (`SaveManager._merge_workers`): the dearest of the old field workers
+  become the field hands (four at most) and of the yard workers the labourers (two), each
+  with its own training; the others are paid back, hire and training, and so is money
+  paid in on the pad of a worker that is gone.
+- A panel grows when its content turns out taller after it opened (a row whose text
+  wrapped onto a second line): `FitPanel._wants_room`.
+- The pacing bot writes what the farmer did, minute by minute, at the end of
+  `pacing_summary.txt`, so a run that stalls on a machine nobody watches explains itself.
+
+
+### Play-test 26: stop to work, one building pad for the market, Galician names
+
+Tests: `tests/playtest26_tests.gd` (run alone with `-- --test --p26`).
+
+The user's notes after play-test 25, and what each became:
+
+- **"You should not interact with something while running. You have to stop."**
+  The farmer picks, digs, composts, sows, cuts, chops, mines, hands over, takes,
+  serves at the till and takes or parks a vehicle only while standing
+  (`Player.is_still()`, the rule the pads always had: under 35% of walking
+  speed). Running through a ripe block, the tall grass or a shelf's zone does
+  nothing. The v5 pass-through (three items handed over while walking past a
+  shelf, `Travel._tick_pass`) and its achievement, Pass It On, are gone: 35
+  achievements. What lies on the ground to be picked up on the way (trail
+  coins, berry bushes, lost animals, the cash by the till) is still picked up
+  on the way.
+- **"Sometimes I can't collect grass."** The farmer cut tall grass only while
+  the farm wanted some (a goal, wild cells, the Hay Baler), because the walk to
+  the Old Copse filled the basket with it. Nothing is cut on the run now, so
+  the rule is gone: standing in the grass cuts it, always
+  (`GatherArea.player_gathers()`). `GatherArea.grass_wanted()` still tells the
+  mower and the pacing bot how much is worth cutting.
+- **"The upgrade of the market should be a building with an up arrow as well
+  like the rest of the buildings. The machines, fields etc. should be inside
+  another upgrades pad or by tapping the item."** Three pictures, one meaning
+  each (`UpgradePad.pad_icon()`, `UnlockPad.tile_icon_for()`):
+  - the house and the arrow: the building itself grows (the Workers Hut, the
+    Warehouse, the Farm Stand, and every stage pad: the stand's showed a sign,
+    the Farmhouse's a cottage);
+  - crossed tools: a panel of improvements opens (the fields' in the
+    Warehouse, the animals' in the Barn, the farmer's in the Farmhouse, the
+    market's labels and piggy bank, the Stone Mill's speed, which was paid on
+    a house-and-arrow pad);
+  - a farmhand: workers (the Workers Hut's inside pad, every hiring pad).
+  Stand Level is the Farm Stand's own level, so it left the stand's panel for
+  the pad in front of the hall, the spot its stages are built from: three
+  levels, the Farm Stall, two levels, the Farm Shop, two levels, the Country
+  Store, the last level (stat `stand_cap`, 3, lifted by the stages; the level's
+  pad gives way to the stage's pad while the level waits for it). A farm that
+  bought more levels than its stage allows keeps them.
+- **"Remove the cross from the hórreo in the loading screen as well as the
+  cruceiro."** `devtools/build_loading_bg.gd`: a finial on each gable of the
+  hórreo, an oak on the hill where the cruceiro stood. (The Cruceiro on the
+  farm itself is untouched.)
+- **"The default names of the characters and places should follow Galician
+  name style, like Maruxa."** The ready-made farmers are Maruxa, Uxía, Xoán,
+  Sabela, Brais and Antía; a farm nobody named is "A Miña Leira" (one still
+  called "My Farm" as well); the valley is Valverde. Names read the same in
+  every language. (The parcels, the farm levels and the crops already were
+  Galician.)
 
 ## v5: platform fixes (M24.5)
 
@@ -2402,7 +2517,8 @@ only those (about a minute), `-- --test --p4` runs only the play-test 4 tests
 (`tests/playtest20_tests.gd`), `-- --test --p21` only the play-test 21 ones
 (`tests/playtest21_tests.gd`), `-- --test --p22` only the play-test 22 ones
 (`tests/playtest22_tests.gd`), `-- --test --p23` only the play-test 23 ones
-(`tests/playtest23_tests.gd`), `-- --test --review` only the ones of the review of
+(`tests/playtest23_tests.gd`), `-- --test --p24`, `-- --test --p25` and `-- --test --p26` those of play-tests
+24, 25 and 26 (`tests/playtest24_tests.gd`, `tests/playtest25_tests.gd`, `tests/playtest26_tests.gd`), `-- --test --review` only the ones of the review of
 December 2026 (`tests/review_tests.gd`), and `-- --test --only=_test_partial_payment` runs one test
 function of `tests/test_runner.gd`. Do not run two of these (or the pacing bot) at once
 without `HH_TEST_DIR`: they share the test save folder.

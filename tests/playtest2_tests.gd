@@ -138,9 +138,9 @@ func _helper_levels() -> void:
 	var G := GameState
 	G.unlock(&"block_2")
 	G.unlock(&"helper_hut")
-	G.unlock(&"harvester_carrot_1")
+	G.unlock(&"field_hand_1")
 	await t._sim(0.8)
-	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
+	var h := t._node("World/Helpers/FieldHand1") as Helper
 	# (play-test 21: it jogs in from its pad first; play-test 22: as fast as a
 	# worker goes, and its own pace is set on the step after it gets there)
 	var waited := 0.0
@@ -151,11 +151,11 @@ func _helper_levels() -> void:
 	t.check(h.level() == 1 and is_equal_approx(h.level_mult(), 0.55), "a new helper starts at level 1, slow (x%.2f)" % h.level_mult())
 	t.check(h.speed < Config.BASE_STATS["player_speed"] * 0.5, "a new helper walks well under half the farmer's speed (%.2f m/s)" % h.speed)
 	t.check(G.upgrade_order.all(func(u: UpgradeData) -> bool: return u.id != &"helper_boots" and u.id != &"helper_bags"), "no farm-wide Helper Boots or Helper Bags")
-	var cost := G.helper_level_cost("HarvesterCarrot1")
-	t.check(cost >= Config.HELPER_LEVEL_MIN_COST and cost < G.unlocks[&"harvester_carrot_1"].money_cost, "level 2 costs less than hiring ($%d)" % cost)
+	var cost := G.helper_level_cost("FieldHand1")
+	t.check(cost >= Config.HELPER_LEVEL_MIN_COST and cost < G.unlocks[&"field_hand_1"].money_cost, "level 2 costs less than hiring ($%d)" % cost)
 	G.money = 0
 	var card: Dictionary = h._info()
-	var row: Dictionary = card["rows"][0]
+	var row: Dictionary = card["rows"][1]       # (play-test 25: "Now" comes first)
 	t.check(row.has("button") and String(row["button"]["text"]).begins_with("Train") and bool(row["button"]["disabled"]), "the helper's card has a Train button, greyed out without the money")
 	G.money = cost - 1
 	t.check(not h.train() and h.level() == 1 and G.money == cost - 1, "training needs the money")
@@ -165,7 +165,7 @@ func _helper_levels() -> void:
 	t.check(h._carry_capacity() == carry + Config.HELPER_LEVEL_CARRY, "each level carries %d more" % Config.HELPER_LEVEL_CARRY)
 	await t._sim(0.2)
 	t.check(is_equal_approx(h.speed, G.get_stat("helper_speed") * G.get_stat("helper_speed_mult") * 0.75), "level 2 walks faster (%.2f m/s)" % h.speed)
-	t.check(G.helper_level_cost("HarvesterCarrot1") > cost, "the next level costs more")
+	t.check(G.helper_level_cost("FieldHand1") > cost, "the next level costs more")
 	# Only this helper got better.
 	G.unlock(&"seeds_corn")
 	G.unlock(&"corn_shelf")
@@ -180,14 +180,14 @@ func _helper_levels() -> void:
 	G.money = 1 << 40
 	for i in 10:
 		h.train()
-	t.check(h.level() == Config.HELPER_LEVEL_MAX and G.helper_level_cost("HarvesterCarrot1") == 0 and not (h._info()["rows"][0] as Dictionary).has("button"),
+	t.check(h.level() == Config.HELPER_LEVEL_MAX and G.helper_level_cost("FieldHand1") == 0 and not (h._info()["rows"][1] as Dictionary).has("button"),
 		"a helper stops at level %d and the button goes away" % Config.HELPER_LEVEL_MAX)
 	# Levels are saved.
 	var data := SaveManager.build_save()
-	t.check(int((data["helper_levels"] as Dictionary).get("HarvesterCarrot1", 0)) == Config.HELPER_LEVEL_MAX, "helper levels are saved")
+	t.check(int((data["helper_levels"] as Dictionary).get("FieldHand1", 0)) == Config.HELPER_LEVEL_MAX, "helper levels are saved")
 	G.reset_state()
 	SaveManager.apply_save(JSON.parse_string(JSON.stringify(data)), false)
-	t.check(G.helper_level("HarvesterCarrot1") == Config.HELPER_LEVEL_MAX and G.helper_level("Cashier") == 1, "and loaded")
+	t.check(G.helper_level("FieldHand1") == Config.HELPER_LEVEL_MAX and G.helper_level("Cashier") == 1, "and loaded")
 
 
 func _migration() -> void:
@@ -202,6 +202,6 @@ func _migration() -> void:
 	var ups: Dictionary = data["upgrades"]
 	t.check(not ups.has("helper_boots") and not ups.has("helper_bags") and int(ups.get("bigger_basket", 0)) == 2, "the old helper upgrades are gone, others kept")
 	var lv: Dictionary = data["helper_levels"]
-	t.check(int(lv.get("HarvesterCarrot1", 0)) == Config.HELPER_LEVEL_MIGRATED and int(lv.get("Cashier", 0)) == Config.HELPER_LEVEL_MIGRATED and lv.size() == 2,
+	t.check(int(lv.get("FieldHand1", 0)) == Config.HELPER_LEVEL_MIGRATED and int(lv.get("Cashier", 0)) == Config.HELPER_LEVEL_MIGRATED and lv.size() == 2,
 		"helpers already hired keep their pace (level %d); nobody else gets a level" % Config.HELPER_LEVEL_MIGRATED)
 	t.check(int((data["flags"] as Dictionary).get("v6_refund", -1)) == 160, "the farm is told what came back")

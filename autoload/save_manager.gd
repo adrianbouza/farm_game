@@ -5,7 +5,7 @@ extends Node
 
 ## Slot being played (0 = none: menus, or a scene started without a slot).
 var current_slot: int = 0
-var farm_name: String = "My Farm"
+var farm_name: String = "A Miña Leira"
 var appearance: Dictionary = {}
 var play_time_s: float = 0.0
 var created_at: int = 0
@@ -234,7 +234,7 @@ func summary(n: int) -> Dictionary:
 		prog = {}
 	return {
 		"slot": n,
-		"farm_name": String(d.get("farm_name", "My Farm")),
+		"farm_name": clean_name(String(d.get("farm_name", ""))),
 		"money": int(d.get("money", 0)),
 		"hearts": int(d.get("hearts", 0)),
 		"play_time_s": int(d.get("play_time_s", 0)),
@@ -302,7 +302,7 @@ func load_slot(n: int) -> bool:
 		if not FileAccess.file_exists(before):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(slot_path(n)), ProjectSettings.globalize_path(before))
 	var data := migrate(parsed as Dictionary)
-	# v5: a slot's "world_id" is ignored; every farm is Green Valley.
+	# v5: a slot's "world_id" is ignored; every farm is Valverde.
 	GameState.load_world()
 	current_slot = n
 	apply_save(data, true)
@@ -343,9 +343,12 @@ func set_appearance(p_appearance: Dictionary) -> void:
 	save_game()
 
 
+## Play-test 26 (the user: "the default names of the characters and places
+## should follow galician namestyle, like Maruxa"): a farm nobody named is
+## "A Miña Leira"; one still called by the old default, "My Farm", as well.
 static func clean_name(p_name: String) -> String:
 	var s := p_name.strip_edges().left(Config.FARM_NAME_MAX)
-	return s if s != "" else "My Farm"
+	return s if s != "" and s != "My Farm" else "A Miña Leira"
 
 
 ## "3 h 12 min"
@@ -432,7 +435,7 @@ func migrate(data: Dictionary) -> Dictionary:
 		version = 2
 	if version < 3:
 		# v2 -> v3: the farm becomes a save slot with a default farmer.
-		data["farm_name"] = "My Farm"
+		data["farm_name"] = "A Miña Leira"
 		data["player_appearance"] = AppearanceData.preset(0).to_dict()
 		data["play_time_s"] = 0
 		data["created_at"] = int(data.get("saved_at_unix", int(Time.get_unix_time_from_system())))
@@ -479,9 +482,90 @@ func migrate(data: Dictionary) -> Dictionary:
 		version = 16
 	if version < 17:
 		version = 17      # (its renaming ran first, above)
+	if version < 18:
+		_migrate_v18(data)
+		version = 18
 	# Future versions migrate here. Unknown keys are ignored by apply_save().
 	data["version"] = version
 	return data
+
+
+## v17 -> v18 (play-test 25). Wide Shelves is gone: its levels become sizes of
+## every shelf (a shelf has six; what does not fit is paid back at the price
+## of the levels that brought it).
+## The harvesters and gardeners became field hands (four at most) and the
+## lumberjack, the builder and the quarry worker labourers (two): the dearest
+## of the old workers become the new ones, each with its own training; the
+## others are paid back, hire and training.
+const V18_SHELVES := ["bread", "empanada", "cake", "egg", "milk", "cheese", "potato", "corn", "flour", "carrot", "tomato", "kale",
+	"sauce", "caldo", "truffle", "wool", "cloth"]
+const V18_WIDE_COSTS := [35, 50, 70, 130, 230, 410]
+## Version 17's workers, cheapest first: [unlock, node, hiring price].
+const V18_FIELD := [["harvester_carrot_1", "HarvesterCarrot1", 30], ["harvester_corn_1", "HarvesterCorn1", 40], ["harvester_tomato_1", "HarvesterTomato1", 130],
+	["gardener_1", "Gardener1", 300], ["harvester_potato_1", "HarvesterPotato1", 600], ["harvester_kale_1", "HarvesterKale1", 1200], ["gardener_2", "Gardener2", 2500]]
+const V18_YARD := [["lumberjack", "Lumberjack", 180], ["builder", "Builder", 180], ["quarry_worker", "QuarryWorker", 4000]]
+
+
+## Merges the workers of `old` that the farm has into at most `most` new ones
+## ("field_hand_1", "FieldHand1" ...). Returns the money to pay back.
+static func _merge_workers(data: Dictionary, old: Array, id_prefix: String, node_prefix: String, most: int) -> int:
+	var unlocked: Array = data.get("unlocked", []) if data.get("unlocked") is Array else []
+	var levels: Dictionary = data.get("helper_levels", {}) if data.get("helper_levels") is Dictionary else {}
+	var partial: Dictionary = data.get("partial_payments", {}) if data.get("partial_payments") is Dictionary else {}
+	var back := 0
+	var had: Array = []
+	for w: Array in old:
+		# (money paid in on the pad of a worker not hired yet)
+		if partial.has(w[0]):
+			back += int(partial[w[0]]) if not partial[w[0]] is Dictionary else int((partial[w[0]] as Dictionary).get("money", 0))
+			partial.erase(w[0])
+		if unlocked.has(w[0]):
+			had.append([w[0], w[1], w[2], clampi(int(levels.get(w[1], 1)), 1, Config.HELPER_LEVEL_MAX)])
+		unlocked.erase(w[0])
+		levels.erase(w[1])
+	var kept := mini(had.size(), most)
+	for k in had.size():
+		var w: Array = had[k]
+		if k >= had.size() - kept:
+			var n := k - (had.size() - kept) + 1
+			unlocked.append("%s%d" % [id_prefix, n])
+			if int(w[3]) > 1:
+				levels["%s%d" % [node_prefix, n]] = int(w[3])
+			continue
+		back += int(w[2])
+		var first := maxf(float(Config.HELPER_LEVEL_MIN_COST), float(w[2]) * Config.HELPER_LEVEL_COST)
+		for l in range(1, int(w[3])):
+			back += GameState.round_sig(first * pow(Config.HELPER_LEVEL_GROWTH, l - 1), 2)
+	data["unlocked"] = unlocked
+	data["helper_levels"] = levels
+	data["partial_payments"] = partial
+	return back
+
+
+func _migrate_v18(data: Dictionary) -> void:
+	var paid := _merge_workers(data, V18_FIELD, "field_hand_", "FieldHand", 4) + _merge_workers(data, V18_YARD, "labourer_", "Labourer", 2)
+	if paid > 0:
+		data["money"] = int(data.get("money", 0)) + paid
+	var ups: Dictionary = data.get("upgrades", {}) if data.get("upgrades") is Dictionary else {}
+	var wide := clampi(int(ups.get("wide_shelves", 0)), 0, 6)
+	ups.erase("wide_shelves")
+	if data.get("upgrade_progress") is Dictionary:
+		(data["upgrade_progress"] as Dictionary).erase("wide_shelves")
+	if wide <= 0:
+		return
+	var levels: Dictionary = data.get("shelf_levels", {}) if data.get("shelf_levels") is Dictionary else {}
+	var lost := 0
+	for id: String in V18_SHELVES:
+		var own := maxi(int(levels.get(id, 0)), 0)
+		lost = maxi(lost, own + wide - Shelf.SIZE_MAX)
+		levels[id] = mini(own + wide, Shelf.SIZE_MAX)
+	data["shelf_levels"] = levels
+	# Sizes that did not fit on some shelf: the last Wide Shelves levels are paid back.
+	var back := 0
+	for k in clampi(lost, 0, wide):
+		back += int(V18_WIDE_COSTS[wide - 1 - k])
+	if back > 0:
+		data["money"] = int(data.get("money", 0)) + back
 
 
 ## v16 -> v17 (play-test 24: "more Galician products"). Wheat became corn,
@@ -730,6 +814,20 @@ static func _refund_removed_upgrades(data: Dictionary) -> int:
 	return refund
 
 
+## The workers a save has hired, by node name: today's, and the harvesters,
+## gardeners and yard workers of version 17 and before (v18 merges those
+## afterwards; the steps before it still have to count them).
+static func _hired_workers(owned: Dictionary) -> Array:
+	var out: Array = []
+	for u in GameState.world_data.unlock_table:
+		if u.kind == &"worker" and owned.has(String(u.id)):
+			out.append(String(u.target_node).get_file())
+	for old: Array in V18_FIELD + V18_YARD:
+		if owned.has(old[0]):
+			out.append(old[1])
+	return out
+
+
 ## v5 -> v6 (play-test 2): helpers level up one by one. The farm-wide Helper
 ## Boots and Helper Bags are paid back, and every helper already hired starts
 ## at the level that matches the old pace, so nobody slows down.
@@ -742,10 +840,8 @@ func _migrate_v6(data: Dictionary) -> void:
 	for id in data.get("unlocked", []):
 		owned[String(id)] = true
 	var levels: Dictionary = data.get("helper_levels", {}) if typeof(data.get("helper_levels")) == TYPE_DICTIONARY else {}
-	for u in w.unlock_table:
-		if u.kind == &"worker" and owned.has(String(u.id)):
-			var hname := String(u.target_node).get_file()
-			levels[hname] = maxi(int(levels.get(hname, 1)), Config.HELPER_LEVEL_MIGRATED)
+	for hname: String in _hired_workers(owned):
+		levels[hname] = maxi(int(levels.get(hname, 1)), Config.HELPER_LEVEL_MIGRATED)
 	data["helper_levels"] = levels
 	data["money"] = int(data.get("money", 0)) + refund
 	var flags: Dictionary = data.get("flags", {}) if typeof(data.get("flags")) == TYPE_DICTIONARY else {}
@@ -766,9 +862,7 @@ func _migrate_v7(data: Dictionary) -> void:
 	var owned := {}
 	for id in data.get("unlocked", []):
 		owned[String(id)] = true
-	for u in w.unlock_table:
-		if u.kind == &"worker" and owned.has(String(u.id)):
-			hired += 1
+	hired = _hired_workers(owned).size()
 	var ups: Dictionary = data.get("upgrades", {}) if typeof(data.get("upgrades")) == TYPE_DICTIONARY else {}
 	var base := float(Config.BASE_STATS.get("worker_slots", 3.0))
 	var per := 3.0
@@ -1236,7 +1330,7 @@ func _migrate_v4(data: Dictionary) -> void:
 
 func apply_save(data: Dictionary, with_offline: bool) -> void:
 	GameState.reset_state()
-	farm_name = clean_name(String(data.get("farm_name", "My Farm")))
+	farm_name = clean_name(String(data.get("farm_name", "A Miña Leira")))
 	var look: Variant = data.get("player_appearance", {})
 	appearance = AppearanceData.from_dict(look if typeof(look) == TYPE_DICTIONARY else {}).to_dict()
 	play_time_s = float(data.get("play_time_s", 0))

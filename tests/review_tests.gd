@@ -145,7 +145,13 @@ func _full_stand() -> void:
 		if str(r.get("label", "")) == "Needs":
 			needs = str(r.get("value", ""))
 	t.check(needs == "Farm Shop", "its card says: Needs Farm Shop ('%s')" % needs)
-	t.check(GameState.waiting_for(shop) == "Stand Level 5" and _pad("stand_shop").is_shown(), "the Farm Shop's pad is shown and waits for Stand Level 5 ('%s')" % GameState.waiting_for(shop))
+	# (play-test 26: the Farm Shop's pad waited here, locked, for "Stand Level
+	# 5"; the stand's level is paid on that spot now, and the Shop's pad comes
+	# when the level is there)
+	var level_pad := t._node("World/Pads/UpgradePad_StandBuild") as UpgradePad
+	t.check(GameState.waiting_for(shop) == "" and not _pad("stand_shop").is_shown() and level_pad.is_shown()
+		and level_pad.global_position.distance_to(_pad("stand_shop").global_position) < 0.1,
+		"on the Farm Shop's spot lies the pad of the stand's level, which the Shop waits for (level pad %s)" % level_pad.is_shown())
 	# The journal's step for the shelf names the Farm Shop, and points at its pad.
 	for g: GoalData in GameState.goals:
 		if g.kind != &"unlock" or g.target != &"bread_shelf":
@@ -302,18 +308,19 @@ func _prices() -> void:
 		t.check(falls == "", "%s prices never fall (%s%s)" % [kind, line, falls])
 	var seeds := (G.unlocks[&"seeds_kale"] as UnlockData).money_cost
 	var cheap := ""
-	for id in [&"house_caldo_room", &"caldo_pot", &"caldo_shelf", &"harvester_kale_1", &"carrier_caldo_shelf"]:
+	for id in [&"house_caldo_room", &"caldo_pot", &"caldo_shelf", &"carrier_caldo_shelf"]:
 		if (G.unlocks[id] as UnlockData).money_cost < seeds:
 			cheap += "%s %d; " % [id, (G.unlocks[id] as UnlockData).money_cost]
 	t.check(cheap == "", "the caldo line costs no less than the kale seeds, %s (%s)" % [G.format_money(seeds), cheap])
-	var g1 := (G.unlocks[&"gardener_1"] as UnlockData).money_cost
-	var g2 := (G.unlocks[&"gardener_2"] as UnlockData).money_cost
+	# (play-test 25: the gardeners are field hands now, like the harvesters)
+	var g1 := (G.unlocks[&"field_hand_3"] as UnlockData).money_cost
+	var g2 := (G.unlocks[&"field_hand_4"] as UnlockData).money_cost
 	t.check(g1 <= 2 * (G.unlocks[&"carrier_sauce_shelf"] as UnlockData).money_cost and g2 <= 5 * (G.unlocks[&"carrier_bread_shelf"] as UnlockData).money_cost,
-		"the gardeners cost what the workers hired beside them cost (%s, %s)" % [G.format_money(g1), G.format_money(g2)])
+		"the field hands cost what the workers hired beside them cost (%s, %s)" % [G.format_money(g1), G.format_money(g2)])
 
 
 func _grass() -> void:
-	print("\n[review] tall grass is cut only while the farm wants it")
+	print("\n[review] tall grass: cut standing in it, whatever the journal asks (play-test 26)")
 	await t._fresh(1.0, false, false)
 	GameState.flags["coach_done"] = true
 	var player: Player = GameState.player()
@@ -326,15 +333,30 @@ func _grass() -> void:
 	for g: GoalData in GameState.goals:
 		if g.kind == &"produce" and (g.target == &"cut_grass" or g.target == &"scraps"):
 			GameState.goals_done[String(g.id)] = true
-	t.check(GatherArea.grass_wanted(t.get_tree()) == 0 and not area.player_gathers(), "no block yet and the goals done: nothing wants grass")
+	# The user: "sometimes we cant do something because we have another goal,
+	# for example i found that sometimes i cant collect grass".
+	t.check(GatherArea.grass_wanted(t.get_tree()) == 0 and area.player_gathers(), "no block yet and the goals done: the farm wants none, the farmer may still cut it")
+	# Running through the tall grass cuts none (it filled the basket on the way to the copse).
+	var spot := area.nearest_ready(player.global_position)
+	t._teleport(spot + Vector3(-3.5, 0, 0))
+	await t._sim(0.1)
+	player.auto_move = spot + Vector3(3.5, 0, 0)
+	var guard := 0
+	while guard < 300 and player.global_position.distance_to(spot + Vector3(3.5, 0, 0)) > 0.5:
+		guard += 1
+		await t.get_tree().physics_frame
+	player.auto_move = null
+	t.check(player.stack.count(&"cut_grass") == 0, "running through the tall grass cuts none (%d)" % player.stack.count(&"cut_grass"))
 	t._teleport(area.nearest_ready(player.global_position))
 	await t._sim(2.5)
-	t.check(player.stack.count(&"cut_grass") == 0, "standing in the tall grass cuts none (%d)" % player.stack.count(&"cut_grass"))
+	t.check(player.stack.count(&"cut_grass") > 0, "standing in it cuts it, with no goal asking (%d)" % player.stack.count(&"cut_grass"))
 	var card: Dictionary = area.call("_info")
 	var note := ""
 	for r: Dictionary in card.get("rows", []):
 		note += str(r.get("note", ""))
-	t.check(note.contains("leaves it standing"), "the grass's card says why")
+	t.check(note == "", "the grass's card has no \"leaves it standing\" note any more")
+	while player.stack.total() > 0:
+		player.stack.pop_matching(func(_x: StringName) -> bool: return true)
 	# The way to the copse: the basket keeps its room for logs.
 	var room: int = player.stack.get_capacity() - player.stack.total()
 	t._teleport(copse.nearest_ready(player.global_position) + Vector3(0.9, 0, 0))
@@ -342,36 +364,24 @@ func _grass() -> void:
 	t.check(room == player.stack.get_capacity() and player.stack.count(&"log") > 0, "then the copse: the whole basket is free for logs (%d logs)" % player.stack.count(&"log"))
 	while player.stack.total() > 0:
 		player.stack.pop_matching(func(_x: StringName) -> bool: return true)
-	# A block of four wild cells wants four scraps: four grass, no more.
+	# What the farm wants (the mower and the pacing bot go by it): a block of
+	# four wild cells wants four scraps, and never more than half a basket.
 	GameState.unlock(&"block_1")
 	await t._sim(0.3)
 	var f := t._node("World/Fields/Block1") as Field
 	var wild := f.count_state(Field.WILD) + f.count_state(Field.DUG)
 	t.check(wild > 0 and GatherArea.grass_wanted(t.get_tree()) == wild, "a new block with %d wild cells wants %d cut grass" % [wild, GatherArea.grass_wanted(t.get_tree())])
-	var guard := 0
-	while guard < 12 and GatherArea.grass_wanted(t.get_tree()) > 0 and area.has_ready():
-		guard += 1
-		t._teleport(area.nearest_ready(player.global_position))
-		await t._sim(0.7)
-	await t._sim(1.5)
-	t.check(player.stack.count(&"cut_grass") == wild, "the farmer cuts %d and stops (%d in the basket)" % [wild, player.stack.count(&"cut_grass")])
-	t._teleport(area.nearest_ready(player.global_position))
-	await t._sim(2.0)
-	t.check(player.stack.count(&"cut_grass") == wild, "and walking through it again cuts no more (%d)" % player.stack.count(&"cut_grass"))
-	# Many wild cells: half a basket of grass at most, the rest stays free.
 	t._teleport(t.AWAY)
 	await t._sim(0.2)
-	while player.stack.total() > 0:
-		player.stack.pop_matching(func(_x: StringName) -> bool: return true)
 	for id in [&"block_2", &"block_3", &"block_4", &"block_5"]:
 		GameState.unlock(id)
 	await t._sim(0.4)
 	var half := maxi(player.stack.get_capacity() / 2, 4)
 	t.check(Field.scraps_needed(t.get_tree()) > half and GatherArea.grass_wanted(t.get_tree()) == half,
-		"five blocks want %d scraps: the farmer cuts %d, half a basket of %d" % [Field.scraps_needed(t.get_tree()), GatherArea.grass_wanted(t.get_tree()), player.stack.get_capacity()])
+		"five blocks want %d scraps: %d cut grass is wanted, half a basket of %d" % [Field.scraps_needed(t.get_tree()), GatherArea.grass_wanted(t.get_tree()), player.stack.get_capacity()])
 	for i in half:
 		player.stack.push(&"cut_grass")
-	t.check(GatherArea.grass_wanted(t.get_tree()) == 0 and not area.player_gathers(), "with %d in the basket no more is cut" % half)
+	t.check(GatherArea.grass_wanted(t.get_tree()) == 0 and area.player_gathers(), "with %d in the basket the farm wants no more (the farmer may cut on)" % half)
 	while player.stack.total() > 0:
 		player.stack.pop_matching(func(_x: StringName) -> bool: return true)
 
@@ -464,7 +474,13 @@ func _cards() -> void:
 				for line in info.get("_rows").get_children():
 					if line is HBoxContainer and line.get_child_count() == 2:
 						paired += 1
-				t.check(info.two_columns() and paired >= 2, "%dx%d: sideways, the rows of %s stand two abreast (%d lines of two)" % [size.x, size.y, what, paired])
+				# (play-test 25: a worker's "Now" row has the card's whole width;
+				# the rows that share a line are the others)
+				var halves := 0
+				for row: Dictionary in ((taps[what][0] as Tappable).info().get("rows", []) as Array):
+					if not row.has("note") and not bool(row.get("wide", false)):
+						halves += 1
+				t.check(info.two_columns() and paired >= mini(2, halves / 2) and paired >= 1, "%dx%d: sideways, the rows of %s stand two abreast (%d lines of two)" % [size.x, size.y, what, paired])
 			info.close()
 			for i in 3:
 				await t.get_tree().process_frame

@@ -604,7 +604,7 @@ func _step_cut(from: Vector3) -> Dictionary:
 	var grass: Variant = _grass(from)
 	if grass == null:
 		return _step("The tall grass is growing back. It will not take long", "", null, &"cut_grass")
-	return _step("Walk into the tall grass to cut it", "", grass, &"cut_grass")
+	return _step("Stand in the tall grass to cut it", "", grass, &"cut_grass")
 
 
 func _step_scraps(from: Vector3) -> Dictionary:
@@ -660,7 +660,7 @@ func _step_earn(from: Vector3, farm_too: bool = true) -> Dictionary:
 			return _step("Put the %s on its table in the market", s.item.display_name, s.global_position, s.item.id)
 	var ripe: Variant = _cell(Field.RIPE)
 	if ripe != null:
-		return _step("Walk over the ripe crops to harvest them", "", ripe)
+		return _step("Stand by the ripe crops to harvest them", "", ripe)
 	if farm_too:
 		var more := _step_farm(from, "planted")
 		if not more.is_empty():

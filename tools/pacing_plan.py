@@ -49,12 +49,12 @@ PLAN = [
     ("block_3", 195),                    # ... and the corn block
     ("corn_shelf", 235),
     ("helper_hut", 270),
-    ("harvester_carrot_1", 300),         # first helper at 5:00
+    ("field_hand_1", 300),         # first helper at 5:00
     ("cashier", 345),
     ("stand_stall", 365),                # v5 (8.3): the Farm Stall, before the third shelf
     ("stone_mill", 390),                 # 6:30
     ("flour_shelf", 430),
-    ("harvester_corn_1", 480),
+    ("field_hand_2", 480),
     ("carrier_flour_shelf", 540),        # Runner: Stone Mill
     ("seeds_tomato", 640),               # tomatoes at 10:40
     ("block_4", 690),                    # ... and their block
@@ -62,12 +62,11 @@ PLAN = [
     ("house_kitchen", 775),              # play-test 6: the Farmhouse Kitchen, then its range
     ("sauce_kitchen", 800),
     ("sauce_shelf", 850),
-    ("harvester_tomato_1", 960),
+    ("field_hand_3", 960),
     ("loading_bay", 1090),
     ("carrier_sauce_shelf", 1150),       # Runner: Sauce Kitchen
     ("horreo_1", 1230),
-    ("lumberjack", 1310),
-    ("builder", 1400),
+    ("labourer_1", 1310),
     ("block_5", 1060),
     ("block_6", 1460),
     ("seeds_potato", 1530),             # potatoes at 25:30
@@ -78,13 +77,13 @@ PLAN = [
     ("bread_shelf", 1800),
     # After 30 minutes: a purchase every 60 to 150 s.
     ("empanada_shelf", 2000),
-    ("harvester_potato_1", 2110),
+    ("field_hand_4", 2110),
     ("carrier_bread_shelf", 2230),       # Runner: Bakery
     ("seeds_kale", 3040),          # kale at 50:40
     ("block_8", 3110),                   # ... and their block
     ("kale_shelf", 3190),
     ("house_caldo_room", 3250),            # play-test 7: the Caldo Room, then its stove
-    ("caldo_pot", 3300), ("caldo_shelf", 3410), ("harvester_kale_1", 3530), ("carrier_caldo_shelf", 3650),
+    ("caldo_pot", 3300), ("caldo_shelf", 3410), ("carrier_caldo_shelf", 3650),
 ]
 
 # The Sawmill's money stage, planned like a pad (its 20 logs are the real cost).
@@ -94,8 +93,8 @@ RESTORATION_MONEY = {"sawmill": (930, 8)}   # id: (moment, seconds of income)
 # there are always a few cheap levels to choose from, but never twenty.
 UPGRADE_REQUIRES = {
     "bigger_basket": "", "running_shoes": "", "quick_hands": "", "stand_level": "",
-    "fertiliser": "seeds_corn", "wide_shelves": "corn_shelf", "piggy_bank": "helper_hut",
-    "team_spirit": "harvester_corn_1",
+    "fertiliser": "seeds_corn", "piggy_bank": "helper_hut",
+    "team_spirit": "field_hand_2",
     "premium_labels": "stone_mill", "night_shift": "flour_shelf",
     "golden_crops": "seeds_tomato", "wide_scythe": "seeds_tomato", "sharp_tools": "gate_woodlot", "wheelbarrow": "gate_woodlot", "bicycle": "restore_sawmill",
     "big_troughs": "chicken_pen", "water_pump": "chicken_pen", "better_deals": "loading_bay",

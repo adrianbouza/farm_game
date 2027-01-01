@@ -61,6 +61,9 @@ func has_worker() -> bool:
 	for h: Helper in get_tree().get_nodes_in_group("helpers"):
 		if h.job == Helper.Job.GATHERER and h.visible and h.get_node_or_null(h.source_path) == self:
 			return true
+		# (play-test 25: a labourer works every Woodlot and Quarry)
+		if h.job == Helper.Job.LABOURER and h.visible and feeds_orders and Helper.LABOUR_ITEMS.has(item_id()):
+			return true
 	return false
 
 
@@ -191,9 +194,14 @@ static func grass_wanted(tree: SceneTree) -> int:
 	return mini(maxi(need - carried, 0), room)
 
 
-## True when the farmer cuts this area by walking in (it is not tall grass, or compost is wanted).
+## True when the farmer works this area by standing in it. Play-test 26: always.
+## (The review of December 2026 let the farmer cut grass only while the farm
+## wanted some, because the walk to the Old Copse filled the basket with it.
+## The user: "sometimes i cant collect grass". Now nothing is cut on the run,
+## so standing in the grass is asking for it. `grass_wanted` still tells the
+## mower and the pacing bot how much is worth cutting.)
 func player_gathers() -> bool:
-	return node_data.solid or item_id() != &"cut_grass" or grass_wanted(get_tree()) > 0
+	return true
 
 
 func _gatherers() -> Array:
@@ -228,7 +236,7 @@ func _physics_process(delta: float) -> void:
 			# A helper works its own area only (a lumberjack does not mow on the way).
 			if g is Helper and not (g as Helper).gathers_at(self):
 				continue
-			if g is Player and not player_cuts:
+			if g is Player and (not player_cuts or not (g as Player).is_still()):
 				continue
 			if g.global_position.distance_to(world) <= reach() and (g.get("stack") as ItemStack).has_space_for(id):
 				user = g
@@ -285,4 +293,4 @@ func _info() -> Dictionary:
 			Tappable.row("Regrows in", Tappable.seconds(node_data.regrow_s)),
 			Tappable.row("Ready now", "%d / %d" % [ready_count(), _nodes.size()]),
 			Tappable.row("Helpers", Tappable.helpers_for(self)),
-		] + ([{"note": "Nothing needs grass now: the farmer leaves it standing."}] if not player_gathers() else [])}
+		]}

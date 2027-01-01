@@ -104,9 +104,9 @@ func _workers() -> void:
 	var G := GameState
 	t._no_goal_pay()
 	G.unlock(&"helper_hut")
-	G.unlock(&"harvester_carrot_1")
+	G.unlock(&"field_hand_1")
 	await t._sim(0.5)
-	var h := t._node("World/Helpers/HarvesterCarrot1") as Helper
+	var h := t._node("World/Helpers/FieldHand1") as Helper
 	t.check(h != null, "a harvester is hired")
 	if h == null:
 		return
@@ -114,7 +114,7 @@ func _workers() -> void:
 	var farmer_speed: float = G.get_stat("player_speed")
 	var worst := [0, 0.0]
 	for lv in range(1, Config.HELPER_LEVEL_MAX + 1):
-		G.helper_levels["HarvesterCarrot1"] = lv
+		G.helper_levels["FieldHand1"] = lv
 		worst[0] = maxi(worst[0], h._carry_capacity())
 		worst[1] = maxf(worst[1], h.walk_speed())
 	t.check(worst[0] < farmer_carry and worst[0] <= Helper.carry_limit(), "at every level it carries less than the farmer (at most %d, the farmer %d)" % [worst[0], farmer_carry])
@@ -133,7 +133,7 @@ func _workers() -> void:
 	G.set("_stat_cache", {})
 	t.check(Helper.carry_limit() > cap0 and Helper.speed_limit() > pace0 and h._carry_capacity() < int(G.get_stat("player_capacity")),
 		"a bigger basket and faster shoes for the farmer raise the workers' limits (%d items, %.2f m/s)" % [Helper.carry_limit(), Helper.speed_limit()])
-	G.helper_levels["HarvesterCarrot1"] = 1
+	G.helper_levels["FieldHand1"] = 1
 	t.check(h._carry_capacity() == Config.HARVESTER_CARRY and is_equal_approx(h.walk_speed(), G.get_stat("helper_speed") * G.get_stat("helper_speed_mult") * Config.HELPER_LEVEL_MULT[0]),
 		"a new hire is as before (%d items, %.2f m/s)" % [h._carry_capacity(), h.walk_speed()])
 
@@ -801,12 +801,12 @@ func _hire_pads() -> void:
 				bad.append("%s has %s on it" % [pad.data.id, th[0]])
 	for line: String in bad:
 		print("    ", line)
-	t.check(pads == 23 and bad.is_empty(), "%d hiring pads, with every building at its biggest: none across a wall, a well, a sign, a stone or the tall grass (%d are)" % [pads, bad.size()])
+	t.check(pads == 19 and bad.is_empty(), "%d hiring pads, with every building at its biggest: none across a wall, a well, a sign, a stone or the tall grass (%d are)" % [pads, bad.size()])
 	# Where the ones that were moved lie now.
 	var store := t._node("World/Buildings/SeedHut") as InteriorBuilding
 	var front := store.global_position.z + store.size.y * 0.5
 	var in_yard: Array = []
-	for id: String in ["harvester_potato_1", "gardener_1", "gardener_2", "harvester_corn_1"]:
+	for id: String in ["field_hand_4", "field_hand_2"]:
 		var p2 := _pad_of(id)
 		if p2 != null and absf(p2.global_position.x - store.global_position.x) < store.size.x * 0.5 + 0.3 + half and p2.global_position.z - half < front + 0.3:
 			in_yard.append(id)
@@ -836,15 +836,17 @@ func _pad_icons() -> void:
 			continue
 		var st := pad.station()
 		var worker := not pad.pays() and st != null and st.hires
-		var want: Texture2D = UpgradePad.WORKER_ICON if worker else UpgradePad.BUILDING_ICON
+		# (play-test 26: the house and the arrow only where the building itself
+		# grows; crossed tools on a pad that opens a panel of improvements)
+		var want: Texture2D = UpgradePad.BUILDING_ICON if pad.pays() else (UpgradePad.WORKER_ICON if worker else UpgradePad.IMPROVE_ICON)
 		if pad.pad_icon() != want or (pad.is_shown() and pad.tile.icon_texture() != want):
 			wrong.append(String(pad.name))
 		if worker:
 			hands += 1
-		else:
+		elif pad.pays():
 			houses += 1
-	t.check(wrong.is_empty() and hands == 1 and houses >= 6, "%d pads that upgrade a building show the house and its arrow, the Workers Hut's the farmhand%s" % [houses, "" if wrong.is_empty() else " (not " + ", ".join(wrong) + ")"])
-	t.check(UpgradePad.BUILDING_ICON != UpgradePad.WORKER_ICON and UpgradePad.BUILDING_ICON.get_width() >= 128, "two pictures of their own (%d px)" % UpgradePad.BUILDING_ICON.get_width())
+	t.check(wrong.is_empty() and hands == 1 and houses == 3, "%d pads that upgrade a building show the house and its arrow, the Workers Hut's the farmhand, the others tools%s" % [houses, "" if wrong.is_empty() else " (not " + ", ".join(wrong) + ")"])
+	t.check(UpgradePad.BUILDING_ICON != UpgradePad.WORKER_ICON and UpgradePad.IMPROVE_ICON != UpgradePad.BUILDING_ICON and UpgradePad.BUILDING_ICON.get_width() >= 128, "pictures of their own (%d px)" % UpgradePad.BUILDING_ICON.get_width())
 	var hud := t.get_tree().get_first_node_in_group("hud")
 	var menu := hud.get("_menu_btn") as WoodBadge
 	t.check(menu != null and menu.kind == "gear", "the menu button is a gear (%s)" % (menu.kind if menu != null else "none"))
@@ -856,7 +858,8 @@ func _mill_pad() -> void:
 	t._no_goal_pay()
 	var pad := t._node("World/Pads/UpgradePad_Mill") as UpgradePad
 	await t._sim(0.8)
-	t.check(pad != null and pad.pays() and pad.upgrade_id == &"stone_mill_speed" and not pad.is_shown(), "it pays Faster Stone Mill; no pad before the mill is built")
+	# (play-test 26: it opens the mill's panel; it paid the level itself, under the house and the arrow)
+	t.check(pad != null and not pad.pays() and String(pad.station().name) == "StoneMillUpgrades" and not pad.is_shown(), "it opens the mill's panel; no pad before the mill is built")
 	for id: StringName in [&"block_2", &"seeds_corn", &"stone_mill"]:
 		GameState.unlock(id)
 	await t._sim(1.2)
@@ -867,20 +870,17 @@ func _mill_pad() -> void:
 		"with the mill built, its pad lies beside the corn tray (%.1f m from the mill)" % at.distance_to(mill.global_position))
 	# Off the path up to the mill (x 34.2 to 36.4) and clear of everything solid.
 	t.check(at.x - PadTile.SIDE * 0.5 >= 36.39 and _solid_at(at, PadTile.SIDE * 0.5) == "", "off the path and on clear grass (%s)" % _solid_at(at, PadTile.SIDE * 0.5))
-	# Standing on it pays the level, money and logs.
+	# Standing on it opens the panel, where Faster Stone Mill is bought.
 	var data := GameState.upgrade_defs[&"stone_mill_speed"] as UpgradeData
-	var mats := GameState.upgrade_materials(data, 0)
-	GameState.money = GameState.upgrade_cost(data, 0) + 50
-	var player: Player = t._player
-	player.stack.clear()
-	for key in mats:
-		for i in int(mats[key]):
-			player.stack.push(StringName(key))
-	var before := GameState.get_stat("mill_speed_mult")
+	var hud := t.get_tree().get_first_node_in_group("hud")
+	var panel: FitPanel = hud.call("upgrade_panel")
 	t._teleport(at)
-	await t._sim(6.0)
-	t.check(GameState.get_upgrade_level(&"stone_mill_speed") == 1 and GameState.get_stat("mill_speed_mult") > before and GameState.money <= 50,
-		"standing on it pays the first level with %s: the mill grinds faster (level %d, $%d left)" % [mats, GameState.get_upgrade_level(&"stone_mill_speed"), GameState.money])
+	await t._sim(2.0)
+	t.check(panel.is_open() and panel.call("station") == pad.station() and pad.station().sold().has(data),
+		"standing on it opens the Stone Mill's panel, which sells Faster Stone Mill")
+	panel.close()
+	t._teleport(t.AWAY)
+	await t._sim(0.3)
 
 
 func _well() -> void:

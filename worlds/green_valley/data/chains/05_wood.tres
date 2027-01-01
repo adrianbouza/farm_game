@@ -9,6 +9,6 @@ display_name = "Logs and planks"
 items = Array[StringName]([&"log", &"plank"])
 requires = &"gate_woodlot"
 step_names = PackedStringArray("Chop and deliver")
-step_covers = PackedStringArray("lumberjack")
+step_covers = PackedStringArray("labourer_1")
 nodes = Array[NodePath]([NodePath("World/Gather/Woodlot"), NodePath("World/Buildings/Sawmill")])
 place = NodePath("World/Buildings/Sawmill")

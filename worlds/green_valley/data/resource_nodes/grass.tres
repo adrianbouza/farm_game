@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"grass"
 display_name = "Tall Grass"
-description = "Walk into the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
+description = "Stand in the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."
 item = ExtResource("2")
 yield_count = 1
 interval_s = 0.3

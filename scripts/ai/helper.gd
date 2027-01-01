@@ -3,19 +3,40 @@ extends Npc
 ## Hired worker bound to one job. State machine:
 ## Idle -> MoveToSource -> Load -> MoveToTarget -> Unload (-> Doze now and then).
 ##
-## v1 jobs have a fixed route. The v2 jobs (feeder, builder, loader) pick a new
-## source/target each trip, and gatherers work the nodes of a Woodlot or Quarry.
+## Play-test 25, "we dont know easily what a worker is doing. and why is he
+## almost always waiting. There are workers that make little sense, like the
+## constructor. And others have a little duty that gets complete too fast":
+## - a FIELD_HAND does a field's whole round on any crop (it was a harvester
+##   for each crop and two gardeners): picks what is ripe, carries it to where
+##   it is wanted, digs the worn-out ground, composts it and sows it again;
+## - a LABOURER does the yard's (it was a lumberjack, a quarry worker and a
+##   builder): carries materials to the building site, and cuts wood and
+##   breaks stone for whatever wants them;
+## - every worker says what it is doing (status_text, the card's first row),
+##   and one that waits shows why in a bubble over its head; one that cannot
+##   go on until the farmer does something goes to sit by the Workers Hut.
 
-enum Job { HARVESTER, CARRIER, CASHIER, FEEDER, GATHERER, BUILDER, LOADER, GARDENER }
+enum Job { FIELD_HAND, CARRIER, CASHIER, FEEDER, GATHERER, LABOURER, LOADER }
 enum State { IDLE, MOVE_TO_SOURCE, LOAD, MOVE_TO_TARGET, UNLOAD, DOZE }
+## Why a worker stands still: SOON = what it waits for is on its way (a crop
+## ripening, a tree growing back); FULL = there is no room for what it brings
+## (a full shelf: customers will make some); BLOCKED = it cannot go on until
+## the farmer does something (no scraps, no money, nothing planted).
+enum Wait { NONE, SOON, FULL, BLOCKED }
 
-const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "builder", "loader", "gardener"]
+const KINDS := ["harvester", "carrier", "cashier", "feeder", "gatherer", "labourer", "loader"]
+## A blocked worker waits this long by its work, then walks to the hut.
+const REST_AFTER := 8.0
+## A field hand fetches this many scraps at once (a block's four cells).
+const SCRAPS_LOAD := 4
+## What a labourer cuts and breaks.
+const LABOUR_ITEMS: Array[StringName] = [&"log", &"stone"]
 ## How long a worker with a part load waits at the Well for the next bucket.
 const WELL_WAIT := 5.0
 const OUTFIT_DIR := "res://characters/outfits/%s.tres"
 
-@export var job: Job = Job.HARVESTER
-## Harvester: the Field. Runner: the workshop whose output it carries. Cashier: the Checkout.
+@export var job: Job = Job.FIELD_HAND
+## Field hand: the fields. Runner: the workshop whose output it carries. Cashier: the Checkout.
 ## Feeder: the AnimalPen. Gatherer: the GatherArea. Loader: a VehicleBay or a
 ## node whose children are bays.
 @export var source_path: NodePath
@@ -28,10 +49,34 @@ var state: State = State.IDLE
 var state_time: float = 0.0      # seconds in the current state (stuck detection)
 var stack: ItemStack
 
-## Play-test 4: the cell a gardener is working on ([block, cell] or []).
+## The cell a field hand is working on ([block, cell] or []).
 var _cell: Array = []
-## Cells claimed by gardeners (helper instance id -> [block, cell]).
+## Cells claimed by field hands (helper instance id -> [block, cell]).
 static var _claims: Dictionary = {}
+## The block each field hand is picking on (helper instance id -> Field), so
+## four of them do not all run to the same one.
+static var _picking: Dictionary = {}
+## Field hand: true while its trip is ground work (dig, compost, sow), false while it picks.
+var _garden: bool = false
+## Field hand: the crop it is picking this trip. Labourer: what it gathers.
+var _want: StringName = &""
+## Labourer: true while its trip is cutting or breaking, false while it hauls.
+var _gathering: bool = false
+var _last_gathered: StringName = &""
+## What it is doing, in words, and why it waits (see Wait).
+var _now: String = ""
+var _wait_kind: Wait = Wait.NONE
+var _wait_item: StringName = &""
+var _idle_for: float = 0.0
+var _resting: bool = false
+## Blocked, but something it will soon have to do is on its way (a field hand
+## out of scraps while other blocks ripen): it waits by its work all the same.
+var _stays: bool = false
+var _bubble: Node3D
+var _bubble_icon: Sprite3D
+var _bubble_mark: Sprite3D
+var _bubble_sign: Label3D
+var _bubble_stop: Sprite3D
 var _src: ItemContainer
 var _dst: ItemContainer
 var _checkout: Checkout
@@ -91,6 +136,7 @@ func _ready() -> void:
 		_carry_prop.visible = false
 		add_child(_carry_prop)
 	_build_badge()
+	_build_bubble()
 	_zzz = UiKit.label3d("Zzz", 72)
 	_zzz.position.y = 2.3
 	_zzz.visible = false
@@ -110,15 +156,10 @@ func outfit() -> OutfitData:
 	return _outfit
 
 
-## Which OutfitData this helper wears ("lumberjack" and "quarry_worker" are
-## the two kinds of gatherer).
+## Which OutfitData this helper wears (the only gatherer left is the Mower).
 func outfit_id() -> StringName:
 	if job == Job.GATHERER:
-		var area := get_node_or_null(source_path) as GatherArea
-		var gathered: StringName = area.node_data.item.id if area != null and area.node_data != null and area.node_data.item != null else &"log"
-		if gathered == &"cut_grass":
-			return &"gardener"        # play-test 5: the Mower wears the gardener's clothes
-		return &"lumberjack" if gathered == &"log" else &"quarry_worker"
+		return &"gardener"
 	return StringName(KINDS[job])
 
 
@@ -150,7 +191,7 @@ func _tick_badge(delta: float) -> void:
 	_badge_timer = 0.2
 	var p := GameState.player()
 	var near := p != null and p.global_position.distance_to(global_position) <= Config.JOB_BADGE_RADIUS
-	_badge.visible = (near or InfoCard.open_owner == self) and not _zzz.visible
+	_badge.visible = (near or InfoCard.open_owner == self) and not _zzz.visible and not _bubble.visible
 
 
 ## Hire moment: arrive in plain clothes, then "poof" into the work outfit.
@@ -259,7 +300,7 @@ func work_node() -> Node:
 
 
 func is_dynamic() -> bool:
-	return job == Job.FEEDER or job == Job.BUILDER or job == Job.LOADER or (job == Job.CARRIER and _building != null)
+	return job == Job.FEEDER or job == Job.LABOURER or job == Job.LOADER or (job == Job.CARRIER and _building != null)
 
 
 func is_asleep() -> bool:
@@ -268,9 +309,9 @@ func is_asleep() -> bool:
 
 func _carry_capacity() -> int:
 	var base := Config.CARRIER_CARRY
-	if job == Job.HARVESTER or job == Job.GATHERER:
+	if job == Job.FIELD_HAND or job == Job.GATHERER:
 		base = Config.HARVESTER_CARRY
-	elif job == Job.BUILDER or job == Job.LOADER:
+	elif job == Job.LABOURER or job == Job.LOADER:
 		base = Config.BUILDER_CARRY
 	return mini(base + int(GameState.get_stat("helper_carry_bonus")) + (level() - 1) * Config.HELPER_LEVEL_CARRY, carry_limit())
 
@@ -291,8 +332,11 @@ func walk_speed() -> float:
 	return minf(GameState.get_stat("helper_speed") * GameState.get_stat("helper_speed_mult") * level_mult(), speed_limit())
 
 
-## True if this helper is the gatherer of `area`.
+## True if this helper is gathering at `area` (the Mower in its grass; a
+## labourer at the trees or rocks it went to).
 func gathers_at(area: GatherArea) -> bool:
+	if job == Job.LABOURER:
+		return _area == area and _gathering and state == State.LOAD
 	return job == Job.GATHERER and _area == area
 
 
@@ -315,9 +359,7 @@ func action_interval() -> float:
 func workplace() -> String:
 	var n := get_node_or_null(source_path)
 	match job:
-		Job.HARVESTER:
-			return "%s, every farm block" % Tappable.item_name(item_id)
-		Job.GARDENER:
+		Job.FIELD_HAND:
 			return "Farm blocks"
 		Job.CARRIER:
 			var dn: Variant = n.get("display_name") if n != null else null
@@ -328,23 +370,19 @@ func workplace() -> String:
 			return "%s Pen" % (n as AnimalPen).data.display_name if n is AnimalPen and (n as AnimalPen).data != null else "?"
 		Job.GATHERER:
 			return (n as GatherArea).area_name if n is GatherArea else "?"
-		Job.BUILDER:
-			return "Building sites"
+		Job.LABOURER:
+			return "Woodlot, Quarry and building sites"
 	return "Loading Bay"
 
 
 func role_name() -> String:
 	match job:
-		Job.HARVESTER: return "Harvester"
+		Job.FIELD_HAND: return "Field hand"
 		Job.CARRIER: return "Runner"
 		Job.CASHIER: return "Cashier"
 		Job.FEEDER: return "Feeder"
-		Job.GATHERER:
-			if _area != null and _area.item_id() == &"cut_grass":
-				return "Mower"
-			return "Lumberjack" if _area != null and _area.item_id() == &"log" else "Quarry worker"
-		Job.BUILDER: return "Builder"
-		Job.GARDENER: return "Gardener"
+		Job.GATHERER: return "Mower"
+		Job.LABOURER: return "Labourer"
 	return "Loader"
 
 
@@ -354,8 +392,12 @@ func serves(node: Node) -> bool:
 		return true
 	if job == Job.LOADER:
 		return _bays.has(node)
-	if job == Job.BUILDER:
+	if job == Job.LABOURER:
+		if node is GatherArea:
+			return LABOUR_ITEMS.has((node as GatherArea).item_id())
 		return node is RestorationSite and (node as RestorationSite).is_active()
+	if job == Job.FIELD_HAND:
+		return node is Field
 	return false
 
 
@@ -364,12 +406,10 @@ func _resolve() -> bool:
 		return true
 	var src_node := get_node_or_null(source_path)
 	match job:
-		Job.HARVESTER:
-			# Play-test 4: harvests its crop (item_id) on every farm block.
-			if item_id == &"":
-				return false
-		Job.GARDENER:
+		Job.FIELD_HAND:
 			pass
+		Job.LABOURER:
+			add_to_group("gatherers")
 		Job.CARRIER:
 			if src_node == null:
 				return false
@@ -438,10 +478,10 @@ func _physics_process(delta: float) -> void:
 		_tick_cashier(delta)
 	elif not _tick_doze(delta):
 		match job:
-			Job.HARVESTER:
-				_tick_harvester(delta)
-			Job.GARDENER:
-				_tick_gardener(delta)
+			Job.FIELD_HAND:
+				_tick_field_hand(delta)
+			Job.LABOURER:
+				_tick_labourer(delta)
 			Job.GATHERER:
 				_tick_gatherer(delta)
 			Job.CARRIER:
@@ -451,6 +491,7 @@ func _physics_process(delta: float) -> void:
 					_tick_carrier(delta)
 			_:
 				_tick_dynamic(delta)
+	_tick_bubble(delta)
 	_animate(delta)
 
 
@@ -461,43 +502,363 @@ func _animate(delta: float) -> void:
 		_carry_prop.visible = carrying
 	var working := false
 	match job:
-		Job.HARVESTER, Job.GATHERER:
+		Job.GATHERER:
 			working = state == State.LOAD
-		Job.GARDENER:
-			working = state == State.UNLOAD
-		Job.FEEDER, Job.BUILDER:
+		Job.FIELD_HAND:
+			working = state == State.UNLOAD if _garden else state == State.LOAD
+		Job.LABOURER:
+			working = state == State.LOAD if _gathering else (state == State.UNLOAD and carrying)
+		Job.FEEDER:
 			working = state == State.UNLOAD and carrying
 	if _outfit != null and _outfit.action != &"":
-		if working and job == Job.GARDENER and not _cell.is_empty() and is_instance_valid(_cell[0]) and (_cell[0] as Field).cell_state(_cell[1]) == Field.WILD:
-			# Play-test 21: wild ground is dug with a hoe (the bucket waits).
-			model.play(&"hoe", true, "prop_hoe")
+		if working and job == Job.FIELD_HAND and _garden:
+			# Wild ground is dug with a hoe; compost and seed come out of a bucket.
+			var wild := not _cell.is_empty() and is_instance_valid(_cell[0]) and (_cell[0] as Field).cell_state(_cell[1]) == Field.WILD
+			model.play(&"hoe" if wild else &"pour", true, "prop_hoe" if wild else "prop_bucket")
+		elif working and job == Job.LABOURER:
+			# The axe at a tree, a pickaxe at a rock, a hammer at the building site.
+			if not _gathering:
+				model.play(&"hammer", true, "prop_hammer")
+			else:
+				model.play(&"chop" if _want == &"log" else &"mine", true, "" if _want == &"log" else "prop_pickaxe")
 		elif working:
-			model.play(_outfit.action, job != Job.HARVESTER)
+			model.play(_outfit.action, job != Job.FIELD_HAND)
 		else:
 			model.stop_action()
+	model.set_sitting(_resting and state == State.IDLE and velocity.length() < 0.05 and not has_destination())
 	var carry := CharacterRig.Carry.NONE
 	if carrying and not working:
 		carry = CharacterRig.Carry.FRONT if _outfit != null and _outfit.prop_slot == "front" else CharacterRig.Carry.STACK
 	model.animate(delta, velocity.length() / maxf(speed, 0.01), carry)
 
 
-# ---------------------------------------------------------------- harvester
-func _tick_harvester(delta: float) -> void:
-	match state:
-		State.IDLE:
-			velocity = Vector3.ZERO
-			_timer -= delta
-			if _timer > 0.0:
+# ---------------------------------------------------------------- what it is doing
+## The worker has nothing it can do. `item` is what it waits for, or what it
+## cannot put down (the bubble's picture); `kind` says which (see Wait).
+func _waits(text: String, item: StringName = &"", kind: Wait = Wait.SOON) -> void:
+	_now = text
+	_wait_kind = kind
+	_wait_item = item
+	if kind != Wait.BLOCKED:
+		_resting = false
+
+
+## Nothing to do, and nothing wrong (a feeder whose troughs are full).
+func _content(text: String) -> void:
+	_now = text
+	_wait_kind = Wait.NONE
+	_wait_item = &""
+	_resting = false
+
+
+## Off to work again.
+func _busy() -> void:
+	_now = ""
+	_wait_kind = Wait.NONE
+	_wait_item = &""
+	_idle_for = 0.0
+	_resting = false
+
+
+func waiting() -> Wait:
+	return _wait_kind if state == State.IDLE else Wait.NONE
+
+
+func waits_for() -> StringName:
+	return _wait_item
+
+
+## True while it sits by the Workers Hut (or walks there) with nothing it can do.
+func is_resting() -> bool:
+	return _resting and state == State.IDLE
+
+
+## What this worker is doing, in words: the first row of its card.
+func status_text() -> String:
+	if state == State.DOZE:
+		return "Asleep: walk up to wake them"
+	if _arriving or _poof >= 0.0:
+		return "On the way to work"
+	if job == Job.CASHIER:
+		return "Serving at the checkout" if state != State.IDLE and state != State.MOVE_TO_TARGET else "Walking to the checkout"
+	if state == State.IDLE:
+		return _now if _now != "" else "Looking for work"
+	var fetching := state == State.MOVE_TO_SOURCE or state == State.LOAD
+	if job == Job.FIELD_HAND:
+		if _garden and fetching:
+			return "Fetching scraps for the dug ground"
+		if _garden:
+			var f := _cell[0] as Field if not _cell.is_empty() and is_instance_valid(_cell[0]) else null
+			var s := f.cell_state(_cell[1]) if f != null else Field.WILD
+			if s == Field.FED:
+				return "Sowing %s" % Tappable.item_name(_crop_item(f.wanted_crop(_cell[1])))
+			return "Composting the dug ground" if s == Field.DUG else "Digging the worn-out ground"
+		if fetching:
+			return "Picking %s" % Tappable.item_name(_want)
+	if job == Job.LABOURER and _gathering and fetching:
+		return "Cutting wood" if _want == &"log" else "Breaking stone"
+	if job == Job.GATHERER and fetching:
+		return "Cutting grass"
+	if fetching:
+		return "Fetching %s" % Tappable.item_name(item_id)
+	var id := _top_cargo()
+	if id == &"":
+		return "Looking for work"
+	return "Carrying %s to %s" % [Tappable.item_name(id), place_name(_dst)]
+
+
+## Where a load goes, in words.
+static func place_name(c: ItemContainer) -> String:
+	var n: Node = c
+	while n != null:
+		if n is Shelf:
+			return "its shelf"                 # i18n
+		if n is ProcessingBuilding:
+			return String((n as ProcessingBuilding).display_name)
+		if n is AnimalPen:
+			return "the animals"               # i18n
+		if n is RestorationSite:
+			return "the building site"         # i18n
+		if n is Horreo:
+			return "the hórreo"                # i18n
+		if n is DisposalBin:
+			return "the compost bin"           # i18n
+		if n is VehicleBay:
+			return "the vehicle"               # i18n
+		n = n.get_parent()
+	return "where it is wanted"                # i18n
+
+
+## The item a crop gives (&"" if unknown).
+static func _crop_item(crop: StringName) -> StringName:
+	var c: CropData = GameState.crops.get(crop)
+	return c.item.id if c != null and c.item != null else crop
+
+
+## The top item of the load that is to be delivered (a field hand keeps its
+## scraps for the ground); &"" when there is none.
+func _top_cargo() -> StringName:
+	for k in range(stack.items.size() - 1, -1, -1):
+		if job != Job.FIELD_HAND or stack.items[k] != &"scraps":
+			return stack.items[k]
+	return &""
+
+
+func _build_bubble() -> void:
+	_bubble = Node3D.new()
+	_bubble.name = "Bubble"
+	_bubble.position.y = 2.32
+	_bubble.visible = false
+	add_child(_bubble)
+	_bubble.add_child(UiKit.sprite3d(UiKit.badge_disc(), 0.7, 6))
+	_bubble_icon = UiKit.sprite3d(null, 0.46, 7)
+	_bubble_icon.name = "Icon"
+	_bubble.add_child(_bubble_icon)
+	_bubble_mark = UiKit.sprite3d(UiKit.rounded_texture(64, 64, 32, Color.WHITE), 0.3, 8)
+	_bubble_mark.name = "Mark"
+	_bubble.add_child(_bubble_mark)
+	_bubble_sign = UiKit.label3d("!", 36)
+	_bubble_sign.name = "Sign"
+	_bubble_sign.outline_size = 0
+	_bubble_sign.render_priority = 9
+	_bubble.add_child(_bubble_sign)
+	# "Full": a white block on the orange of the FULL signs.
+	_bubble_stop = UiKit.sprite3d(UiKit.rounded_texture(32, 32, 5, Color.WHITE), 0.13, 9)
+	_bubble_stop.name = "Stop"
+	_bubble.add_child(_bubble_stop)
+
+
+## The bubble over a worker that waits: a picture of what it waits for (or
+## cannot put down), and a mark: three dots when that is on its way, a white
+## block on orange when there is no room for it, a red "!" when the farmer
+## has to do something.
+func _tick_bubble(delta: float) -> void:
+	var w := waiting()
+	_idle_for = _idle_for + delta if w != Wait.NONE else 0.0
+	var show := w != Wait.NONE and _idle_for >= 1.5 and not _zzz.visible and job != Job.CASHIER
+	var sig := "%d|%s" % [w, _wait_item] if show else ""
+	if String(_bubble.get_meta("sig", "")) == sig:
+		return
+	_bubble.set_meta("sig", sig)
+	_bubble.visible = show
+	if not show:
+		return
+	var tex := UiKit.item_icon(_wait_item) if _wait_item != &"" else null
+	_bubble_icon.visible = tex != null
+	if tex != null:
+		_bubble_icon.texture = tex
+		_bubble_icon.pixel_size = 0.46 / tex.get_height()
+	var blocked := w == Wait.BLOCKED
+	_bubble_mark.modulate = StatusIcon.COLORS[StatusIcon.Kind.NEED if blocked else (StatusIcon.Kind.FULL if w == Wait.FULL else StatusIcon.Kind.SLEEP)]
+	_bubble_sign.text = "!" if blocked else "..."
+	_bubble_sign.visible = w != Wait.FULL
+	_bubble_stop.visible = w == Wait.FULL
+	# The mark sits on the bubble's upper right corner; alone, in its middle.
+	var off := Vector2(0.27, 0.25) if tex != null else Vector2.ZERO
+	_bubble_mark.offset = off / _bubble_mark.pixel_size
+	_bubble_stop.offset = off / _bubble_stop.pixel_size
+	_bubble_sign.offset = off / _bubble_sign.pixel_size + Vector2(0, 2 if blocked else 10)
+
+
+## Where this worker sits when it can do nothing: in rows of five along the
+## south wall of the Workers Hut, west of its door (the hut's own pad lies
+## east of it), its own place by its turn among the workers on the farm.
+func rest_spot() -> Vector3:
+	var hut := UpgradeStation.hut(get_tree())
+	if hut == null or not hut.is_open():
+		return _home
+	var turn := 0
+	for h: Node3D in get_tree().get_nodes_in_group("helpers"):
+		if h == self:
+			break
+		if h.visible:
+			turn += 1
+	var spot := hut.door_position() + Vector3(-(1.7 + 1.3 * (turn % 5)), 0.0, 0.9 + 1.15 * (turn / 5))
+	return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot) if is_inside_tree() else spot
+
+
+## Idle with nothing to do. Something on its way: back to its place by the
+## work. Only the farmer can help: after a moment, off to sit by the hut.
+func _idle_walk(delta: float) -> void:
+	if _resting and _stays:
+		_resting = false
+		go_to(_home)
+	if _wait_kind == Wait.BLOCKED and _idle_for >= REST_AFTER and not _resting and not _stays:
+		_resting = true
+		go_to(rest_spot())
+	elif not _resting and not has_destination() and global_position.distance_to(_home) > 1.5:
+		go_to(_home)
+	if has_destination():
+		if walk(delta) and _resting:
+			var hut := UpgradeStation.hut(get_tree())
+			if hut != null:
+				face(global_position + (global_position - hut.global_position) * Vector3(0, 0, 1) + Vector3(0, 0, 0.01))
+	else:
+		velocity = Vector3.ZERO
+
+
+# ---------------------------------------------------------------- field hand
+## A field's whole round, on every block and any crop. What is ripe comes
+## first (it is what the stand sells); between harvests it works the ground
+## the farm has already grown something in: digs a worn-out cell, fetches
+## scraps to compost it, and sows the crop that grew there before, paying
+## for the bag. New wild ground is left to the farmer, who chooses what to grow.
+func _tick_field_hand(delta: float) -> void:
+	if state != State.IDLE:
+		if _garden:
+			_tick_ground(delta)
+		else:
+			_tick_picking(delta)
+		return
+	_idle_walk(delta)
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_timer = 0.3 / level_mult()
+	_picking.erase(get_instance_id())
+	var full_crop: Array = []          # a ripe crop with nowhere to go, if any
+	var pick: Array = [] if stack.is_full() else _ripe_pick(full_crop)
+	if not pick.is_empty():
+		_garden = false
+		_want = pick[1]
+		_picking[get_instance_id()] = pick[0]
+		_release_cell()
+		_busy()
+		go_to((pick[0] as Field).nearest_ripe(global_position, _want))
+		_set_state(State.MOVE_TO_SOURCE)
+		return
+	var cargo := _top_cargo()
+	if cargo != &"":
+		_garden = false
+		if _deliver():
+			_release_cell()
+			_busy()
+			return
+		full_crop = [cargo]
+	_cell = _claim_cell()
+	if not _cell.is_empty():
+		var f: Field = _cell[0]
+		var i: int = _cell[1]
+		if f.cell_state(i) == Field.DUG and stack.count(&"scraps") == 0:
+			var src := GameState.find_source(&"scraps", global_position)
+			if src == null:
+				_release_cell()
+				_stays = false
+				for g in Field.owned(get_tree()):
+					_stays = _stays or g.count_state(Field.GROWING) > 0
+				_waits("No scraps to compost the dug ground", &"scraps", Wait.BLOCKED)
 				return
-			_timer = 0.3 / level_mult()
-			# v5: harvest until full, then carry the load to where it is used.
-			# With nowhere to put it the harvester does not pick at all.
-			var field := Field.nearest_with_ripe(get_tree(), item_id, global_position)
-			if not stack.is_full() and field != null and (stack.total() > 0 or pick_delivery(item_id) != null):
-				go_to(field.nearest_ripe(global_position, item_id))
-				_set_state(State.MOVE_TO_SOURCE)
-			elif stack.total() > 0:
-				_deliver()
+			_garden = true
+			_busy()
+			_src = src
+			go_to(src.access_position())
+			_set_state(State.MOVE_TO_SOURCE)
+			return
+		_garden = true
+		_busy()
+		go_to(f.to_global(f.cell_position(i)))
+		_set_state(State.MOVE_TO_TARGET)
+		return
+	# Nothing it can do: say why.
+	_stays = false
+	for f in Field.owned(get_tree()):
+		_stays = _stays or f.count_state(Field.GROWING) > 0
+	if not full_crop.is_empty():
+		_waits("Nowhere to put the %s: its shelf and the hórreos are full" % Tappable.item_name(full_crop[0]), full_crop[0], Wait.FULL)
+		return
+	var open: Array = Field.needs_gardener(get_tree(), global_position)
+	if not open.is_empty() and (open[0] as Field).cell_state(open[1]) == Field.FED:
+		var crop := (open[0] as Field).wanted_crop(open[1])
+		if not SeedStall.crop_open(crop):
+			_waits("%s seeds are not sold yet" % Tappable.item_name(_crop_item(crop)), _crop_item(crop), Wait.BLOCKED)
+		else:
+			_waits("No money for %s seeds" % Tappable.item_name(_crop_item(crop)), &"cash", Wait.BLOCKED)
+		return
+	for f in Field.owned(get_tree()):
+		if f.count_state(Field.GROWING) > 0:
+			_waits("Waiting for the %s to ripen" % Tappable.item_name(f.item_id()), f.item_id(), Wait.SOON)
+			return
+	if not open.is_empty():
+		_waits("Another field hand has the ground in hand")
+		return
+	_waits("Nothing is planted: sow a block and the field hand keeps it going", &"", Wait.BLOCKED)
+
+
+## The nearest block with something ripe that has somewhere to go, as
+## [block, item]; [] if none. A block another field hand is on counts as
+## further away. `nowhere` receives a ripe crop that has no place, if any.
+func _ripe_pick(nowhere: Array) -> Array:
+	var best: Array = []
+	var best_d := INF
+	var place: Dictionary = {}          # item -> true if somewhere takes it
+	var others: Dictionary = {}         # block -> field hands on it
+	for k in _picking:
+		if k != get_instance_id() and is_instance_valid(_picking[k]):
+			others[_picking[k]] = int(others.get(_picking[k], 0)) + 1
+	for f in Field.owned(get_tree()):
+		if not f.has_ripe():
+			continue
+		for id: StringName in f.produced_items():
+			if not f.has_ripe(id):
+				continue
+			if not place.has(id):
+				# (never more than where it goes can take: a load it cannot put
+				# down would keep it from every other crop)
+				var d := pick_delivery(id)
+				place[id] = stack.has_space_for(id) and d != null and d.space_for(id) > stack.count(id)
+			if not place[id]:
+				if nowhere.is_empty() and pick_delivery(id) == null:
+					nowhere.append(id)
+				continue
+			var d := f.nearest_ripe(global_position, id).distance_to(global_position) + 8.0 * int(others.get(f, 0))
+			if d < best_d:
+				best_d = d
+				best = [f, id]
+	return best
+
+
+func _tick_picking(delta: float) -> void:
+	match state:
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_timer = action_interval()
@@ -506,11 +867,11 @@ func _tick_harvester(delta: float) -> void:
 			_timer -= delta
 			if _timer > 0.0:
 				return
-			var here := Field.nearest_with_ripe(get_tree(), item_id, global_position)
-			if here != null and stack.has_space_for(item_id) and here.harvest_near(global_position, Config.HARVEST_RADIUS, item_id) != &"":
+			var here := Field.nearest_with_ripe(get_tree(), _want, global_position)
+			if here != null and stack.has_space_for(_want) and here.harvest_near(global_position, Config.HARVEST_RADIUS, _want) != &"":
 				for k in Field.YIELD:          # (play-test 14: a big cell gives two)
-					if k == 0 or stack.has_space_for(item_id):
-						stack.push(item_id, here.last_harvest_position)
+					if k == 0 or stack.has_space_for(_want):
+						stack.push(_want, here.last_harvest_position)
 			_timer = 0.0
 			_set_state(State.IDLE)
 		State.MOVE_TO_TARGET:
@@ -521,35 +882,9 @@ func _tick_harvester(delta: float) -> void:
 			_unload(delta)
 
 
-# ---------------------------------------------------------------- gardener (play-test 4)
-## Works the cells the farm has already grown something in: digs a worn-out
-## cell, fetches Scraps (bins, pens, hórreos) to compost it, then plants the
-## crop that grew there before, paying for the packet. New wild cells are left
-## to the farmer, who chooses what to grow.
-func _tick_gardener(delta: float) -> void:
+## Ground work: scraps from a bin, a pen or a hórreo, then the cell.
+func _tick_ground(delta: float) -> void:
 	match state:
-		State.IDLE:
-			velocity = Vector3.ZERO
-			_timer -= delta
-			if _timer > 0.0:
-				return
-			_timer = 0.5 / level_mult()
-			_cell = _claim_cell()
-			if _cell.is_empty():
-				return
-			var f: Field = _cell[0]
-			var i: int = _cell[1]
-			if f.cell_state(i) == Field.DUG and stack.count(&"scraps") == 0:
-				var src := GameState.find_source(&"scraps", global_position)
-				if src == null:
-					_release_cell()
-					return
-				_src = src
-				go_to(src.access_position())
-				_set_state(State.MOVE_TO_SOURCE)
-				return
-			go_to(f.to_global(f.cell_position(i)))
-			_set_state(State.MOVE_TO_TARGET)
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_timer = action_interval()
@@ -559,7 +894,7 @@ func _tick_gardener(delta: float) -> void:
 			if _timer > 0.0:
 				return
 			_timer = action_interval() * 0.5
-			if _src != null and _src.count(&"scraps") > 0 and stack.has_space_for(&"scraps"):
+			if _src != null and _src.count(&"scraps") > 0 and stack.has_space_for(&"scraps") and stack.count(&"scraps") < SCRAPS_LOAD:
 				_src.pop_id(&"scraps")
 				stack.push(&"scraps", _src.last_pop_position)
 				return
@@ -590,8 +925,8 @@ func _tick_gardener(delta: float) -> void:
 					Fx.fly_item(&"scraps", stack.last_pop_position, at)
 					f.compost(i)
 				Field.FED:
-					# Play-test 19: a bag sows the block; the gardener pays for
-					# one only when the block has no seed left.
+					# Play-test 19: a bag sows the block; the field hand pays
+					# for one only when the block has no seed left.
 					var crop := f.wanted_crop(i)
 					var price := SeedStall.seed_price(crop)
 					if f.use_seed(i):
@@ -613,7 +948,7 @@ func _tick_gardener(delta: float) -> void:
 					_set_state(State.IDLE)
 
 
-## The nearest cell needing a gardener that no other gardener has taken.
+## The nearest cell needing ground work that no other field hand has taken.
 func _claim_cell() -> Array:
 	var mine: Variant = _claims.get(get_instance_id())
 	if mine is Array and not (mine as Array).is_empty() and is_instance_valid(mine[0]):
@@ -644,20 +979,172 @@ func _release_cell() -> void:
 	_cell = []
 
 
-# ---------------------------------------------------------------- gatherer (lumberjack, quarry worker)
+# ---------------------------------------------------------------- labourer
+## The yard's work. A building site that waits for materials comes first:
+## what is in stock is carried to it. Otherwise wood is cut and stone broken
+## (in the Woodlot and the Quarry) for whatever wants them: the site, the
+## Sawmill and the Kiln before the hórreos.
+func _tick_labourer(delta: float) -> void:
+	match state:
+		State.IDLE:
+			_idle_walk(delta)
+			_timer -= delta
+			if _timer > 0.0:
+				return
+			_timer = 0.4
+			# A part load from a tree or rock that ran out: on to the next one.
+			if _gathering and stack.total() > 0 and not stack.is_full() and stack.count(_want) == stack.total() and _ready_area(_want) != null:
+				_start_gathering(_want)
+				return
+			_gathering = false
+			if stack.total() > 0:
+				var id: StringName = stack.items[stack.items.size() - 1]
+				if _deliver():
+					_busy()
+					return
+				_reroute_leftover(id)
+				if state == State.IDLE:
+					_waits("Nowhere to put the %s: everything that takes it is full" % Tappable.item_name(id), id, Wait.FULL)
+				return
+			if _pick_haul():
+				_busy()
+				go_to(_src.access_position())
+				_set_state(State.MOVE_TO_SOURCE)
+				return
+			_pick_gather()
+		State.MOVE_TO_SOURCE:
+			if walk(delta):
+				_timer = 0.0
+				_wait = 0.0
+				_set_state(State.LOAD)
+		State.LOAD:
+			if _gathering:
+				# The tree or rock drops its items onto the stack while we stand next to it.
+				velocity = Vector3.ZERO
+				if stack.is_full() or _area == null or not _area.ready_near(global_position) or state_time > 20.0:
+					_timer = 0.0
+					_set_state(State.IDLE)
+			else:
+				_load(delta)
+		State.MOVE_TO_TARGET:
+			if walk(delta):
+				_timer = 0.0
+				_blocked = 0.0
+				_set_state(State.UNLOAD)
+		State.UNLOAD:
+			_unload(delta)
+
+
+## Materials in stock for a site that waits for them (the oldest site first).
+func _pick_haul() -> bool:
+	var sites: Array = get_tree().get_nodes_in_group("restoration_sites")
+	sites.sort_custom(func(a: RestorationSite, b: RestorationSite) -> bool: return a.data.order < b.data.order)
+	for s: RestorationSite in sites:
+		if not s.is_active() or s.sink == null:
+			continue
+		for id: StringName in s.needed_items():
+			var src := GameState.find_source(id, global_position)
+			if src != null and s.sink.has_space_for(id):
+				_src = src
+				_dst = s.sink
+				item_id = id
+				return true
+	return false
+
+
+## The nearest open Woodlot or Quarry (an area big enough for a worker) with
+## a tree or rock of `id` standing.
+func _ready_area(id: StringName) -> GatherArea:
+	var best: GatherArea = null
+	for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+		if a.feeds_orders and a.is_visible_in_tree() and a.item_id() == id and a.has_ready() \
+				and (best == null or a.global_position.distance_squared_to(global_position) < best.global_position.distance_squared_to(global_position)):
+			best = a
+	return best
+
+
+func _start_gathering(id: StringName) -> void:
+	_area = _ready_area(id)
+	_want = id
+	item_id = id
+	_gathering = true
+	_last_gathered = id
+	_busy()
+	go_to(_area.nearest_ready(global_position))
+	_set_state(State.MOVE_TO_SOURCE)
+
+
+## Wood or stone, whichever is wanted more: by a building site, then by a
+## workshop, then by the hórreos (taking turns between the two). Says why
+## when there is nothing to cut or break.
+func _pick_gather() -> void:
+	var best: StringName = &""
+	var best_score := -1.0
+	var regrowing: StringName = &""
+	var full: StringName = &""
+	var open := false
+	for id in LABOUR_ITEMS:
+		var any := false
+		for a: GatherArea in get_tree().get_nodes_in_group("gather_areas"):
+			any = any or (a.feeds_orders and a.is_visible_in_tree() and a.item_id() == id)
+		if not any:
+			continue
+		open = true
+		var d := pick_delivery(id)
+		if d == null:
+			full = id
+			continue
+		if _ready_area(id) == null:
+			regrowing = id
+			continue
+		var n: Node = d
+		var score := 1.0
+		while n != null:
+			if n is RestorationSite:
+				score = 3.0
+			elif n is Horreo:
+				score = 0.0
+			n = n.get_parent()
+		if id != _last_gathered:
+			score += 0.5
+		if score > best_score:
+			best_score = score
+			best = id
+	if best != &"":
+		_start_gathering(best)
+	elif regrowing != &"":
+		_waits("Waiting for the trees to grow back" if regrowing == &"log" else "Waiting for the rocks to come back", regrowing, Wait.SOON)
+	elif full != &"":
+		_waits("Nowhere to put the %s: everything that takes it is full" % Tappable.item_name(full), full, Wait.FULL)
+	elif not open:
+		_waits("The Woodlot and the Quarry are not open", &"", Wait.BLOCKED)
+	else:
+		_content("Looking for work")
+
+
+# ---------------------------------------------------------------- mower
 func _tick_gatherer(delta: float) -> void:
 	match state:
 		State.IDLE:
-			velocity = Vector3.ZERO
+			_idle_walk(delta)
 			_timer -= delta
 			if _timer > 0.0:
 				return
 			_timer = 0.3
-			if not stack.is_full() and _area.has_ready() and (stack.total() > 0 or pick_delivery(item_id) != null):
+			var wanted := stack.total() > 0 or pick_delivery(item_id) != null
+			if not stack.is_full() and _area.has_ready() and wanted:
+				_busy()
 				go_to(_area.nearest_ready(global_position))
 				_set_state(State.MOVE_TO_SOURCE)
 			elif stack.total() > 0:
-				_deliver()
+				if _deliver():
+					_busy()
+				else:
+					_waits("Nowhere to put the %s: everything that takes it is full" % Tappable.item_name(item_id), item_id, Wait.FULL)
+			elif not wanted:
+				_waits("Nowhere to put the %s: everything that takes it is full" % Tappable.item_name(item_id), item_id, Wait.FULL)
+			else:
+				_waits("Waiting for the %s to grow back" % Tappable.item_name(item_id), item_id, Wait.SOON)
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_set_state(State.LOAD)
@@ -753,15 +1240,19 @@ func _depart() -> void:
 
 
 ## v5 whole-job helpers: take what is on the stack to wherever it is wanted.
-func _deliver() -> void:
-	var d := pick_delivery(stack.items[stack.items.size() - 1], true)
-	if d != null:
-		_dst = d
-		_depart()
+## False when there is nothing to deliver, or nowhere takes it.
+func _deliver() -> bool:
+	var id := _top_cargo()
+	var d := pick_delivery(id, true) if id != &"" else null
+	if d == null:
+		return false
+	_dst = d
+	_depart()
+	return true
 
 
 func _whole_job() -> bool:
-	return job == Job.HARVESTER or job == Job.GATHERER or job == Job.FEEDER or (job == Job.CARRIER and _building != null)
+	return job == Job.FIELD_HAND or job == Job.LABOURER or job == Job.GATHERER or job == Job.FEEDER or (job == Job.CARRIER and _building != null)
 
 
 ## v5 (2.3): where a load of `id` goes. The emptiest of the item's shelf, the
@@ -825,7 +1316,7 @@ func _unload(delta: float) -> void:
 	var guard := 0
 	while _timer <= 0.0 and guard < 32:
 		guard += 1
-		if stack.total() == 0:
+		if _top_cargo() == &"":
 			loops_done += 1
 			_timer = 0.0
 			if job == Job.CARRIER and _building == null:
@@ -834,7 +1325,7 @@ func _unload(delta: float) -> void:
 			else:
 				_set_state(State.IDLE)
 			return
-		var id: StringName = stack.items[stack.items.size() - 1]
+		var id := _top_cargo()
 		if not (_dst.is_visible_in_tree() and _dst.has_space_for(id)):
 			if _whole_job():
 				# v5: never stand holding produce while somewhere else has room.
@@ -848,6 +1339,12 @@ func _unload(delta: float) -> void:
 			if is_dynamic() and _blocked >= Config.DYNAMIC_HELPER_GIVE_UP:
 				_blocked = 0.0
 				_reroute_leftover(id)
+			elif (job == Job.FIELD_HAND or job == Job.GATHERER) and _blocked >= 3.0:
+				# Play-test 25: not rooted to a full shelf with its load: back
+				# to see what else there is to do (and to say why it waits).
+				_blocked = 0.0
+				_timer = 0.0
+				_set_state(State.IDLE)
 			return
 		stack.pop_id(id)
 		_blocked = 0.0
@@ -870,10 +1367,13 @@ func _tick_dynamic(delta: float) -> void:
 			if stack.total() > 0:
 				_reroute_leftover(stack.items[stack.items.size() - 1])
 			elif _pick_task():
+				_busy()
 				go_to(_src.access_position())
 				_set_state(State.MOVE_TO_SOURCE)
-			elif not has_destination() and global_position.distance_to(_home) > 1.5:
-				go_to(_home)
+			else:
+				_say_why_idle()
+				if not has_destination() and global_position.distance_to(_home) > 1.5:
+					go_to(_home)
 		State.MOVE_TO_SOURCE:
 			if walk(delta):
 				_timer = 0.0
@@ -964,19 +1464,6 @@ func _pick_task() -> bool:
 						_wait = 0.0
 						return true
 			return false
-		Job.BUILDER:
-			var sites: Array = get_tree().get_nodes_in_group("restoration_sites")
-			sites.sort_custom(func(a: RestorationSite, b: RestorationSite) -> bool: return a.data.order < b.data.order)
-			for s: RestorationSite in sites:
-				if not s.is_active():
-					continue
-				for id: StringName in s.needed_items():
-					var src := GameState.find_source(id, global_position)
-					if src != null:
-						_src = src
-						_dst = s.sink
-						item_id = id
-						return true
 		Job.LOADER:
 			for b: VehicleBay in _bays:
 				if not b.is_loading():
@@ -990,6 +1477,25 @@ func _pick_task() -> bool:
 						item_id = id
 						return true
 	return false
+
+
+## A runner, feeder or loader with no haul: what it waits for.
+func _say_why_idle() -> void:
+	match job:
+		Job.CARRIER:
+			var outs: Dictionary = _building.get("outputs")
+			for id: StringName in outs:
+				if (outs[id] as ItemContainer).count(id) > 0 and pick_delivery(id) == null:
+					_waits("Nowhere to put the %s: its shelf and the hórreos are full" % Tappable.item_name(id), id, Wait.FULL)
+					return
+			var dn: Variant = _building.get("display_name")
+			var first: StringName = outs.keys()[0] if not outs.is_empty() else &""
+			var shop := String(dn) if dn != null and String(dn) != "" else String(_building.name).capitalize()
+			_waits("Waiting for the %s to make something" % shop, first, Wait.SOON)
+		Job.FEEDER:
+			_content("The animals have what they need")
+		_:
+			_content("No vehicle is waiting to be loaded")
 
 
 func _take_product() -> bool:
@@ -1080,10 +1586,8 @@ func _wake() -> void:
 # ---------------------------------------------------------------- info card
 func _route_text() -> String:
 	match job:
-		Job.HARVESTER:
-			return "%s on the farm blocks -> shelf, workshop or storage" % Tappable.item_name(item_id)
-		Job.GARDENER:
-			return "Digs, composts and replants worn-out cells"
+		Job.FIELD_HAND:
+			return "Every block: picks, delivers, digs and sows"
 		Job.CARRIER:
 			if _building != null:
 				return "%s -> shelf, workshop or storage" % String(_building.name).capitalize()
@@ -1096,18 +1600,18 @@ func _route_text() -> String:
 			return "Feed and water -> %s pen, products -> shelf or workshop" % (_pen.data.display_name if _pen != null else "?")
 		Job.GATHERER:
 			return "%s -> workshop, building site or storage" % (_area.area_name if _area != null else "?")
-		Job.BUILDER:
-			return "Materials -> active restoration site"
+		Job.LABOURER:
+			return "Wood, stone and the building sites"
 	return "Stock -> waiting vehicles"
 
 
 func _info() -> Dictionary:
 	_resolve()
 	var rows: Array = [
-		Tappable.row("Route", _route_text()),
-		Tappable.row("Carries", "%d items" % _carry_capacity() if job != Job.CASHIER else "-"),
-		Tappable.row("Speed", "%s m/s" % str(snappedf(walk_speed(), 0.01))),
-		Tappable.row("State", "Asleep" if is_asleep() else "Awake"),
+		Tappable.row("Job", _route_text()),
+		# (play-test 25: load and pace on one row, so that with "Now" the card
+		# still shows whole on a phone held sideways)
+		Tappable.row("Carries", "%d items at %s m/s" % [_carry_capacity(), str(snappedf(walk_speed(), 0.01))] if job != Job.CASHIER else "-"),
 	]
 	# Play-test 2: train this helper (faster walking and working, carries one more).
 	var lvl := level()
@@ -1117,7 +1621,13 @@ func _info() -> Dictionary:
 		var text := "Train %s" % GameState.format_money(cost)
 		level_row["button"] = {"text": text, "action": func() -> void: train(), "disabled": not GameState.can_upgrade_helper(String(name))}
 	rows.insert(0, level_row)
-	return {"title": role_name(), "description": "A hired helper. Train it to walk and work faster and carry more. Walk up to a sleeping helper to wake them.",
+	# Play-test 25: what it is doing right now comes first.
+	# (it changes while the card is open: on a phone held sideways it has the
+	# card's whole width, so it stays on one line and the card keeps its height)
+	var now_row := Tappable.row("Now", status_text())
+	now_row["wide"] = true
+	rows.insert(0, now_row)
+	return {"title": role_name(), "description": "A hired helper. Walk up to a sleeping helper to wake them.",
 		"rows": rows}
 
 

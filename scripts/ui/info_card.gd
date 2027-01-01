@@ -209,8 +209,9 @@ func _refresh(force: bool) -> void:
 	var half := floorf((body - PAIR_GAP) * 0.5)
 	var line: HBoxContainer = null
 	for row: Dictionary in d.get("rows", []):
-		var ctl := make_row(row, _read_only, after, half if _two else body)
-		if not _two or row.has("note"):
+		var whole: bool = not _two or row.has("note") or bool(row.get("wide", false))
+		var ctl := make_row(row, _read_only, after, body if whole else half)
+		if whole:
 			line = null
 			_rows.add_child(ctl)
 			continue

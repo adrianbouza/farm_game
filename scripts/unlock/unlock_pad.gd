@@ -302,6 +302,10 @@ func _refresh_tile() -> void:
 ## pads that buy things, it read as one more thing to buy). The lists that
 ## name the workers one by one keep the job's picture (`icon_for`).
 static func tile_icon_for(d: UnlockData) -> Texture2D:
+	# (play-test 26: a building's stage shows the house and the arrow, as the
+	# pads that pay a building's upgrade do; the Farm Stand's showed a sign)
+	if d.kind == &"stage":
+		return UpgradePad.BUILDING_ICON
 	return UpgradePad.WORKER_ICON if d.kind == &"worker" else icon_for(d)
 
 

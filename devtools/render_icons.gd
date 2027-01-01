@@ -24,7 +24,7 @@ func _ready() -> void:
 	for r: RestorationData in GameState.restoration_order:
 		jobs["restore_" + String(r.id)] = r.model
 	# Job badges: the tool of each helper outfit.
-	for job: String in ["harvester", "carrier", "cashier", "feeder", "lumberjack", "quarry_worker", "builder", "loader", "gardener"]:
+	for job: String in ["harvester", "carrier", "cashier", "feeder", "labourer", "loader", "gardener"]:
 		var o := load("res://characters/outfits/%s.tres" % job) as OutfitData
 		if o != null and o.prop_scene != null:
 			jobs["job_" + job] = (o.prop_scene.instantiate() as ProceduralModel).model_id

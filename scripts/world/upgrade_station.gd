@@ -98,12 +98,22 @@ func upgrades() -> Array[UpgradeData]:
 	return out
 
 
+## Play-test 25: what the panel sells: the building's own stage is not in it
+## (it is paid on its pad outside).
+func sold() -> Array[UpgradeData]:
+	var out: Array[UpgradeData] = []
+	for u in upgrades():
+		if not u.building:
+			out.append(u)
+	return out
+
+
 ## The first thing here the player can pay for right now (an upgrade level or,
 ## at the hut, a worker), or null.
 func affordable() -> Resource:
 	if not _open:
 		return null
-	for u in upgrades():
+	for u in sold():
 		if GameState.can_buy_upgrade(u):
 			return u
 	return null
@@ -229,7 +239,7 @@ func affordable_count() -> int:
 	if not is_open():
 		return 0
 	var n := 0
-	for u in upgrades():
+	for u in sold():
 		if GameState.can_buy_upgrade(u):
 			n += 1
 	return n

@@ -110,7 +110,7 @@ ITEM_META = {
     "cloth": ("processed", True, "Three wool woven on the Loom."),
 }
 CROP_TEXT = {
-    "carrot": "Carrots regrow quickly. Walk over ripe plants to harvest them.",
+    "carrot": "Carrots regrow quickly. Stand by ripe plants to harvest them.",
     "corn": "Corn feeds the Stone Mill and the chickens.",
     "tomato": "Tomatoes take a little longer and sell for more.",
     "potato": "Potatoes are slow to grow and worth the wait.",
@@ -185,7 +185,8 @@ UPGRADES = [
     # the pad by its door. Each lets what is sold inside go three levels further.
     ("seed_hut_build", "Fields", "Warehouse", "pad_seed_shed", 3, 0, 1.0, "seed_hut_cap", 3.0, {}, "Its upgrades go up to level {from} to {to}", [90, 500, 3000]),
     ("fertiliser", "Fields", "Fertiliser", "up_fertiliser", 10, 150, 1.65, "grow_time_mult", -0.05, {}, "Grow time {from%} to {to%}", [25, 60, 120]),
-    ("wide_shelves", "Farm Stand", "Wide Shelves", "shelf", 6, 300, 1.8, "shelf_capacity", 6.0, {}, "Shelf capacity {from} to {to}", [30, 70, 150]),
+    # (play-test 25: Wide Shelves is gone. A shelf grows from its own card, six
+    # sizes of 6; one upgrade for every shelf beside one for each was one too many.)
     ("stand_level", "Farm Stand", "Stand Level", "up_sign", 8, 500, 1.7, "stand_level", 1.0, {"spawn_interval": -0.3, "max_customers": 1.0},
      "Stand level {from} to {to}", [10, 25, 90]),
     ("premium_labels", "Farm Stand", "Premium Labels", "up_labels", 10, 1000, 1.75, "price_mult", 0.1, {}, "Sale prices {from%} to {to%}", [60, 140, 320]),
@@ -227,8 +228,15 @@ CARRIERS = [
 # v3 upgrade ids that became another upgrade (levels carry over on migration).
 # Play-test 19: a building's own stages (the pad outside it pays them; BuildingLook
 # shows them), and the stat that caps what is sold inside it until the next stage.
-BUILDING_UPGRADES = ["bigger_hut", "seed_hut_build"]
-UPGRADE_CAPS = {"fertiliser": "seed_hut_cap", "hardy_seeds": "seed_hut_cap", "seed_deals": "seed_hut_cap", "golden_crops": "seed_hut_cap"}
+# Play-test 26: the Farm Stand's level is its own too (the user: "the upgrade
+# of the market should be a building with an up arrow as well like the rest of
+# the buildings"). It was sold in the stand's panel, with a sign for a picture,
+# while the stand's stages were paid on a pad outside: now the one pad in front
+# of the hall pays both in turn, three levels, the Stall, two levels, the Shop,
+# two levels, the Store, the last level ("stand_cap", lifted by the stages).
+BUILDING_UPGRADES = ["bigger_hut", "seed_hut_build", "stand_level"]
+UPGRADE_CAPS = {"fertiliser": "seed_hut_cap", "hardy_seeds": "seed_hut_cap", "seed_deals": "seed_hut_cap", "golden_crops": "seed_hut_cap",
+                "stand_level": "stand_cap"}
 # Upgrades the price plan leaves alone (priced by hand, bought when the player likes).
 UNPLANNED_UPGRADES = ["seed_hut_build", "wood_fences"]
 RENAMED_UPGRADES = {"bigger_sign": "stand_level", "coffee_machine": "team_spirit"}
@@ -270,7 +278,6 @@ UPGRADE_TEXT = {
     "seed_hut_build": "Rebuilds the Warehouse: first a patched roof, then stone walls and a new roof, then a roof of tiles, flowers and a pennant. Each stage lets its seed upgrades go three levels further.",
     "wood_fences": "Takes down the stakes and wire round the farm and puts up rail fences, and hangs wooden gates where the old bed frames were. For the look of it only.",
     "team_spirit": "A happy team works faster.", "fertiliser": "Crops regrow sooner.",
-    "wide_shelves": "Shelves hold more stock.",
     "stand_level": "More customers, more often. Higher levels bring customers with baskets, trolleys, hand carts and cargo bikes.",
     "premium_labels": "Everything sells for more.", "piggy_bank": "Cash on the pad flies to you from further and further away.",
     "night_shift": "Earn for longer while away, and keep more: up to $4K at the top level.",
@@ -737,15 +744,9 @@ G = "World/Zones/"
 HELPERS = {}
 
 
-def harvester(name, crop, x, z, variant=0):
-    """Play-test 4: harvests its crop on every farm block."""
-    HELPERS[name] = (0, "World/Fields", "", crop, variant, x, z)
-    return H + name
-
-
-def gardener(name, x, z, variant=0):
-    """Play-test 4: digs worn-out cells, composts them and replants what grew there."""
-    HELPERS[name] = (7, "World/Fields", "", "", variant, x, z)
+def field_hand(name, x, z, variant=0):
+    """Play-test 25: a field's whole round on any crop (it was a harvester for each crop and two gardeners)."""
+    HELPERS[name] = (0, "World/Fields", "", "", variant, x, z)
     return H + name
 
 
@@ -770,8 +771,9 @@ def gatherer(name, area, x, z, variant=0):
     return H + name
 
 
-def builder(name, x, z):
-    HELPERS[name] = (5, "", "", "", 0, x, z)
+def labourer(name, x, z, variant=0):
+    """Play-test 25: wood, stone and the building sites (it was a lumberjack, a quarry worker and a builder)."""
+    HELPERS[name] = (5, "", "", "", variant, x, z)
     return H + name
 
 
@@ -828,9 +830,8 @@ def building(name):
 # the grown Workers Hut. (tests: `_hire_pads` in playtest22_tests.gd.)
 FARM_SIDE_PAD_Z = -2.5
 HIRE_PADS = {
-    "harvester_carrot_1": (5.15, -7.3), "harvester_corn_1": (-0.1, -7.3), "harvester_tomato_1": (7.2, -7.3),
-    "harvester_potato_1": (FL_X0 + 1.35, FARM_SIDE_PAD_Z), "harvester_kale_1": (14.75, -7.3),
-    "gardener_1": (FL_X1 - 1.35, FARM_SIDE_PAD_Z), "gardener_2": (FL_X1 - 1.35, FARM_SIDE_PAD_Z),
+    "field_hand_1": (5.15, -7.3), "field_hand_2": (-0.1, -7.3), "field_hand_3": (7.2, -7.3),
+    "field_hand_4": (FL_X0 + 1.35, FARM_SIDE_PAD_Z),
     # (the Bakery runner starts in the Bakehouse's east doorway, on the cake pile:
     # its pad stands in the yard, past the well, on the way to the bread shelf)
     "carrier_bread_shelf": (-12.5, 9.1),
@@ -863,9 +864,10 @@ def stage(uid, name, group, cost, mats, prereqs, pad, hearts=0, text="", effects
            text=text, effects=effects, requires=requires, group=group)
 
 
-def hire_harvester(uid, name, cost, prereqs, node, crop, x, z, variant=0):
-    unlock(uid, name, "worker", cost, {}, prereqs + ["helper_hut"], worker(harvester(node, crop, x, z, variant), uid),
-           text="Harvests its crop on every farm block and carries each load to its shelf, a workshop that uses it, or a hórreo.")
+def hire_field_hand(uid, cost, prereqs, node, x, z, variant=0):
+    unlock(uid, "Field Hand", "worker", cost, {}, prereqs + ["helper_hut"], worker(field_hand(node, x, z, variant), uid),
+           text="Works every farm block, whatever grows on it: picks what is ripe and carries it to its shelf, a workshop or a hórreo; "
+                "then digs the worn-out ground, composts it with scraps and sows the same crop again, paying for the seed.")
 
 
 def hire_runner(uid, name, cost, prereqs, node, src, x, z, variant=0, track="main"):
@@ -908,20 +910,17 @@ unlock("seed_hut", "Warehouse", "building", 40, {"log": 3, "stone": 3}, ["seeds_
 # no wood that early); its Bigger Hut levels take the logs, stone and bricks.
 unlock("helper_hut", "Workers Hut", "building", 40, {"log": 4, "stone": 4}, ["seeds_corn"], dict(target=B + "HelperHut", pad=(HUT[0], HUT[1]), fp=(HUT_SIZE[0] + 0.6, HUT_SIZE[1] + 0.6)),
        text="A wooden cabin where the workers live. Workers are hired on a pad beside their work and sleep here; tap it (or use the Upgrades menu) to train them and make room for more. Its upgrades rebuild it in stone, and bigger.")
-hire_harvester("harvester_carrot_1", "Carrot Harvester", 120, ["seeds_corn"], "HarvesterCarrot1", "carrot", PLOT_X[0] + 2.7, HIRE_Z)
+hire_field_hand("field_hand_1", 120, ["seeds_corn"], "FieldHand1", PLOT_X[0] + 2.7, HIRE_Z)
 unlock("cashier", "Cashier", "worker", 80, {}, ["corn_shelf", "helper_hut"], worker(cashier("Cashier", 17.0, 8.0)),
        text="Serves the checkout so you never have to stand there.")
 unlock("stone_mill", "Stone Mill", "building", 250, {"log": 6, "stone": 10}, ["seeds_corn"], building("StoneMill"))
 unlock("flour_shelf", "Flour Shelf", "shelf", 80, {}, ["stone_mill"], shelf("flour"))
-hire_harvester("harvester_corn_1", "Corn Harvester", 250, ["stone_mill"], "HarvesterCorn1", "corn", PLOT_X[1], HIRE_Z, 1)
-hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["harvester_corn_1", "flour_shelf"], "RunnerStoneMill", B + "StoneMill", MILL[0] - 3.0, MILL[1] - 4.6, 1)
+hire_field_hand("field_hand_2", 250, ["stone_mill", "field_hand_1"], "FieldHand2", PLOT_X[1], HIRE_Z, 1)
+hire_runner("carrier_flour_shelf", "Runner: Stone Mill", 350, ["field_hand_2", "flour_shelf"], "RunnerStoneMill", B + "StoneMill", MILL[0] - 3.0, MILL[1] - 4.6, 1)
 # ---- Tomatoes
 unlock("seeds_tomato", "Tomato Seeds", "seeds", 700, {}, ["flour_shelf"], seed_pad("tomato"),
        text="Tomato seeds in the Warehouse. The Sauce Kitchen cooks them into sauce.")
 unlock("block_4", "Farm Block 4", "field", BLOCK_PRICES[3], {}, ["block_3", "seeds_tomato"], block(4), text=BLOCK_TEXT)
-# Review of December 2026: $300 (it was $600 beside harvesters at $40 to $130).
-unlock("gardener_1", "Gardener", "worker", 300, {}, ["block_4", "helper_hut"], worker(gardener("Gardener1", PLOT_X[0] - 2.7, HIRE_Z), "gardener_1"),
-       text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 unlock("tomato_shelf", "Tomato Shelf", "shelf", 200, {}, ["seeds_tomato"], shelf("tomato"))
 # Play-test 6: the Farmhouse grows before its workshops move in. Their pads are
 # the new wing's own ground.
@@ -930,8 +929,8 @@ unlock("house_kitchen", "Farmhouse Kitchen", "building", 900, {"log": 8, "stone"
        text="A stone kitchen built onto the cottage, with room for the Sauce Kitchen's range.")
 unlock("sauce_kitchen", "Sauce Kitchen", "building", 1200, {"log": 4, "stone": 8}, ["house_kitchen"], building("SauceKitchen"))
 unlock("sauce_shelf", "Sauce Shelf", "shelf", 400, {}, ["sauce_kitchen"], shelf("sauce"))
-hire_harvester("harvester_tomato_1", "Tomato Harvester", 900, ["sauce_kitchen"], "HarvesterTomato1", "tomato", PLOT_X[2], HIRE_Z)
-hire_runner("carrier_sauce_shelf", "Runner: Sauce Kitchen", 1100, ["harvester_tomato_1", "sauce_shelf"], "RunnerSauceKitchen", B + "SauceKitchen", HOUSE_KITCHEN[0] + 2.8, HOUSE_KITCHEN[1] - 1.9, 1)
+hire_field_hand("field_hand_3", 900, ["sauce_kitchen", "field_hand_2"], "FieldHand3", PLOT_X[2], HIRE_Z)
+hire_runner("carrier_sauce_shelf", "Runner: Sauce Kitchen", 1100, ["field_hand_3", "sauce_shelf"], "RunnerSauceKitchen", B + "SauceKitchen", HOUSE_KITCHEN[0] + 2.8, HOUSE_KITCHEN[1] - 1.9, 1)
 # ---- Potatoes
 unlock("block_5", "Farm Block 5", "field", BLOCK_PRICES[4], {}, ["block_4", "seeds_tomato"], block(5), text=BLOCK_TEXT)
 unlock("block_6", "Farm Block 6", "field", BLOCK_PRICES[5], {}, ["block_5"], block(6), text=BLOCK_TEXT)
@@ -946,15 +945,12 @@ unlock("bread_shelf", "Bread Shelf", "shelf", 2500, {}, ["bakery"], shelf("bread
 # Play-test 6: the empanada and cake recipes are Bakery upgrades (tap the Bakery);
 # their shelves wait for them.
 unlock("empanada_shelf", "Empanada Shelf", "shelf", 2500, {}, ["bakery"], shelf("empanada"), requires={"empanada_recipe": 1})
-hire_harvester("harvester_potato_1", "Potato Harvester", 4000, ["bakery"], "HarvesterPotato1", "potato", PLOT_X[3], HIRE_Z, 1)
+hire_field_hand("field_hand_4", 4000, ["bakery", "field_hand_3"], "FieldHand4", PLOT_X[3], HIRE_Z, 1)
 hire_runner("carrier_bread_shelf", "Runner: Bakery", 5000, ["bread_shelf"], "RunnerBakery", B + "Bakery", BAKEHOUSE[0] + 4.0, BAKEHOUSE[1] + 1.8)
 # ---- Kale, and the last blocks
 unlock("block_7", "Farm Block 7", "field", BLOCK_PRICES[6], {}, ["block_6", "seeds_potato"], block(7), text=BLOCK_TEXT)
 unlock("seeds_kale", "Kale Seeds", "seeds", 40000, {}, ["bakery"], seed_pad("kale"),
        text="Kale seeds in the Warehouse. The Caldo Pot boils kale into caldo.")
-# Review of December 2026: $2,500 (it was $8,000 beside workers at $600).
-unlock("gardener_2", "Gardener", "worker", 2500, {}, ["block_7", "gardener_1", "helper_hut"], worker(gardener("Gardener2", PLOT_X[0] - 3.6, HIRE_Z, 1), "gardener_2"),
-       text="Digs worn-out cells, adds scraps and plants the same crop again. Pays for the seed.")
 for _k in range(8, 11):
     # (play-test 8: Block 8 is the kale' own, so it is on the main track)
     unlock("block_%d" % _k, "Farm Block %d" % _k, "field", BLOCK_PRICES[_k - 1], {}, ["block_%d" % (_k - 1), "seeds_kale"], block(_k),
@@ -967,8 +963,7 @@ unlock("house_caldo_room", "Caldo Room", "building", 20000, {"plank": 40, "brick
        text="The last corner of the Farmhouse, where the garden was: a stone room for the Caldo Pot and its stove. The house is a square now.")
 unlock("caldo_pot", "Caldo Pot", "building", 30000, {"plank": 15, "brick": 25}, ["house_caldo_room"], building("CaldoPot"))
 unlock("caldo_shelf", "Caldo Shelf", "shelf", 24000, {}, ["caldo_pot"], shelf("caldo"))
-hire_harvester("harvester_kale_1", "Kale Harvester", 12000, ["caldo_pot"], "HarvesterKale1", "kale", PLOT_X[4], HIRE_Z)
-hire_runner("carrier_caldo_shelf", "Runner: Caldo Pot", 10000, ["harvester_kale_1", "caldo_shelf"], "RunnerCaldoPot", B + "CaldoPot", CALDO_ROOM[0] + 3.4, CALDO_ROOM[1] + 1.4, 1)
+hire_runner("carrier_caldo_shelf", "Runner: Caldo Pot", 10000, ["field_hand_4", "caldo_shelf"], "RunnerCaldoPot", B + "CaldoPot", CALDO_ROOM[0] + 3.4, CALDO_ROOM[1] + 1.4, 1)
 
 
 # ---- v5 (8.3): the Farm Stand grows into a store. Cash for the Stall and the
@@ -976,14 +971,17 @@ hire_runner("carrier_caldo_shelf", "Runner: Caldo Pot", 10000, ["harvester_kale_
 # Woodlot only opens at minute 15 and the Stall is due around minute 6.
 # Play-test 20: its logs and stones come from the copse and the field stones
 # (it waited for the Woodlot, which its goal comes long before).
-STAND_PAD = (STAND[0] - 6.0, STAND[1] + 7.7)    # in front of the hall, west of its door
+# (play-test 26: 0.7 m further east. The stand's level is paid here from the
+# first minutes, while the curro is still the neighbour's, and the pad lay
+# across the tile of the curro's marco, which stands 2 m to its west.)
+STAND_PAD = (STAND[0] - 5.3, STAND[1] + 7.7)    # in front of the hall, west of its door
 stage("stand_stall", "Farm Stall", "stand", 400, {"log": 8, "stone": 6}, ["block_2"], STAND_PAD, requires={"stand_level": 3},
       text="A wooden stall with a striped awning. Room for 6 shelves, a queue of 6, customers with baskets, +5% on every sale.",
-      effects={"shelf_slots": 4.0, "queue_max": 2.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
+      effects={"shelf_slots": 4.0, "queue_max": 2.0, "carrier_tier_max": 1.0, "price_mult": 0.05, "stand_cap": 2.0})
 stage("stand_shop", "Farm Shop", "stand", pacing_plan.stage_money("stand_shop", 6000), {"plank": 40, "brick": 30}, ["stand_stall"], STAND_PAD,
       requires={"stand_level": 5},
       text="An open-fronted shop with a second till. Room for 10 shelves, customers with trolleys, +10% on every sale.",
-      effects={"shelf_slots": 4.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 1.0, "price_mult": 0.05})
+      effects={"shelf_slots": 4.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 1.0, "price_mult": 0.05, "stand_cap": 2.0})
 # Review of December 2026: the Country Store is where the animals' products are
 # sold (the Shop's ten places are the main line's ten products), so it comes
 # at the start of the animal line: no cloth in it (cloth is the line's last
@@ -993,7 +991,8 @@ stage("stand_shop", "Farm Shop", "stand", pacing_plan.stage_money("stand_shop", 
 stage("stand_store", "Country Store", "stand", 5000, {"brick": 80, "plank": 80}, ["stand_shop"], STAND_PAD, hearts=8,
       requires={"stand_level": 7},
       text="A brick-and-timber store with a third till. Room for every shelf, hand carts and cargo bikes, 4 more customers, +15% on every sale.",
-      effects={"shelf_slots": 8.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 2.0, "max_customers": 4.0, "price_mult": 0.05})
+      effects={"shelf_slots": 8.0, "queue_max": 2.0, "tills": 1.0, "carrier_tier_max": 2.0, "max_customers": 4.0, "price_mult": 0.05,
+               "stand_cap": 1.0})
 # ---- v5 (8.4): the Farmhouse grows after its restoration.
 HOUSE_PAD = (HOUSE_E + 4.4, FRONT_DOOR_Z)        # in the yard, in front of the porch
 # Play-test 16: the porch is at the Caldo Room's front door: it waits for the house to be whole.
@@ -1085,7 +1084,7 @@ RESOURCE_NODES = [
     ("rock", "Rock", "stone", 4, 0.45, 40.0, "rock", "rock_rubble", "mine", "Stand next to a rock to mine it. It comes back."),
     # Play-test 5: tall grass. Walking into it cuts it; it grows back.
     ("grass", "Tall Grass", "cut_grass", 1, 0.3, 22.0, "tall_grass", "grass_stubble", "chop",
-     "Walk into the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."),
+     "Stand in the tall grass to cut it. A Compost Bin turns cut grass into scraps; the Hay Baler presses it into hay."),
 ]
 # Nodes the farmer walks through (no collider).
 SOFT_NODES = {"grass"}
@@ -1156,7 +1155,7 @@ RESTORATIONS = [
      ["horreo_3", "restore_old_barn"], "Cargo ships call at the quay for big orders.", {}, "dock", False,
      # On the river bank (yaw 90: local -Z is west, towards the gate).
      (37.8, HARBOUR_N + 2.6, 90), (0, 0, -4.0), (2.0, 3.0), True, "An old quay where the river meets the sea."),
-    # v5: the last project of Green Valley (the finale, Section 8.1).
+    # v5: the last project of Valverde (the finale, Section 8.1).
     ("train_station", "Train Station", [dict(materials={"plank": 80}, piece_count=10), dict(materials={"brick": 60, "stone": 50}, piece_count=14),
                                         dict(hearts=15, piece_count=8)],
      ["restore_farmhouse", "restore_windmill"], "The Grand Opening: tourist trains bring visitors to the store.", {}, "station", False,
@@ -1305,8 +1304,12 @@ UPGRADE_PADS = [
     # Play-test 22: the Stone Mill's own, like the Workers Hut's and the
     # Warehouse's: it pays "Faster Stone Mill" (the mill was tapped for it). On the
     # grass south of the mill, beside its corn tray and off the path.
-    ("UpgradePad_Mill", "StoneMillUpgrades", "stone_mill_speed", (MILL[0] - 1.25, MILL[1] + 4.75)),
+    # (play-test 26: it opens the mill's panel, under the tools: a faster
+    # machine is no building stage, and only those have the house and the arrow)
+    ("UpgradePad_Mill", "StoneMillUpgrades", "", (MILL[0] - 1.25, MILL[1] + 4.75)),
     ("UpgradePad_Stand", "Counter", "", (STAND[0] + COLS_X[5], STAND[1] + ROWS_Z[2] - 0.6)),
+    # Play-test 26: the Farm Stand's level, on the spot its stages are built from.
+    ("UpgradePad_StandBuild", "Counter", "stand_level", STAND_PAD),
 ]
 
 
@@ -1363,14 +1366,14 @@ unlock("mower", "Mower", "worker", 500, {}, ["block_3", "helper_hut"], worker(ga
        text="Cuts the tall grass and carries it to a Compost Bin (for scraps) or the Hay Baler.", **V2)
 unlock("gate_quarry", "Quarry", "expansion", 4000, {}, ["seeds_corn", "gate_woodlot"], gate("GateQuarry", QUARRY_GATE_X, NORTH_ROW + 1.75),
        text="Eight rocks to mine for stone, and a kiln to repair.", **V2)
-unlock("lumberjack", "Lumberjack", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(gatherer("Lumberjack", "Woodlot", -16.4, -26.6)),
-       text="Chops the Woodlot and carries the logs to the Sawmill, the Kiln or a building site.", **V2)
+LABOURER_TEXT = ("Carries materials to the building site you are working on. The rest of the time cuts wood in the Woodlot and breaks "
+                 "stone in the Quarry for whatever wants them: a building site, the Sawmill, the Kiln, or a hórreo.")
+unlock("labourer_1", "Labourer", "worker", 3000, {}, ["restore_sawmill", "helper_hut"], worker(labourer("Labourer1", -16.4, -26.6)),
+       text=LABOURER_TEXT, **V2)
 unlock("delivery_van", "Delivery Van", "build_site", 6000, {"plank": 20, "stone": 10}, ["loading_bay", "restore_sawmill"], place(O + "VanBay", 25.5, 20.4, 3.4, 2.2),
        text="A second parking spot, for bigger mixed orders.", **V2)
-unlock("builder", "Builder", "worker", 5000, {}, ["restore_sawmill", "helper_hut"], worker(builder("Builder", -12.85, -12.8)), hearts=2,
-       text="Carries materials to the restoration site you are working on.", **V2)
-unlock("quarry_worker", "Quarry Worker", "worker", 4000, {}, ["restore_kiln", "helper_hut"], worker(gatherer("QuarryWorker", "Quarry", 13.6, -20.7, 1)),
-       text="Mines the Quarry and carries the stone to the Kiln or a building site.", **V2)
+unlock("labourer_2", "Labourer", "worker", 4000, {}, ["restore_kiln", "labourer_1", "helper_hut"], worker(labourer("Labourer2", 13.6, -20.7, 1)),
+       text=LABOURER_TEXT, **V2)
 unlock("loader", "Loader", "worker", 6000, {}, ["delivery_van", "helper_hut"], worker(loader("Loader", 30.4, 21.0)), hearts=3,
        text="Carries stock to waiting vehicles.", **V2)
 # ---- Barnyard (opened by the Old Barn)
@@ -1594,7 +1597,7 @@ GOALS = [
     ("unlock", "land_chousa", 1, 20, "Buy the Workers Hut's field: Chousa do Medio"),
     ("counter", "marcos_moved", 1, 25, "Move a marco: push the neighbour's stone into his field"),
     ("unlock", "helper_hut", 1, 30, "Build the Workers Hut"),
-    ("unlock", "harvester_carrot_1", 1, 40, "Hire a carrot harvester (Workers Hut)"),
+    ("unlock", "field_hand_1", 1, 40, "Hire a field hand (the pad by the carrots)"),
     ("unlock", "land_cortina", 1, 30, "Buy the field east of the stand: Cortiña de Abaixo"),
     ("unlock", "cashier", 1, 40, "Hire a cashier (Workers Hut)"),
     ("upgrade", "stand_level", 3, 30, "Raise the Farm Stand to level 3"),
@@ -1613,7 +1616,7 @@ GOALS = [
     ("unlock", "house_kitchen", 1, 150, "Build the Farmhouse Kitchen"),      # play-test 6: the range's room
     ("unlock", "sauce_kitchen", 1, 250, "Build the Sauce Kitchen"),
     ("unlock", "sauce_shelf", 1, 120, "Set up the sauce shelf"),
-    ("unlock", "gardener_1", 1, 150, "Hire a gardener (Workers Hut)"),
+    ("unlock", "field_hand_2", 1, 150, "Hire a second field hand"),
     ("unlock", "land_camino", 1, 15, "Buy the track to the Woodlot: Camiño do Monte"),
     ("unlock", "gate_woodlot", 1, 300, "Open the Woodlot"),
     ("produce", "log", 12, 150, "Chop logs"),
@@ -1690,23 +1693,23 @@ BUILDING_INFO = {
 # A step is covered by any one of its ids (an unlock, or "upgrade:<id>").
 WATER = ("Water", ["upgrade:water_pump"])
 CHAINS = [
-    ("carrot", "Carrots", ["carrot"], "", [("Harvest and deliver", ["harvester_carrot_1"])],
+    ("carrot", "Carrots", ["carrot"], "", [("Pick, deliver and sow again", ["field_hand_1"])],
      [F + "Block1", S + "Carrot"], F + "Block1"),
     ("corn", "Corn and flour", ["corn", "flour"], "seeds_corn",
-     [("Harvest and deliver", ["harvester_corn_1"]), ("Flour to the shelf", ["carrier_flour_shelf"])],
+     [("Pick, deliver and sow again", ["field_hand_1"]), ("Flour to the shelf", ["carrier_flour_shelf"])],
      [F + "Block3", S + "Corn", B + "StoneMill", S + "Flour"], F + "Block3"),
     ("tomato", "Tomatoes and sauce", ["tomato", "sauce"], "seeds_tomato",
-     [("Harvest and deliver", ["harvester_tomato_1"]), ("Sauce to the shelf", ["carrier_sauce_shelf"])],
+     [("Pick, deliver and sow again", ["field_hand_1"]), ("Sauce to the shelf", ["carrier_sauce_shelf"])],
      [F + "Block4", S + "Tomato", B + "SauceKitchen", S + "Sauce"], F + "Block4"),
     ("potato", "Potatoes and the Bakery", ["potato", "bread", "empanada"], "seeds_potato",
-     [("Harvest and deliver", ["harvester_potato_1"]), ("Baking to the shelves", ["carrier_bread_shelf"])],
+     [("Pick, deliver and sow again", ["field_hand_1"]), ("Baking to the shelves", ["carrier_bread_shelf"])],
      [F + "Block6", S + "Potato", B + "Bakery", S + "Bread", S + "Empanada", S + "Cake"], F + "Block6"),
     ("kale", "Kale and caldo", ["kale", "caldo"], "seeds_kale",
-     [("Harvest and deliver", ["harvester_kale_1"]), ("Caldo to the shelf", ["carrier_caldo_shelf"])],
+     [("Pick, deliver and sow again", ["field_hand_1"]), ("Caldo to the shelf", ["carrier_caldo_shelf"])],
      [F + "Block7", S + "Kale", B + "CaldoPot", S + "Caldo"], F + "Block7"),
-    ("wood", "Logs and planks", ["log", "plank"], "gate_woodlot", [("Chop and deliver", ["lumberjack"])],
+    ("wood", "Logs and planks", ["log", "plank"], "gate_woodlot", [("Chop and deliver", ["labourer_1"])],
      ["World/Gather/Woodlot", B + "Sawmill"], B + "Sawmill"),
-    ("stone", "Stone and bricks", ["stone", "brick"], "gate_quarry", [("Mine and deliver", ["quarry_worker"])],
+    ("stone", "Stone and bricks", ["stone", "brick"], "gate_quarry", [("Mine and deliver", ["labourer_1"])],
      ["World/Gather/Quarry", B + "Kiln"], B + "Kiln"),
     ("egg", "Eggs", ["egg"], "chicken_pen", [("Feed and collect", ["feeder_chicken"]), WATER],
      [P + "ChickenPen", S + "Egg"], P + "ChickenPen"),
@@ -1762,10 +1765,11 @@ ACHIEVEMENTS = [
     ("Orders", "first_delivery", "First Delivery", "Fill your first vehicle order", "orders", "", 1, "cash", "coin"),
     ("Orders", "fleet_favourite", "Fleet Favourite", "Fill 50 vehicle orders", "orders", "", 50, ("hearts", 3), "heart"),
     ("On the move", "coin_collector", "Coin Collector", "Pick up 500 trail coins", "counter", "trail_coins", 500, "cash", "coin"),
-    ("On the move", "pass_it_on", "Pass It On", "Hand over 500 items without stopping", "counter", "pass_items", 500, "cash", "coin"),
+    # (play-test 26: "Pass It On", 500 items handed over without stopping, went
+    # with the pass-through: the farmer stops to hand anything over)
     ("On the move", "good_shepherd", "Good Shepherd", "Send 20 lost animals home", "counter", "lost_animals", 20, "cash", "heart"),
 ]
-assert len(ACHIEVEMENTS) == 36
+assert len(ACHIEVEMENTS) == 35
 
 # Objects owned from the start (no unlock id).
 PREPLACED_TARGETS = {S + "Carrot"}      # play-test 8: Block1 is bought on its pad
@@ -2752,7 +2756,7 @@ def gen_worlds():
         return "Array[%s]([%s])" % (cls, ", ".join(ref("Resource", p) for p in paths))
 
     d = "worlds/green_valley/data/"
-    body = ['id = &"green_valley"', 'display_name = "Green Valley"',
+    body = ['id = &"green_valley"', 'display_name = "Valverde"',
             'description = "Rolling fields, an old barn and a river: the farm where it all starts."']
     for key in ("icon", "preview"):
         rel = "worlds/green_valley/%s.png" % key
@@ -2812,7 +2816,7 @@ PROPS = ["sickle", "bag", "pencil", "bucket", "axe", "pickaxe", "hammer", "dolly
 # job id: (name, hat, hat colour, top, top colour, shirt colour, bottom, bottom colour, boots, boots colour,
 #          accessories, accent, prop, slot, prop position, prop rotation, action, carry prop, signature colour)
 OUTFITS = {
-    "harvester": ("Harvester", "straw_wide", "e9c46a", "overalls", "4f7fbf", "fbfbf5", "jeans", "45709f", "work", "6b4a2e",
+    "harvester": ("Field hand", "straw_wide", "e9c46a", "overalls", "4f7fbf", "fbfbf5", "jeans", "45709f", "work", "6b4a2e",
                   [], "d2a679", "sickle", "belt", (0.03, 0.02, 0), (0, 90, 180), "swipe", "", "4f7fbf"),
     "carrier": ("Runner", "flat_cap", "a67c52", "vest", "8a5a2b", "f4ecd8", "work_trousers", "6f5a45", "work", "4a3a30",
                 ["gloves"], "d9b27c", "bag", "belt", (0.07, -0.06, -0.06), (0, 90, 0), "", "crate", "b08a5a"),
@@ -2820,14 +2824,11 @@ OUTFITS = {
                 ["name_badge"], "d2a679", "pencil", "ear", (0.01, 0.02, 0), (12, 0, 0), "", "", "5cb85a"),
     "feeder": ("Feeder", "beanie", "3f8f5a", "rubber_apron", "3f8f5a", "f4ecd8", "work_trousers", "6f6a5a", "rubber_tall", "2f6b45",
                [], "d2a679", "bucket", "hand", (0, -0.03, 0), (0, 0, 0), "pour", "", "3f8f5a"),
-    "lumberjack": ("Lumberjack", "pompom", "c0392b", "flannel_check", "c0392b", "fbfbf5", "jeans", "3b5aa8", "work", "6b4a2e",
-                   [], "d2a679", "axe", "back", (-0.1, -0.22, 0), (0, 90, 35), "chop", "", "c0392b"),
-    "quarry_worker": ("Quarry worker", "miner_helmet", "f2c94c", "work_suit", "7d8792", "fbfbf5", "work_trousers", "6b7480", "work", "3a3a3f",
-                      ["knee_pads"], "d2a679", "pickaxe", "back", (0.1, -0.22, 0), (0, 90, -35), "mine", "", "7d8792"),
-    "builder": ("Builder", "hard_hat", "f7d038", "hivis", "f28c28", "fbfbf5", "jeans", "3b5aa8", "work", "6b4a2e",
-                ["tool_belt"], "d2a679", "hammer", "belt", (0.06, -0.3, 0), (0, 90, 0), "hammer", "", "f28c28"),
-    # Play-test 4: digs, composts and replants the farm blocks.
-    "gardener": ("Gardener", "straw_wide", "d9b26a", "overalls", "6a8f3a", "fbfbf5", "work_trousers", "5a6b3a", "rubber_tall", "4a5a2a",
+    # Play-test 25: the labourer, in the blue boiler suit of every Galician yard ("mono azul"), a beret on his head.
+    "labourer": ("Labourer", "flat_cap", "2f3640", "work_suit", "2f5d9e", "fbfbf5", "work_trousers", "2a528c", "work", "4a3a30",
+                 ["gloves"], "d2a679", "axe", "back", (-0.1, -0.22, 0), (0, 90, 35), "chop", "", "2f5d9e"),
+    # The Mower (it was the gardener's outfit).
+    "gardener": ("Mower", "straw_wide", "d9b26a", "overalls", "6a8f3a", "fbfbf5", "work_trousers", "5a6b3a", "rubber_tall", "4a5a2a",
                  [], "d2a679", "bucket", "hand", (0, -0.03, 0), (0, 0, 0), "pour", "", "6a8f3a"),
     "loader": ("Loader", "cap_back", "2c3e66", "coverall", "2c3e66", "fbfbf5", "jeans", "2c3e66", "work", "3a3a3f",
                [], "d2a679", "dolly", "front", (0, 0, -0.62), (0, 0, 0), "", "", "2c3e66"),
